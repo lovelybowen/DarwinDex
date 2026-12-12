@@ -1,0 +1,2003 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f7ea" />
+    <title>DarwinDex · H5 Prototype</title>
+    <style>
+      /* PROTOTYPE · Can two guests collect, leave during drawing and return via a shared card? */
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #173d34;
+        --green: #22644b;
+        --dim: #526e60;
+        --paper: #fffef6;
+        --gold: #ffcd50;
+        --border: #c2d3bd;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #f7f7e9 radial-gradient(#c4d0b575 1px, transparent 1.15px) center / 15px 15px;
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      button,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 0;
+        background: none;
+        font-weight: 700;
+        padding: 0;
+        min-height: 44px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:active {
+        transform: translateY(2px);
+      }
+      button:focus-visible {
+        outline: 3px solid #378dce;
+        outline-offset: 3px;
+      }
+      svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+      }
+      .pixel {
+        image-rendering: pixelated;
+      }
+      header,
+      .between,
+      .row,
+      nav,
+      .brand,
+      .controls,
+      .switch,
+      .stack {
+        display: flex;
+        align-items: center;
+      }
+      .between,
+      header {
+        justify-content: space-between;
+      }
+      .row {
+        gap: 12px;
+      }
+      .stack {
+        flex-direction: column;
+        gap: 14px;
+        align-items: stretch;
+      }
+      header,
+      main {
+        width: min(1050px, 92%);
+        margin: 0 auto;
+      }
+      header {
+        height: clamp(82px, 12svh, 116px);
+        position: relative;
+      }
+      .brand {
+        font:
+          1000 30px/1 'Trebuchet MS',
+          system-ui,
+          sans-serif;
+        letter-spacing: -1.6px;
+        gap: 9px;
+      }
+      .brand svg {
+        height: 38px;
+        width: 38px;
+      }
+      nav {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 10px;
+      }
+      nav button {
+        padding: 0 19px;
+        border-radius: 30px;
+        position: relative;
+        font-size: 16px;
+        gap: 7px;
+      }
+      nav button.active {
+        color: white;
+        background: var(--ink);
+      }
+      .dot {
+        background: #fb8e40;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        position: absolute;
+        right: 8px;
+        top: 6px;
+        border: 1px solid white;
+      }
+      .user,
+      .locale {
+        font-size: 14px;
+      }
+      .locale {
+        gap: 6px;
+        min-width: 48px;
+      }
+      .locale svg {
+        width: 19px;
+      }
+      .user {
+        border: 1.6px solid var(--border);
+        border-radius: 30px;
+        background: var(--paper);
+        padding: 0 14px 0 6px;
+        min-height: 42px;
+      }
+      .user img {
+        width: 30px;
+        border-radius: 100%;
+        background: #ffe7aa;
+      }
+      .user svg {
+        width: 14px;
+      }
+      #app {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100svh;
+      }
+      main {
+        padding: 4px 0 22px;
+      }
+      .finder {
+        position: relative;
+        isolation: isolate;
+        border: 3px solid var(--ink);
+        overflow: hidden;
+        border-radius: 28px;
+        box-shadow: 0 5px 0 var(--ink);
+        height: clamp(350px, calc(100svh - 325px), 620px);
+        background: #8edbf3;
+        color: white;
+      }
+      .finder canvas,
+      .finder > img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .finder:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(0deg, #112919a6, transparent 23%);
+      }
+      .hud,
+      .hint,
+      .count {
+        position: absolute;
+        z-index: 1;
+        font-weight: 650;
+      }
+      .hud {
+        top: 22px;
+        left: 24px;
+        border: 1px solid #ffffff80;
+        background: #153b34cb;
+        border-radius: 30px;
+        padding: 6px 15px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        letter-spacing: 0.4px;
+      }
+      .hud:before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #93f798;
+        box-shadow: 0 0 8px #91ff8b;
+      }
+      .hint {
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80%;
+        text-align: center;
+        font-size: 15px;
+        text-shadow: 0 1px 5px #123a20;
+      }
+      .count {
+        right: 24px;
+        top: 27px;
+        display: flex;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 20px;
+        background: #153b347d;
+      }
+      .count i {
+        width: 8px;
+        height: 8px;
+        background: #ffffff90;
+        border-radius: 8px;
+      }
+      .count .on {
+        width: 20px;
+        background: white;
+      }
+      .focus {
+        position: absolute;
+        top: 51%;
+        left: 50%;
+        width: min(82%, var(--focus));
+        height: 68%;
+        transform: translate(-50%, -50%);
+        filter: drop-shadow(0 1px 2px #20372b50);
+      }
+      .focus i {
+        position: absolute;
+        border: 4px solid white;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px 0 0;
+        border-width: 4px 0 0 4px;
+      }
+      .focus i:first-child,
+      .focus i:nth-child(3) {
+        left: 0;
+      }
+      .focus i:nth-child(2) {
+        right: 0;
+        transform: rotate(90deg);
+      }
+      .focus i:nth-child(3) {
+        bottom: 0;
+        transform: rotate(-90deg);
+      }
+      .focus i:last-child {
+        bottom: 0;
+        right: 0;
+        transform: rotate(180deg);
+      }
+      .controls {
+        justify-content: center;
+        gap: clamp(26px, 5vw, 74px);
+        margin: 32px 0 0;
+      }
+      .side {
+        flex-direction: column;
+        gap: 6px;
+        font-size: 14px;
+        width: 92px;
+        line-height: 1.2;
+      }
+      .side span {
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        width: 52px;
+        height: 52px;
+        background: var(--paper);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 2px 0 var(--ink);
+      }
+      .side svg {
+        width: 24px;
+        height: 24px;
+      }
+      .primary,
+      .secondary {
+        padding: 11px 20px;
+        min-height: 52px;
+        border-radius: 17px;
+        line-height: 1.3;
+        font-size: 17px;
+        border: 2px solid var(--ink);
+        box-shadow: 0 3px var(--ink);
+        background: var(--gold);
+        font-weight: 800;
+      }
+      .secondary {
+        background: var(--paper);
+        box-shadow: 0 2px var(--ink);
+      }
+      .shutter {
+        width: 256px;
+        min-height: 76px;
+        font-size: 24px;
+        gap: 13px;
+        border-radius: 60px;
+        border: 3px solid var(--ink);
+        box-shadow:
+          inset 0 4px #ffe894,
+          0 5px var(--ink);
+      }
+      .shutter svg {
+        width: 32px;
+        height: 32px;
+      }
+      @media (hover: hover) {
+        button:hover {
+          color: #38855c;
+        }
+        .primary:hover {
+          background: #ffdb71;
+          color: var(--ink);
+        }
+        .side:hover span,
+        .secondary:hover {
+          background: #fff2c1;
+        }
+      }
+      .switch {
+        align-self: center;
+        margin: auto 0 calc(17px + env(safe-area-inset-bottom));
+        border-radius: 34px;
+        padding: 0 4px;
+        background: #173d34;
+        color: #fffef5;
+        box-shadow: 0 3px 10px #14281e30;
+        z-index: 3;
+      }
+      .switch button {
+        min-width: 42px;
+        font-size: 14px;
+      }
+      .switch svg {
+        width: 18px;
+      }
+      .switch button:nth-child(2) {
+        padding: 0 9px;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .switch button:nth-child(2) svg {
+        color: #ffd772;
+      }
+      .switch button:hover,
+      nav .active:hover {
+        color: var(--gold);
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        background: #ffe6ac;
+        border-radius: 50%;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 5vw, 30px);
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+      }
+      h2 {
+        font-size: 21px;
+        padding-right: 29px;
+      }
+      p {
+        line-height: 1.65;
+      }
+      small,
+      .notice {
+        font-size: 14px;
+        color: var(--dim);
+      }
+      main {
+        text-align: center;
+      }
+      .panel,
+      .card,
+      dialog {
+        border: 2px solid var(--ink);
+        background: var(--paper);
+        border-radius: 24px;
+        box-shadow: 0 4px var(--ink);
+        overflow: hidden;
+      }
+      .panel {
+        padding: 24px;
+      }
+      .preview > img,
+      .snapshot img {
+        object-fit: contain;
+        background: var(--ink);
+      }
+      .preview > img {
+        padding: 0 0 44px;
+      }
+      .confirm {
+        gap: 18px;
+      }
+      .confirm .primary {
+        min-width: min(220px, 49vw);
+      }
+      .collection,
+      .waiting,
+      .chat,
+      .list {
+        max-width: 472px;
+        margin: auto;
+      }
+      .collection {
+        gap: 12px;
+      }
+      .list {
+        max-width: 650px;
+        gap: 26px;
+        margin: 20px auto;
+      }
+      .card {
+        border-width: 3px;
+        text-align: left;
+      }
+      .land {
+        height: clamp(192px, 31svh, 320px);
+        border-bottom: 2px solid var(--ink);
+      }
+      .land canvas,
+      .snapshot > *,
+      .thumb > * {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .details {
+        padding: 12px 19px 14px;
+        gap: 10px;
+      }
+      .details h1 {
+        font-size: 26px;
+      }
+      .name {
+        gap: 6px;
+      }
+      .lit,
+      .badge,
+      .trait,
+      .status,
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--green);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .lit,
+      .trait,
+      .badge,
+      .status {
+        background: #e0f2ce;
+        border-radius: 10px;
+        padding: 5px 9px;
+        white-space: nowrap;
+      }
+      .lit {
+        min-height: 36px;
+        padding-right: 4px;
+      }
+      .lit svg,
+      .trait svg {
+        width: 16px;
+        height: 16px;
+      }
+      .trait,
+      .badge,
+      .status {
+        background: #ffecb5;
+        color: #785121;
+      }
+      .signature {
+        border-top: 1px dashed var(--border);
+        padding-top: 10px;
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .cardActions {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 13px;
+        margin-top: 6px;
+      }
+      .link {
+        color: var(--green);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        min-height: 38px;
+        font-size: 15px;
+      }
+      .notice .link {
+        font-size: inherit;
+      }
+      .notice {
+        line-height: 1.4;
+      }
+      .eyebrow,
+      .badge {
+        align-self: center;
+      }
+      .snapshot {
+        height: clamp(160px, 31svh, 280px);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .waiting {
+        gap: 16px;
+      }
+      .waiting p {
+        color: var(--dim);
+      }
+      progress {
+        width: 100%;
+        accent-color: var(--green);
+        height: 14px;
+      }
+      .grid,
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .cell {
+        flex-direction: column;
+        min-width: 0;
+        padding: 18px 8px;
+      }
+      .cell .avatar {
+        width: min(124px, 29vw);
+        height: auto;
+      }
+      .unknown .avatar {
+        filter: brightness(0);
+        background: transparent;
+        opacity: 0.48;
+      }
+      .records {
+        padding: 0 16px;
+      }
+      .records p {
+        padding: 20px;
+      }
+      .record {
+        width: 100%;
+        gap: 12px;
+        text-align: left;
+        padding: 16px 0;
+        line-height: 1.3;
+      }
+      .record + .record {
+        border-top: 1px dashed var(--border);
+      }
+      .record .avatar,
+      .thumb {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .thumb img {
+        object-fit: cover;
+      }
+      .desc {
+        flex: 1;
+      }
+      .desc small {
+        display: block;
+        font-weight: 400;
+        margin-top: 6px;
+      }
+      .done {
+        background: #e0f2ce;
+        color: var(--green);
+      }
+      .chat {
+        background: #e7efe4;
+        text-align: left;
+        gap: 10px;
+      }
+      .bubble {
+        background: white;
+        border-radius: 18px;
+        padding: 16px;
+        display: block;
+        text-align: left;
+        max-width: 330px;
+      }
+      .bubble .avatar {
+        width: 65px;
+        height: auto;
+        border-radius: 10px;
+      }
+      .bubble small {
+        display: block;
+        border-top: 1px solid var(--border);
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+      .copy {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .copy input {
+        width: 0;
+        flex: 1;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        padding: 8px;
+        background: #fff;
+      }
+      dialog {
+        color: inherit;
+        max-height: 91svh;
+        overflow: auto;
+        width: min(92%, 435px);
+        padding: 24px;
+      }
+      dialog::backdrop {
+        background: #092b26a1;
+      }
+      .closeModal {
+        position: absolute;
+        top: 9px;
+        right: 10px;
+        width: 42px;
+      }
+      .choices {
+        gap: 9px;
+      }
+      .choices button,
+      .summary {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        font-size: 14px;
+        padding: 7px;
+      }
+      .choices .chosen {
+        background: var(--ink);
+        color: white;
+      }
+      .summary {
+        background: #edf3dc;
+        padding: 12px;
+        line-height: 1.8;
+      }
+      #toast:not(:empty) {
+        position: fixed;
+        left: 50%;
+        bottom: 160px;
+        transform: translateX(-50%);
+        text-align: center;
+        z-index: 5;
+        background: var(--ink);
+        color: white;
+        min-width: 240px;
+        border-radius: 18px;
+        padding: 12px 16px;
+      }
+      @media (max-width: 850px) {
+        nav {
+          gap: 0;
+        }
+        nav button {
+          padding: 0 12px;
+        }
+        .brand {
+          font-size: 25px;
+        }
+      }
+      @media (max-width: 740px) {
+        header {
+          height: 74px;
+          padding-top: env(safe-area-inset-top);
+          height: calc(74px + env(safe-area-inset-top));
+        }
+        .brand {
+          font-size: 24px;
+          gap: 6px;
+        }
+        .brand svg {
+          width: 30px;
+          height: 30px;
+        }
+        header .row {
+          gap: 7px;
+        }
+        .user {
+          padding: 0 9px 0 4px;
+          gap: 4px;
+          min-height: 38px;
+        }
+        .user svg {
+          display: none;
+        }
+        .locale {
+          font-size: 13px;
+          gap: 3px;
+        }
+        .user .avatar {
+          width: 26px;
+          height: 26px;
+        }
+        nav {
+          position: fixed;
+          z-index: 4;
+          bottom: 0;
+          width: 100%;
+          justify-content: space-evenly;
+          gap: 4px;
+          border-top: 1px solid var(--border);
+          padding: 8px 4px calc(9px + env(safe-area-inset-bottom));
+          background: var(--paper);
+        }
+        nav button {
+          font-size: 15px;
+          padding: 0 16px;
+          gap: 6px;
+          min-height: 42px;
+        }
+        main {
+          padding: 0 0 21px;
+        }
+        .switch {
+          margin-bottom: calc(72px + env(safe-area-inset-bottom));
+        }
+        .visitor + .switch {
+          margin-bottom: calc(14px + env(safe-area-inset-bottom));
+        }
+        .switch button {
+          min-height: 40px;
+          font-size: 13px;
+        }
+        .finder {
+          height: clamp(
+            278px,
+            calc(100svh - 340px - env(safe-area-inset-bottom) - env(safe-area-inset-top)),
+            650px
+          );
+          border-radius: 22px;
+        }
+        .hud {
+          top: 14px;
+          left: 13px;
+          font-size: 12px;
+          padding: 5px 11px;
+        }
+        .count {
+          top: 16px;
+          right: 14px;
+          gap: 4px;
+        }
+        .count i {
+          height: 6px;
+          width: 6px;
+        }
+        .count .on {
+          width: 14px;
+        }
+        .hint {
+          font-size: 13px;
+          width: 93%;
+          bottom: 15px;
+        }
+        .focus {
+          width: min(84%, var(--focus));
+          height: 64%;
+        }
+        .focus i {
+          width: 22px;
+          height: 22px;
+          border-width: 3px 0 0 3px;
+        }
+        .controls {
+          gap: 3.5vw;
+          margin-top: 26px;
+        }
+        .side {
+          font-size: 13px;
+          width: 20%;
+          gap: 7px;
+        }
+        .side span {
+          width: 46px;
+          height: 46px;
+        }
+        .side svg {
+          width: 22px;
+          height: 22px;
+        }
+        .shutter {
+          min-height: 64px;
+          font-size: 21px;
+          max-width: 48%;
+          gap: 8px;
+        }
+        .shutter svg {
+          width: 28px;
+          height: 28px;
+        }
+        .panel:not(.cell, .records) {
+          padding: 16px;
+        }
+        .stack {
+          gap: 12px;
+        }
+        .land {
+          height: clamp(152px, 28svh, 260px);
+        }
+        .details {
+          padding: 11px 14px;
+          gap: 9px;
+        }
+        .details h1 {
+          font-size: 23px;
+        }
+        .details p {
+          font-size: 15px;
+          line-height: 1.5;
+        }
+        .details small,
+        .notice,
+        .signature,
+        .status {
+          font-size: 13px;
+        }
+        .record {
+          gap: 6px;
+        }
+        .records {
+          padding: 0 10px;
+        }
+        .record .avatar,
+        .thumb {
+          width: 46px;
+          height: 46px;
+        }
+        .desc small {
+          font-size: 12px;
+        }
+        .record svg {
+          width: 16px;
+        }
+        .status {
+          padding: 5px 6px;
+        }
+        .list {
+          margin: 10px auto;
+          gap: 21px;
+        }
+        .cardActions button,
+        .confirm button {
+          padding: 10px 13px;
+        }
+        dialog {
+          padding: 18px;
+        }
+      }
+      @media (max-width: 370px) {
+        header .row {
+          gap: 4px;
+        }
+        .brand {
+          font-size: 21px;
+        }
+        .brand svg {
+          width: 26px;
+        }
+        .user {
+          font-size: 13px;
+        }
+        nav button {
+          padding: 0 10px;
+        }
+        .side {
+          font-size: 12px;
+        }
+        .shutter {
+          padding: 10px;
+          font-size: 19px;
+        }
+        .record {
+          font-size: 14px;
+        }
+        .details h1 {
+          font-size: 21px;
+        }
+        .lit,
+        .trait {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 730px) and (max-width: 740px) {
+        header {
+          height: calc(60px + env(safe-area-inset-top));
+        }
+        .finder {
+          height: max(223px, calc(100svh - 293px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+        }
+        .controls {
+          margin-top: 19px;
+        }
+        .land {
+          height: clamp(132px, 25svh, 178px);
+        }
+        .hint {
+          bottom: 9px;
+        }
+        .details {
+          gap: 7px;
+        }
+      }
+      @media (max-height: 690px) and (min-width: 741px) {
+        .finder {
+          height: max(211px, calc(100svh - 285px));
+        }
+        .controls {
+          margin-top: 22px;
+        }
+      }
+      button {
+        scroll-margin-bottom: 76px;
+      }
+      @media (max-height: 680px) and (max-width: 740px) {
+        .waiting .snapshot {
+          height: clamp(82px, calc(60svh - 260px), 145px);
+        }
+        .waiting.stack {
+          gap: 7px;
+        }
+        .waiting p {
+          font-size: 14px;
+        }
+        .waiting h1 {
+          font-size: 22px;
+        }
+        .waiting.panel {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <input type="file" accept="image/*" capture="environment" id="camera" hidden />
+    <dialog id="sheet"></dialog>
+    <div id="toast" role="status"></div>
+    <script>
+      // Original local pixel illustrations. The same markings persist across preview, card and share.
+      function paint(canvas, kind, portrait = false, close = false) {
+        const ctx = canvas.getContext('2d'),
+          ratio = canvas.clientWidth / (canvas.clientHeight || 1) || 1
+        const H = (canvas.height = portrait ? 96 : close ? 140 : 160),
+          W = (canvas.width = portrait ? 96 : Math.round(H * ratio)),
+          mid = Math.floor(W / 2)
+        let seed = 39
+        const r = (n) => {
+          seed = (seed * 16807) % 2147483647
+          return Math.floor((seed / 2147483647) * n)
+        }
+        function rect(x, y, w, h, c) {
+          ctx.fillStyle = c
+          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+        }
+        function oval(x, y, a, b, c) {
+          for (let j = -b; j <= b; j++) {
+            let l = Math.round(a * Math.sqrt(1 - (j * j) / (b * b)))
+            rect(x - l, y + j, l * 2 + 1, 1, c)
+          }
+        }
+        function line(x, y, u, v, c, w = 1) {
+          const d = Math.max(1, Math.abs(x - u), Math.abs(y - v))
+          for (let i = 0; i <= d; i++) rect(x + ((u - x) * i) / d, y + ((v - y) * i) / d, w, w, c)
+        }
+        function star(x, y, c = '#fffbd6', s = 3) {
+          rect(x, y - s, 1, 2 * s + 1, c)
+          rect(x - s, y, 2 * s + 1, 1, c)
+          rect(x - 1, y - 1, 3, 3, c)
+        }
+        function leaves(x, y, size, colors) {
+          for (let i = 0; i < 23; i++) {
+            let a = x + r(size * 2) - size,
+              b = y + r(size) - size / 2 + r(3)
+            oval(a, b, 3 + r(6), 2 + r(4), colors[0])
+            oval(a, b - 2, 3 + r(4), 2 + r(3), colors[1])
+            for (let t = 0; t < 6; t++) rect(a - 5 + r(10), b - 4 + r(4), 1 + r(4), 1 + r(2), colors[2])
+          }
+        }
+        if (!portrait) {
+          const sky = ctx.createLinearGradient(0, 0, 0, 95)
+          sky.addColorStop(0, '#5abfee')
+          sky.addColorStop(0.57, '#a8e5fa')
+          sky.addColorStop(1, '#fff6cc')
+          rect(0, 0, W, H, sky)
+          for (let i = 0; i < 17; i++) rect(r(W), r(60), 8 + r(42), 1, '#ffffff36')
+          for (let x = mid - 238; x < W + 85; x += 88 + r(35)) {
+            let y = 17 + r(34)
+            for (let i = 0; i < 11; i++) {
+              let a = x - 26 + r(55),
+                b = r(10) + 4
+              oval(a, y - b / 2, 5 + r(11), b, '#e0f6ff')
+              oval(a - 2, y - b / 2 - 2, 5 + r(10), b, '#fffff1')
+            }
+            rect(x - 43, y, 86, 3, '#e0f6ff')
+            rect(x - 32, y + 3, 55, 2, '#e0f6ff')
+            rect(x + 28, y - 1, 26, 1, '#fffff1')
+          }
+          for (let layer = 0; layer < 3; layer++) {
+            for (let x = 0; x < W; x += 2) {
+              const a = x - mid
+              let y = 65 + layer * 12 + 7 * Math.cos(a * 0.038 + layer * 1.7) + 5 * Math.sin(a * 0.073) + r(2)
+              rect(x, y, 2, 59, ['#89c9d3', '#62b4ae', '#4c9b80'][layer])
+              if (layer === 2) {
+                const h = r(12)
+                rect(x, y - h, 2, h + 1, '#4c9b80')
+                rect(x - 1, y - h + 4, 4, h, '#4c9b80')
+              }
+            }
+          }
+          const back = ['#24846b', '#4ea464', '#86c657'],
+            front = ['#156149', '#30844a', '#5da943']
+          for (let x = -10; x < W + 20; x += 15) leaves(x, 93 + Math.cos((x - mid) / 45) * 7, 12, back)
+          rect(0, 99, W, 61, '#a8d74e')
+          for (let x = 0; x < W; x++) rect(x, 98 + Math.sin((x - mid) / 30) * 3 + r(3), 1, 6, '#d7e965')
+          for (let i = 0; i < W * 1.8; i++) {
+            let x = r(W),
+              y = 103 + r(51)
+            rect(x, y, 2 + r(13), 1 + r(2), ['#85c64d', '#77bc46', '#dbed6b', '#c6e662'][r(4)])
+          }
+          // A canopy framing the clearing
+          for (const sign of [-1, 1]) {
+            ctx.save()
+            if (sign === 1) {
+              ctx.translate(W, 0)
+              ctx.scale(-1, 1)
+            }
+            const edge = Math.max(0, mid - 54),
+              trunk = Math.floor(edge * 0.45)
+            if (edge > 45) {
+              for (let y = 0; y < 112; y++) {
+                let a = trunk + Math.round(6 * Math.sin(y * 0.05)),
+                  w = 11 + Math.floor(Math.abs(y - 76) * 0.09)
+                rect(a - w, y, w * 2, 1, '#493e37')
+                rect(a - 5, y, w, 1, '#765439')
+                rect(a + 6, y, w - 7, 1, '#976636')
+                if (y % 7 < 5) rect(a + 10, y, 2, 1, '#bc803c')
+              }
+              line(trunk, 66, trunk + 31, 25, '#624432', 8)
+              line(trunk + 5, 60, trunk + 39, 18, '#92623a', 3)
+              line(trunk - 6, 72, trunk - 39, 42, '#503f36', 9)
+              for (let i = 0; i < 15; i++) leaves(r(trunk + 21), 25 + r(23), 17, front)
+              for (let i = 0; i < 10; i++) leaves(r(trunk + 42), r(22), 18, ['#237449', '#4b9c3c', '#9ac93f'])
+            }
+            for (let x = 0; x < Math.max(edge * 0.83, 7); x += 12) leaves(x, 98 + r(12), 15, front)
+            for (let i = 0; i < 6; i++)
+              leaves(r(Math.max(1, edge * 0.5)), r(17) - 6, 14, ['#27834c', '#69b33c', '#c5dd4b'])
+            ctx.restore()
+          }
+          for (let i = 0; i < W * 2; i++) {
+            let x = r(W),
+              y = 105 + r(55),
+              h = 1 + r(1 + (y - 95) * 0.13)
+            if (y > 131) rect(x, y, 6, 13, '#68b83e')
+            const c = ['#71b435', '#4b9c3b', '#a2d337', '#d1ec55'][r(4)]
+            line(x, y, x - 2, y - h, c)
+            line(x, y, x + 1, y - h - 1, c)
+          }
+          const ground = close ? 115 : 125
+          oval(mid, ground, 46, 6, '#71ad43')
+          oval(mid, ground, 35, 4, '#4c923d')
+          for (let i = 0; i < W * 0.28; i++) {
+            let x = r(W),
+              y = 107 + r(51)
+            if (Math.abs(mid - x) < 42 && y < 139) continue
+            let s = y > 130 ? 2 : 1,
+              c = ['#fffef5', '#fffef5', '#ffca31', '#ff9592'][r(4)]
+            line(x, y, x, y + 4 * s, '#368a41', s)
+            rect(x - 2 * s, y, 5 * s, s * 2, c)
+            rect(x - s, y - s * 1.5, 3 * s, 5 * s, c)
+            rect(x - s / 2, y, s * 2, s * 2, '#ffac23')
+          }
+          for (let i = 0; i < W * 0.48; i++) {
+            let x = r(W),
+              y = 147 + r(23) - Math.abs(x - mid) * 0.05
+            line(x, y + 8, x + 5 - r(12), y - r(8), ['#236e42', '#399347', '#57a938', '#8ccd34'][r(4)], 2 + r(2))
+          }
+          for (let i = 0; i < 9; i++) star(r(W), 37 + r(79), '#fffcc0', r(2) + 1)
+          star(mid - 42, 53, '#ffffd8', 4)
+          star(mid + 39, 64, '#fff7a0', 3)
+          star(mid + 47, 58, '#fffee0', 1)
+        }
+        ctx.save()
+        ctx.translate(mid, portrait ? 49 : 84)
+        if (close) ctx.translate(0, -10)
+        // Hand-drawn sprite rows, mirrored about the face
+        const dog = kind === 2,
+          fox = kind === 3,
+          gray = kind === 1
+        const ink = '#382938',
+          dark = gray ? '#424052' : fox ? '#a43d21' : '#b85b26',
+          fur = gray ? '#676779' : fox ? '#e86422' : dog ? '#dc8739' : '#f8972b',
+          light = gray ? '#9795a2' : fox ? '#ff9e34' : '#ffc04b',
+          milk = '#fff9de',
+          shade = '#ebc799'
+        function pair(x, y, w, h, c) {
+          rect(x, y, w, h, c)
+          rect(-x - w + 1, y, w, h, c)
+        }
+        function shape(rows, c) {
+          for (const [y, b, w] of rows) rect(-w, y, w * 2 + 1, b - y + 1, c)
+        }
+        // curled tail
+        for (let [size, c] of [
+          [7, ink],
+          [5, fur],
+        ]) {
+          for (let i = 0; i < 35; i++) {
+            let t = i / 34
+            oval(13 + 21 * Math.sin(t * 2.25), 34 - 26 * t, size, size, c)
+          }
+        }
+        oval(30, 9, 5, 6, fox ? milk : light)
+        rect(31, 14, 8, 4, dark)
+        rect(30, 24, 9, 4, dark)
+        shape(
+          [
+            [0, 10, 17],
+            [11, 16, 20],
+            [17, 21, 22],
+            [22, 25, 24],
+            [26, 35, 25],
+            [36, 37, 24],
+            [38, 39, 22],
+            [40, 41, 16],
+          ],
+          ink,
+        )
+        shape(
+          [
+            [2, 13, 15],
+            [14, 19, 18],
+            [20, 22, 20],
+            [23, 27, 22],
+            [28, 35, 23],
+            [36, 37, 21],
+          ],
+          fur,
+        )
+        pair(17, 25, 6, 3, dark)
+        pair(17, 31, 4, 2, dark)
+        shape(
+          [
+            [12, 17, 15],
+            [18, 21, 13],
+            [22, 25, 11],
+            [26, 33, 8],
+            [34, 37, 10],
+          ],
+          shade,
+        )
+        shape(
+          [
+            [15, 18, 14],
+            [19, 22, 11],
+            [23, 26, 8],
+            [27, 31, 6],
+          ],
+          milk,
+        )
+        pair(13, 25, 2, 11, ink)
+        pair(1, 31, 1, 8, ink)
+        pair(0, 35, 1, 4, ink)
+        pair(2, 34, 11, 6, shade)
+        pair(4, 33, 7, 5, milk)
+        pair(2, 36, 11, 3, milk)
+        pair(7, 38, 1, 2, '#c29272')
+        if (!dog) {
+          pair(20, -38, 4, 5, ink)
+          pair(17, -36, 8, 6, ink)
+          pair(14, -34, 12, 9, ink)
+          pair(11, -31, 16, 13, ink)
+          pair(8, -28, 19, 12, ink)
+          pair(20, -35, 2, 4, light)
+          pair(17, -33, 6, 6, light)
+          pair(14, -31, 10, 12, fur)
+          pair(11, -28, 14, 10, fur)
+          pair(20, -31, 2, 4, '#b95444')
+          pair(18, -28, 5, 7, '#f7826b')
+          pair(16, -25, 7, 6, '#ffaf82')
+        }
+        shape(
+          [
+            [-27, -26, 9],
+            [-25, -23, 14],
+            [-22, -18, 20],
+            [-17, -14, 24],
+            [-13, -8, 26],
+            [-7, 4, 28],
+            [5, 8, 26],
+            [9, 11, 23],
+            [12, 13, 20],
+            [14, 15, 16],
+            [16, 17, 10],
+          ],
+          ink,
+        )
+        shape(
+          [
+            [-25, -24, 9],
+            [-23, -21, 14],
+            [-20, -17, 19],
+            [-16, -12, 22],
+            [-11, -7, 24],
+            [-6, 4, 26],
+            [5, 7, 24],
+            [8, 9, 21],
+            [10, 11, 18],
+            [12, 13, 14],
+            [14, 15, 9],
+          ],
+          fur,
+        )
+        shape(
+          [
+            [-25, -24, 8],
+            [-23, -21, 13],
+            [-20, -18, 18],
+            [-17, -12, 20],
+            [-11, -5, 22],
+            [-4, 2, 23],
+          ],
+          light,
+        )
+        if (dog) {
+          pair(16, -23, 8, 3, ink)
+          pair(20, -20, 7, 23, ink)
+          pair(23, -17, 7, 22, ink)
+          pair(26, -13, 6, 16, ink)
+          pair(17, -21, 6, 5, fur)
+          pair(21, -18, 4, 19, dark)
+          pair(23, -15, 5, 18, dark)
+          pair(26, -11, 4, 12, fur)
+        } else if (!fox) {
+          rect(-2, -25, 5, 11, dark)
+          rect(-1, -14, 3, 3, dark)
+          pair(8, -23, 4, 6, dark)
+          pair(7, -17, 3, 3, dark)
+          pair(20, -10, 5, 3, dark)
+          pair(18, -9, 3, 2, dark)
+          pair(21, -3, 5, 3, dark)
+        }
+        shape(
+          [
+            [-10, -6, 2],
+            [-5, -3, 4],
+            [-2, 1, 6],
+            [2, 4, 9],
+            [5, 6, 16],
+            [7, 8, 21],
+            [9, 10, 19],
+            [11, 12, 16],
+            [13, 14, 13],
+            [15, 15, 8],
+          ],
+          milk,
+        )
+        pair(18, 2, 6, 4, milk)
+        pair(14, 4, 8, 4, milk)
+        pair(10, -7, 5, 2, ink)
+        pair(8, -5, 9, 8, ink)
+        pair(10, 3, 5, 2, ink)
+        pair(10, 1, 5, 2, gray ? '#e6a347' : '#6b905d')
+        pair(12, 1, 2, 2, ink)
+        rect(9, -5, 3, 3, 'white')
+        rect(-15, -5, 3, 3, 'white')
+        pair(17, 4, 5, 2, '#ffb293')
+        rect(-3, 1, 7, 2, ink)
+        rect(-2, 2, 5, 2, dog ? ink : '#e98171')
+        rect(-1, 4, 3, 2, ink)
+        pair(1, 6, 4, 1, ink)
+        pair(5, 5, 1, 1, ink)
+        if (dog) {
+          rect(-4, 7, 9, 4, ink)
+          rect(-2, 8, 5, 5, '#f58277')
+        } else {
+          pair(24, 2, 8, 1, ink)
+          pair(24, 6, 5, 1, ink)
+          pair(29, 7, 3, 1, ink)
+        }
+        ctx.restore()
+      }
+    </script>
+    <script>
+      // Prototype model. Each submission advances by elapsed time, independently of navigation.
+      const catalog = [
+        {
+          name: 'Felis catus',
+          kind: 0,
+          trait: ['善于攀爬', 'Agile climber'],
+          fact: ['行走时，柔软的肉垫能减轻脚步声。', 'Soft paw pads help muffle footsteps.'],
+        },
+        {
+          name: 'Canis lupus familiaris',
+          kind: 2,
+          trait: ['嗅觉灵敏', 'Keen sense of smell'],
+          fact: [
+            '鼻尖湿润，有助于捕捉空气中的气味分子。',
+            'A moist nose helps capture scent particles in the air.',
+          ],
+        },
+        { name: 'Vulpes vulpes', kind: 3 },
+      ]
+      const species = (k) => catalog[k < 2 ? 0 : k - 1]
+      const guest = () => ({ en: false, records: [], sample: 0, bound: false })
+      function phase(o, now) {
+        const age = now - o.start
+        return age < 850
+          ? 'queue'
+          : age < 2400
+            ? 'identify'
+            : o.kind === 3
+              ? 'outside'
+              : age < o.duration
+                ? 'drawing'
+                : 'ready'
+      }
+      function totals(g, now) {
+        const cards = g.records.filter((o) => phase(o, now) === 'ready')
+        return {
+          cards,
+          lit: new Set(cards.map((o) => species(o.kind))).size,
+          unseen: cards.filter((o) => !o.seen).length,
+        }
+      }
+      function submit(g, photo, slow, now) {
+        const o = { ...photo, start: now, duration: slow ? 14500 : 6200, seen: false }
+        g.records.unshift(o)
+        return o
+      }
+      // Public mock links encode only the artwork, signature and displayed calendar date.
+      function publicCard(o, author) {
+        return [author, o.kind, date(o)].join('-')
+      }
+      function readCard(code) {
+        const m = /^([AB])-([012])-(\d{4}-\d{2}-\d{2})$/.exec(code)
+        return m && { author: m[1], kind: +m[2], start: Date.parse(m[3] + 'T12:00:00') }
+      }
+    </script>
+    <script>
+      const $ = (s) => document.querySelector(s)
+      const app = $('#app'),
+        sheet = $('#sheet'),
+        camera = $('#camera')
+      const params = new URLSearchParams(location.search)
+      const invited = readCard(location.hash.slice(1))
+      const host = invited?.author || /^#guest-([AB])$/.exec(location.hash)?.[1]
+      const storageKey = 'darwindex.prototype.1' + (host ? '.invite.' + host : '')
+      const fresh = () => ({
+        A: guest(),
+        B: guest(),
+        actor: host === 'A' ? 'B' : 'A',
+        page: 'home',
+        web: false,
+        wx: false,
+        code: '',
+        id: 0,
+        photo: null,
+        variant: 'A',
+      })
+      let state = fresh()
+      try {
+        state = JSON.parse(sessionStorage.getItem(storageKey)) || state
+      } catch {}
+      const variants = ['A', 'B', 'C', 'D']
+      let variant = variants.includes(params.get('variant')) ? params.get('variant') : 'A'
+      let modal = '',
+        now = Date.now(),
+        stamp = '',
+        timer,
+        limited = false
+      const who = () => state.actor,
+        g = () => state[who()],
+        tr = (zh, en) => (g().en ? en : zh),
+        pair = (a) => a[+g().en]
+      const nick = (a) => (a === 'A' ? 'Pico' : 'Moss')
+      const player = (a) => tr('游客' + (a === 'A' ? '甲' : '乙'), 'Guest ' + a)
+      const labels = () => [
+        tr('正常收集', 'Collect'),
+        tr('暂未收录', 'Unlisted'),
+        tr('离开再找回', 'Return later'),
+        tr('微信相机受限', 'WeChat limit'),
+      ]
+      const phases = () => ({
+        queue: tr('提交排队中', 'Queued'),
+        identify: tr('识别中', 'Identifying'),
+        drawing: tr('生成中', 'Drawing'),
+        outside: tr('暂未收录', 'Not in catalog yet'),
+        ready: tr('已成卡', 'Collected'),
+      })
+      const paths = {
+        camera:
+          'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1 M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+        book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+        log: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5V3M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4',
+        globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20',
+        phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
+        next: 'M9 6l6 6-6 6',
+        prev: 'M15 6l-6 6 6 6',
+        down: 'M6 9l6 6 6-6',
+        close: 'M6 6l12 12M6 18 18 6',
+        switch: 'M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5',
+        tune: 'M3 6h4m4 0h10M3 17h10m4 0h4M7 4h4v4H7zM13 15h4v4h-4z',
+        share:
+          'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+        check: 'M4 13l5 5L20 6',
+        star: 'M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z',
+        copy: 'M8 8h12v13H8zM4 16H3V3h12v1',
+        chat: 'M20 15q2-2 2-5 0-7-10-7T2 10q0 4 4 6l-1 4 5-3q5 1 8-1M8 10h.2m7.8 0h.2',
+        lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+        leaf: 'M4 18C-1 7 14 5 21 3c0 14-8 20-17 15ZM2 22 14 10',
+      }
+      const icon = (k) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>'
+      const logo =
+        '<svg aria-hidden="true" viewBox="0 0 32 32" style="stroke:none;fill:currentColor"><path d="M8 1h5v2h2v7H8V8H6V3h2zm11 0h5v2h2v5h-2v2h-7V3h2zM1 10h4v2h2v6H2v-2H0v-5h1zm26 0h4v1h1v5h-2v2h-5v-6h2zM12 12h8v2h3v5h3v2h2v7h-2v2h-7v-2h-6v2H6v-2H4v-7h2v-2h3v-5h3z"/><path fill="#ffcf4b" d="M15 15h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>'
+      function btn(key, label, cls = '', sym = '', aria = '') {
+        return `<button type="button" class="${cls}" data-act="${key}" ${aria ? 'aria-label="' + aria + '"' : ''}>${sym ? icon(sym) : ''}${label}</button>`
+      }
+      const primary = (act, title, sym = 'camera') => btn(act, title, 'primary', sym)
+      const secondary = (act, title, sym = '') => btn(act, title, 'secondary', sym)
+      const art = (k, mode = '') => `<canvas aria-hidden="true" class="pixel ${mode}" data-kind="${k}"></canvas>`
+      const date = (o) => {
+        const d = new Date(o.start)
+        return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => ('' + n).padStart(2, '0')).join('-')
+      }
+      const time = (o) => new Date(o.start).toTimeString().slice(0, 5)
+      const record = () => g().records.find((o) => o.start === state.id)
+      const stats = () => totals(g(), now)
+      const sample = () => (variant === 'B' ? 3 : g().sample)
+      const currentLink = () => location.href.split(/[?#]/)[0] + '#' + state.code
+      const isPublic = () => ['public', 'chat', 'blocked'].includes(state.page)
+      const again = () => primary('again', tr('再拍一只', 'Take another'))
+      const journal = () => btn('log', tr('查看日志', 'View journal'), 'link', 'log')
+      function header() {
+        const here = state.page
+        const avatar = art(who() === 'A' ? 0 : 1, 'avatar')
+        return `<header><div class="brand">${logo}DarwinDex</div>
+ ${
+   isPublic()
+     ? ''
+     : `<nav>${[
+         ['home', 'camera', tr('拍摄', 'Capture')],
+         ['dex', 'book', tr('图鉴', 'Dex')],
+         ['log', 'log', tr('日志', 'Journal')],
+       ]
+         .map(([key, sym, title]) =>
+           btn(
+             key,
+             title + (key === 'log' && stats().unseen ? '<i class="dot"></i>' : ''),
+             here === key ||
+               (key === 'home' && ['preview', 'result'].includes(here)) ||
+               (key === 'dex' && here === 'entry')
+               ? 'active'
+               : '',
+             sym,
+           ),
+         )
+         .join('')}</nav>`
+ }
+ <div class="row">${btn('lang', tr('EN', '简中'), 'locale', 'globe', tr('切换英语', 'Switch to Chinese'))}
+ ${isPublic() ? '' : btn('review', avatar + player(who()) + icon('down'), 'user')}</div></header>`
+      }
+      function switcher() {
+        const i = variants.indexOf(variant)
+        return `<div class="switch">${btn('left', '', '', 'prev', tr('上一场景', 'Previous scenario'))}${btn('review', tr('场景', 'Demo') + ' ' + variant + ' · ' + labels()[i], '', 'tune')}${btn('right', '', '', 'next', tr('下一场景', 'Next scenario'))}</div>`
+      }
+      function source(o) {
+        return o.src ? `<img alt="${tr('照片预览', 'Photo preview')}" src="${o.src}">` : art(o.kind, 'close')
+      }
+      function home() {
+        const side = (key, sym, title) => btn(key, '<span>' + icon(sym) + '</span>' + title, 'side')
+        const name =
+          variant === 'B'
+            ? tr('目录外示例', 'Unlisted sample')
+            : variant === 'C'
+              ? tr('延长等待', 'Long wait')
+              : state.wx
+                ? tr('微信内模拟', 'WeChat demo')
+                : state.web
+                  ? tr('浏览器模拟', 'Browser demo')
+                  : tr('模拟取景', 'Demo camera')
+        return `<section class="finder">${art(sample())}<span class="hud">${name}</span>
+ ${variant === 'B' ? '' : `<div class="count">${[0, 1, 2].map((n) => '<i class="' + (n === sample() ? 'on' : '') + '"></i>').join('')}</div>`}
+ <div class="focus"><i></i><i></i><i></i><i></i></div>
+ <div class="hint">${tr('保持距离，尽量只对准一只动物', 'Keep your distance. Focus on one animal.')}</div></section>
+ <div class="controls">${side('camera', 'phone', tr('系统相机', 'Device'))}
+ ${btn('snap', tr('拍照', 'Capture'), 'primary shutter', 'camera')}
+ ${variant === 'B' ? side('normal', 'switch', tr('换回目录内', 'In catalog')) : side('cycle', 'switch', tr('换一只', 'Next sample'))}</div>`
+      }
+      function preview() {
+        return `<section class="finder preview">${source(state.photo)}<span class="hud">${tr('照片预览 · 未提交', 'Preview · Not submitted')}</span><div class="hint">${state.photo.src ? tr('照片仅存本标签页，识别与卡面使用示例', 'Photo stays in this tab. Results use a sample.') : tr('主体清晰吗？确认后开始识别', 'Subject in focus? Confirm to identify.')}</div></section>
+ <div class="controls confirm">${secondary('retake', tr('重拍', 'Retake'), 'switch')}${primary('submit', tr('确认提交', 'Confirm'), 'check')}</div>`
+      }
+      function result(o) {
+        const stage = phase(o, now)
+        if (stage === 'ready') return card(o, false)
+        const drawing = stage === 'drawing',
+          outside = stage === 'outside',
+          known = drawing || outside
+        return `<section class="panel waiting stack"><div class="snapshot">${source(o)}</div>
+ <div class="eyebrow">${known ? icon('check') + tr('识别成功', 'Identified') : tr('正在处理观察', 'Processing observation')}</div>
+ <h1>${known ? '<em>' + species(o.kind).name + '</em>' : phases()[stage] + '…'}</h1>
+ ${
+   outside
+     ? `<b class="badge">${phases().outside}</b><p>${tr('已保存到你的私有日志。本次不生成卡片，也不会点亮图鉴。', 'Saved privately in your journal. No card or Dex entry for this observation.')}</p>`
+     : `<progress max="${o.duration}" value="${now - o.start}"></progress>
+ <p>${drawing ? tr('卡片生成中，可稍后在日志查看', 'Drawing your card. Check the journal later.') : tr('提交已保存，可在日志查看进度', 'Saved. Follow progress in the journal.')}</p>`
+ }
+ ${known ? again() : ''}${journal()}</section>`
+      }
+      function card(o, pub) {
+        const sp = species(o.kind)
+        const owner = pub ? o.author : who()
+        return `<section class="collection stack">
+ ${pub ? `<div class="eyebrow">${icon('lock')}${state.web ? tr('系统浏览器', 'Browser') : tr('微信', 'WeChat')} · ${tr('好友分享的只读卡片', 'Shared card · Read only')}</div>` : ''}
+ <article class="card"><div class="land">${art(o.kind)}</div>
+ <div class="details stack">
+ <div class="between name"><h1><em>${sp.name}</em></h1>
+ ${pub ? '' : btn('entry', tr('已点亮图鉴', 'In Dex') + icon('next'), 'lit', 'book')}</div>
+ <div class="row"><b class="trait">${icon('leaf')}${pair(sp.trait)}</b><small>${tr('稀有度未开放', 'Rarity unavailable')}</small></div>
+ <p><strong>${tr('小知识', 'Field note')}</strong>　${pair(sp.fact)}</p>
+ <div class="between signature"><b>${tr('发现者', 'Found by')} · ${nick(owner)}</b><span>${date(o)}</span></div>
+ </div></article>
+ ${
+   pub
+     ? primary('first', tr('拍我的第一张', 'Take my first photo')) +
+       btn('report', tr('报告问题', 'Report an issue'), 'link')
+     : `<div class="cardActions">${again()}${secondary('share', tr('分享', 'Share'), 'share')}</div>${bindNotice()}`
+ }
+ </section>`
+      }
+      function bindNotice() {
+        return g().bound
+          ? `<small>${tr('已模拟绑定 · 仅本次演示有效', 'Mock binding · demo session only')}</small>`
+          : `<div class="notice">${tr('清理浏览器数据后可能无法找回收藏。', 'Clearing browser data may lose your collection.')} ${btn('bind', tr('绑定邮箱', 'Bind email'), 'link')}</div>`
+      }
+      function dex() {
+        const { cards, lit } = stats()
+        return `<section class="list stack"><div class="between"><h1>${tr('我的图鉴', 'My Dex')}</h1><b>${lit} / 2 ${tr('种已点亮', 'discovered')}</b></div>
+ <div class="grid">${catalog
+   .slice(0, 2)
+   .map((sp) => {
+     let arr = cards.filter((o) => species(o.kind) === sp)
+     return btn(
+       arr.length ? 'entry' + sp.kind : 'unknown',
+       art(arr[0]?.kind ?? sp.kind, 'avatar') +
+         '<em>' +
+         sp.name +
+         '</em><small>' +
+         (arr.length
+           ? arr.length + tr(' 张个体卡', arr.length === 1 ? ' card' : ' cards')
+           : tr('未发现', 'Undiscovered')) +
+         '</small>',
+       'panel cell ' + (arr.length ? '' : 'unknown'),
+     )
+   })
+   .join('')}</div>${again()}</section>`
+      }
+      function rows(records) {
+        return records
+          .map((o) => {
+            const stage = phase(o, now),
+              ready = stage === 'ready'
+            const label = ready && !o.seen ? tr('可查看', 'Ready') : phases()[stage]
+            const name =
+              stage === 'queue' || stage === 'identify' ? tr('新观察', 'New observation') : species(o.kind).name
+            return btn(
+              'open' + o.start,
+              `${ready ? art(o.kind, 'avatar') : '<span class="thumb">' + source(o) + '</span>'}<span class="desc"><em>${name}</em><small>${date(o)} · ${time(o)}</small></span><span class="status ${ready ? 'done' : ''}">${label}</span>${icon('next')}`,
+              'record',
+            )
+          })
+          .join('')
+      }
+      function list(entry) {
+        const arr = entry ? stats().cards.filter((o) => species(o.kind).kind === state.entry) : g().records
+        return `<section class="list stack"><div class="between"><h1>${entry ? '<em>' + species(state.entry).name + '</em>' : tr('私有日志', 'Private journal')}</h1>
+ ${entry ? btn('dex', tr('图鉴', 'My Dex'), 'link', 'book') : '<b>' + nick(who()) + '</b>'}</div>
+ <div class="panel records">${arr.length ? rows(arr) : '<p>' + tr('还没有观察记录，去拍第一只吧。', 'No observations yet. Take your first photo.') + '</p>'}</div>
+ ${arr.length ? again() : primary('home', tr('去拍照', 'Take a photo'))}${entry ? '' : bindNotice()}</section>`
+      }
+      function chat() {
+        const o = readCard(state.code)
+        return `<section class="panel stack chat">
+ <div class="eyebrow">${icon('chat')}${tr('模拟微信聊天', 'Simulated WeChat')} · ${player(who())}</div>
+ <b>${nick(o.author)}</b>
+ ${btn('openLink', `<strong>${tr('看看我发现了谁！', 'Look what I found!')}</strong><div class="between"><em>${species(o.kind).name}</em>${art(o.kind, 'avatar')}</div><small>DarwinDex · ${tr('点击查看个体卡', 'Tap to view card')}</small>`, 'bubble')}</section>`
+      }
+      function blocked() {
+        return `<section class="panel stack waiting"><h1>${tr('微信内相机受限', 'Camera unavailable in WeChat')}</h1>
+ <p>${tr('点右上角「···」，选择「在浏览器打开」，或复制链接到 Safari / Chrome。', 'Tap ··· at the top right and choose Open in Browser, or paste this link into Safari or Chrome.')}</p>
+ <p>${tr('换浏览器后，可能无法访问原浏览器未绑定的游客收藏。', 'A new browser may not have access to your unbound guest collection.')}</p>
+ ${linkBox()}${primary('browser', tr('模拟在浏览器打开', 'Simulate browser handoff'), 'globe')}${btn('openLink', tr('返回分享卡', 'Back to card'), 'link')}</section>`
+      }
+    </script>
+    <script>
+      function linkBox() {
+        return `<div class="copy"><input readonly aria-label="${tr('卡片链接', 'Card link')}" value="${currentLink()}">${btn('copy', tr('复制链接', 'Copy link'), 'link', 'copy')}</div>`
+      }
+      function review() {
+        const instructions = [
+          tr(
+            '拍照，重拍或确认。等学名自动变成卡，再从卡下方分享给另一位游客。',
+            'Capture, retake or confirm. Wait for a name and card, then share with the other guest.',
+          ),
+          tr(
+            '拍照并确认。核对学名和日志，卡数与点亮数应保持不变。',
+            'Confirm a capture. Check the name and journal. Card and Dex counts should stay the same.',
+          ),
+          tr(
+            '等学名出现，点「再拍一只」。停在新预览，等日志红点出现，再找回旧卡。',
+            'After identification, take another photo. Stay in preview until a journal dot appears. Open the earlier card.',
+          ),
+          tr(
+            '以乙打开甲的链接。尝试拍第一张，按指引转浏览器，再打开同一张卡。',
+            'Open A’s link as B. Try the first photo, follow the browser instructions, then return to the same card.',
+          ),
+        ]
+        const { lit, cards, unseen } = stats()
+        const first = g().records.at(-1)
+        return `<h2>${tr('原型评审', 'Prototype review')}</h2>
+ <p>${tr('能否从拍照顺利拿到首卡，离开后找回，再邀请朋友开始收集？', 'Can you collect a first card, find it again and bring a friend back?')}</p>
+ <div class="summary"><b>${player(who())} · ${nick(who())} · ${state.wx ? tr('微信', 'WeChat') : tr('浏览器', 'Browser')}</b>
+ <div>${g().records.length}${tr(' 次观察', g().records.length === 1 ? ' observation' : ' observations')} · ${cards.length}${tr(' 张卡', cards.length === 1 ? ' card' : ' cards')} · ${lit}${tr(' 种点亮', ' species')} · ${unseen}${tr(' 张未看', ' unseen')}</div>
+ <div>${tr('首次提交', 'First submission')} · ${first ? phases()[phase(first, now)] : tr('尚未提交', 'None')}</div></div>
+ <div class="choices">${variants.map((v, i) => btn('scenario' + v, v + ' · ' + labels()[i], v === variant ? 'chosen' : '')).join('')}</div>
+ <p>${instructions[variants.indexOf(variant)]}</p>
+ ${host || isPublic() ? '' : `<div class="choices">${['A', 'B'].map((a) => btn('player' + a, player(a) + ' · ' + nick(a), who() === a ? 'chosen' : '')).join('')}</div>`}
+ <small>${tr('切换场景保留日志，未提交预览会关闭。仅当前标签页会话保存进度。', 'Switching scenarios keeps records but closes previews. Progress lives in this tab session only.')}</small>
+ ${btn('reset', tr('重新开始评审', 'Restart demo'), 'link')}`
+      }
+      function modalContent() {
+        switch (modal) {
+          case 'review':
+            return review()
+          case 'reset':
+            return (
+              '<h2>' +
+              tr('清空本次演示记录？', 'Clear this demo session?') +
+              '</h2>' +
+              primary('clear', tr('清空并重来', 'Reset'), 'switch')
+            )
+          case 'share':
+            return `<h2>${tr('分享这张个体卡', 'Share this card')}</h2><p>${tr('仅分享卡面、署名和日期，不含原照和私有日志。', 'Share the card, signature and date only. Original photos and journals stay private.')}</p>
+  ${linkBox()}${primary('send', tr('模拟发给' + (who() === 'A' ? '乙' : '甲') + ' · 打开微信', 'Simulate WeChat · open as ' + (who() === 'A' ? 'B' : 'A')), 'chat')}`
+          case 'report':
+            return (
+              '<h2>' +
+              tr('报告问题', 'Report an issue') +
+              '</h2>' +
+              secondary('receipt', tr('物种识别有误', 'Wrong species')) +
+              secondary('receipt', tr('图片／文字不当', 'Inappropriate image or text'))
+            )
+          case 'bind':
+            return (
+              '<h2>' +
+              tr('模拟邮箱绑定', 'Simulate email binding') +
+              '</h2><p>' +
+              tr('不会发送邮件或同步收藏。', 'No email will be sent or collection synced.') +
+              '</p>' +
+              primary('bound', tr('模拟绑定成功', 'Simulate success'), 'check')
+            )
+          case 'original':
+            return `<h2>${tr('本次观察 · 原照', 'Observation · Original')}</h2><div class="snapshot">${source(record())}</div>`
+        }
+      }
+      function popup(name) {
+        modal = name
+        sheet.innerHTML =
+          btn('close', '', 'closeModal', 'close', tr('关闭', 'Close')) +
+          '<div class="stack">' +
+          modalContent() +
+          '</div>'
+        if (!sheet.open) sheet.showModal()
+        draw()
+      }
+      function dismiss() {
+        modal = ''
+        sheet.close()
+      }
+      function notify(msg) {
+        clearTimeout(timer)
+        $('#toast').textContent = msg
+        timer = setTimeout(() => ($('#toast').textContent = ''), 2500)
+      }
+      function draw() {
+        document.querySelectorAll('canvas').forEach((c) => {
+          if (!c.clientWidth) return
+          const frame = c.closest('.finder')
+          if (frame) frame.style.setProperty('--focus', Math.round(frame.clientHeight * 0.69) + 'px')
+          paint(c, +c.dataset.kind, c.classList.contains('avatar'), c.classList.contains('close'))
+        })
+      }
+      function save() {
+        state.variant = variant
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify(state))
+        } catch {
+          try {
+            sessionStorage.removeItem(storageKey)
+          } catch {}
+          if (!limited) {
+            limited = true
+            notify(tr('存储不足，刷新可能丢失进度', 'Storage limited. Reload may lose progress.'))
+          }
+        }
+      }
+      function signature() {
+        return g()
+          .records.map((o) => phase(o, now))
+          .join()
+      }
+      function render() {
+        now = Date.now()
+        const o = record()
+        if (state.page === 'result' && !o) state.page = 'log'
+        if (state.page === 'result' && phase(o, now) === 'ready') o.seen = true
+        document.documentElement.lang = tr('zh-CN', 'en')
+        const view = {
+          home,
+          preview,
+          result: () => result(o),
+          log: () => list(false),
+          dex,
+          entry: () => list(true),
+          chat,
+          public: () => card(readCard(state.code), true),
+          blocked,
+        }
+        const original =
+          state.page === 'result' && phase(o, now) === 'ready'
+            ? btn('original', tr('查看原照', 'View original'), 'link')
+            : ''
+        app.innerHTML =
+          header() +
+          '<main class="' +
+          (isPublic() ? 'visitor' : '') +
+          '">' +
+          view[state.page]() +
+          original +
+          '</main>' +
+          switcher()
+        stamp = signature()
+        draw()
+        save()
+      }
+      function go(page) {
+        state.page = page
+        if (invited && page === 'home' && location.hash) {
+          try {
+            history.replaceState(null, '', location.pathname + location.search + '#guest-' + invited.author)
+          } catch {}
+        }
+        if (page !== 'preview') state.photo = null
+        render()
+        window.scrollTo(0, 0)
+      }
+      function switchGuest(a) {
+        state.actor = a
+        state.id = 0
+        state.wx = false
+        state.web = false
+      }
+      function visit(code, wechat) {
+        state.code = code
+        const o = readCard(code)
+        switchGuest(o.author === 'A' ? 'B' : 'A')
+        state.wx = wechat
+        state.web = !wechat
+        go(wechat ? 'chat' : 'public')
+      }
+      function scenario(v) {
+        variant = v
+        try {
+          const url = new URL(location.href)
+          url.searchParams.set('variant', v)
+          history.replaceState(null, '', url)
+        } catch {}
+        state.web = state.wx = false
+        if (v === 'D') {
+          const shared = totals(state.A, Date.now()).cards[0]
+          const code = invited
+            ? location.hash.slice(1)
+            : readCard(state.code)?.author === (host || 'A')
+              ? state.code
+              : publicCard(shared || { kind: 0, start: Date.now() - 10000 }, host || 'A')
+          visit(code, true)
+        } else go('home')
+      }
+      function act(action) {
+        if (action === 'copy') {
+          const input = sheet.open ? sheet.querySelector('input') : $('.copy input')
+          input.focus()
+          input.select()
+          input.setSelectionRange(0, input.value.length)
+          let copied = false
+          try {
+            copied = document.execCommand('copy')
+          } catch {}
+          if (!copied && navigator.clipboard) {
+            navigator.clipboard.writeText(input.value).then(
+              () => copyResult(true),
+              () => copyResult(false),
+            )
+          } else copyResult(copied)
+          function copyResult(ok) {
+            input.nextElementSibling.textContent = ok ? tr('已复制', 'Copied') : tr('请长按复制', 'Hold to copy')
+          }
+          return
+        }
+        if (sheet.open) dismiss()
+        if (action.startsWith('scenario')) return scenario(action.at(-1))
+        if (action.startsWith('player')) {
+          switchGuest(action.at(-1))
+          return go('home')
+        }
+        if (/^open[0-9]+$/.test(action)) {
+          state.id = +action.slice(4)
+          return go('result')
+        }
+        if (action.startsWith('entry')) {
+          state.entry = action === 'entry' ? species(record().kind).kind : +action.slice(5)
+          return go('entry')
+        }
+        switch (action) {
+          case 'left':
+          case 'right':
+            return scenario(variants[(variants.indexOf(variant) + (action === 'left' ? 3 : 1)) % 4])
+          case 'lang':
+            g().en = !g().en
+            return render()
+          case 'review':
+          case 'reset':
+          case 'bind':
+          case 'report':
+          case 'original':
+            return popup(action)
+          case 'clear':
+            state = fresh()
+            if (invited) switchGuest(invited.author === 'A' ? 'B' : 'A')
+            return scenario('A')
+          case 'bound':
+            g().bound = true
+            return render()
+          case 'receipt':
+            return notify(tr('模拟报告已收到 · #001', 'Demo report received · #001'))
+          case 'home':
+          case 'dex':
+          case 'log':
+            return go(action)
+          case 'retake':
+            return go('home')
+          case 'normal':
+            return scenario('A')
+          case 'again':
+            if (variant === 'B') return scenario('A')
+            g().sample = (g().sample + 1) % 3
+            return go('home')
+          case 'cycle':
+            g().sample = (g().sample + 1) % 3
+            return render()
+          case 'camera':
+            camera.value = ''
+            return camera.click()
+          case 'snap':
+            state.photo = { kind: sample() }
+            return go('preview')
+          case 'submit':
+            if (state.page !== 'preview' || !state.photo) return
+            state.id = submit(g(), state.photo, variant === 'C', Date.now()).start
+            return go('result')
+          case 'unknown':
+            return notify(tr('成卡后点亮此条目', 'Collect a card to unlock this entry'))
+          case 'share':
+            state.code = publicCard(record(), who())
+            save()
+            return popup('share')
+          case 'send':
+            return visit(state.code, true)
+          case 'openLink':
+            return go('public')
+          case 'first':
+            return go(variant === 'D' && state.wx ? 'blocked' : 'home')
+          case 'browser':
+            state.wx = false
+            state.web = true
+            return go('public')
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-act]')
+        if (target) act(target.dataset.act)
+        else if (e.target === sheet) dismiss()
+      })
+      sheet.oncancel = () => (modal = '')
+      document.addEventListener('keydown', (e) => {
+        if (sheet.open || e.target.matches('input,textarea,[contenteditable]')) return
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') act(e.key === 'ArrowRight' ? 'right' : 'left')
+      })
+      camera.onchange = () => {
+        const file = camera.files[0]
+        if (!file) return
+        const img = new Image(),
+          url = URL.createObjectURL(file)
+        img.onload = () => {
+          const c = document.createElement('canvas'),
+            scale = Math.min(1, 720 / Math.max(img.width, img.height))
+          c.width = img.width * scale
+          c.height = img.height * scale
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+          URL.revokeObjectURL(url)
+          state.photo = { kind: sample(), src: c.toDataURL('image/jpeg', 0.72) }
+          go('preview')
+        }
+        img.onerror = () => {
+          URL.revokeObjectURL(url)
+          notify(tr('照片无法打开，请重拍或用模拟拍照', 'Cannot open image. Retake or use the demo camera.'))
+        }
+        img.src = url
+      }
+      window.addEventListener('resize', draw)
+      setInterval(() => {
+        now = Date.now()
+        if (signature() !== stamp) {
+          render()
+          if (modal === 'review') popup('review')
+        }
+        const bar = $('progress')
+        if (bar) bar.value = now - record().start
+      }, 180)
+      window.addEventListener('hashchange', () => location.reload())
+      if (invited) visit(location.hash.slice(1), false)
+      else if (variant !== state.variant) scenario(variant)
+      else render()
+    </script>
+  </body>
+</html>
