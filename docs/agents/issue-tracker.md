@@ -1,0 +1,21 @@
+# GitHub Issues
+
+DarwinDex 的工程规格和开发任务发布到 `lovelybowen/DarwinDex` 的 GitHub Issues。Google Docs 的 [v0.1 产品规格评审稿](https://docs.google.com/document/d/1C8X35DffnE3ItMevARF_mNhhtStafc5PV0jJp8Z-L5I) 是需求来源，发布工程规格时引用相应来源。
+
+## 日常操作
+
+- 发布前用 `gh repo view --json nameWithOwner` 核对目标仓库。
+- 用 `gh issue create` 发布规格或任务，用 `gh issue list` 查找任务，用 `gh issue view <编号> --comments` 读取任务与讨论。
+- 用 `gh issue comment` 记录进展，创建 Issue 或评论时用 `--body-file` 提交多行正文。
+- 用 `gh issue edit` 增减[分流标签](triage-labels.md)。关闭任务前在评论中记录结论，再运行 `gh issue close`。
+- 使用 GitHub 子 Issue 将任务关联到父规格，使用原生阻塞关系记录依赖。原生关联不可用时，在子任务正文中用 `Part of #<父任务编号>` 或 `Blocked by: #<阻塞项编号>` 链接对应 Issue。
+
+## Wayfinder
+
+主 Issue 使用 `wayfinder:map` 标签，记录目标与已作决策。每个子 Issue 解决一个问题，按类型使用 `wayfinder:research`、`wayfinder:prototype`、`wayfinder:grilling` 或 `wayfinder:task`。
+
+从开放、尚无人认领且所有阻塞项均已关闭的子 Issue 中按地图顺序选择，先指派给负责人。解决后在子 Issue 记录答案并关闭，将结论摘要和链接写回主 Issue。
+
+## Pull requests as a triage surface
+
+**PRs as a request surface: no.**
