@@ -1,10 +1,15 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi'
-import { createClient } from '@supabase/supabase-js'
+import { database } from './database.js'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import {
   authorize,
   journal,
+  illustration,
+  discoveries,
+  progress,
+  Collection,
+  Discovery,
   Journal,
   receive,
   Observation,
@@ -14,8 +19,6 @@ import { privatePhotos } from './photos.js'
 import type { Database } from './database.types.js'
 
 const settings = z.object({
-  SUPABASE_URL: z.url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   H5_ORIGIN: z.url(),
 })
 
@@ -24,12 +27,34 @@ function receipt(row: Pick<Row, 'id' | 'status' | 'received_at'>) {
   return { id: row.id, status: row.status, receivedAt: row.received_at }
 }
 
-export function createApp() {
+export function createApp(startTask?: (id: string) => Promise<void>) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
-  const db = createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
+  const db = database()
+  async function dispatch(id: string, retry = true): Promise<void> {
+    if (!startTask) return
+    try {
+      const { data } = await db
+        .from('pending_tasks')
+        .select('stage')
+        .eq('observation_id', id)
+        .eq('stage', 'queued')
+        .is('dispatched_at', null)
+        .maybeSingle()
+        .throwOnError()
+      if (!data) return
+      await startTask(id)
+      await db
+        .from('pending_tasks')
+        .update({ dispatched_at: new Date().toISOString() })
+        .eq('observation_id', id)
+        .throwOnError()
+    } catch {
+      // Recheck the durable task once. Further attempts require submission replay.
+      if (retry) return dispatch(id, false)
+      console.warn('Discovery dispatch pending')
+    }
+  }
   const app = new OpenAPIHono<{ Variables: { guest: string } }>({
     defaultHook: (result, c) => {
       if (!result.success) return c.json({ code: 'invalid_request' }, 400)
@@ -59,6 +84,49 @@ export function createApp() {
       .throwOnError()
     return Boolean(data)
   }
+  function history(guest: string) {
+    return db
+      .from('observations')
+      .select(
+        'id,receivedAt:received_at,pending_tasks!inner(stage,species(id,scientificName:scientific_name,zh,en,traitZh:trait_zh,traitEn:trait_en),card:cards(id,issuedAt:issued_at))',
+      )
+      .eq('owner_id', guest)
+      .order('received_at', { ascending: false })
+  }
+  type Entry = Awaited<ReturnType<typeof history>>['data']
+  function discovery({ id, receivedAt, pending_tasks }: NonNullable<Entry>[number]) {
+    const { stage, species, card } = pending_tasks
+    return Discovery.parse({
+      id,
+      receivedAt,
+      stage: stage === 'recognized' ? 'drawing' : stage,
+      species,
+      card,
+    })
+  }
+  app.openapi(discoveries, async (c) => {
+    const { data } = await history(c.get('guest')).throwOnError()
+    return c.json(Collection.parse({ observations: data.map(discovery) }), 200)
+  })
+  app.openapi(progress, async (c) => {
+    const { data } = await history(c.get('guest'))
+      .eq('id', c.req.valid('param').id)
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json({ code: 'not_found' }, 404)
+    return c.json(discovery(data), 200)
+  })
+  app.openapi(illustration, async (c) => {
+    const { data } = await db
+      .from('cards')
+      .select('artwork_key,pending_tasks!inner(observations!inner(owner_id))')
+      .eq('id', c.req.valid('param').id)
+      .eq('pending_tasks.observations.owner_id', c.get('guest'))
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json({ code: 'not_found' }, 404)
+    return c.body(await photos.read(data.artwork_key), 200, { 'Content-Type': 'image/png' })
+  })
   app.openapi(journal, async (c) => {
     const { data } = await db
       .from('observations')
@@ -88,6 +156,7 @@ export function createApp() {
       if (prior.upload_sha256 !== upload.sha256 || prior.upload_bytes !== upload.bytes) {
         return c.json({ code: 'conflict' }, 409)
       }
+      await dispatch(prior.id)
       return c.json(Observation.parse(receipt(prior)), 200)
     }
     if (!(await eligible(guest))) return c.json({ code: 'ineligible' }, 403)
@@ -103,7 +172,9 @@ export function createApp() {
     if (error?.code === '42501') return c.json({ code: 'ineligible' }, 403)
     if (error?.code === '23505') return c.json({ code: 'conflict' }, 409)
     if (error) throw error
-    return c.json(Observation.parse(receipt(data)), 200)
+    const saved = Observation.parse(receipt(data))
+    await dispatch(saved.id)
+    return c.json(saved, 200)
   })
   return app
 }

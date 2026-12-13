@@ -139,8 +139,6 @@
 }
 .shell .log {
   background: linear-gradient(var(--function-top), var(--function-bottom));
-  margin-top: var(--inset);
-  width: 100%;
 }
 .journal {
   padding: var(--inset);
@@ -205,4 +203,90 @@
   .shell button:active {
     transform: none;
   }
+}
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  border-radius: var(--panel);
+  padding: var(--pad);
+  box-shadow: inset 0 2px var(--neutral-top);
+}
+.card img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--key);
+  border: 2px solid var(--edge);
+  display: block;
+  margin: var(--pad) 0;
+}
+.names,
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap);
+  width: 100%;
+}
+.names h1 {
+  margin: 0;
+  font: var(--heading-zh);
+}
+.names h1:lang(en) {
+  font: var(--heading-en);
+}
+.names i,
+.journal i {
+  color: var(--info);
+  font: var(--body-en);
+}
+.details strong {
+  color: var(--gold);
+}
+.card small,
+.card time {
+  color: var(--muted);
+}
+.controls button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+nav.controls {
+  align-items: stretch;
+}
+nav.controls .log:first-child {
+  flex: 1.55;
+}
+.controls .primary {
+  flex: 1.65;
+}
+.controls:lang(en) {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+@media (max-width: 360px) {
+  .names h1:lang(zh-CN) {
+    font-size: 1.5rem;
+  }
+}
+.unread {
+  display: block;
+  font: var(--body-zh);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--key);
+}
+.unread:lang(en) {
+  font: var(--body-en);
+}
+.unread::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+  margin-right: var(--gap);
 }

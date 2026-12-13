@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { bucket, storage } from './fixtures.js'
+import { admin, bucket, storage } from './fixtures.js'
+import { readFileSync } from 'node:fs'
 
 const created = await storage.fetch(bucket!, { method: 'PUT' })
 if (!created.ok && created.status !== 409) throw new Error('Local bucket unavailable')
@@ -15,3 +16,12 @@ const cors = await storage.fetch(bucket + '?cors', {
   },
 })
 if (!cors.ok) throw new Error('Local CORS setup failed: ' + cors.status)
+
+const cat = JSON.parse(readFileSync('tests/cat.json', 'utf8'))
+await admin.from('species').upsert(cat).throwOnError()
+const sample = await storage.fetch(bucket + '/fixtures/01D.png', {
+  method: 'PUT',
+  body: new Uint8Array(readFileSync('poc/card-detail/art/01D.png')),
+  headers: { 'Content-Type': 'image/png' },
+})
+if (!sample.ok) throw new Error('Sample unavailable')

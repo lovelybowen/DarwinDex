@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
-export type Observation = components['schemas']['Observation']
+export type Discovery = components['schemas']['Discovery']
 export type Preview = { url: string; photo: Blob; submissionId: string }
 
 export async function preview(file: File): Promise<Preview> {
@@ -58,7 +58,7 @@ async function player(createGuest: boolean) {
 export async function journal() {
   const api = await player(false)
   if (!api) return []
-  const { data, error } = await api.GET('/v1/observations', { cache: 'no-store' })
+  const { data, error } = await api.GET('/v1/discoveries', { cache: 'no-store' })
   if (error) throw error
   return data.observations
 }
@@ -80,4 +80,29 @@ export async function submit({ photo, submissionId }: Preview) {
   const result = await api.POST('/v1/observations', { body })
   if (result.error) throw result.error
   return result.data
+}
+
+export async function progress(id: string, signal: AbortSignal) {
+  const api = await player(false)
+  if (!api) throw new Error('No session')
+  const { data, error } = await api.GET('/v1/discoveries/{id}', {
+    params: { path: { id } },
+    signal,
+    cache: 'no-store',
+  })
+  if (error) throw error
+  return data
+}
+
+export async function artwork(id: string, signal: AbortSignal) {
+  const api = await player(false)
+  if (!api) throw new Error('No session')
+  const { data, error } = await api.GET('/v1/cards/{id}/illustration', {
+    params: { path: { id } },
+    signal,
+    cache: 'no-store',
+    parseAs: 'blob',
+  })
+  if (error) throw error
+  return data
 }

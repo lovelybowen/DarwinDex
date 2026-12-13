@@ -69,3 +69,60 @@ export const journal = createRoute({
     ...failures,
   },
 })
+
+export const Discovery = z
+  .object({
+    id: z.uuid(),
+    receivedAt: z.iso.datetime({ offset: true }),
+    stage: z.enum(['queued', 'recognizing', 'drawing', 'ready', 'review', 'stopped']),
+    species: z
+      .object({
+        id: z.string(),
+        scientificName: z.string(),
+        zh: z.string(),
+        en: z.string(),
+        traitZh: z.string(),
+        traitEn: z.string(),
+      })
+      .nullable(),
+    card: z.object({ id: z.uuid(), issuedAt: z.iso.datetime({ offset: true }) }).nullable(),
+  })
+  .openapi('Discovery')
+
+export const Collection = z.object({ observations: z.array(Discovery) })
+export const discoveries = createRoute({
+  method: 'get',
+  path: '/v1/discoveries',
+  security,
+  description:
+    'Private journal with current progress. Group completed cards by species id for the field guide.',
+  responses: { 200: { description: 'Newest first', content: content(Collection) }, ...failures },
+})
+const byId = { params: z.object({ id: z.uuid() }) }
+const unavailable = error('Not found or not yours', 'not_found')
+export const progress = createRoute({
+  method: 'get',
+  path: '/v1/discoveries/{id}',
+  security,
+  request: byId,
+  description: 'Poll only the current observation. Stop on ready, review (unknown result) or stopped.',
+  responses: {
+    200: { description: 'Current discovery', content: content(Discovery) },
+    404: unavailable,
+    ...failures,
+  },
+})
+export const illustration = createRoute({
+  method: 'get',
+  path: '/v1/cards/{id}/illustration',
+  security,
+  request: byId,
+  responses: {
+    200: {
+      description: 'Private card artwork',
+      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: unavailable,
+    ...failures,
+  },
+})

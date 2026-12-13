@@ -25,7 +25,7 @@ class VerificationTests(unittest.TestCase):
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
             ("poc/card-detail/fonts/FieldPixel.otf\0", ["application", "prototype"]),
             ("catalog/cat.json\0", ["catalog"]),
-            ("poc/card-detail/art/01D.png\0", ["prototype"]),
+            ("poc/card-detail/art/01D.png\0", ["application", "prototype"]),
             ("", ["application", "catalog", "prototype"]),
             ("docs/README.md", ["application", "catalog", "prototype"]),
             ("docs/README.md\0ci/verify.py\0", ["application", "catalog", "prototype"]),

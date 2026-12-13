@@ -9,6 +9,39 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      cards: {
+        Row: {
+          artwork_key: string;
+          id: string;
+          issued_at: string;
+          observation_id: string;
+          output_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artwork_key: string;
+          id?: string;
+          issued_at?: string;
+          observation_id: string;
+          output_version: string;
+        };
+        Update: {
+          artwork_key?: string;
+          id?: string;
+          issued_at?: string;
+          observation_id?: string;
+          output_version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cards_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "pending_tasks";
+            referencedColumns: ["observation_id"];
+          },
+        ];
+      };
       eligible_guests: {
         Row: {
           owner_id: string;
@@ -58,14 +91,23 @@ export type Database = {
       };
       pending_tasks: {
         Row: {
+          dispatched_at: string | null;
           observation_id: string;
+          species_id: string | null;
+          stage: string;
         };
         ComputedFields: never;
         Insert: {
+          dispatched_at?: string | null;
           observation_id: string;
+          species_id?: string | null;
+          stage?: string;
         };
         Update: {
+          dispatched_at?: string | null;
           observation_id?: string;
+          species_id?: string | null;
+          stage?: string;
         };
         Relationships: [
           {
@@ -75,13 +117,55 @@ export type Database = {
             referencedRelation: "observations";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "pending_tasks_species_id_fkey";
+            columns: ["species_id"];
+            isOneToOne: false;
+            referencedRelation: "species";
+            referencedColumns: ["id"];
+          },
         ];
+      };
+      species: {
+        Row: {
+          collecting: boolean;
+          en: string;
+          id: string;
+          scientific_name: string;
+          trait_en: string;
+          trait_zh: string;
+          zh: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          collecting?: boolean;
+          en: string;
+          id: string;
+          scientific_name: string;
+          trait_en: string;
+          trait_zh: string;
+          zh: string;
+        };
+        Update: {
+          collecting?: boolean;
+          en?: string;
+          id?: string;
+          scientific_name?: string;
+          trait_en?: string;
+          trait_zh?: string;
+          zh?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      issue_card: {
+        Args: { artwork: string; task: string; version: string };
+        Returns: undefined;
+      };
       receive_observation: {
         Args: {
           digest: string;

@@ -24,6 +24,21 @@ export function privatePhotos() {
   }
   const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/incoming/' + path(owner, upload)
   return {
+    async read(key: string) {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
+      if (!res.ok) throw new Error('Private asset unavailable')
+      return new Uint8Array(await res.arrayBuffer())
+    },
+    async save(key: string, bytes: Uint8Array) {
+      const png = await sharp(bytes).metadata()
+      if (png.format !== 'png' || png.width !== png.height) throw new Error('Invalid sample')
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/png' },
+        body: new Uint8Array(bytes),
+      })
+      if (!res.ok) throw new Error('Private storage unavailable')
+    },
     async sign(owner: string, upload: Upload) {
       const signed = await s3.sign(temp(owner, upload) + '?X-Amz-Expires=300', {
         method: 'PUT',

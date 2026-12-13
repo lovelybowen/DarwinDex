@@ -3,17 +3,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "node --import tsx --env-file-if-exists=.env src/server.ts"
+    "build": "nitro build",
+    "dev": "nitro dev",
+    "start": "node .output/server/index.mjs"
   },
   "dependencies": {
     "@darwindex/contracts": "*",
-    "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1",
     "@supabase/supabase-js": "^2",
     "aws4fetch": "^1",
     "hono": "^4",
+    "nitro": "^3.0.261211-rc",
+    "rollup": "^4.70.2",
     "sharp": "^0.35.6",
+    "workflow": "^5.10.1",
     "zod": "^4"
+  },
+  "devDependencies": {
+    "rolldown": "^1.5.0"
   }
 }
