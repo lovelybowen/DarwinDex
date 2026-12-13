@@ -10,6 +10,7 @@ export default [
       '**/dist/**',
       '**/.nitro/**',
       '**/.output/**',
+      '**/.vercel/output/**',
       '**/.workflow/**',
       '**/.next/**',
       '**/*.d.ts',
