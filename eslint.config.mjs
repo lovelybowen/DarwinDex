@@ -5,7 +5,17 @@ const restrict = (...group) => [
   { patterns: [{ group, message: 'Keep application boundaries explicit.' }] },
 ]
 export default [
-  { ignores: ['**/dist/**', '**/.next/**', '**/*.d.ts', '**/database.types.ts'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/.nitro/**',
+      '**/.output/**',
+      '**/.workflow/**',
+      '**/.next/**',
+      '**/*.d.ts',
+      '**/database.types.ts',
+    ],
+  },
   ...tseslint.configs.recommended,
   {
     files: ['apps/h5/**/*.{ts,tsx}'],
@@ -30,6 +40,22 @@ export default [
         '**/admin/**',
         '@darwindex/h5',
         '@darwindex/admin',
+        'react',
+        'next',
+      ),
+    },
+  },
+  {
+    files: ['packages/jobs/**/*.ts', 'packages/ai/**/*.ts'],
+    rules: {
+      'no-restricted-imports': restrict(
+        '**/apps/**',
+        'hono',
+        'hono/*',
+        '@hono/*',
+        'workflow',
+        'workflow/*',
+        '@workflow/*',
         'react',
         'next',
       ),

@@ -11,7 +11,7 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: [
-    { command: 'node apps/api/dist/apps/api/src/server.js', port: 56324 },
+    { command: 'npm run start -w @darwindex/api', port: 56324, env: { CONTROLLED_DRAW_MS: '2200' } },
     { command: 'npm run start -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000', port: 3000 },
   ],
 })

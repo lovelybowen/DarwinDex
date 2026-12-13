@@ -23,7 +23,7 @@ def scope(raw):
             selected.add("catalog")
         elif path.startswith(("apps/", "packages/", "supabase/", "tests/")):
             selected.add("application")
-        elif path.startswith("poc/card-detail/fonts/"):
+        elif path.startswith("poc/card-detail/fonts/") or path == "poc/card-detail/art/01D.png":
             selected.update({"application", "prototype"})
         elif path.startswith("poc/"):
             selected.add("prototype")

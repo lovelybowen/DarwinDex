@@ -28,19 +28,21 @@ test('retake stays local, confirmation uploads only the second image and refresh
   expect(registrations).toBe(0)
   expect(uploads).toHaveLength(0)
   await page.getByRole('button', { name: '确认提交' }).click()
-  await expect(page.getByText('排队中')).toBeVisible()
+  await expect(page.getByRole('listitem')).toContainText('观察 #')
   expect(registrations).toBe(1)
   expect(uploads).toHaveLength(1)
   const sent = await sharp(uploads[0]).metadata()
   expect(sent.width).toBe(64)
   expect(sent.exif).toBeUndefined()
   const item = page.getByRole('listitem')
-  const saved = await item.innerText()
+  const saved = await item.locator('strong').innerText()
+  const received = await item.locator('time').getAttribute('datetime')
   await page.reload()
   await page.getByRole('button', { name: '私有日志' }).click()
-  await expect(item).toHaveText(saved, { useInnerText: true })
+  await expect(item).toContainText(saved)
+  await expect(item.locator('time')).toHaveAttribute('datetime', received!)
   await page.getByRole('button', { name: 'EN' }).click()
-  await expect(page.getByText('Queued')).toBeVisible()
+  await expect(item).toContainText('Observation #')
   expect(registrations).toBe(1)
 })
 
@@ -95,4 +97,86 @@ test('a lost receipt is not described as unsent and a retry reuses the observati
   await page.getByRole('button', { name: '重试' }).click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('listitem')).toContainText(original.slice(0, 8))
+})
+
+test('confirmation reveals the name before automatic D artwork, recoverable from journal and guide', async ({
+  page,
+}) => {
+  await qualify(page, () => {})
+  await page.goto('/')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo })
+  const start = Date.now()
+  await page.getByRole('button', { name: '确认提交' }).click()
+  await expect(page.getByText('Felis catus')).toBeVisible({ timeout: 10000 })
+  const named = Date.now()
+  const art = page.getByRole('img', { name: '家猫个体插画' })
+  await expect(art).toHaveCount(0)
+  await expect(art).toBeVisible({ timeout: 10000 })
+  console.log('Synthetic cat, confirm to name / name to art (ms)', named - start, Date.now() - named)
+  const title = page.getByRole('heading', { name: '家猫' })
+  await expect(title).toBeVisible()
+  await expect(page.getByRole('button', { name: '再拍一只' })).toBeVisible()
+  for (const entry of ['私有日志', '图鉴']) {
+    await page.reload()
+    await page.getByRole('button', { name: entry }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await page.getByRole('button', { name: /查看个体卡/ }).click()
+    await expect(art).toBeVisible()
+  }
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.addStyleTag({ content: 'html { font-size: 125% }' })
+  for (const label of ['家猫', 'Domestic Cat']) {
+    if (label === 'Domestic Cat') await page.getByRole('button', { name: 'EN', exact: true }).click()
+    await expect(page.getByRole('heading', { name: label })).toBeVisible()
+    await expect(page.getByText('Felis catus')).toBeVisible()
+    const date = page.locator('time')
+    await expect(date).toHaveText(/\d{2,4}\/\d{2}\/\d{2,4}/)
+    // Keep the date box and glyphs in the snapshot without depending on today's date.
+    await date.evaluate(
+      (node, fixed) => {
+        node.textContent = fixed
+      },
+      label === '家猫' ? '2026/12/12' : '12/12/2026',
+    )
+    await expect(page).toHaveScreenshot(label === '家猫' ? 'card-zh.png' : 'card-en.png', {
+      fullPage: true,
+      maxDiffPixelRatio: 0.002,
+    })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
+})
+
+test('finishing the previous card during a second preview only updates the journal', async ({
+  page,
+}) => {
+  await qualify(page, () => {})
+  await page.goto('/')
+  const file = { name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo }
+  await page.locator('input[type=file]').setInputFiles(file)
+  const progress = page.waitForResponse(
+    (res) => res.url().includes('/v1/discoveries/') && res.request().method() === 'GET',
+  )
+  await page.getByRole('button', { name: '确认提交' }).click()
+  const request = (await progress).request()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: '再拍一只' }).click()
+  await (await chooser).setFiles(file)
+  const preview = page.getByRole('img', { name: '照片预览' })
+  await expect(preview).toBeVisible()
+  const read = async () => {
+    const response = await page.request.get(request.url(), {
+      headers: { authorization: request.headers().authorization! },
+    })
+    return (await response.json()).stage
+  }
+  expect(await read()).not.toBe('ready')
+  await expect.poll(read, { timeout: 10000 }).toBe('ready')
+  await expect(preview).toBeVisible()
+  await expect(page.getByText('Felis catus')).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('button', { name: '私有日志' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByText('个体卡已完成')).toBeVisible()
 })

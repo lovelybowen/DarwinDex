@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { journal, preview, submit, type Observation, type Preview } from './observations'
+import { Current, Collection } from './discovery'
+import { preview, submit, type Discovery, type Preview } from './observations'
 import { Viewfinder, Icon } from './viewfinder'
 import s from './capture.module.css'
 
@@ -9,18 +10,16 @@ export default function Capture() {
   const camera = useRef<HTMLInputElement>(null)
   const [english, setEnglish] = useState(false)
   const [shot, setShot] = useState<Preview>()
-  const [entries, setEntries] = useState<Observation[]>()
-  const [saved, setSaved] = useState<Observation>()
+  const [collection, setCollection] = useState<'journal' | 'guide'>()
+  const [saved, setSaved] = useState<Discovery>()
   const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<'image' | 'invite' | 'read' | 'submit'>()
+  const [notice, setNotice] = useState<'image' | 'invite' | 'submit'>()
   const tr = (zh: string, en: string) => (english ? en : zh)
   const messages = {
     image: tr('无法读取照片，请重拍。', 'Cannot open this photo. Retake it.'),
     invite: tr('需要邀请资格才能提交。', 'An invitation is required.'),
-    read: tr('日志加载失败，请重试。', 'Could not load the journal. Try again.'),
     submit: tr('未能确认保存。请重试或查看日志。', 'Save not confirmed. Retry or check your journal.'),
-    saved: tr('已保存到私有日志。', 'Saved to your private journal.'),
   }
   useEffect(
     () => () => {
@@ -34,7 +33,7 @@ export default function Capture() {
     setShot(undefined)
     setAttempted(false)
     setSaved(undefined)
-    setEntries(undefined)
+    setCollection(undefined)
     camera.current?.click()
   }
   async function showPreview(file: File) {
@@ -48,25 +47,14 @@ export default function Capture() {
       setBusy(false)
     }
   }
-  async function openJournal() {
-    setBusy(true)
-    setNotice(undefined)
-    try {
-      setEntries(await journal())
-      setSaved(undefined)
-    } catch {
-      setNotice('read')
-    } finally {
-      setBusy(false)
-    }
-  }
   async function confirm() {
     if (!shot || busy) return
     setBusy(true)
     setNotice(undefined)
     setAttempted(true)
     try {
-      setSaved(await submit(shot))
+      const receipt = await submit(shot)
+      setSaved({ ...receipt, stage: 'queued', species: null, card: null })
       setShot(undefined)
     } catch (error) {
       const ineligible = (error as { code?: string })?.code === 'ineligible'
@@ -101,12 +89,10 @@ export default function Capture() {
           if (file) void showPreview(file)
         }}
       />
-      {entries || saved ? (
-        <Journal
-          english={english}
-          entries={saved ? [saved] : (entries ?? [])}
-          heading={saved ? messages.saved : log}
-        />
+      {saved ? (
+        <Current key={saved.id} initial={saved} english={english} />
+      ) : collection ? (
+        <Collection guide={collection === 'guide'} english={english} onSelect={setSaved} />
       ) : (
         <section>
           <div className={s.screen}>
@@ -132,72 +118,63 @@ export default function Capture() {
         {busy ? tr('处理中…', 'Working…') : notice && messages[notice]}
       </div>
       <div className={s.controls}>
-        {entries && (
+        {collection && (
           <button
             disabled={busy}
             onClick={() => {
-              setEntries(undefined)
+              if (saved) setSaved(undefined)
+              else setCollection(undefined)
               setNotice(undefined)
             }}
           >
             {tr('返回', 'Back')}
           </button>
         )}
-        {!entries && shot && (
+        {!collection && shot && (
           <button disabled={busy} onClick={capture}>
             {tr('重拍', 'Retake')}
           </button>
         )}
-        {(!entries || !shot) && (
+        {(!collection || !shot) && (
           <button className={s.primary} disabled={busy} onClick={shot ? confirm : capture}>
             <Icon name={shot ? 'check' : 'camera'} />
             {shot
               ? attempted
                 ? tr('重试', 'Retry')
                 : tr('确认提交', 'Confirm')
-              : tr('拍照', 'Capture')}
+              : saved
+                ? tr('再拍一只', 'Capture again')
+                : tr('拍照', 'Capture')}
           </button>
         )}
       </div>
-      {!entries && (!shot || attempted) && (
-        <button disabled={busy} className={s.log} onClick={openJournal}>
-          <Icon name="book" />
-          {log}
-        </button>
+      {!collection && (!shot || attempted) && (
+        <nav className={s.controls}>
+          <button
+            disabled={busy}
+            className={s.log}
+            onClick={() => {
+              setSaved(undefined)
+              setCollection('journal')
+              setNotice(undefined)
+            }}
+          >
+            <Icon name="book" />
+            {log}
+          </button>
+          <button
+            disabled={busy}
+            className={s.log}
+            onClick={() => {
+              setSaved(undefined)
+              setCollection('guide')
+              setNotice(undefined)
+            }}
+          >
+            {tr('图鉴', 'Field guide')}
+          </button>
+        </nav>
       )}
     </main>
-  )
-}
-
-function Journal({
-  english,
-  entries,
-  heading,
-}: {
-  english: boolean
-  entries: Observation[]
-  heading: string
-}) {
-  return (
-    <section className={s.journal}>
-      <h1>
-        <Icon name="book" />
-        {heading}
-      </h1>
-      {!entries.length && <p>{english ? 'No observations yet.' : '还没有保存的观察。'}</p>}
-      <ol>
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <strong>
-              {english ? 'Observation' : '观察'} #{entry.id.slice(0, 8)}
-            </strong>
-            <span>{english ? 'Queued' : '排队中'}</span>
-            <time dateTime={entry.receivedAt}>
-              {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
-            </time>
-          </li>
-        ))}
-      </ol>
-    </section>
   )
 }
