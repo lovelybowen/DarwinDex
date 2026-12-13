@@ -1,0 +1,19 @@
+{
+  "name": "@darwindex/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "node --import tsx --env-file-if-exists=.env src/server.ts"
+  },
+  "dependencies": {
+    "@darwindex/contracts": "*",
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-openapi": "^1",
+    "@supabase/supabase-js": "^2",
+    "aws4fetch": "^1",
+    "hono": "^4",
+    "sharp": "^0.35.6",
+    "zod": "^4"
+  }
+}

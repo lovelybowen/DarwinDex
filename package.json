@@ -1,0 +1,37 @@
+{
+  "name": "darwindex",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "generate": "node --import tsx packages/contracts/generate.ts && node --import tsx packages/design/generate.ts",
+    "typecheck": "next typegen apps/h5 --webpack && tsc --noEmit",
+    "lint": "eslint apps packages tests",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "build": "npm run build -w @darwindex/api && npm run build -w @darwindex/h5",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^12",
+    "@playwright/test": "1.64.1",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "openapi-diff": "^0.24.1",
+    "openapi-typescript": "^7",
+    "opentype.js": "^1.3.4",
+    "prettier": "^3.10.2",
+    "supabase": "^2",
+    "tsx": "^4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8",
+    "yaml": "^2"
+  }
+}

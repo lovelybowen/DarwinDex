@@ -1,0 +1,32 @@
+/* Generated from DESIGN.md */
+:root {
+  --canvas: #111827;
+  --surface: #1f2937;
+  --raised: #374151;
+  --edge: #06090e;
+  --ink: #ffffff;
+  --muted: #c4cedb;
+  --info: #86baff;
+  --gold: #fbbf24;
+  --primary: #28cc66;
+  --primary-top: #62dc91;
+  --primary-bottom: #22bf5c;
+  --on-primary: #061e12;
+  --function-top: #4186eb;
+  --function-bottom: #2661c4;
+  --neutral-top: #536071;
+  --neutral-bottom: #404b5b;
+  --danger: #ff8585;
+  --speech: #fffbef;
+  --on-speech: #172335;
+  --speaker: #205cb4;
+  --gap: 8px;
+  --inset: 16px;
+  --compact: 11px;
+  --key: 9px;
+  --panel: 13px;
+  --heading-zh: 2rem/1.12 "FieldPixel", monospace;
+  --body-zh: 1rem/1.5 "FieldPixel", monospace;
+  --heading-en: 1rem/1.6 "Press Start 2P", monospace;
+  --body-en: 1.375rem/1.08 "VT323", monospace;
+}
