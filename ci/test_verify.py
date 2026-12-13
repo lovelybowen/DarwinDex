@@ -20,22 +20,26 @@ class VerificationTests(unittest.TestCase):
         for paths, expected in [
             ("docs/README.md\0", []),
             ("docs/clock.md\0", []),
-            ("poc/npm-shrinkwrap.json\0", ["catalog", "prototype"]),
+            ("poc/npm-shrinkwrap.json\0", ["application", "catalog", "prototype"]),
+            ("apps/h5/app/page.tsx\0", ["application"]),
+            ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
+            ("poc/card-detail/fonts/FieldPixel.otf\0", ["application", "prototype"]),
             ("catalog/cat.json\0", ["catalog"]),
             ("poc/card-detail/art/01D.png\0", ["prototype"]),
-            ("", ["catalog", "prototype"]),
-            ("docs/README.md", ["catalog", "prototype"]),
-            ("docs/README.md\0ci/verify.py\0", ["catalog", "prototype"]),
-            ("docs/README.md\0pnpm-lock.yaml\0", ["catalog", "prototype"]),
-            ("DESIGN.md\0", ["catalog", "prototype"]),
-            ("unknown\0", ["catalog", "prototype"]),
+            ("", ["application", "catalog", "prototype"]),
+            ("docs/README.md", ["application", "catalog", "prototype"]),
+            ("docs/README.md\0ci/verify.py\0", ["application", "catalog", "prototype"]),
+            ("docs/README.md\0pnpm-lock.yaml\0", ["application", "catalog", "prototype"]),
+            ("DESIGN.md\0", ["application", "catalog", "prototype"]),
+            ("unknown\0", ["application", "catalog", "prototype"]),
         ]:
             with self.subTest(paths=paths):
                 self.assertEqual(json.loads(verify("scope", stdin=paths).stdout), expected)
 
     def test_report_requires_each_selected_result(self):
         needs = {
-            "baseline": {"result": "success", "outputs": {"scope": '["catalog"]'}},
+            "baseline": {"result": "success", "outputs": {"scope": '["application", "catalog"]'}},
+            "application": {"result": "success"},
             "catalog": {"result": "success"},
             "prototype": {"result": "skipped"},
         }
@@ -58,6 +62,7 @@ class VerificationTests(unittest.TestCase):
         for scope in (None, "", "null", "{}", '["unknown"]'):
             needs = {
                 "baseline": {"result": "success", "outputs": {"scope": scope}},
+                "application": {"result": "skipped"},
                 "catalog": {"result": "skipped"},
                 "prototype": {"result": "skipped"},
             }

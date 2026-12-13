@@ -3,7 +3,7 @@ import json
 from pathlib import PurePosixPath
 import sys
 
-OPTIONAL = {"catalog", "prototype"}
+OPTIONAL = {"application", "catalog", "prototype"}
 
 
 def scope(raw):
@@ -21,6 +21,10 @@ def scope(raw):
             return sorted(OPTIONAL)
         if path.startswith("catalog/"):
             selected.add("catalog")
+        elif path.startswith(("apps/", "packages/", "supabase/", "tests/")):
+            selected.add("application")
+        elif path.startswith("poc/card-detail/fonts/"):
+            selected.update({"application", "prototype"})
         elif path.startswith("poc/"):
             selected.add("prototype")
         elif not (path.startswith("docs/") or path in {"AGENTS.md", "GLOSSARY.md", "README.md"}):

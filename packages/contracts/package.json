@@ -1,0 +1,12 @@
+{
+  "name": "@darwindex/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./player": "./player.d.ts"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1",
+    "zod": "^4"
+  }
+}

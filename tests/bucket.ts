@@ -1,0 +1,17 @@
+import { createHash } from 'node:crypto'
+import { bucket, storage } from './fixtures.js'
+
+const created = await storage.fetch(bucket!, { method: 'PUT' })
+if (!created.ok && created.status !== 409) throw new Error('Local bucket unavailable')
+const body = `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+<CORSRule><AllowedOrigin>http://127.0.0.1:3000</AllowedOrigin><AllowedMethod>PUT</AllowedMethod>
+<AllowedHeader>Content-Type</AllowedHeader></CORSRule></CORSConfiguration>`
+const cors = await storage.fetch(bucket + '?cors', {
+  method: 'PUT',
+  body,
+  headers: {
+    'Content-Type': 'application/xml',
+    'Content-MD5': createHash('md5').update(body).digest('base64'),
+  },
+})
+if (!cors.ok) throw new Error('Local CORS setup failed: ' + cors.status)

@@ -1,0 +1,23 @@
+@font-face {
+  font-family: FieldPixel;
+  src: url('./FieldPixel.otf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../../../poc/card-detail/fonts/PressStart2P-Regular.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: VT323;
+  src: url('../../../poc/card-detail/fonts/VT323-Regular.ttf');
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  margin: 0;
+}
