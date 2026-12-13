@@ -1,8 +1,10 @@
 # DarwinDex H5 1.0 · MVP 评审入口
 
-**2026-12-12 · 工程规格与任务拆分已通过**　[父规格 #1](https://github.com/lovelybowen/DarwinDex/issues/1) 下已发布 [30 个开发任务](engineering/mvp-ticket-review.md)。首批可开始游客提交 [#2](https://github.com/lovelybowen/DarwinDex/issues/2) 和 PR 验证 [#4](https://github.com/lovelybowen/DarwinDex/issues/4)。游客提交完成后可接续家猫自动开卡 [#3](https://github.com/lovelybowen/DarwinDex/issues/3)。
+**2026-12-12 · 工程规格与任务拆分已通过**　[父规格 #1](https://github.com/lovelybowen/DarwinDex/issues/1) 下已发布 [30 个开发任务](engineering/mvp-ticket-review.md)。已合入 develop 的工作包括游客提交 [#2](https://github.com/lovelybowen/DarwinDex/issues/2)、PR 验证 [#4](https://github.com/lovelybowen/DarwinDex/issues/4) 和受控家猫自动开卡 [#3](https://github.com/lovelybowen/DarwinDex/issues/3)。
 
 ## 从哪里读起
+
+**开发前置工作**　暂停接续 MVP 功能任务。先完成 [Stitch 界面评审](product/stitch-index.md)和 [develop 固定测试环境首发](engineering/develop-preview.md)。恢复后，涉及界面的任务按已确认稿核对，合入后在测试地址检查对应版本。GitHub 上的任务标签仍表示各任务本身的准备情况。
 
 | 用途 | 资料 | 当前效力 |
 | --- | --- | --- |
