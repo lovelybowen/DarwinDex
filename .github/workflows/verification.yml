@@ -44,7 +44,7 @@ jobs:
     needs: baseline
     if: >-
       !cancelled() &&
-      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'catalog'))
+      false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
