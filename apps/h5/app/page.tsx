@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Current, Collection } from './discovery'
+import { CurrentDiscovery, Collection, useJournal } from './discovery'
 import { preview, submit, type Discovery, type Preview } from './observations'
 import { Viewfinder, Icon } from './viewfinder'
 import s from './capture.module.css'
@@ -65,6 +65,12 @@ export default function Capture() {
     }
   }
 
+  const history = useJournal(collection === 'journal' && !saved, saved?.id)
+  function openCollection(view: 'journal' | 'guide') {
+    setSaved(undefined)
+    setCollection(view)
+    setNotice(undefined)
+  }
   const log = tr('私有日志', 'Private journal')
   return (
     <main className={s.shell} lang={english ? 'en' : 'zh-CN'}>
@@ -90,9 +96,14 @@ export default function Capture() {
         }}
       />
       {saved ? (
-        <Current key={saved.id} initial={saved} english={english} />
+        <CurrentDiscovery key={saved.id} initial={saved} english={english} />
       ) : collection ? (
-        <Collection guide={collection === 'guide'} english={english} onSelect={setSaved} />
+        <Collection
+          history={history}
+          guide={collection === 'guide'}
+          english={english}
+          onSelect={setSaved}
+        />
       ) : (
         <section>
           <div className={s.screen}>
@@ -148,29 +159,16 @@ export default function Capture() {
           </button>
         )}
       </div>
-      {!collection && (!shot || attempted) && (
+      {!collection && (!shot || attempted || !!history.entries?.length) && (
         <nav className={s.controls}>
-          <button
-            disabled={busy}
-            className={s.log}
-            onClick={() => {
-              setSaved(undefined)
-              setCollection('journal')
-              setNotice(undefined)
-            }}
-          >
+          <button disabled={busy} className={s.log} onClick={() => openCollection('journal')}>
             <Icon name="book" />
-            {log}
+            <span>
+              {log}
+              {history.unread && <small className={s.unread}>{tr('有新卡', 'New card')}</small>}
+            </span>
           </button>
-          <button
-            disabled={busy}
-            className={s.log}
-            onClick={() => {
-              setSaved(undefined)
-              setCollection('guide')
-              setNotice(undefined)
-            }}
-          >
+          <button disabled={busy} className={s.log} onClick={() => openCollection('guide')}>
             {tr('图鉴', 'Field guide')}
           </button>
         </nav>

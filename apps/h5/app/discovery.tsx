@@ -14,61 +14,100 @@ function status(stage: Discovery['stage'], english: boolean) {
   return labels[stage][english ? 1 : 0]
 }
 
-export function Current({ initial, english }: { initial: Discovery; english: boolean }) {
+function ObservationSummary({ entry, english }: { entry: Discovery; english: boolean }) {
+  return (
+    <>
+      <strong>
+        {english ? 'Observation' : '观察'} #{entry.id.slice(0, 8)}
+      </strong>
+      <span>{status(entry.stage, english)}</span>
+      <time dateTime={entry.receivedAt}>
+        {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
+      </time>
+    </>
+  )
+}
+
+function useProgress(initial: Discovery) {
   const [entry, setEntry] = useState(initial)
-  const [image, setImage] = useState<string>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
+    if (initial.card) return
     const controller = new AbortController()
     const { signal } = controller
-    let waiting = true
     let timer: number | undefined
-    let url: string | undefined
-    let namedAt = initial.card ? 0 : Infinity
+    let polling = false
     async function refresh() {
-      if (document.hidden || signal.aborted || !waiting) return
-      waiting = false
+      if (document.hidden || polling || signal.aborted) return
+      polling = true
+      window.clearTimeout(timer)
       try {
-        const next = initial.card ? initial : await progress(initial.id, signal)
+        const next = await progress(initial.id, signal)
         if (signal.aborted) return
-        if (next.species && namedAt === Infinity) namedAt = Date.now()
         setEntry(next)
         setFailed(false)
-        if (next.card) {
-          const blob = await artwork(next.card.id, signal)
-          if (signal.aborted) return
-          url = URL.createObjectURL(blob)
-          // Even a cached result must show the name first on the capture screen.
-          timer = window.setTimeout(() => setImage(url), Math.max(0, namedAt + 1400 - Date.now()))
-          return
-        }
-        if (next.stage === 'review' || next.stage === 'stopped') return
+        if (next.card || next.stage === 'review' || next.stage === 'stopped') return
       } catch {
         if (signal.aborted) return
         setFailed(true)
       }
-      waiting = true
+      polling = false
       timer = window.setTimeout(refresh, 900)
     }
-    const resume = () => {
-      if (!document.hidden && waiting) {
-        window.clearTimeout(timer)
-        timer = undefined
-        void refresh()
-      }
-    }
-    document.addEventListener('visibilitychange', resume)
+    document.addEventListener('visibilitychange', refresh)
     void refresh()
     return () => {
       controller.abort()
       window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', resume)
-      if (url) URL.revokeObjectURL(url)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [initial])
+  return { entry, failed }
+}
+
+export function CurrentDiscovery({ initial, english }: { initial: Discovery; english: boolean }) {
+  const { entry, failed } = useProgress(initial)
+  const [image, setImage] = useState<string>()
+  const [imageFailed, setImageFailed] = useState(false)
+  const [showCard, setShowCard] = useState(Boolean(initial.card))
+  const cardId = entry.card?.id
+  const identified = !!entry.species
+  useEffect(() => {
+    if (!identified || showCard) return
+    const timer = window.setTimeout(() => setShowCard(true), 1400)
+    return () => window.clearTimeout(timer)
+  }, [identified, showCard])
+  useEffect(() => {
+    if (!cardId) return
+    const controller = new AbortController()
+    let url: string | undefined
+    let timer: number | undefined
+    async function load(id: string) {
+      try {
+        const blob = await artwork(id, controller.signal)
+        if (controller.signal.aborted) return
+        url = URL.createObjectURL(blob)
+        setImage(url)
+        setImageFailed(false)
+      } catch {
+        if (controller.signal.aborted) return
+        setImageFailed(true)
+        timer = window.setTimeout(() => load(id), 2000)
+      }
+    }
+    void load(cardId)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [cardId])
+  useEffect(() => {
+    if (showCard && image && cardId) markSeen(cardId)
+  }, [showCard, image, cardId])
   const { species, card } = entry
   const name = english ? species?.en : species?.zh
-  if (image && species && card)
+  if (showCard && image && species && card)
     return (
       <section className={s.card}>
         <div className={s.names}>
@@ -95,60 +134,100 @@ export function Current({ initial, english }: { initial: Discovery; english: boo
       {species && <i>{species.scientificName}</i>}
       <ol>
         <li>
-          <strong>
-            {english ? 'Observation' : '观察'} #{entry.id.slice(0, 8)}
-          </strong>
-          <span>{status(card ? 'drawing' : entry.stage, english)}</span>
-          <time dateTime={entry.receivedAt}>
-            {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
-          </time>
+          <ObservationSummary entry={entry} english={english} />
         </li>
       </ol>
       <p className={s.guide}>
-        {failed
+        {imageFailed
           ? english
-            ? 'Connection lost. Retrying…'
-            : '连接中断，正在重试。'
-          : english
-            ? 'Saved. Find this observation in your private journal.'
-            : '已保存，可在私有日志找回。'}
+            ? 'Illustration unavailable. Retrying…'
+            : '插画加载失败，正在重试。'
+          : failed
+            ? english
+              ? 'Connection lost. Retrying…'
+              : '连接中断，正在重试。'
+            : english
+              ? 'Saved. Find this observation in your private journal.'
+              : '已保存，可在私有日志找回。'}
       </p>
     </section>
   )
+}
+
+function markSeen(id: string) {
+  try {
+    sessionStorage.setItem('seen:' + id, '1')
+  } catch {
+    /* Storage may be disabled. */
+  }
+}
+function unseen({ card }: Discovery) {
+  if (!card) return false
+  try {
+    return !sessionStorage.getItem('seen:' + card.id)
+  } catch {
+    return true
+  }
+}
+
+// Only refresh the journal at low frequency while another observation is pending.
+export function useJournal(open: boolean, current?: string) {
+  const [entries, setEntries] = useState<Discovery[]>()
+  const [failed, setFailed] = useState(false)
+  const [unread, setUnread] = useState(false)
+  useEffect(() => {
+    let active = true
+    let loading = false
+    let timer: number | undefined
+    async function load() {
+      if (document.hidden || loading) return
+      loading = true
+      window.clearTimeout(timer)
+      try {
+        const items = await journal()
+        if (!active) return
+        if (open) {
+          for (const item of items) if (item.card) markSeen(item.card.id)
+        }
+        setUnread(!open && items.some((item) => item.id !== current && unseen(item)))
+        setEntries(items)
+        setFailed(false)
+        if (
+          !items.some(
+            (item) => item.id !== current && ['queued', 'recognizing', 'drawing'].includes(item.stage),
+          )
+        )
+          return
+      } catch {
+        if (!active) return
+        setFailed(true)
+      } finally {
+        loading = false
+      }
+      timer = window.setTimeout(load, 5000)
+    }
+    void load()
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [open, current])
+  return { entries, failed, unread }
 }
 
 export function Collection({
   guide,
   english,
   onSelect,
+  history: { entries, failed },
 }: {
   guide: boolean
   english: boolean
   onSelect: (entry: Discovery) => void
+  history: ReturnType<typeof useJournal>
 }) {
-  const [entries, setEntries] = useState<Discovery[]>()
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let active = true
-    async function load() {
-      if (document.hidden) return
-      try {
-        const items = await journal()
-        if (active) {
-          setEntries(items)
-          setFailed(false)
-        }
-      } catch {
-        if (active) setFailed(true)
-      }
-    }
-    void load()
-    document.addEventListener('visibilitychange', load)
-    return () => {
-      active = false
-      document.removeEventListener('visibilitychange', load)
-    }
-  }, [])
   const cards = new Map<string, Discovery>()
   for (const entry of entries ?? []) {
     if (entry.card && entry.species && !cards.has(entry.species.id)) cards.set(entry.species.id, entry)
@@ -167,22 +246,12 @@ export function Collection({
       <ol>
         {rows?.map((entry) => (
           <li key={entry.id}>
-            {!guide && (
-              <strong>
-                {english ? 'Observation' : '观察'} #{entry.id.slice(0, 8)}
-              </strong>
-            )}
-            <span>{status(entry.stage, english)}</span>
+            {!guide && <ObservationSummary entry={entry} english={english} />}
             {entry.species && (
               <div className={s.names}>
                 <strong>{english ? entry.species.en : entry.species.zh}</strong>
                 <i>{entry.species.scientificName}</i>
               </div>
-            )}
-            {!guide && (
-              <time dateTime={entry.receivedAt}>
-                {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
-              </time>
             )}
             <button onClick={() => onSelect(entry)}>
               {entry.card

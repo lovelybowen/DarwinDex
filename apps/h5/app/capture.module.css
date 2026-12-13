@@ -209,7 +209,7 @@
   background: var(--surface);
   border: 2px solid var(--edge);
   border-radius: var(--panel);
-  padding: var(--compact);
+  padding: var(--pad);
   box-shadow: inset 0 2px var(--neutral-top);
 }
 .card img {
@@ -218,7 +218,7 @@
   border-radius: var(--key);
   border: 2px solid var(--edge);
   display: block;
-  margin: var(--compact) 0;
+  margin: var(--pad) 0;
 }
 .names,
 .details {
@@ -232,7 +232,6 @@
 .names h1 {
   margin: 0;
   font: var(--heading-zh);
-  font-size: 1.5rem;
 }
 .names h1:lang(en) {
   font: var(--heading-en);
@@ -265,4 +264,29 @@ nav.controls .log:first-child {
 .controls:lang(en) {
   flex-direction: column;
   align-items: stretch;
+}
+
+@media (max-width: 360px) {
+  .names h1:lang(zh-CN) {
+    font-size: 1.5rem;
+  }
+}
+.unread {
+  display: block;
+  font: var(--body-zh);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--key);
+}
+.unread:lang(en) {
+  font: var(--body-en);
+}
+.unread::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--danger);
+  border-radius: 50%;
+  margin-right: var(--gap);
 }

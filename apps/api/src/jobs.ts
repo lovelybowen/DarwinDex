@@ -10,16 +10,26 @@ export function jobs(
 ) {
   return discoveryJobs(
     {
+      async load(id, from) {
+        const { data } = await db
+          .from('pending_tasks')
+          .select('species_id,observations!inner(photo_key)')
+          .eq('observation_id', id)
+          .eq('stage', from)
+          .maybeSingle()
+          .throwOnError()
+        return data && { speciesId: data.species_id, photoKey: data.observations.photo_key }
+      },
       async claim(id, from) {
         const { data } = await db
           .from('pending_tasks')
           .update({ stage: from === 'queued' ? 'recognizing' : 'drawing' })
           .eq('observation_id', id)
           .eq('stage', from)
-          .select('species_id,observations!inner(photo_key)')
+          .select('observation_id')
           .maybeSingle()
           .throwOnError()
-        return data && { speciesId: data.species_id, photoKey: data.observations.photo_key }
+        return !!data
       },
       read: photos.read,
       async match(name) {

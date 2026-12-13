@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
 import { Discovery, Ticket } from '../packages/contracts/observations.js'
-import { sample, visitor } from './fixtures.js'
+import { admin, sample, visitor } from './fixtures.js'
 import { jobs } from '../apps/api/src/jobs.js'
 import { controlledModels } from '../packages/ai/controlled.js'
 import { privatePhotos } from '../apps/api/src/photos.js'
-import { admin } from './fixtures.js'
 import { readFileSync } from 'node:fs'
 
 async function submit(app: ReturnType<typeof createApp>) {
@@ -102,7 +101,10 @@ test('a failed workflow start is retried by task id, without losing the receipt'
     ids.push(id)
     if (ids.length === 1) throw new Error('Unavailable')
   })
-  const { receipt, replay } = await submit(app)
+  const { receipt, replay, read } = await submit(app)
+  assert.deepEqual(ids, [receipt.id, receipt.id])
+  await read()
+  assert.deepEqual(ids, [receipt.id, receipt.id])
   assert.equal(receipt.status, 'queued')
   assert.deepEqual(await (await replay()).json(), receipt)
   assert.deepEqual(ids, [receipt.id, receipt.id])
@@ -144,4 +146,36 @@ test('a malformed drawing reply cannot publish an external URL as a card', async
   const result = await read()
   assert.equal(result.stage, 'review')
   assert.equal(result.card, null)
+})
+
+test('a temporary photo failure leaves the step safe to retry before recognition', async () => {
+  const { receipt, read } = await submit(createApp())
+  const photos = privatePhotos()
+  const job = jobs(
+    admin,
+    {
+      ...photos,
+      async read() {
+        throw new Error('temporarily unavailable')
+      },
+    },
+    controlledModels(photos),
+  )
+  await assert.rejects(job.recognize(receipt.id))
+  assert.equal((await read()).stage, 'queued')
+  await jobs(admin, photos, controlledModels(photos)).recognize(receipt.id)
+  assert.equal((await read()).stage, 'drawing')
+})
+
+test('reading progress does not dispatch a stranded task, replay uses its original id', async () => {
+  const starts: string[] = []
+  const app = createApp(async (id) => {
+    starts.push(id)
+    if (starts.length <= 2) throw new Error('Unavailable')
+  })
+  const { read, receipt, replay } = await submit(app)
+  assert.equal((await read()).stage, 'queued')
+  assert.deepEqual(starts, [receipt.id, receipt.id])
+  assert.deepEqual(await (await replay()).json(), receipt)
+  assert.deepEqual(starts, [receipt.id, receipt.id, receipt.id])
 })

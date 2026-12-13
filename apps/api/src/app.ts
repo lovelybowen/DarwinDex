@@ -31,24 +31,27 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
   const db = database()
-  async function dispatch(id: string) {
+  async function dispatch(id: string, retry = true): Promise<void> {
     if (!startTask) return
-    const { data } = await db
-      .from('pending_tasks')
-      .select('stage')
-      .eq('observation_id', id)
-      .eq('stage', 'queued')
-      .is('dispatched_at', null)
-      .maybeSingle()
-    if (!data) return
     try {
+      const { data } = await db
+        .from('pending_tasks')
+        .select('stage')
+        .eq('observation_id', id)
+        .eq('stage', 'queued')
+        .is('dispatched_at', null)
+        .maybeSingle()
+        .throwOnError()
+      if (!data) return
       await startTask(id)
       await db
         .from('pending_tasks')
         .update({ dispatched_at: new Date().toISOString() })
         .eq('observation_id', id)
+        .throwOnError()
     } catch {
-      // The committed outbox is durable. A replay or progress read may dispatch the same id.
+      // Recheck the durable task once. Further attempts require submission replay.
+      if (retry) return dispatch(id, false)
       console.warn('Discovery dispatch pending')
     }
   }
@@ -111,7 +114,6 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
       .maybeSingle()
       .throwOnError()
     if (!data) return c.json({ code: 'not_found' }, 404)
-    if (data.pending_tasks.stage === 'queued') await dispatch(data.id)
     return c.json(discovery(data), 200)
   })
   app.openapi(illustration, async (c) => {

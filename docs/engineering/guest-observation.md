@@ -50,8 +50,8 @@ npm run e2e
 
 [#3](https://github.com/lovelybowen/DarwinDex/issues/3) 对应父规格 S07、S10、S14。按上方步骤在隔离环境验证。启动时 [测试脚本](../../tests/bucket.ts) 将[家猫测试目录](../../tests/cat.json)写入本地数据库，并把 [D 版样图](../../poc/card-detail/art/01D.png) 写入临时私有桶。目录和图像不随应用打包。仅测试环境设置 `CONTROLLED_SPECIES` 为识别回复，`CONTROLLED_DRAW_MS` 为模拟绘图耗时。Vercel 正式环境禁用该适配器。
 
-- 原提交和日志接口保留 T01 的排队回执。当前 H5 使用 [OpenAPI](../../packages/contracts/player.json) 中的 `GET /v1/discoveries` 获取本人的日志和图鉴数据，只轮询 `GET /v1/discoveries/{id}` 查看当前观察。卡面通过本人鉴权的 `GET /v1/cards/{id}/illustration` 读取，离页释放临时图像地址。
-- [工作流](../../apps/api/workflows/discovery.ts) 随 Hono 经 Nitro 构建。任务主键沿用观察编号，步骤只传这一个编号。[独立任务](../../packages/jobs/discovery.ts) 按阶段领取，从私有桶取已去定位的照片。识别按学名匹配开放物种，发卡事务再次核对开放状态，观察唯一约束防止重发。启动失败后，重放提交或再次读取当前进度会尝试补派。绘图回复不确定时保留学名并进入待核对。
+- 原提交和日志接口保留 T01 的排队回执。当前 H5 使用 [OpenAPI](../../packages/contracts/player.json) 中的 `GET /v1/discoveries` 获取本人的日志和图鉴数据，只轮询 `GET /v1/discoveries/{id}` 查看当前观察。卡面通过本人鉴权的 `GET /v1/cards/{id}/illustration` 读取，离页释放临时图像地址。另有未完成观察时，每 5 秒刷新日志，回到前台立即刷新。新卡提示只出现在日志入口，会话内记录已读状态。
+- [工作流](../../apps/api/workflows/discovery.ts) 随 Hono 经 Nitro 构建。任务主键沿用观察编号，步骤只传这一个编号。[独立任务](../../packages/jobs/discovery.ts) 按阶段领取，从私有桶取已去定位的照片。识别按学名匹配开放物种，发卡事务再次核对开放状态，观察唯一约束防止重发。启动失败后按原编号核对并补派一次。两次均失败时保留任务，重放提交可以补派，进度查询只读。原照读取在领取模型调用之前，临时故障允许工作流重试。绘图回复不确定时保留学名并进入待核对。
 - 本地验证使用 Node.js 22.22.0、Linux x64、Playwright Chromium、Workflow SDK 本地执行环境和生产构建。浏览器用例记录确认至学名、学名至卡面两段耗时，模拟绘图设为 2200 毫秒。快速结果首次展示时为名称保留至少 1400 毫秒。耗时仅用于复查交互。
 - [接口与任务测试](../../tests/discoveries.test.ts) 覆盖跨游客访问、并发投递、重复通知、旧回执、启动失败、未知结果和非法插画引用。[浏览器测试](../../tests/capture.spec.ts) 验证自动开卡、刷新找回、再拍时旧卡不抢占预览。相对 T01，拍摄页新增图鉴入口，[中文](../../tests/capture.spec.ts-snapshots/capture-zh-linux.png)和[英文](../../tests/capture.spec.ts-snapshots/capture-en-linux.png)均更新基准。新增[中文卡面](../../tests/capture.spec.ts-snapshots/card-zh-linux.png)和[英文卡面](../../tests/capture.spec.ts-snapshots/card-en-linux.png)基准，截图日期固定，320px、125% 字号、减少动态效果。
 - 仅验证家猫样卡流程。断点恢复和放弃见 T06，多卡切换和完整物种资料见 T07，计费及模型切换见 T18、T19。未验证云端部署、真实模型效果、真机或受邀体验。

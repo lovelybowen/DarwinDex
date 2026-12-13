@@ -32,3 +32,5 @@ npm run typecheck
 npm test
 npm run build
 npm run e2e
+NITRO_PRESET=vercel npm run build -w @darwindex/api
+test -s apps/api/.vercel/output/functions/.well-known/workflow/v1/flow.func/.vc-config.json

@@ -159,24 +159,37 @@ test('finishing the previous card during a second preview only updates the journ
     (res) => res.url().includes('/v1/discoveries/') && res.request().method() === 'GET',
   )
   await page.getByRole('button', { name: '确认提交' }).click()
-  const request = (await progress).request()
+  expect((await (await progress).json()).stage).not.toBe('ready')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '再拍一只' }).click()
   await (await chooser).setFiles(file)
   const preview = page.getByRole('img', { name: '照片预览' })
   await expect(preview).toBeVisible()
-  const read = async () => {
-    const response = await page.request.get(request.url(), {
-      headers: { authorization: request.headers().authorization! },
-    })
-    return (await response.json()).stage
-  }
-  expect(await read()).not.toBe('ready')
-  await expect.poll(read, { timeout: 10000 }).toBe('ready')
+  const log = page.getByRole('button', { name: /私有日志/ })
+  await expect(log).toBeVisible()
+  await expect(log).toContainText('有新卡', { timeout: 12000 })
   await expect(preview).toBeVisible()
   await expect(page.getByText('Felis catus')).toHaveCount(0)
-  await page.reload()
-  await page.getByRole('button', { name: '私有日志' }).click()
+  await log.click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('个体卡已完成')).toBeVisible()
+  await page.getByRole('button', { name: '返回' }).click()
+  await expect(preview).toBeVisible()
+  await expect(log).not.toContainText('有新卡')
+})
+
+test('journal updates in place and failed artwork loads do not restart progress', async ({ page }) => {
+  await qualify(page, () => {})
+  await page.goto('/')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo })
+  await page.getByRole('button', { name: '确认提交' }).click()
+  await page.getByRole('button', { name: '私有日志' }).click()
+  await expect(page.getByText('个体卡已完成')).toBeVisible({ timeout: 12000 })
+  await page.route('**/illustration', (route) => route.abort(), { times: 1 })
+  await page.getByRole('button', { name: '查看个体卡' }).click()
+  await expect(page.getByText('个体卡已完成')).toBeVisible()
+  await expect(page.getByText('插画加载失败，正在重试。')).toBeVisible()
+  await expect(page.getByRole('img', { name: '家猫个体插画' })).toBeVisible()
 })

@@ -12,10 +12,9 @@ export function controlledModels(assets: Assets): Models {
     async recognize({ photo }) {
       return { clear: photo.length > 0, scientificName }
     },
-    async draw({ callId, photo, style }) {
+    async draw({ outputKey: key, photo, style }) {
       if (!photo.length) throw new Error('Missing reference')
       await new Promise((resolve) => setTimeout(resolve, Number(process.env.CONTROLLED_DRAW_MS ?? 0)))
-      const key = 'illustrations/' + callId + '.png'
       await assets.save(key, await assets.read('fixtures/01D.png'))
       return { key, version: 'controlled-' + style + '-1' }
     },
