@@ -1,0 +1,1771 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#374151" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; font-src 'self'; img-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>DarwinDex · 个体卡</title>
+  <style>
+    /* GNU Unifont 16.0.04, subset for this prototype. See FONT-LICENSE.txt. */
+    @font-face {
+      font-family: FieldPixel;
+      src: url('fonts/FieldPixel.otf') format('opentype');
+      font-display: block;
+    }
+    @font-face {
+      font-family: Arcade;
+      src: url('fonts/PressStart2P-Regular.ttf') format('truetype');
+      font-display: block;
+    }
+    @font-face {
+      font-family: Terminal;
+      src: url('fonts/VT323-Regular.ttf') format('truetype');
+      font-display: block;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #fff;
+      --edge: #06090e;
+      --paper: #1f2937;
+      --mint: #86baff;
+      --sun: #fbbf24;
+      --muted: #c4cedb;
+      --rim: 2px solid var(--edge);
+      color: var(--ink);
+      font:
+        100%/1.5 FieldPixel,
+        monospace;
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      background: #0a1022;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+    #meadow {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    button {
+      font: inherit;
+      line-height: 1.2;
+      color: inherit;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      background: none;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:focus-visible,
+    .content:focus-visible {
+      outline: 2px solid var(--sun);
+      outline-offset: -3px;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    svg {
+      width: 21px;
+      height: 21px;
+      flex: none;
+      vertical-align: middle;
+    }
+    svg.glyph {
+      shape-rendering: crispEdges;
+      fill: currentColor;
+    }
+    #app {
+      --pad: 16px;
+      width: min(100%, 452px);
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #111827;
+      min-height: 0;
+      border-color: #05070b;
+    }
+    @media (min-width: 520px) and (min-height: 600px) {
+      #app {
+        height: min(946px, calc(100dvh - 36px));
+        border: 4px solid #080c17;
+        border-radius: 26px;
+        box-shadow:
+          0 1px 0 2px #5e7089,
+          0 8px 0 #060e21,
+          0 32px 68px #040915a1;
+      }
+    }
+    .top,
+    footer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(#4a596b, #374553 32%, #303b47 92%, #283341);
+      border-bottom: 3px solid #080e19;
+      box-shadow:
+        inset 0 2px #657284,
+        inset 0 -2px #222934;
+      flex: none;
+      z-index: 2;
+      border-color: #05080d;
+    }
+    .top {
+      padding: calc(10px + env(safe-area-inset-top)) var(--pad) 12px;
+    }
+    .logo,
+    .mini,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .logo svg {
+      width: 24px;
+      height: 24px;
+      color: var(--sun);
+      filter: drop-shadow(0 2px #1e2036);
+    }
+    .mark {
+      display: block;
+      width: 137px;
+      height: auto;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 2px #141b2a);
+    }
+    .lights {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: auto;
+    }
+    .lights i {
+      width: 10px;
+      height: 10px;
+      background: #5cf5ac;
+      border: 2px solid var(--edge);
+      box-shadow: 0 0 9px #31e99a;
+      transform: rotate(45deg);
+    }
+    .lights:after {
+      content: '';
+      width: 20px;
+      height: 10px;
+      background: repeating-linear-gradient(105deg, #18273b 0 3px, transparent 3px 6px);
+    }
+    .square,
+    .key {
+      border: var(--rim);
+      border-radius: 9px;
+      background: linear-gradient(#4186eb, #2661c4);
+      box-shadow:
+        inset 0 3px #679ef1,
+        inset 0 -4px #224e98,
+        0 3px #0b1016;
+      transition: transform 0.09s;
+      letter-spacing: 0.02em;
+      color: #fff;
+      border-color: #070b10;
+    }
+    .square {
+      width: 38px;
+      min-width: 38px;
+      height: 36px;
+      flex: none;
+      background: linear-gradient(#536071, #404b5b);
+      color: #fff;
+      border-color: #070b10;
+      box-shadow:
+        inset 0 2px #728093,
+        inset 0 -3px #2c3540,
+        0 3px #080c10;
+    }
+    .top .locale {
+      color: #f4fbff;
+    }
+    .key {
+      min-height: 51px;
+      padding: 9px 10px 11px;
+      font-size: 1.125rem;
+      text-shadow: 0 1px #0b192e;
+    }
+    .sun {
+      background: linear-gradient(#62dc91, #28cc66 41%, #22bf5c 93%);
+      box-shadow:
+        inset 0 3px #84e5ac,
+        inset 0 -4px #128e48,
+        0 3px #0b1016;
+      color: #061e12;
+      text-shadow: 0 1px #ffffff40;
+    }
+    .key:active,
+    .square:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 3px #0004;
+    }
+    button:hover {
+      filter: brightness(1.1);
+    }
+    .stage,
+    .share,
+    .camera,
+    .book {
+      background-color: #111827;
+    }
+    .stage {
+      flex: none;
+      position: relative;
+      height: min(39dvh, calc(100vw - 56px), 382px);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+    .artframe {
+      height: calc(100% - 38px);
+      max-width: calc(100% - 86px);
+      aspect-ratio: 1;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 3px solid #060e18;
+      border-radius: 12px;
+      background: #303a4b;
+      padding: 4px;
+      box-shadow:
+        inset 0 1px #566375,
+        0 1px 0 #000,
+        0 0 18px #4179b328;
+      overflow: hidden;
+    }
+    .artframe img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 5px;
+      animation: appear 0.18s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0.7;
+        transform: scale(0.98);
+      }
+    }
+    .corner {
+      position: absolute;
+      right: 9px;
+      top: 9px;
+      display: grid;
+      place-items: center;
+      height: 32px;
+      width: 32px;
+      border-radius: 6px;
+      background: #0c162bd4;
+      border: 1px solid #9bbed280;
+    }
+    .corner svg {
+      width: 17px;
+      height: 17px;
+    }
+    .prev,
+    .next {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 44px;
+      width: 35px;
+      min-width: 35px;
+      color: #dfecff;
+    }
+    .prev {
+      left: 6px;
+    }
+    .next {
+      right: 6px;
+    }
+    .prev:active,
+    .next:active {
+      transform: translateY(calc(-50% + 3px));
+    }
+    .counter {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      color: #ffe75b;
+      background: #06090d;
+      border: 2px solid #465971;
+      border-radius: 7px;
+      padding: 4px 13px;
+      min-height: 34px;
+      white-space: nowrap;
+      box-shadow: 0 2px #050b15;
+      text-shadow: 0 0 7px #fabe255e;
+      border-color: #303a44;
+    }
+    .counter svg {
+      width: 17px;
+      height: 17px;
+    }
+    .spark {
+      position: absolute;
+      color: #677588;
+      pointer-events: none;
+    }
+    .spark.s1 {
+      top: 14%;
+      left: 3%;
+    }
+    .spark.s2 {
+      bottom: 14%;
+      right: 3%;
+      color: #a9bad1;
+    }
+    .spark:after {
+      content: '';
+      display: block;
+      width: 3px;
+      height: 3px;
+      background: #6f91ab;
+      box-shadow: 14px 7px #638092;
+    }
+    .content {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #6484a5 transparent;
+    }
+    .panel {
+      margin: 0 10px 10px;
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      flex-direction: column;
+      border: 3px solid #070d19;
+      border-radius: 13px;
+      background: #1f2937;
+      box-shadow:
+        inset 0 1px #324052,
+        0 2px #11151b;
+      overflow: hidden;
+      border-color: #030508;
+    }
+    .info {
+      padding: 10px var(--pad) 17px;
+    }
+    .row {
+      flex-wrap: wrap;
+    }
+    .between {
+      justify-content: space-between;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font: inherit;
+      font-size: 2rem;
+      line-height: 1.12;
+      letter-spacing: 0.03em;
+      text-shadow:
+        1px 0 #fff,
+        2px 2px #0e1420;
+      color: #fff;
+    }
+    .latin {
+      display: block;
+      color: #d1d5db;
+      font-size: 1.125rem;
+      line-height: 1.3;
+      margin-top: 2px;
+      letter-spacing: 0.03em;
+    }
+    h2 {
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      color: #80b6ff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 9px 0 3px;
+    }
+    h2 svg {
+      width: 17px;
+      height: 17px;
+    }
+    .link {
+      background: #213653;
+      color: #a5cbff;
+      font-size: 1rem;
+      border: 1px solid #328565;
+      gap: 4px;
+      min-height: 34px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border-color: #517bb7;
+    }
+    .link svg {
+      width: 14px;
+      height: 14px;
+    }
+    .badge {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      background: #41391f;
+      color: #ffd15b;
+      border-radius: 5px;
+      line-height: 1.2;
+      padding: 5px 8px;
+      border: 1px solid #cb9735;
+      border-color: #c59830;
+    }
+    .badge svg {
+      width: 15px;
+      height: 15px;
+    }
+    .traits {
+      margin-top: 10px;
+    }
+    .faint,
+    .meta,
+    .note,
+    .count,
+    .tile small {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .info p {
+      line-height: 1.52;
+      color: #d1d5db;
+    }
+    .fact {
+      margin: 9px 0;
+      padding: 8px 11px;
+      background: #374151;
+      border: 1px solid #56677f;
+      border-radius: 7px;
+      display: flex;
+    }
+    .meta {
+      padding-top: 11px;
+      border-top: 2px dashed #3d546b;
+      border-color: #485464;
+    }
+    .meta svg {
+      width: 17px;
+      height: 17px;
+    }
+    .map {
+      padding-top: 8px;
+      margin-top: 10px;
+      border-top: 1px solid #435672;
+      border-color: #485464;
+    }
+    .map h2 {
+      margin: 3px 0 7px;
+      color: #80b6ff;
+    }
+    .atlas {
+      position: relative;
+      width: 100%;
+      display: block;
+      overflow: hidden;
+      border: var(--rim);
+      border-radius: 7px;
+      background: #132c43;
+      box-shadow: 0 1px #536780;
+    }
+    .atlas svg.world {
+      display: block;
+      width: 100%;
+      height: auto;
+      shape-rendering: crispEdges;
+    }
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 9px 0;
+    }
+    .legend i {
+      width: 11px;
+      height: 11px;
+      display: inline-block;
+      background: #88d795;
+    }
+    .legend .absent {
+      background: #58677c;
+      margin-left: 6px;
+    }
+    .credit {
+      color: #d1d5db;
+      display: block;
+      margin-top: 8px;
+      font-size: 1rem;
+      line-height: 1.3;
+    }
+    footer {
+      padding: 11px var(--pad) calc(18px + env(safe-area-inset-bottom));
+      border-top: 3px solid var(--edge);
+      border-bottom: 0;
+    }
+    footer:after {
+      content: '';
+      position: absolute;
+      width: 48px;
+      bottom: calc(5px + env(safe-area-inset-bottom));
+      height: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: repeating-linear-gradient(90deg, #111f30 0 4px, transparent 4px 7px);
+    }
+    footer .key {
+      flex: 1;
+    }
+    footer .sun {
+      flex: 1.22;
+    }
+    .share,
+    .book,
+    .camera {
+      flex: 1;
+      overflow: auto;
+      min-height: 0;
+      position: relative;
+      padding: 12px var(--pad) 18px;
+    }
+    .share {
+      text-align: center;
+    }
+    .share h2,
+    .book h2,
+    .camera h2 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+      justify-content: center;
+      color: #80b6ff;
+    }
+    .share img {
+      display: block;
+      width: min(100%, max(226px, calc((100dvh - 258px) * 0.68)));
+      max-width: 360px;
+      margin: 0 auto 10px;
+      box-shadow: 0 8px 18px #0006;
+      border-radius: 10px;
+    }
+    .note {
+      text-align: center;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .tile {
+      padding: 6px 6px 10px;
+      display: flex;
+      flex-direction: column;
+      border: var(--rim);
+      box-shadow: 0 3px var(--edge);
+      background: #374151;
+      border-radius: 10px;
+      border-color: #56677f;
+    }
+    .tile.current {
+      border-color: #fbbf24;
+      color: #fbe095;
+    }
+    .tile img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      border-radius: 5px;
+    }
+    .book h1 {
+      text-align: center;
+      margin: 14px 0 8px;
+    }
+    .book .count,
+    .book .latin {
+      text-align: center;
+    }
+    .camera > img {
+      display: block;
+      max-width: 100%;
+      width: min(100%, 38dvh);
+      aspect-ratio: 1;
+      margin: 16px auto;
+      border: var(--rim);
+      border-radius: 12px;
+    }
+    .camera p {
+      text-align: center;
+      margin: 12px 0;
+    }
+    dialog {
+      width: min(92vw, 580px);
+      max-height: 92dvh;
+      overflow: auto;
+      border: 3px solid var(--edge);
+      padding: 9px;
+      border-radius: 13px;
+      background: #1f2937;
+      color: var(--ink);
+      border-color: #030508;
+      box-shadow:
+        inset 0 1px #324052,
+        0 2px #11151b;
+    }
+    dialog::backdrop {
+      background: #030916de;
+    }
+    dialog img {
+      width: 100%;
+      max-height: 64dvh;
+      object-fit: contain;
+      display: block;
+      border-radius: 7px;
+    }
+    dialog .row {
+      padding: 10px;
+    }
+    .toast {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #073d38;
+      color: var(--mint);
+      border: 1px solid var(--mint);
+      padding: 9px 12px;
+      border-radius: 8px;
+      text-align: center;
+      min-width: 56%;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .toast:empty {
+      display: none;
+    }
+    @media (max-height: 770px) {
+      .stage {
+        height: min(35dvh, calc(100vw - 56px));
+      }
+      .info {
+        padding-top: 10px;
+      }
+      .fact {
+        margin: 10px 0;
+      }
+      h2 {
+        margin-top: 10px;
+      }
+      .top {
+        padding-block: calc(7px + env(safe-area-inset-top)) 9px;
+      }
+      footer {
+        padding-top: 9px;
+        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+      }
+    }
+    @media (max-width: 360px) {
+      #app {
+        --pad: 11px;
+      }
+      .panel {
+        margin-inline: 6px;
+      }
+      .mark {
+        width: 108px;
+      }
+      .key {
+        padding-inline: 6px;
+        font-size: 1rem;
+        gap: 5px;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      .top,
+      .logo,
+      .mini {
+        gap: 6px;
+      }
+      .lights {
+        display: none;
+      }
+      .link {
+        padding-inline: 5px;
+      }
+    }
+    @media (max-height: 540px) {
+      #app {
+        display: block;
+        overflow: auto;
+      }
+      .stage {
+        height: 225px;
+      }
+      .info,
+      .share,
+      .book,
+      .camera {
+        overflow: visible;
+      }
+      footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+    .atlas .corner {
+      top: auto;
+      left: 5px;
+      bottom: 5px;
+      right: auto;
+      width: 26px;
+      height: 26px;
+    }
+    .atlas img {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    /* Keep the scientist inside the knowledge box. She opens only on request. */
+    .fact {
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+      line-height: 1.45;
+      align-items: center;
+      gap: 10px;
+      padding: 9px;
+      box-shadow:
+        inset 0 2px #485668,
+        0 2px #0a0e18;
+    }
+    .face {
+      display: block;
+      width: 56px;
+      height: 56px;
+      flex: none;
+      background: #c7eddb;
+      border-radius: 9px;
+      border: 2px solid #111827;
+      box-shadow: 0 1px #7990aa;
+      object-fit: cover;
+    }
+    .fact .fact-text {
+      flex: 1;
+      min-width: 0;
+      color: #edf1f6;
+    }
+    .fact .kicker {
+      display: block;
+      color: #ffda78;
+      margin-bottom: 3px;
+    }
+    .fact .glyph {
+      color: #96bcf6;
+      width: 14px;
+      height: 14px;
+    }
+    .kicker,
+    h2,
+    .key,
+    .locale,
+    .badge {
+      font-family: Arcade, FieldPixel, monospace;
+      font-weight: normal;
+    }
+    :lang(zh-CN):is(.kicker, h2, .key, .badge) {
+      font-weight: bold;
+    }
+    .top .locale {
+      font-size: 1rem;
+    }
+    [lang='zh-CN'] .locale {
+      font-size: 0.6875rem;
+    }
+    .latin,
+    .meta time,
+    .credit {
+      font-family: Terminal, FieldPixel, monospace;
+    }
+    .latin,
+    .meta time {
+      font-size: 1.375rem;
+      line-height: 1;
+    }
+    html[lang='en'] body {
+      font-family: Terminal, FieldPixel, monospace;
+      font-size: 1.375rem;
+      line-height: 1.08;
+    }
+    html[lang='en'] h1 {
+      font:
+        1rem/1.6 Arcade,
+        FieldPixel,
+        monospace;
+      letter-spacing: 0;
+      text-shadow: 2px 2px #0a0e13;
+    }
+    html[lang='en'] :is(h2, .kicker, .badge, .key) {
+      font-size: 0.6875rem;
+      line-height: 1.55;
+      letter-spacing: 0;
+    }
+    html[lang='en']
+      :is(.info p, .fact, .credit, .note, .tile, .tile small, .meta, .faint, .link, .legend) {
+      font-size: 1.25rem;
+      line-height: 1.1;
+    }
+    html[lang='en'] .link {
+      font-size: 1.125rem;
+    }
+    html[lang='en'] .counter {
+      font-size: 1.25rem;
+    }
+    html[lang='en'] .key {
+      padding-inline: 5px;
+      gap: 5px;
+    }
+    html[lang='en'] .fact .kicker {
+      font-size: 0.625rem;
+    }
+    html[lang='en'] .share h2,
+    html[lang='en'] .camera h2 {
+      font-size: 0.875rem;
+    }
+    .mentor {
+      width: min(94vw, 396px);
+      border: 3px solid #04070d;
+      box-shadow:
+        0 5px 0 #070a10,
+        inset 0 2px #414c5f;
+      padding: 16px;
+      background: #1f2937;
+    }
+    .mentor .intro {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .mentor .face {
+      width: 86px;
+      height: 86px;
+      border-color: #ffcf4c;
+      box-shadow: 3px 3px #101624;
+      border-radius: 12px;
+    }
+    .mentor .nameplate {
+      display: grid;
+      gap: 4px;
+    }
+    .mentor .nameplate .kicker {
+      color: var(--sun);
+      font-size: 1.25rem;
+    }
+    .mentor .nameplate small {
+      font-size: 1rem;
+      color: #cbd5e1;
+    }
+    .mentor .speech {
+      position: relative;
+      background: #fffbef;
+      color: #172335;
+      border: 3px solid #0a101a;
+      box-shadow: inset 0 0 0 3px #d6d0bf;
+      border-radius: 9px;
+      padding: 16px 14px 13px;
+      margin: 0 0 15px;
+    }
+    .mentor .speech:before {
+      content: '';
+      position: absolute;
+      left: 27px;
+      top: -10px;
+      background: #fffbef;
+      transform: rotate(45deg);
+      width: 15px;
+      height: 15px;
+      border-left: 3px solid #0a101a;
+      border-top: 3px solid #0a101a;
+    }
+    .mentor .speech p + p {
+      margin-top: 8px;
+    }
+    .mentor .speech .kicker {
+      color: #205cb4;
+      padding-right: 4.5rem;
+      display: block;
+      margin-bottom: 9px;
+    }
+    .mentor .speech.typing {
+      cursor: pointer;
+    }
+    .mentor .unread {
+      color: transparent;
+    }
+    .mentor .unread.current::before {
+      content: '';
+      position: absolute;
+      width: 0.36em;
+      height: 0.9em;
+      margin-top: 0.25em;
+      background: #205cb4;
+      pointer-events: none;
+    }
+    .mentor .reveal {
+      position: absolute;
+      inset: 0;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 15px 13px;
+      color: #425c78;
+      font-size: 1rem;
+    }
+    .mentor .speech .reveal:focus-visible {
+      outline-color: #205cb4;
+      outline-offset: -5px;
+    }
+    .mentor .actions {
+      display: flex;
+      gap: 10px;
+    }
+    .mentor .key {
+      flex: 1;
+      padding: 9px 5px;
+      min-height: 44px;
+    }
+    .mentor .dismiss {
+      background: linear-gradient(#596476, #424f61);
+      box-shadow:
+        inset 0 2px #79869a,
+        inset 0 -3px #293440,
+        0 3px #090e17;
+    }
+    .mentor .dismiss:active {
+      box-shadow: none;
+    }
+    .guide-line {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 10px;
+      background: #273447;
+      padding: 10px;
+      border: 2px solid var(--edge);
+      border-radius: 8px;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .guide-line .glyph {
+      width: 14px;
+      height: 14px;
+      color: #9ac4ff;
+    }
+    .guide-line span {
+      flex: 1;
+      line-height: 1.4;
+    }
+    .guide-line .kicker {
+      display: block;
+      color: #ffda78;
+      margin-bottom: 3px;
+    }
+    .guide-line .face {
+      width: 44px;
+      height: 44px;
+      margin: 0;
+    }
+    html[lang='en'] .guide-line span {
+      font-size: 1.25rem;
+      line-height: 1.1;
+    }
+    @media (max-width: 360px) {
+      .fact .face {
+        width: 44px;
+        height: 44px;
+      }
+      html[lang='en'] h1 {
+        font-size: 0.8125rem;
+      }
+      html[lang='en'] .key {
+        font-size: 0.625rem;
+      }
+      html[lang='en'] .key svg {
+        width: 15px;
+        height: 15px;
+      }
+      .mentor {
+        padding: 12px;
+      }
+    }
+  </style>
+  <canvas id="meadow" aria-hidden="true"></canvas>
+  <div id="app"></div>
+  <dialog id="zoom"></dialog>
+  <dialog id="mentor" class="mentor" aria-labelledby="scientist"></dialog>
+  <script>
+    const assets = ['art/01D.png', 'art/02D.png']
+    const $ = (id) => document.getElementById(id)
+    const paths = {
+      globe:
+        'M6 1h8v2h3v3h2v8h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3zM8 3H6v2H5v2H3v2h4V6h1zm2 0H9v3H8v3h4V6h-1V3zm3 0v3h1v3h3V7h-2V5h-1V3zM3 11v2h2v2h1v2h2v-3H7v-3zm5 0v3h1v3h2v-3h1v-3zm6 0v3h-1v3h1v-2h1v-2h2v-2z',
+      paw: 'M2 4h3v1h1v4H3V8H2zM6 1h3v1h1v4H7V5H6zM12 1h3v4h-1v1h-3V2h1zM17 4h2v4h-1v1h-3V5h2zM8 8h5v2h2v2h2v5h-2v1h-3v-1H9v1H5v-1H4v-5h2v-2h2z',
+      book: 'M1 3h7v1h2v1h1V4h2V3h7v14h-7v1h-2v1H9v-1H7v-1H1zM3 5v10h5v1h1V7H7V5zm15 0h-4v2h-2v9h1v-1h5z',
+      camera:
+        'M2 5h4V3h8v2h4v2h2v10h-2v1H2v-1H0V7h2zM8 7v1H6v2H5v3h1v2h2v1h4v-1h2v-2h1v-3h-1V8h-2V7zm0 3h4v4H8z',
+      share: 'M9 1h2v2h2v2h2v2h-3v-1h-1v7H9V6H8v1H5V5h2V3h2zM2 9h4v2H4v6h12v-6h-2V9h4v10H2z',
+      next: 'M6 2h3v2h2v2h2v2h2v4h-2v2h-2v2H9v2H6v-3h2v-2h2v-2h2V9h-2V7H8V5H6z',
+      prev: 'M14 2h-3v2H9v2H7v2H5v4h2v2h2v2h2v2h3v-3h-2v-2h-2v-2H8V9h2V7h2V5h2z',
+      zoom: 'M2 2h6v2H4v4H2zM12 2h6v6h-2V4h-4zM2 12h2v4h4v2H2zM16 12h2v6h-6v-2h4z',
+      spark: 'M9 1h2v5h2v2h2v1h4v2h-4v1h-2v2h-2v5H9v-5H7v-2H5v-1H1V9h4V8h2V6h2z',
+      leaf: 'M17 1h2v10h-2v3h-2v2h-3v1H6v-2H4v-2H3V9h2V6h3V4h5V3h4zM1 17h2v-2h2v2h3v-2h2v-2h2v-2h2V9h-2v2h-2v2H8v2H4v2H3v2H1z',
+      save: 'M8 1h4v8h4v2h-2v2h-2v2H8v-2H6v-2H4V9h4zM2 14h2v3h12v-3h2v5H2z',
+      stack: 'M1 1h15v3H4v11H1zM6 6h13v13H6zm2 2v9h9V8z',
+      bulb: 'M7 1h6v1h3v3h2v6h-2v2h-2v3H6v-3H4v-2H2V5h2V2h3zM7 17h6v2H7z',
+      check: 'M2 9h3v2h2v2h2v-2h2V9h2V7h2V5h2V3h2v5h-2v2h-2v2h-2v2h-2v2H9v2H6v-2H4v-2H2z',
+    }
+    function icon(k) {
+      return (
+        '<svg class="glyph" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="' +
+        paths[k] +
+        '"/>' +
+        (k === 'bulb'
+          ? '<path fill="#ffdc68" d="M7 3h6v1h2v2h1v4h-2v2h-2v2H8v-2H6v-2H4V6h1V4h2z"/><path fill="#fff9df" d="M6 6h2v3H6z"/>'
+          : '') +
+        '</svg>'
+      )
+    }
+    function word(c, x, y, s, light) {
+      const font = {
+        D: [30, 17, 17, 17, 17, 17, 30],
+        a: [0, 0, 14, 1, 15, 17, 15],
+        r: [0, 0, 23, 24, 16, 16, 16],
+        w: [0, 0, 17, 17, 21, 21, 10],
+        i: [4, 0, 12, 4, 4, 4, 14],
+        n: [0, 0, 30, 17, 17, 17, 17],
+        e: [0, 0, 14, 17, 31, 16, 14],
+        x: [0, 0, 17, 10, 4, 10, 17],
+      }
+      ;[...'DarwinDex'].forEach((k, i) => {
+        c.fillStyle = i < 6 ? light : '#ffda63'
+        font[k].forEach((row, j) => {
+          for (let a = 0; a < 5; a++)
+            if (row & (16 >> a)) c.fillRect(x + (i * 6 + a) * s, y + j * s, s, s)
+        })
+      })
+    }
+    function world() {
+      const canvas = $('meadow'),
+        c = canvas.getContext('2d'),
+        w = (canvas.width = Math.ceil(innerWidth / 4)),
+        h = (canvas.height = Math.ceil(innerHeight / 4))
+      let seed = 3
+      const rand = (n) => {
+        seed = (seed * 16807) % 2147483647
+        return Math.floor((seed * n) / 2147483647)
+      }
+      const rect = (x, y, a, b, col) => {
+        c.fillStyle = col
+        c.fillRect(Math.floor(x), Math.floor(y), a, b)
+      }
+      const sky = c.createLinearGradient(0, 0, 0, h * 0.75)
+      sky.addColorStop(0, '#0b1028')
+      sky.addColorStop(0.65, '#27385f')
+      sky.addColorStop(1, '#724e76')
+      rect(0, 0, w, h, sky)
+      for (let i = 0; i < (w * h) / 500; i++) {
+        const x = rand(w),
+          y = rand(h * 0.56)
+        rect(x, y, 1, 1, '#cde9ff83')
+        if (i % 12 === 1) {
+          rect(x - 1, y, 3, 1, '#e5dbb3')
+          rect(x, y - 1, 1, 3, '#e5dbb3')
+        }
+      }
+      const moonX = Math.floor(w * 0.18)
+      for (let y = -9; y <= 9; y++) {
+        const dx = Math.floor(Math.sqrt(81 - y * y))
+        rect(moonX - dx, h * 0.21 + y, dx * 2 + 1, 1, '#ffe5b2')
+      }
+      for (let j = 0; j < 4; j++) {
+        for (let x = 0; x < w; x++) {
+          let y = Math.floor(
+            h * (0.5 + j * 0.129) + Math.sin(x * 0.04 + j) * 10 + Math.sin(x * 0.012 - j) * 6,
+          )
+          const tone = ['#384366', '#233653', '#162944', '#0a192e'][j]
+          rect(x, y, 1, h, tone)
+          if (j > 0 && rand(5) === 0) {
+            for (let a = 0; a < 5; a++) rect(x - a, y - 11 + j * 2 + a * 2 - rand(2), a * 2 + 1, 8, tone)
+          }
+          if (j === 3 && rand(4) === 0) rect(x, y + rand(25), 3, 1, '#193452')
+        }
+      }
+      for (let k = 0; k < Math.floor(w / 7); k++) {
+        let x = rand(w),
+          y = h - rand(h * 0.09)
+        rect(x, y, 1, 7, '#284359')
+        rect(x - 1, y, 3, 1, '#749092')
+        rect(x, y - 1, 1, 3, '#749092')
+        rect(x, y, 1, 1, '#efb22e')
+      }
+    }
+    world()
+    window.addEventListener('resize', world)
+  </script>
+  <script>
+    const photos = assets.map((src) => {
+      const image = new Image()
+      image.src = src
+      return image
+    })
+    const seedCards = () => [
+      { art: 0, date: '2026-12-12' },
+      { art: 1, date: '2026-12-12' },
+    ]
+    let cards = seedCards(),
+      index = 1,
+      screen = location.hash === '#share' ? 'share' : 'detail',
+      lang = false,
+      staged = 0,
+      startX,
+      busy = false,
+      toastTimer
+    const tr = (zh, en) => (lang ? en : zh)
+    const desc = () =>
+      tr(
+        '家猫的毛色和花纹变化丰富。它们身体灵活，走路时通常会收起爪子。',
+        'Domestic cats have many coat patterns. They usually retract their claws when walking.',
+      )
+    const fact = () =>
+      tr(
+        '家猫舌头上有朝后的小倒刺，舔毛时就像在用一把小梳子。',
+        'Tiny backward-facing hooks on a cat’s tongue act like a comb when it grooms.',
+      )
+    const common = () => tr('家猫', 'Domestic Cat')
+    const mapSrc =
+      'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyODggMTQ0IiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPjxkZWZzPjxwYXR0ZXJuIGlkPSJnIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPjxwYXRoIGZpbGw9IiMyMzQyNWIiIGQ9Ik0wIDBIMjRWMUgxVjI0SDBaIi8+PC9wYXR0ZXJuPjxwYXRoIGlkPSJjb250aW5lbnRzIiBkPSJNODAgNUg4M3YxSDgwek04NCA1SDg5djFIODR6TTEwOSA1SDEyNXYxSDEwOXpNNzEgNkg5MnYxSDcxek05NSA2SDEwN3YxSDk1ek0xMDggNkgxMjR2MUgxMDh6TTEyNSA2SDEyNnYxSDEyNXpNMTMxIDZIMTMydjFIMTMxek02NyA3SDcydjFINjd6TTczIDdIODh2MUg3M3pNOTEgN0gxMzF2MUg5MXpNMTYyIDdIMTYzdjFIMTYyek0xODAgN0gxODV2MUgxODB6TTIxOCA3SDIyM3YxSDIxOHpNNjggOEg3NXYxSDY4ek03NiA4SDg0djFINzZ6TTkxIDhIMTI5djFIOTF6TTE1MyA4SDE2MHYxSDE1M3pNMjE5IDhIMjI0djFIMjE5ek02MyA5SDY0djFINjN6TTY1IDlINjd2MUg2NXpNNzUgOUg4M3YxSDc1ek04NSA5SDEyOHYxSDg1ek0xNTQgOUgxNTl2MUgxNTR6TTE2MSA5SDE2M3YxSDE2MXpNMjI0IDlIMjI2djFIMjI0ek00NyAxMEg1MXYxSDQ3ek02NiAxMEg2OXYxSDY2ek03MiAxMEg4MnYxSDcyek04NyAxMEgxMjh2MUg4N3pNMTU2IDEwSDE1OHYxSDE1NnpNMTk4IDEwSDE5OXYxSDE5OHpNMjI1IDEwSDIzMHYxSDIyNXpNNTAgMTFINTV2MUg1MHpNNTcgMTFINTl2MUg1N3pNNjIgMTFINjZ2MUg2MnpNNzAgMTFINzN2MUg3MHpNNzYgMTFINzl2MUg3NnpNOTcgMTFIMTI4djFIOTd6TTE5MCAxMUgxOTV2MUgxOTB6TTIxNiAxMUgyMzV2MUgyMTZ6TTI1NCAxMUgyNjB2MUgyNTR6TTQ1IDEySDQ3djFINDV6TTk4IDEySDEyOHYxSDk4ek0xODggMTJIMTkxdjFIMTg4ek0yMTMgMTJIMjMydjFIMjEzek00NCAxM0g1MHYxSDQ0ek01MSAxM0g1M3YxSDUxek01NyAxM0g2MHYxSDU3ek02MyAxM0g2NnYxSDYzek02NyAxM0g3MXYxSDY3ek03MiAxM0g3NXYxSDcyek03NiAxM0g3OXYxSDc2ek04MCAxM0g4M3YxSDgwek0xMDAgMTNIMTI1djFIMTAwek0xODcgMTNIMTg5djFIMTg3ek0yMDggMTNIMjM5djFIMjA4ek0yNDMgMTNIMjQ3djFIMjQzek00MyAxNEg0OHYxSDQzek00OSAxNEg1N3YxSDQ5ek01OCAxNEg2MHYxSDU4ek02NCAxNEg2N3YxSDY0ek03MiAxNEg4NHYxSDcyek0xMDAgMTRIMTI2djFIMTAwek0xODUgMTRIMTg4djFIMTg1ek0xOTkgMTRIMjAydjFIMTk5ek0yMDMgMTRIMjA0djFIMjAzek0yMDUgMTRIMjQ3djFIMjA1ek0yNTYgMTRIMjY0djFIMjU2ek0xNiAxNUgyMnYxSDE2ek01MCAxNUg2MXYxSDUwek02NyAxNUg3MHYxSDY3ek03MyAxNUg4OHYxSDczek0xMDAgMTVIMTI0djFIMTAwek0xMjUgMTVIMTI2djFIMTI1ek0xNjMgMTVIMTY4djFIMTYzek0xOTcgMTVIMjAydjFIMTk3ek0yMDQgMTVIMjcydjFIMjA0ek0xMyAxNkgzM3YxSDEzek0zNiAxNkg0OHYxSDM2ek01MSAxNkg2MnYxSDUxek02NCAxNkg2N3YxSDY0ek02OCAxNkg3MnYxSDY4ek03NiAxNkg3OXYxSDc2ek04MyAxNkg5MHYxSDgzek0xMDEgMTZIMTAydjFIMTAxek0xMDMgMTZIMTI0djFIMTAzek0xNTkgMTZIMTcxdjFIMTU5ek0xOTIgMTZIMTk1djFIMTkyek0xOTggMTZIMjAydjFIMTk4ek0yMDMgMTZIMjc5djFIMjAzek0yODAgMTZIMjg3djFIMjgwek0wIDE3SDJ2MUgwek0xMSAxN0g1MnYxSDExek01NyAxN0g2MHYxSDU3ek02NSAxN0g2N3YxSDY1ek02OCAxN0g3M3YxSDY4ek03NSAxN0g3OHYxSDc1ek04MyAxN0g4NHYxSDgzek04NSAxN0g5MXYxSDg1ek0xMDEgMTdIMTE5djFIMTAxek0xNTYgMTdIMTc2djFIMTU2ek0xNzkgMTdIMTgxdjFIMTc5ek0xODUgMTdIMjAzdjFIMTg1ek0yMDQgMTdIMjg4djFIMjA0ek0wIDE4SDd2MUgwek0xNCAxOEg3OHYxSDE0ek04NSAxOEg5NHYxSDg1ek0xMDEgMThIMTE3djFIMTAxek0xNTUgMThIMTc3djFIMTU1ek0xNzkgMThIMTgxdjFIMTc5ek0xODIgMThIMjAydjFIMTgyek0yMDMgMThIMjg4djFIMjAzek0xIDE5SDd2MUgxek0xMCAxOUg3NnYxSDEwek04NSAxOUg5MHYxSDg1ek05MiAxOUg5NHYxSDkyek0xMDIgMTlIMTEzdjFIMTAyek0xMjUgMTlIMTMydjFIMTI1ek0xNTQgMTlIMTYydjFIMTU0ek0xNjQgMTlIMTcydjFIMTY0ek0xNzYgMTlIMjg4djFIMTc2ek01IDIwSDZ2MUg1ek0xNSAyMEg3NHYxSDE1ek03NSAyMEg3OXYxSDc1ek04MiAyMEg4NHYxSDgyek04NSAyMEg5MnYxSDg1ek0xMDIgMjBIMTExdjFIMTAyek0xMjcgMjBIMTMydjFIMTI3ek0xNTIgMjBIMTYxdjFIMTUyek0xNjMgMjBIMTcydjFIMTYzek0xNzQgMjBIMjg2djFIMTc0ek04IDIxSDl2MUg4ek0xMiAyMUgxM3YxSDEyek0xNCAyMUg3MXYxSDE0ek04NyAyMUg5MHYxSDg3ek05MSAyMUg5MnYxSDkxek0xMDMgMjFIMTEwdjFIMTAzek0xNTAgMjFIMTU5djFIMTUwek0xNjEgMjFIMjg3djFIMTYxek0xMSAyMkg2OXYxSDExek04MiAyMkg4NnYxSDgyek0xMDQgMjJIMTEwdjFIMTA0ek0xNDggMjJIMTU4djFIMTQ4ek0xNjEgMjJIMjc0djFIMTYxek0yNzUgMjJIMjg0djFIMjc1ek0xMiAyM0gyMnYxSDEyek0yMyAyM0gyNXYxSDIzek0yNyAyM0g2OHYxSDI3ek04MiAyM0g4OHYxSDgyek0xMDcgMjNIMTEwdjFIMTA3ek0xNDggMjNIMTU4djFIMTQ4ek0xNjEgMjNIMjY4djFIMTYxek0yNzQgMjNIMjgxdjFIMjc0ek0xNCAyNEgyMXYxSDE0ek0yMyAyNEgyNHYxSDIzek0zMiAyNEg2OHYxSDMyek04MiAyNEg4OHYxSDgyek05MSAyNEg5M3YxSDkxek0xNDggMjRIMTU5djFIMTQ4ek0xNjMgMjRIMjYzdjFIMTYzek0yNjUgMjRIMjY4djFIMjY1ek0yNzIgMjRIMjc1djFIMjcyek0xOCAyNUgyMXYxSDE4ek0zNyAyNUg3MHYxSDM3ek04MiAyNUg5NHYxSDgyek0xNDAgMjVIMTQxdjFIMTQwek0xNTMgMjVIMTU3djFIMTUzek0xNjQgMjVIMjU3djFIMTY0ek0yNzEgMjVIMjc0djFIMjcxek0xNyAyNkgxOXYxSDE3ek0zOCAyNkg3M3YxSDM4ek04MyAyNkg5NXYxSDgzek0xMzkgMjZIMTQydjFIMTM5ek0xNTEgMjZIMTUydjFIMTUxek0xNTQgMjZIMTU3djFIMTU0ek0xNjEgMjZIMjU1djFIMTYxek0yNjkgMjZIMjc0djFIMjY5ek0xNCAyN0gxNnYxSDE0ek0zOCAyN0g3NXYxSDM4ek04MiAyN0g5NnYxSDgyek0xNDAgMjdIMTQzdjFIMTQwek0xNTAgMjdIMTUydjFIMTUwek0xNTMgMjdIMTU1djFIMTUzek0xNjEgMjdIMjUzdjFIMTYxek0yNjggMjdIMjc0djFIMjY4ek00MCAyOEg3OHYxSDQwek04MCAyOEg5OHYxSDgwek0xMzcgMjhIMTM5djFIMTM3ek0xNDEgMjhIMTQ0djFIMTQxek0xNTEgMjhIMTUzdjFIMTUxek0xNTcgMjhIMjU0djFIMTU3ek0yNjkgMjhIMjcydjFIMjY5ek00MSAyOUg3OHYxSDQxek04MSAyOUg5OXYxSDgxek0xMzcgMjlIMTM5djFIMTM3ek0xNDAgMjlIMTQ0djFIMTQwek0xNDggMjlIMjU4djFIMTQ4ek0yNjkgMjlIMjcydjFIMjY5ek00MiAzMEg3OXYxSDQyek04MSAzMEg5OXYxSDgxek0xMzYgMzBIMTM4djFIMTM2ek0xNDAgMzBIMTQ1djFIMTQwek0xNDcgMzBIMjU5djFIMTQ3ek0yNjkgMzBIMjcxdjFIMjY5ek00MSAzMUg0MnYxSDQxek00MyAzMUg5NnYxSDQzek05OCAzMUg5OXYxSDk4ek0xNDAgMzFIMTQzdjFIMTQwek0xNDUgMzFIMjU2djFIMTQ1ek0yNTggMzFIMjU5djFIMjU4ek00MyAzMkg0NHYxSDQzek00NSAzMkg5MHYxSDQ1ek05MyAzMkg5NHYxSDkzek05NyAzMkgxMDF2MUg5N3pNMTQzIDMySDI1NnYxSDE0M3pNMjU4IDMySDI2MHYxSDI1OHpNNDQgMzNINDV2MUg0NHpNNDYgMzNIODh2MUg0NnpNODkgMzNIOTJ2MUg4OXpNOTcgMzNIMTAydjFIOTd6TTE0MCAzM0gyNTZ2MUgxNDB6TTQ1IDM0SDkydjFINDV6TTk1IDM0SDk2djFIOTV6TTEwMSAzNEgxMDJ2MUgxMDF6TTE0MiAzNEgxNzR2MUgxNDJ6TTE3NSAzNEgyNTV2MUgxNzV6TTI1OCAzNEgyNTl2MUgyNTh6TTQ1IDM1SDk2djFINDV6TTE0MyAzNUgxNTR2MUgxNDN6TTE1NSAzNUgxNjh2MUgxNTV6TTE3MCAzNUgxNzJ2MUgxNzB6TTE3NCAzNUgxODJ2MUgxNzR6TTE4NiAzNUgyNTR2MUgxODZ6TTQ1IDM2SDkwdjFINDV6TTkxIDM2SDkzdjFIOTF6TTE0MyAzNkgxNTR2MUgxNDN6TTE1NiAzNkgxNjd2MUgxNTZ6TTE3NSAzNkgxODJ2MUgxNzV6TTE4NCAzNkgyNTN2MUgxODR6TTI1NyAzNkgyNTl2MUgyNTd6TTQ0IDM3SDg4djFINDR6TTEzNyAzN0gxNDd2MUgxMzd6TTE1MiAzN0gxNTV2MUgxNTJ6TTE1OCAzN0gxNjZ2MUgxNTh6TTE3NiAzN0gxODJ2MUgxNzZ6TTE4NSAzN0gyNTF2MUgxODV6TTI1NiAzN0gyNjB2MUgyNTZ6TTQ1IDM4SDg4djFINDV6TTEzNyAzOEgxNDZ2MUgxMzd6TTE1MSAzOEgxNTJ2MUgxNTF6TTE1MyAzOEgxNTd2MUgxNTN6TTE1OSAzOEgxNjZ2MUgxNTl6TTE3MCAzOEgxNzJ2MUgxNzB6TTE3NyAzOEgxODN2MUgxNzd6TTE4NyAzOEgyNDh2MUgxODd6TTI1NiAzOEgyNTd2MUgyNTZ6TTQ1IDM5SDg1djFINDV6TTEzNyAzOUgxNDV2MUgxMzd6TTE1MSAzOUgxNTJ2MUgxNTF6TTE1NiAzOUgxNTh2MUgxNTZ6TTE1OSAzOUgxNjN2MUgxNTl6TTE2NSAzOUgxNjZ2MUgxNjV6TTE2NyAzOUgxODR2MUgxNjd6TTE4NiAzOUgyNDF2MUgxODZ6TTI0MiAzOUgyNDd2MUgyNDJ6TTI1NiAzOUgyNTd2MUgyNTZ6TTQ1IDQwSDg0djFINDV6TTEzNiA0MEgxNDR2MUgxMzZ6TTE1MSA0MEgxNTJ2MUgxNTF6TTE1NyA0MEgxNTh2MUgxNTd6TTE2MCA0MEgxNjN2MUgxNjB6TTE2NSA0MEgxODR2MUgxNjV6TTE4NyA0MEgyMzl2MUgxODd6TTI0MSA0MEgyNDJ2MUgyNDF6TTI0NCA0MEgyNDZ2MUgyNDR6TTI1NiA0MEgyNTh2MUgyNTZ6TTQ2IDQxSDg0djFINDZ6TTEzNyA0MUgxNDR2MUgxMzd6TTE2MSA0MUgxNjN2MUgxNjF6TTE2NSA0MUgxODN2MUgxNjV6TTE4NyA0MUgyMzh2MUgxODd6TTI0NCA0MUgyNDd2MUgyNDR6TTI1NSA0MUgyNTd2MUgyNTV6TTQ2IDQySDgzdjFINDZ6TTEzOSA0MkgxNDJ2MUgxMzl6TTE0OSA0MkgxNTN2MUgxNDl6TTE2MSA0MkgxNjJ2MUgxNjF6TTE2NiA0MkgxODV2MUgxNjZ6TTE4NyA0MkgyNDJ2MUgxODd6TTI0NSA0MkgyNDh2MUgyNDV6TTI1MyA0MkgyNTd2MUgyNTN6TTQ3IDQzSDgzdjFINDd6TTEzOSA0M0gxNDB2MUgxMzl6TTE0MyA0M0gxNTN2MUgxNDN6TTE3MyA0M0gyNDB2MUgxNzN6TTI0NSA0M0gyNDh2MUgyNDV6TTI1MSA0M0gyNTJ2MUgyNTF6TTI1MyA0M0gyNTZ2MUgyNTN6TTQ4IDQ0SDgydjFINDh6TTEzOSA0NEgxNTJ2MUgxMzl6TTE3MyA0NEgyNDB2MUgxNzN6TTI0OSA0NEgyNTF2MUgyNDl6TTI1MiA0NEgyNTR2MUgyNTJ6TTUwIDQ1SDgxdjFINTB6TTEzNyA0NUgxNTN2MUgxMzd6TTE3MiA0NUgyNDF2MUgxNzJ6TTI0OCA0NUgyNTF2MUgyNDh6TTUxIDQ2SDc5djFINTF6TTEzNiA0NkgxNTZ2MUgxMzZ6TTE2MCA0NkgxNjR2MUgxNjB6TTE3MiA0NkgyNDF2MUgxNzJ6TTI0OCA0NkgyNDl2MUgyNDh6TTUxIDQ3SDUydjFINTF6TTU0IDQ3SDc5djFINTR6TTEzNiA0N0gxNTl2MUgxMzZ6TTE2MCA0N0gyNDF2MUgxNjB6TTUyIDQ4SDUzdjFINTJ6TTU0IDQ4SDY4djFINTR6TTcxIDQ4SDczdjFINzF6TTc3IDQ4SDc5djFINzd6TTEzNiA0OEgxODJ2MUgxMzZ6TTE4NCA0OEgyNDJ2MUgxODR6TTUzIDQ5SDU0djFINTN6TTU1IDQ5SDY3djFINTV6TTc4IDQ5SDgwdjFINzh6TTEzNCA0OUgxNzB2MUgxMzR6TTE3MiA0OUgxODN2MUgxNzJ6TTE4NSA0OUgyNDF2MUgxODV6TTUzIDUwSDU0djFINTN6TTU2IDUwSDY2djFINTZ6TTc4IDUwSDgwdjFINzh6TTEzMyA1MEgxNzF2MUgxMzN6TTE3MyA1MEgxODR2MUgxNzN6TTE4NyA1MEgxODh2MUgxODd6TTE5MCA1MEgyNDB2MUgxOTB6TTU0IDUxSDU1djFINTR6TTU3IDUxSDY2djFINTd6TTc5IDUxSDgwdjFINzl6TTEzMiA1MUgxNzJ2MUgxMzJ6TTE3NCA1MUgxODR2MUgxNzR6TTE5MSA1MUgyNDB2MUgxOTF6TTU4IDUySDY2djFINTh6TTgxIDUySDgydjFIODF6TTEzMiA1MkgxNzJ2MUgxMzJ6TTE3NCA1MkgxODV2MUgxNzR6TTE4NyA1MkgxODl2MUgxODd6TTE5OCA1MkgyMzl2MUgxOTh6TTI0MCA1MkgyNDF2MUgyNDB6TTU5IDUzSDY2djFINTl6TTc4IDUzSDc5djFINzh6TTEzMSA1M0gxNzJ2MUgxMzF6TTE3NSA1M0gxOTF2MUgxNzV6TTE5OSA1M0gyMzd2MUgxOTl6TTI0MCA1M0gyNDF2MUgyNDB6TTYwIDU0SDY2djFINjB6TTc2IDU0SDc3djFINzZ6TTgwIDU0SDgydjFIODB6TTEzMCA1NEgxNzR2MUgxMzB6TTE3NSA1NEgxOTJ2MUgxNzV6TTIwMCA1NEgyMTV2MUgyMDB6TTIxOCA1NEgyMzR2MUgyMTh6TTYwIDU1SDY2djFINjB6TTcyIDU1SDc0djFINzJ6TTgyIDU1SDg0djFIODJ6TTEzMSA1NUgxNzR2MUgxMzF6TTE3NiA1NUgxOTF2MUgxNzZ6TTIwMiA1NUgyMTR2MUgyMDJ6TTIxOCA1NUgyMjl2MUgyMTh6TTE5IDU2SDIwdjFIMTl6TTYwIDU2SDY3djFINjB6TTcxIDU2SDc0djFINzF6TTg2IDU2SDg4djFIODZ6TTEzMSA1NkgxNzR2MUgxMzF6TTE3NyA1NkgxOTB2MUgxNzd6TTIwMiA1NkgyMTJ2MUgyMDJ6TTIxOSA1NkgyMjl2MUgyMTl6TTIzMSA1NkgyMzN2MUgyMzF6TTYyIDU3SDc0djFINjJ6TTgxIDU3SDgzdjFIODF6TTg2IDU3SDg3djFIODZ6TTkwIDU3SDkxdjFIOTB6TTEzMSA1N0gxNzV2MUgxMzF6TTE3NyA1N0gxODl2MUgxNzd6TTIwMiA1N0gyMTF2MUgyMDJ6TTIxOSA1N0gyMjl2MUgyMTl6TTI0MCA1N0gyNDJ2MUgyNDB6TTY0IDU4SDczdjFINjR6TTEzMSA1OEgxNzV2MUgxMzF6TTE3OCA1OEgxODd2MUgxNzh6TTIwMyA1OEgyMTB2MUgyMDN6TTIyMCA1OEgyMzB2MUgyMjB6TTI0MCA1OEgyNDJ2MUgyNDB6TTY5IDU5SDc3djFINjl6TTEzMSA1OUgxNzZ2MUgxMzF6TTE3OCA1OUgxODZ2MUgxNzh6TTIwMyA1OUgyMDh2MUgyMDN6TTIyMiA1OUgyMzF2MUgyMjJ6TTI0MCA1OUgyNDF2MUgyNDB6TTcwIDYwSDc3djFINzB6TTEzMCA2MEgxNzd2MUgxMzB6TTE3OCA2MEgxODN2MUgxNzh6TTIwNCA2MEgyMDh2MUgyMDR6TTIyMiA2MEgyMzF2MUgyMjJ6TTc0IDYxSDc3djFINzR6TTEzMSA2MUgxNzh2MUgxMzF6TTE3OSA2MUgxODB2MUgxNzl6TTIwNCA2MUgyMDh2MUgyMDR6TTIyMyA2MUgyMjR2MUgyMjN6TTIyNSA2MUgyMzF2MUgyMjV6TTI0MCA2MUgyNDF2MUgyNDB6TTc1IDYySDc3djFINzV6TTg2IDYySDg3djFIODZ6TTEzMSA2MkgxNzh2MUgxMzF6TTE4NCA2MkgxODV2MUgxODR6TTIwNCA2MkgyMDh2MUgyMDR6TTIyMyA2MkgyMjR2MUgyMjN6TTIyNiA2MkgyMzF2MUgyMjZ6TTc1IDYzSDc3djFINzV6TTg0IDYzSDg5djFIODR6TTkzIDYzSDk0djFIOTN6TTEzMiA2M0gxNzl2MUgxMzJ6TTE4MCA2M0gxODV2MUgxODB6TTIwNSA2M0gyMDh2MUgyMDV6TTIyMyA2M0gyMjR2MUgyMjN6TTIyNyA2M0gyMzB2MUgyMjd6TTIzOSA2M0gyNDB2MUgyMzl6TTI0MiA2M0gyNDN2MUgyNDJ6TTc3IDY0SDc4djFINzd6TTgwIDY0SDgxdjFIODB6TTgzIDY0SDk1djFIODN6TTEzMyA2NEgxODR2MUgxMzN6TTIwNSA2NEgyMDd2MUgyMDV6TTIwOCA2NEgyMDl2MUgyMDh6TTIyOCA2NEgyMjl2MUgyMjh6TTIzOCA2NEgyMzl2MUgyMzh6TTI0MiA2NEgyNDN2MUgyNDJ6TTI0NCA2NEgyNDV2MUgyNDR6TTc5IDY1SDgwdjFINzl6TTgxIDY1SDk3djFIODF6TTEzNCA2NUgxODR2MUgxMzR6TTIwOCA2NUgyMDl2MUgyMDh6TTIyMyA2NUgyMjR2MUgyMjN6TTI0MiA2NUgyNDV2MUgyNDJ6TTgyIDY2SDk3djFIODJ6TTEzNSA2NkgxODR2MUgxMzV6TTIwOCA2NkgyMDl2MUgyMDh6TTIyNCA2NkgyMjV2MUgyMjR6TTIzNyA2NkgyMzh2MUgyMzd6TTI0MyA2NkgyNDR2MUgyNDN6TTgyIDY3SDEwMXYxSDgyek0xMzYgNjdIMTQ0djFIMTM2ek0xNDggNjdIMTgzdjFIMTQ4ek0yMjQgNjdIMjI2djFIMjI0ek0yMzcgNjdIMjM5djFIMjM3ek04MiA2OEgxMDN2MUg4MnpNMTQ5IDY4SDE1MHYxSDE0OXpNMTUxIDY4SDE4MnYxSDE1MXpNMjIxIDY4SDIyM3YxSDIyMXpNMjI0IDY4SDIyN3YxSDIyNHpNMjM1IDY4SDIzOXYxSDIzNXpNODIgNjlIMTAzdjFIODJ6TTE1MiA2OUgxODF2MUgxNTJ6TTIyMiA2OUgyMjR2MUgyMjJ6TTIyNSA2OUgyMjd2MUgyMjV6TTIzNCA2OUgyMzh2MUgyMzR6TTgxIDcwSDEwNHYxSDgxek0xNTIgNzBIMTgwdjFIMTUyek0yMjMgNzBIMjI3djFIMjIzek0yMzMgNzBIMjM4djFIMjMzek04MCA3MUgxMDR2MUg4MHpNMTUyIDcxSDE3OXYxSDE1MnpNMjIzIDcxSDIyNnYxSDIyM3pNMjMxIDcxSDIzOHYxSDIzMXpNMjQwIDcxSDI0NHYxSDI0MHpNMjQ2IDcxSDI0N3YxSDI0NnpNODAgNzJIMTA1djFIODB6TTE1MSA3MkgxNzh2MUgxNTF6TTIyNCA3MkgyMjd2MUgyMjR6TTIzMSA3MkgyMzh2MUgyMzF6TTI0NiA3MkgyNDd2MUgyNDZ6TTI1MCA3MkgyNTF2MUgyNTB6TTc5IDczSDEwOHYxSDc5ek0xNTEgNzNIMTc3djFIMTUxek0yMjUgNzNIMjI4djFIMjI1ek0yMzIgNzNIMjM3djFIMjMyek0yMzkgNzNIMjQxdjFIMjM5ek0yNTAgNzNIMjUxdjFIMjUwek0yNTQgNzNIMjU1djFIMjU0ek04MCA3NEgxMTJ2MUg4MHpNMTUyIDc0SDE3NnYxSDE1MnpNMjI1IDc0SDIyOXYxSDIyNXpNMjMzIDc0SDIzN3YxSDIzM3pNMjM5IDc0SDI0MHYxSDIzOXpNMjQxIDc0SDI0MnYxSDI0MXpNMjQ2IDc0SDI0OHYxSDI0NnpNMjUwIDc0SDI1MnYxSDI1MHpNMjUzIDc0SDI1OHYxSDI1M3pNMjY1IDc0SDI2NnYxSDI2NXpNNzkgNzVIMTE0djFINzl6TTE1MyA3NUgxNzZ2MUgxNTN6TTIyNiA3NUgyMjl2MUgyMjZ6TTI0MSA3NUgyNDJ2MUgyNDF6TTI1MiA3NUgyNjB2MUgyNTJ6TTI2NSA3NUgyNjZ2MUgyNjV6TTc5IDc2SDExNnYxSDc5ek0xNTQgNzZIMTc1djFIMTU0ek0yMjggNzZIMjI5djFIMjI4ek0yNTQgNzZIMjYxdjFIMjU0ek0yNjMgNzZIMjY1djFIMjYzek04MCA3N0gxMTZ2MUg4MHpNMTU0IDc3SDE3NnYxSDE1NHpNMjI5IDc3SDIzNHYxSDIyOXpNMjU1IDc3SDI2MnYxSDI1NXpNMjY4IDc3SDI3MHYxSDI2OHpNODEgNzhIMTE2djFIODF6TTE1NCA3OEgxNzV2MUgxNTR6TTIzMiA3OEgyMzZ2MUgyMzJ6TTI1NCA3OEgyNTl2MUgyNTR6TTI2MSA3OEgyNjN2MUgyNjF6TTI3MSA3OEgyNzJ2MUgyNzF6TTgxIDc5SDExNnYxSDgxek0xNTQgNzlIMTc2djFIMTU0ek0yNDMgNzlIMjQ0djFIMjQzek0yNjIgNzlIMjYzdjFIMjYyek04MiA4MEgxMTV2MUg4MnpNMTU1IDgwSDE3NnYxSDE1NXpNMjczIDgwSDI3NHYxSDI3M3pNODIgODFIMTE0djFIODJ6TTE1NSA4MUgxNzZ2MUgxNTV6TTI1MCA4MUgyNTF2MUgyNTB6TTgzIDgySDExM3YxSDgzek0xNTQgODJIMTc2djFIMTU0ek0xODMgODJIMTg0djFIMTgzek0yNDggODJIMjUzdjFIMjQ4ek0yNTcgODJIMjU5djFIMjU3ek04MyA4M0gxMTN2MUg4M3pNMTU0IDgzSDE3N3YxSDE1NHpNMTgyIDgzSDE4NHYxSDE4MnpNMjQ1IDgzSDI0NnYxSDI0NXpNMjQ4IDgzSDI1M3YxSDI0OHpNMjU3IDgzSDI2MHYxSDI1N3pNODQgODRIMTEzdjFIODR6TTE1MyA4NEgxNzZ2MUgxNTN6TTE4MSA4NEgxODR2MUgxODF6TTI0MyA4NEgyNTN2MUgyNDN6TTI1NyA4NEgyNjB2MUgyNTd6TTI3NyA4NEgyNzh2MUgyNzd6TTg2IDg1SDExM3YxSDg2ek0xNTMgODVIMTc1djFIMTUzek0xNzkgODVIMTg0djFIMTc5ek0yNDIgODVIMjU1djFIMjQyek0yNTcgODVIMjYxdjFIMjU3ek04NyA4NkgxMTJ2MUg4N3pNMTUzIDg2SDE3M3YxSDE1M3pNMTc5IDg2SDE4NHYxSDE3OXpNMjQyIDg2SDI2MXYxSDI0MnpNMjg2IDg2SDI4N3YxSDI4NnpNODggODdIMTEydjFIODh6TTE1NCA4N0gxNzJ2MUgxNTR6TTE4MCA4N0gxODN2MUgxODB6TTI0MSA4N0gyNjJ2MUgyNDF6TTg4IDg4SDExMnYxSDg4ek0xNTUgODhIMTcydjFIMTU1ek0xNzkgODhIMTgzdjFIMTc5ek0yMzggODhIMjYzdjFIMjM4ek0yNzUgODhIMjc2djFIMjc1ek04OCA4OUgxMTF2MUg4OHpNMTU1IDg5SDE3MnYxSDE1NXpNMTc5IDg5SDE4MnYxSDE3OXpNMjM2IDg5SDI2NHYxSDIzNnpNODggOTBIMTA5djFIODh6TTE1NiA5MEgxNzJ2MUgxNTZ6TTE3OSA5MEgxODJ2MUgxNzl6TTIzNSA5MEgyNjV2MUgyMzV6TTg4IDkxSDEwNnYxSDg4ek0xNTYgOTFIMTcydjFIMTU2ek0xNzkgOTFIMTgydjFIMTc5ek0yMzUgOTFIMjY2djFIMjM1ek04NyA5MkgxMDV2MUg4N3pNMTU2IDkySDE3MHYxSDE1NnpNMjM1IDkySDI2NnYxSDIzNXpNODcgOTNIMTA1djFIODd6TTE1NiA5M0gxNzB2MUgxNTZ6TTIzNSA5M0gyNjd2MUgyMzV6TTg3IDk0SDEwNXYxSDg3ek0xNTcgOTRIMTcwdjFIMTU3ek0yMzUgOTRIMjY3djFIMjM1ek04NyA5NUgxMDR2MUg4N3pNMTU3IDk1SDE2OXYxSDE1N3pNMjM2IDk1SDI2N3YxSDIzNnpNODcgOTZIMTA0djFIODd6TTE1OCA5NkgxNjh2MUgxNTh6TTIzNiA5NkgyNjZ2MUgyMzZ6TTg3IDk3SDEwM3YxSDg3ek0xNTkgOTdIMTY3djFIMTU5ek0yMzcgOTdIMjQ3djFIMjM3ek0yNTAgOTdIMjY2djFIMjUwek04NyA5OEgxMDJ2MUg4N3pNMTU5IDk4SDE2NnYxSDE1OXpNMjM3IDk4SDI0M3YxSDIzN3pNMjUyIDk4SDI2NXYxSDI1MnpNODYgOTlIOTd2MUg4NnpNOTggOTlIMTAxdjFIOTh6TTE1OSA5OUgxNjF2MUgxNTl6TTIzNiA5OUgyNDB2MUgyMzZ6TTI1MiA5OUgyNTN2MUgyNTJ6TTI1NCA5OUgyNjV2MUgyNTR6TTg2IDEwMEg5OHYxSDg2ek0yNTUgMTAwSDI2NHYxSDI1NXpNMjgzIDEwMEgyODR2MUgyODN6TTg2IDEwMUg5OXYxSDg2ek0yNTYgMTAxSDI2NHYxSDI1NnpNMjg0IDEwMUgyODV2MUgyODR6TTg1IDEwMkg5OHYxSDg1ek0yNTcgMTAySDI2MnYxSDI1N3pNMjg0IDEwMkgyODd2MUgyODR6TTg1IDEwM0g5NHYxSDg1ek0yODMgMTAzSDI4NnYxSDI4M3pNODUgMTA0SDk0djFIODV6TTI4NCAxMDRIMjg1djFIMjg0ek04NSAxMDVIOTJ2MUg4NXpNMjYwIDEwNUgyNjN2MUgyNjB6TTI4MSAxMDVIMjgzdjFIMjgxek04NiAxMDZIOTJ2MUg4NnpNMjYxIDEwNkgyNjJ2MUgyNjF6TTI4MCAxMDZIMjgydjFIMjgwek04NCAxMDdIOTJ2MUg4NHpNMjc4IDEwN0gyODF2MUgyNzh6TTg0IDEwOEg5MHYxSDg0ek0yNzcgMTA4SDI4MXYxSDI3N3pNODQgMTA5SDkxdjFIODR6TTg0IDExMEg5MXYxSDg0ek04NCAxMTFIOTB2MUg4NHpNMTk5IDExMUgyMDB2MUgxOTl6TTg0IDExMkg4OXYxSDg0ek04NCAxMTNIODl2MUg4NHpNOTUgMTEzSDk4djFIOTV6TTg1IDExNEg4N3YxSDg1ek04OCAxMTRIODl2MUg4OHpNODYgMTE1SDkxdjFIODZ6Ii8+PC9kZWZzPjxwYXRoIGZpbGw9IiMxNDJlNDYiIGQ9Ik0wIDBIMjg4VjE0NEgwWiIvPjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBIMjg4VjE0NEgwWiIvPjx1c2UgaHJlZj0iI2NvbnRpbmVudHMiIGZpbGw9IiMzNzdjNzAiIHk9IjIiLz48dXNlIGhyZWY9IiNjb250aW5lbnRzIiBmaWxsPSIjODhkNzk1Ii8+PHBhdGggZmlsbD0iIzU4Njc3YyIgZD0iTTkyIDEyNEg5NHYxSDkyek0yNTIgMTI0SDI1M3YxSDI1MnpNOTAgMTI1SDkzdjFIOTB6TTE4NSAxMjVIMTkwdjFIMTg1ek0yMTQgMTI1SDIxNXYxSDIxNHpNMjI0IDEyNUgyMjl2MUgyMjR6TTIzMSAxMjVIMjM4djFIMjMxek0yNDEgMTI1SDI1NHYxSDI0MXpNMjU2IDEyNUgyNjB2MUgyNTZ6TTkwIDEyNkg5MnYxSDkwek0xODAgMTI2SDE5OXYxSDE4MHpNMjA4IDEyNkgyNjJ2MUgyMDh6TTg3IDEyN0g4OHYxSDg3ek04OSAxMjdIOTR2MUg4OXpNMTcwIDEyN0gxNzR2MUgxNzB6TTE3NiAxMjdIMjAwdjFIMTc2ek0yMDYgMTI3SDI2OXYxSDIwNnpNODcgMTI4SDg5djFIODd6TTkwIDEyOEg5NHYxSDkwek0xNDggMTI4SDE1MnYxSDE0OHpNMTU0IDEyOEgxOTh2MUgxNTR6TTIwMyAxMjhIMjc0djFIMjAzek02MiAxMjlINjR2MUg2MnpNODQgMTI5SDg5djFIODR6TTkwIDEyOUg5NXYxSDkwek0xMzUgMTI5SDE5OHYxSDEzNXpNMjAxIDEyOUgyODF2MUgyMDF6TTYxIDEzMEg2NXYxSDYxek03MiAxMzBINzR2MUg3MnpNODggMTMwSDk1djFIODh6TTEzMiAxMzBIMjgwdjFIMTMyek0zNiAxMzFIMzd2MUgzNnpNMzggMTMxSDM5djFIMzh6TTQxIDEzMUg0MnYxSDQxek00OSAxMzFINTR2MUg0OXpNNjMgMTMxSDk1djFINjN6TTEzMiAxMzFIMjc3djFIMTMyek0yNyAxMzJIOTF2MUgyN3pNMTI4IDEzMkgyNzV2MUgxMjh6TTI1IDEzM0g4MnYxSDI1ek0xMjEgMTMzSDI3NXYxSDEyMXpNMTggMTM0SDg0djFIMTh6TTEwNSAxMzRIMTA4djFIMTA1ek0xMTYgMTM0SDI3NnYxSDExNnpNMTQgMTM1SDE3djFIMTR6TTI0IDEzNUg4MnYxSDI0ek0xMDMgMTM1SDEwOXYxSDEwM3pNMTE1IDEzNUgxMTh2MUgxMTV6TTEyMCAxMzVIMjczdjFIMTIwek0yNiAxMzZIODd2MUgyNnpNOTIgMTM2SDk2djFIOTJ6TTEwMSAxMzZIMTA3djFIMTAxek0xMjAgMTM2SDI3MnYxSDEyMHpNMjEgMTM3SDk0djFIMjF6TTEwMyAxMzdIMTA4djFIMTAzek0xMTAgMTM3SDI3NHYxSDExMHpNMjEgMTM4SDk3djFIMjF6TTk4IDEzOEgyNzh2MUg5OHpNMCAxMzlINHYxSDB6TTUgMTM5SDEwdjFINXpNMjUgMTM5SDI4NnYxSDI1ek0wIDE0MEgyODh2MUgwek0wIDE0MUgyODh2MUgwek0wIDE0MkgyODh2MUgwek0wIDE0M0gyODh2MUgweiIvPjwvc3ZnPg=='
+    const mapLabel = () => tr('物种分布', 'Range')
+    const rangeText = () =>
+      tr(
+        '除南极洲外，其他六大洲都能见到家猫，尤其在人类聚居的地区。',
+        'Domestic cats live on every continent except Antarctica, especially near people.',
+      )
+    function rangeInfo(large = false) {
+      const picture = '<img class="world" src="' + mapSrc + '" alt="' + rangeText() + '">'
+      return (
+        '<div class="map"><h2>' +
+        icon('globe') +
+        mapLabel() +
+        '</h2>' +
+        (large
+          ? '<div class="atlas">' + picture + '</div>'
+          : '<button class="atlas" data-act="atlas" aria-label="' +
+            tr('放大物种分布图', 'Enlarge range map') +
+            '">' +
+            picture +
+            '<span class="corner">' +
+            icon('zoom') +
+            '</span></button>') +
+        '<div class="legend"><i></i>' +
+        tr('有分布的大洲', 'Present on continent') +
+        '<i class="absent"></i>' +
+        tr('南极洲', 'Antarctica') +
+        '</div><p>' +
+        rangeText() +
+        '</p>' +
+        '<small class="credit">' +
+        tr('洲级示意，不代表具体栖息地点。', 'Continent overview only. Local ranges vary.') +
+        '<br>Animal Diversity Web · Natural Earth</small></div>'
+      )
+    }
+    const title = () => '<div><h1>' + common() + '</h1><i class="latin" lang="la">Felis catus</i></div>'
+    const trait = () => tr('善于攀爬', 'Agile climber')
+    const locked = () => tr('稀有度未开放', 'Rarity unavailable')
+    const artName = (i) =>
+      tr(
+        ['灰棕虎斑猫，卧姿伸爪', '橘白猫，坐在落叶上'][i],
+        ['Reclining grey tabby', 'Orange and white cat sitting on leaves'][i],
+      )
+    const current = () => cards[index]
+    const count = () => tr('已收集 ' + cards.length + ' 次', 'Collected ' + cards.length + ' times')
+    function btn(id, label, svg = '', cls = 'key', aria = label) {
+      return (
+        '<button type="button" data-act="' +
+        id +
+        '" class="' +
+        cls +
+        '" aria-label="' +
+        aria +
+        '">' +
+        (svg ? icon(svg) : '') +
+        label +
+        '</button>'
+      )
+    }
+    const square = (id, svg, aria, extra = '') => btn(id, '', svg, 'square ' + extra, aria)
+    function topBar() {
+      return (
+        '<header class="top">' +
+        (screen === 'detail' ? '' : square('back', 'prev', tr('返回详情', 'Back to details'))) +
+        '<div role="img" aria-label="DarwinDex" class="logo">' +
+        icon('paw') +
+        '<canvas class="mark" width="159" height="21"></canvas></div><span class="lights" aria-hidden="true"><i></i></span><div class="mini">' +
+        btn('lang', tr('EN', '中'), '', 'square locale', tr('切换英语', 'Switch to Chinese')) +
+        (screen === 'detail' ? square('book', 'book', tr('打开图鉴', 'Open collection')) : '') +
+        '</div></header>'
+      )
+    }
+    const guideName = () => tr('林博士', 'Dr. Lin')
+    const avatar = '<img class="face" src="dr-lin.png" alt="">'
+    function guideButton(context) {
+      const isFact = context === 'detail'
+      const heading = isFact ? tr('林博士 · 你知道吗？', 'Dr. Lin · Cat facts') : guideName()
+      const message = isFact
+        ? fact()
+        : context === 'book'
+          ? tr('同一种动物，怎样认出不同个体？', 'How can you tell these cats apart?')
+          : tr('拍不到清晰的照片？试试这三个小技巧。', 'Three tips for clearer photos.')
+      return (
+        '<button class="' +
+        (isFact ? 'fact' : 'guide-line') +
+        '" data-act="guide" aria-haspopup="dialog">' +
+        avatar +
+        '<span class="fact-text"><span class="kicker">' +
+        heading +
+        '</span>' +
+        message +
+        '</span>' +
+        icon('next') +
+        '</button>'
+      )
+    }
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+    let guideTimer
+    function finishSpeech() {
+      clearTimeout(guideTimer)
+      const speech = $('mentor').querySelector('.speech.typing')
+      if (!speech) return
+      speech.classList.remove('typing')
+      speech.querySelector('.reveal').remove()
+      for (const p of speech.querySelectorAll('p')) p.textContent = p.textContent
+    }
+    $('mentor').addEventListener('close', () => {
+      if (!$('mentor').open) finishSpeech()
+    })
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) finishSpeech()
+    })
+    function typeSpeech(dialog) {
+      clearTimeout(guideTimer)
+      if (reducedMotion.matches) return
+      const speech = dialog.querySelector('.speech')
+      // Reserve the final line breaks and keep the complete text available to screen readers.
+      const letters = []
+      for (const p of speech.querySelectorAll('p')) {
+        const text = p.textContent
+        p.replaceChildren()
+        for (const char of text) {
+          const span = document.createElement('span')
+          span.className = 'unread'
+          span.textContent = char
+          p.append(span)
+          letters.push(span)
+        }
+      }
+      speech.classList.add('typing')
+      const skip = document.createElement('button')
+      skip.className = 'reveal'
+      skip.textContent = tr('显示全文', 'Show all')
+      skip.onclick = finishSpeech
+      speech.append(skip)
+      let i = 0
+      function advance() {
+        if (!dialog.open || !speech.isConnected) return
+        const letter = letters[i++]
+        letter.className = ''
+        if (i === letters.length) return finishSpeech()
+        letters[i].classList.add('current')
+        const char = letter.textContent
+        const delay = /[。！？.!?]/.test(char) ? 180 : /[，、,]/.test(char) ? 95 : lang ? 20 : 45
+        guideTimer = setTimeout(advance, delay)
+      }
+      guideTimer = setTimeout(advance, 80)
+    }
+    function openGuide() {
+      const dialog = $('mentor')
+      const isCamera = screen === 'camera'
+      const subject =
+        current().art === 1
+          ? tr(
+              '看看这只猫鼻子旁边的橘色小斑点，还有白色的前爪。下次观察时，试试靠这些细节认出它。',
+              'Notice the orange spot beside the nose and the white front paws. Look for those details next time.',
+            )
+          : tr(
+              '额头的深色条纹像不像一个 M？再看看前腿的环纹。把这些特征放在一起，更容易认出它。',
+              'See the dark M on the forehead? Look at the bands on the front legs too. Together, these markings help you recognise this cat.',
+            )
+      const heading = isCamera ? tr('拍摄小技巧', 'Photo tips') : tr('辨认这只家猫', 'Spot the details')
+      const tip = isCamera
+        ? tr(
+            '保持距离，把一只动物放在画面中央。找光线充足的角度，等画面稳定后再拍。',
+            'Stay back and frame a single animal. Look for good light and hold the camera steady before taking the photo.',
+          )
+        : subject
+      const more = isCamera
+        ? tr(
+            '如果看不清，等动物自己靠近，别追赶它。',
+            'If it is too far away, wait. Never chase an animal for a photo.',
+          )
+        : tr(
+            '两只猫会各有一张个体卡，图鉴里只点亮一个物种。',
+            'Each cat gets its own card. Both belong to the same species entry.',
+          )
+      const action = isCamera ? 'return-guide' : screen === 'book' ? 'compare-cat' : 'open-book'
+      const label = isCamera
+        ? tr('继续拍摄', 'Continue')
+        : screen === 'book'
+          ? tr('换一只看', 'Next cat')
+          : tr('查看图鉴', 'My Dex')
+      dialog.innerHTML =
+        '<div class="intro">' +
+        avatar +
+        '<div class="nameplate"><span class="kicker" id="scientist">' +
+        guideName() +
+        '</span><small>' +
+        tr('野外自然科学家', 'Field naturalist') +
+        '</small></div></div>' +
+        '<div class="speech"><span class="kicker">' +
+        heading +
+        '</span><p>' +
+        tip +
+        '</p><p>' +
+        more +
+        '</p></div>' +
+        '<div class="actions">' +
+        btn('dismiss-guide', tr('知道了', 'Got it'), '', 'key dismiss') +
+        btn(action, label, '', 'key sun') +
+        '</div>'
+      typeSpeech(dialog)
+      dialog.showModal()
+    }
+    function detail() {
+      const item = current()
+      return (
+        '<div class="stage"><span class="spark s1">' +
+        icon('spark') +
+        '</span><span class="spark s2">' +
+        icon('spark') +
+        '</span>' +
+        '<button class="artframe" data-act="zoom" aria-label="' +
+        tr('放大插画', 'Enlarge illustration') +
+        '"><img alt="' +
+        artName(item.art) +
+        '" src="' +
+        assets[item.art] +
+        '"><span class="corner">' +
+        icon('zoom') +
+        '</span></button>' +
+        square('prev', 'prev', tr('上一张', 'Previous card'), 'prev') +
+        square('next', 'next', tr('下一张', 'Next card'), 'next') +
+        btn('book', count(), 'stack', 'counter') +
+        '</div>' +
+        '<section class="panel"><article class="content info" tabindex="0"><div class="row between">' +
+        title() +
+        btn(
+          'book',
+          tr('已点亮图鉴', 'In my Dex') + icon('next'),
+          'check',
+          'link',
+          tr('已点亮图鉴', 'In my Dex'),
+        ) +
+        '</div>' +
+        '<div class="row traits"><span class="badge">' +
+        icon('leaf') +
+        trait() +
+        '</span><span class="faint">' +
+        locked() +
+        '</span></div>' +
+        '<h2>' +
+        icon('book') +
+        tr('物种介绍', 'About the species') +
+        '</h2><p>' +
+        desc() +
+        '</p>' +
+        guideButton('detail') +
+        '<div class="row between meta"><span class="row">' +
+        icon('paw') +
+        tr('发现者 · Sam', 'Found by Sam') +
+        '</span><time>' +
+        item.date +
+        '</time></div>' +
+        rangeInfo() +
+        '</article></section>' +
+        '<footer>' +
+        btn('share', tr('分享卡片', 'Share card'), 'share') +
+        btn('camera', tr('再拍一只', 'Scan again'), 'camera', 'key sun') +
+        '</footer>'
+      )
+    }
+    function book() {
+      return (
+        '<section class="book">' +
+        title() +
+        '<p class="count">' +
+        count() +
+        ' · ' +
+        tr('1 个图鉴条目', '1 species entry') +
+        '</p><div class="tiles">' +
+        cards
+          .map(
+            (r, i) =>
+              '<button class="tile ' +
+              (i === index ? 'current' : '') +
+              '" data-act="card-' +
+              i +
+              '"><img alt="' +
+              artName(r.art) +
+              '" src="' +
+              assets[r.art] +
+              '"><span>' +
+              tr('个体卡', 'Card') +
+              ' ' +
+              String(i + 1).padStart(2, '0') +
+              (i === index ? tr(' · 当前', ' · Current') : '') +
+              '</span><small>' +
+              r.date +
+              '</small></button>',
+          )
+          .reverse()
+          .join('') +
+        '</div>' +
+        guideButton('book') +
+        '</section><footer>' +
+        btn('back', tr('返回详情', 'Back'), 'prev') +
+        (cards.length > 2
+          ? btn('reset', tr('重置演示', 'Reset demo'))
+          : btn('camera', tr('再拍一只', 'Scan again'), 'camera', 'key sun')) +
+        '</footer>'
+      )
+    }
+    function renderPNG() {
+      const c = document.createElement('canvas')
+      c.width = 1152
+      c.height = 1776
+      const g = c.getContext('2d'),
+        ink = '#ffffff',
+        paper = '#1f2937',
+        yellow = '#ffd45c'
+      g.scale(3, 3)
+      g.imageSmoothingQuality = 'high'
+      function rect(x, y, w, h, col) {
+        g.fillStyle = col
+        g.fillRect(x, y, w, h)
+      }
+      function text(s, x, y, size, color = ink, bold = false) {
+        g.fillStyle = color
+        if (lang && bold) g.font = '16px Arcade'
+        else if (lang || s === 'Felis catus' || s === current().date)
+          g.font = '20px Terminal, FieldPixel'
+        else g.font = (bold ? 'bold ' : '') + size + 'px FieldPixel'
+        g.fillText(s, x, y, x > 225 ? 364 - x : 352 - x)
+      }
+      function stamp(x, y, k, col, s = 1) {
+        g.save()
+        g.translate(x, y)
+        g.scale(s, s)
+        g.fillStyle = col
+        g.fill(new Path2D(paths[k]), 'evenodd')
+        g.restore()
+      }
+      rect(0, 0, 384, 592, '#080e1b')
+      rect(4, 4, 376, 584, paper)
+      rect(4, 4, 376, 39, '#374151')
+      rect(4, 4, 376, 2, '#536275')
+      stamp(14, 11, 'paw', yellow)
+      word(g, 44, 15, 2, ink)
+      stamp(341, 10, 'spark', '#fbbf24', 1.1)
+      stamp(326, 16, 'spark', ink, 0.6)
+      g.drawImage(photos[current().art], 5, 43, 374, 374)
+      rect(4, 416, 376, 4, '#090f1d')
+      text(common(), 18, lang ? 450 : 453, 28, ink, true)
+      text('Felis catus', 18, 477, 18, '#d1d5db')
+      rect(239, 429, 128, 26, '#483a24')
+      stamp(245, 434, 'leaf', yellow, 0.8)
+      text(trait(), 266, 448, 16, yellow)
+      text(locked(), 231, 477, 16, '#d1d5db')
+      rect(18, 489, 348, 54, '#374151')
+      rect(18, 489, 3, 54, '#609ef5')
+      const lines = lang
+        ? ['Tiny backward-facing hooks on a cat’s', 'tongue act like a comb when it grooms.']
+        : ['家猫舌头上有朝后的小倒刺，', '舔毛时就像在用一把小梳子。']
+      lines.forEach((t, i) => text(t, 32, 511 + i * 21, 16))
+      for (let i = 20; i < 364; i += 7) rect(i, 552, 4, 1, '#536275')
+      text(tr('发现者 · Sam', 'Found by Sam'), 20, 576, 16, '#85baff')
+      text(current().date, 284, 576, 16, '#d1d5db')
+      return c.toDataURL('image/png')
+    }
+    function share() {
+      return (
+        '<section class="share"><h2>' +
+        tr('分享收藏卡', 'Share your card') +
+        '</h2><img id="print" alt="' +
+        tr('可保存的个体卡', 'Card preview') +
+        '"><p class="note">' +
+        tr(
+          '仅分享上方卡图，不含原照、地点和收集次数。',
+          'Only the card above is shared. Photo, location and collection count stay private.',
+        ) +
+        '</p><p class="note">' +
+        tr('已保存或转发的图片无法撤回。', 'Saved and forwarded images cannot be recalled.') +
+        '</p></section><footer>' +
+        btn('back', tr('返回详情', 'Back'), 'prev') +
+        btn('save', tr('保存卡图', 'Save PNG'), 'save', 'key sun') +
+        '</footer>'
+      )
+    }
+    function camera() {
+      return (
+        '<section class="camera"><h2>' +
+        tr('模拟拍摄', 'Demo camera') +
+        '</h2><p class="note">' +
+        tr(
+          '使用现有样卡模拟另一次发现，不调用相机或 AI。',
+          'Use a sample for another discovery. No camera or AI call.',
+        ) +
+        '</p><img alt="' +
+        artName(staged) +
+        '" src="' +
+        assets[staged] +
+        '"><p id="phase" aria-live="polite">' +
+        (busy
+          ? tr('识别中…', 'Identifying…')
+          : tr('确认后将新增一张演示卡。', 'Confirm to add a demo card.')) +
+        '</p>' +
+        (busy ? '' : guideButton('camera')) +
+        '</section>' +
+        (busy
+          ? ''
+          : '<footer>' +
+            btn('cycle', tr('换一只', 'Switch'), 'next') +
+            btn('add', tr('确认提交', 'Confirm'), 'check', 'key sun') +
+            '</footer>')
+      )
+    }
+    function render() {
+      if (location.protocol.startsWith('http')) {
+        const hash = screen === 'share' ? '#share' : ''
+        if (location.hash !== hash)
+          history.replaceState(null, '', location.pathname + location.search + hash)
+      }
+      document.documentElement.lang = lang ? 'en' : 'zh-CN'
+      document.title = tr('DarwinDex · 个体卡', 'DarwinDex · Individual card')
+      $('app').innerHTML =
+        topBar() + { detail, share, book, camera }[screen]() + '<div class="toast" role="status"></div>'
+      word(document.querySelector('.mark').getContext('2d'), 0, 0, 3, '#fffef2')
+      if (screen === 'share') {
+        const preview = $('print'),
+          button = document.querySelector('[data-act=save]')
+        button.disabled = true
+        Promise.all([
+          photos[current().art].decode(),
+          document.fonts.load('16px FieldPixel'),
+          document.fonts.load('16px Arcade'),
+          document.fonts.load('20px Terminal'),
+        ])
+          .then(() => {
+            if (preview.isConnected) {
+              preview.src = renderPNG()
+              button.disabled = false
+            }
+          })
+          .catch(() => toast(tr('插画加载失败', 'Could not load art')))
+      }
+      const stage = document.querySelector('.stage')
+      if (stage) {
+        stage.ontouchstart = (e) => (startX = e.touches[0].clientX)
+        stage.ontouchend = (e) => {
+          const dx = e.changedTouches[0].clientX - startX
+          if (Math.abs(dx) > 50) {
+            if (e.cancelable) e.preventDefault()
+            act(dx > 0 ? 'prev' : 'next')
+          }
+        }
+      }
+      $('app').scrollTop = 0
+    }
+    function toast(msg) {
+      const el = document.querySelector('.toast')
+      el.textContent = msg
+      clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => (el.textContent = ''), 2100)
+    }
+    // Keep previously shared #range links pointing to the last section.
+    function scrollToMap() {
+      document.querySelector('.info .map')?.scrollIntoView({ block: 'start' })
+    }
+    function act(id) {
+      if (id === 'guide') {
+        openGuide()
+        return
+      }
+      if ($('mentor').open) {
+        $('mentor').close()
+        if (id === 'open-book') act('book')
+        if (id === 'compare-cat') act('card-' + ((index + 1) % cards.length))
+        return
+      }
+      if (id === 'atlas') {
+        $('zoom').innerHTML =
+          '<div class="row between"><b>' +
+          common() +
+          ' · Felis catus</b>' +
+          btn('close', tr('关闭', 'Close'), '', 'link') +
+          '</div>' +
+          rangeInfo(true)
+        $('zoom').showModal()
+        return
+      }
+      if (id === 'zoom') {
+        $('zoom').innerHTML =
+          '<img src="' +
+          assets[current().art] +
+          '" alt="' +
+          artName(current().art) +
+          '"><div class="row between"><b>' +
+          common() +
+          ' · <i>Felis catus</i></b>' +
+          btn('close', tr('关闭', 'Close'), '', 'link') +
+          '</div>'
+        $('zoom').showModal()
+        return
+      }
+      if (id === 'close') {
+        $('zoom').close()
+        return
+      }
+      if (id === 'save') {
+        const a = document.createElement('a')
+        a.href = $('print').src
+        a.download = 'DarwinDex-Felis-catus-' + (index + 1) + (lang ? '-en' : '-zh') + '.png'
+        a.click()
+        toast(tr('已请求下载，可长按图片保存', 'Download requested'))
+        return
+      }
+      if (id === 'lang') {
+        const panel = document.querySelector('.info')
+        const map = panel?.querySelector('.map')
+        const onMap =
+          map &&
+          map.getBoundingClientRect().top < panel.getBoundingClientRect().top + panel.clientHeight / 2
+        lang = !lang
+        render()
+        if (onMap) scrollToMap()
+        return
+      } else if (id === 'prev' || id === 'next')
+        index = (index + cards.length + (id === 'prev' ? -1 : 1)) % cards.length
+      else if (id.startsWith('card-')) {
+        index = Number(id.slice(5))
+        screen = 'detail'
+      } else if (id === 'back') screen = 'detail'
+      else if (id === 'cycle') staged = 1 - staged
+      else if (id === 'camera') {
+        if (!busy) staged = 1 - current().art
+        screen = 'camera'
+      } else if (id === 'reset') {
+        cards = seedCards()
+        index = 1
+        screen = 'book'
+      } else if (id === 'add' && !busy) {
+        busy = true
+        const art = staged
+        setTimeout(() => {
+          if ($('phase'))
+            $('phase').textContent = common() + ' · Felis catus ' + tr('生成中…', 'Drawing…')
+        }, 580)
+        setTimeout(() => {
+          busy = false
+          cards.push({ art, date: '2026-12-12' })
+          if (screen === 'camera') {
+            index = cards.length - 1
+            screen = 'detail'
+            render()
+          } else {
+            render()
+            toast(tr('新卡已存入图鉴', 'New card saved'))
+          }
+        }, 1550)
+      } else if (id === 'share' || id === 'book') screen = id
+      render()
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]')
+      if (b) act(b.dataset.act)
+      else if (e.target === $('zoom')) $('zoom').close()
+      else if (e.target === $('mentor')) $('mentor').close()
+    })
+    function openRoute() {
+      const route = location.hash
+      for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+      screen = route === '#share' ? 'share' : 'detail'
+      render()
+      if (route === '#guide') openGuide()
+      if (route === '#range')
+        document.fonts.ready.then(() => {
+          if (screen === 'detail') scrollToMap()
+        })
+    }
+    window.addEventListener('hashchange', openRoute)
+    document.addEventListener('keydown', (e) => {
+      if ($('zoom').open || $('mentor').open) return
+      if (e.key === 'Escape' && screen !== 'detail') act('back')
+      if (screen === 'detail' && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+        act(e.key === 'ArrowLeft' ? 'prev' : 'next')
+    })
+    openRoute()
+  </script>
+</html>
