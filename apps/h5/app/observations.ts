@@ -63,6 +63,12 @@ export async function journal() {
   return data.observations
 }
 
+// Display only this device's identifier. Eligibility remains a server-side operation.
+export async function testGuestId() {
+  if (process.env.NEXT_PUBLIC_DEVELOP_TESTERS !== '1' || !auth) return
+  return (await auth.getSession()).data.session?.user.id
+}
+
 export async function submit({ photo, submissionId }: Preview) {
   const digest = await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())
   const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
