@@ -14,7 +14,10 @@ def scope(raw):
     selected = set()
     for path in paths:
         name = PurePosixPath(path).name
-        if "lock" in name or name in {"package.json", "DESIGN.md"}:
+        if name.endswith((".lock", ".lockb")) or name in {
+            "package.json", "package-lock.json", "npm-shrinkwrap.json",
+            "pnpm-lock.yaml", "DESIGN.md",
+        }:
             return sorted(OPTIONAL)
         if path.startswith("catalog/"):
             selected.add("catalog")

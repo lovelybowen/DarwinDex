@@ -42,7 +42,9 @@ jobs:
 
   catalog:
     needs: baseline
-    if: contains(fromJSON(needs.baseline.outputs.scope), 'catalog')
+    if: >-
+      !cancelled() &&
+      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'catalog'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -53,7 +55,9 @@ jobs:
 
   prototype:
     needs: baseline
-    if: contains(fromJSON(needs.baseline.outputs.scope), 'prototype')
+    if: >-
+      !cancelled() &&
+      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'prototype'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

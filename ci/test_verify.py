@@ -19,6 +19,8 @@ class VerificationTests(unittest.TestCase):
     def test_docs_and_fallback(self):
         for paths, expected in [
             ("docs/README.md\0", []),
+            ("docs/clock.md\0", []),
+            ("poc/npm-shrinkwrap.json\0", ["catalog", "prototype"]),
             ("catalog/cat.json\0", ["catalog"]),
             ("poc/card-detail/art/01D.png\0", ["prototype"]),
             ("", ["catalog", "prototype"]),

@@ -25,8 +25,9 @@ python3 -m pip install --disable-pip-version-check --only-binary=:all: \
   --require-hashes --target "$tools/python" -r ci/requirements.txt
 export PYTHONPATH="$tools/python"
 
-git diff --check "$BASE_SHA...$HEAD_SHA"
 "$tools/gitleaks" git --redact --no-banner --log-opts="$BASE_SHA..$HEAD_SHA"
+# The default --check output includes source lines. Keep file and line only.
+git -c color.ui=false diff --check "$BASE_SHA...$HEAD_SHA" | sed -nE 's/^([^+-].*:[0-9]+:).*/\1 whitespace error/p'
 "$tools/actionlint"
 node "$tools/package/dist/index.js" lint DESIGN.md
 python3 ci/repository.py baseline
