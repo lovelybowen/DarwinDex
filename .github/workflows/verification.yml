@@ -1,0 +1,80 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select checks from the complete PR diff
+        id: plan
+        shell: bash
+        run: |
+          changes="$RUNNER_TEMP/paths"
+          if ! git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$changes"; then
+            : > "$changes"
+          fi
+          scope=$(python3 ci/verify.py scope < "$changes")
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Head $HEAD_SHA, base $BASE_SHA, merge $GITHUB_SHA, additional checks $scope" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Format, credentials, workflows, design, local links and tests
+        run: bash ci/baseline.sh
+
+  catalog:
+    needs: baseline
+    if: contains(fromJSON(needs.baseline.outputs.scope), 'catalog')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 ci/repository.py catalog
+
+  prototype:
+    needs: baseline
+    if: contains(fromJSON(needs.baseline.outputs.scope), 'prototype')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 ci/repository.py prototype
+
+  verification:
+    if: always()
+    needs: [baseline, catalog, prototype]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require every selected check
+        shell: bash
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "Verifying $HEAD_SHA against $BASE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 ci/verify.py report <<< "$RESULTS" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

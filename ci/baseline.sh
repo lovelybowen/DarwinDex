@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Temporary, pinned Linux x64 tools. No writes to the checkout.
+tools=$(mktemp -d)
+trap 'rm -rf "$tools"' EXIT
+install_tool() {
+  local name=$1 url=$2 sha=$3 member=$4
+  local archive="$tools/$name.tgz"
+  curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$archive"
+  echo "$sha  $archive" | sha256sum --check -
+  tar -xzf "$archive" -C "$tools" "$member"
+}
+
+install_tool actionlint \
+  https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+  8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 actionlint
+install_tool gitleaks \
+  https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+  551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb gitleaks
+install_tool designmd \
+  https://registry.npmjs.org/@google/design.md/-/design.md-0.4.0.tgz \
+  c23ee409c6f9997a972e8e14215fe03fb17b1786435a8d4a8e93ca4e9f06f2ca package/dist
+python3 -m pip install --disable-pip-version-check --only-binary=:all: \
+  --require-hashes --target "$tools/python" -r ci/requirements.txt
+export PYTHONPATH="$tools/python"
+
+git diff --check "$BASE_SHA...$HEAD_SHA"
+"$tools/gitleaks" git --redact --no-banner --log-opts="$BASE_SHA..$HEAD_SHA"
+"$tools/actionlint"
+node "$tools/package/dist/index.js" lint DESIGN.md
+python3 ci/repository.py baseline
+python3 -m unittest discover -s ci -v
