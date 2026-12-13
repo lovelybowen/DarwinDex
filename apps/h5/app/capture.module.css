@@ -27,7 +27,7 @@
   font: var(--heading-en);
 }
 .header svg {
-  color: var(--primary-top);
+  color: var(--info);
 }
 .shell svg {
   flex-shrink: 0;
@@ -109,12 +109,16 @@
   padding: 3px var(--gap);
   border-radius: var(--key);
 }
+.screen h1:lang(en) {
+  font: var(--heading-en);
+  font-size: 0.7rem;
+}
 .screen h1::before {
   content: '';
   display: inline-block;
   width: 8px;
   height: 8px;
-  background: var(--primary);
+  background: var(--info);
   margin-right: 6px;
 }
 .guide {

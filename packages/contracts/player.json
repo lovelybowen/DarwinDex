@@ -59,8 +59,7 @@
           "id",
           "receivedAt",
           "status"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "parameters": {}
@@ -99,8 +98,7 @@
                   },
                   "required": [
                     "putUrl"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -121,8 +119,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -143,8 +140,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -165,8 +161,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -187,8 +182,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -209,8 +203,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -263,8 +256,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -285,8 +277,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -307,8 +298,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -329,8 +319,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -351,8 +340,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -373,8 +361,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -404,8 +391,7 @@
                   },
                   "required": [
                     "observations"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -426,8 +412,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -448,8 +433,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -470,8 +454,7 @@
                   },
                   "required": [
                     "code"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }

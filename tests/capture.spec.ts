@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { admin, sample } from './fixtures'
 
@@ -7,13 +7,7 @@ test('retake stays local, confirmation uploads only the second image and refresh
 }) => {
   let registrations = 0
   const uploads: Buffer[] = []
-  await page.route('**/auth/v1/signup', async (route) => {
-    registrations++
-    const response = await route.fetch()
-    const { user } = await response.json()
-    await admin.from('eligible_guests').insert({ owner_id: user.id }).throwOnError()
-    await route.fulfill({ response })
-  })
+  await qualify(page, () => registrations++)
   page.on('request', (req) => {
     if (req.method() === 'PUT') uploads.push(req.postDataBuffer()!)
   })
@@ -63,4 +57,42 @@ test('capture fits narrow screens in both languages at enlarged text size', asyn
       maxDiffPixelRatio: 0.002,
     })
   }
+})
+
+async function qualify(page: Page, registered: () => void) {
+  await page.route('**/auth/v1/signup', async (route) => {
+    registered()
+    const response = await route.fetch()
+    const { user } = await response.json()
+    await admin.from('eligible_guests').insert({ owner_id: user.id }).throwOnError()
+    await route.fulfill({ response })
+  })
+}
+
+test('a lost receipt is not described as unsent and a retry reuses the observation', async ({
+  page,
+}) => {
+  await qualify(page, () => {})
+  let original = ''
+  await page.route('**/v1/observations', async (route) => {
+    if (route.request().method() === 'POST' && !original) {
+      const saved = await route.fetch()
+      expect(saved.status()).toBe(200)
+      original = (await saved.json()).id
+      return route.abort()
+    }
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'test.jpg',
+    mimeType: 'image/jpeg',
+    buffer: (await sample()).photo,
+  })
+  await page.getByRole('button', { name: '确认提交' }).click()
+  await expect(page.getByText('保存待确认')).toBeVisible()
+  await expect(page.getByText(/未提交/)).toHaveCount(0)
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toContainText(original.slice(0, 8))
 })

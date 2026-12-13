@@ -10,8 +10,10 @@ export default function Capture() {
   const [english, setEnglish] = useState(false)
   const [shot, setShot] = useState<Preview>()
   const [entries, setEntries] = useState<Observation[]>()
+  const [saved, setSaved] = useState<Observation>()
+  const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<'image' | 'invite' | 'read' | 'submit' | 'saved'>()
+  const [notice, setNotice] = useState<'image' | 'invite' | 'read' | 'submit'>()
   const tr = (zh: string, en: string) => (english ? en : zh)
   const messages = {
     image: tr('无法读取照片，请重拍。', 'Cannot open this photo. Retake it.'),
@@ -30,6 +32,8 @@ export default function Capture() {
   function capture() {
     setNotice(undefined)
     setShot(undefined)
+    setAttempted(false)
+    setSaved(undefined)
     setEntries(undefined)
     camera.current?.click()
   }
@@ -49,6 +53,7 @@ export default function Capture() {
     setNotice(undefined)
     try {
       setEntries(await journal())
+      setSaved(undefined)
     } catch {
       setNotice('read')
     } finally {
@@ -59,18 +64,14 @@ export default function Capture() {
     if (!shot || busy) return
     setBusy(true)
     setNotice(undefined)
+    setAttempted(true)
     try {
-      const saved = await submit(shot)
+      setSaved(await submit(shot))
       setShot(undefined)
-      setEntries([saved])
-      setNotice('saved')
-      try {
-        setEntries(await journal())
-      } catch {
-        setNotice('read')
-      }
     } catch (error) {
-      setNotice((error as { code?: string })?.code === 'ineligible' ? 'invite' : 'submit')
+      const ineligible = (error as { code?: string })?.code === 'ineligible'
+      if (ineligible) setAttempted(false)
+      setNotice(ineligible ? 'invite' : 'submit')
     } finally {
       setBusy(false)
     }
@@ -100,45 +101,34 @@ export default function Capture() {
           if (file) void showPreview(file)
         }}
       />
-      {entries ? (
-        <section className={s.journal}>
-          <h1>
-            <Icon name="book" />
-            {log}
-          </h1>
-          {!entries.length && <p>{tr('还没有保存的观察。', 'No observations yet.')}</p>}
-          <ol>
-            {entries.map((entry) => (
-              <li key={entry.id}>
-                <strong>
-                  {tr('观察', 'Observation')} #{entry.id.slice(0, 8)}
-                </strong>
-                <span>{tr('排队中', 'Queued')}</span>
-                <time dateTime={entry.receivedAt}>
-                  {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
-                </time>
-              </li>
-            ))}
-          </ol>
-        </section>
+      {entries || saved ? (
+        <Journal
+          english={english}
+          entries={saved ? [saved] : (entries ?? [])}
+          heading={saved ? messages.saved : log}
+        />
       ) : (
         <section>
           <div className={s.screen}>
             {shot ? <img src={shot.url} alt={tr('照片预览', 'Photo preview')} /> : <Viewfinder />}
             <h1>
               {shot
-                ? tr('照片预览 · 未提交', 'Preview · Not submitted')
+                ? attempted
+                  ? tr('保存待确认', 'Awaiting receipt')
+                  : tr('照片预览 · 未提交', 'Preview · Not submitted')
                 : tr('野外观察', 'Field camera')}
             </h1>
           </div>
           <p className={s.guide}>
             {shot
-              ? tr('确认后才会上传，照片会移除定位信息。', 'Confirm to upload without location data.')
+              ? attempted
+                ? tr('可在私有日志查看。', 'Check your private journal.')
+                : tr('确认后才会上传，照片会移除定位信息。', 'Confirm to upload without location data.')
               : tr('保持距离，尽量只对准一只动物。', 'Keep your distance. Focus on one animal.')}
           </p>
         </section>
       )}
-      <div role="status" className={notice === 'saved' ? s.saved : s.alert}>
+      <div role="status" className={busy ? s.saved : s.alert}>
         {busy ? tr('处理中…', 'Working…') : notice && messages[notice]}
       </div>
       <div className={s.controls}>
@@ -161,16 +151,53 @@ export default function Capture() {
         {(!entries || !shot) && (
           <button className={s.primary} disabled={busy} onClick={shot ? confirm : capture}>
             <Icon name={shot ? 'check' : 'camera'} />
-            {shot ? tr('确认提交', 'Confirm') : tr('拍照', 'Capture')}
+            {shot
+              ? attempted
+                ? tr('重试', 'Retry')
+                : tr('确认提交', 'Confirm')
+              : tr('拍照', 'Capture')}
           </button>
         )}
       </div>
-      {!entries && (!shot || notice === 'submit' || notice === 'read') && (
+      {!entries && (!shot || attempted) && (
         <button disabled={busy} className={s.log} onClick={openJournal}>
           <Icon name="book" />
           {log}
         </button>
       )}
     </main>
+  )
+}
+
+function Journal({
+  english,
+  entries,
+  heading,
+}: {
+  english: boolean
+  entries: Observation[]
+  heading: string
+}) {
+  return (
+    <section className={s.journal}>
+      <h1>
+        <Icon name="book" />
+        {heading}
+      </h1>
+      {!entries.length && <p>{english ? 'No observations yet.' : '还没有保存的观察。'}</p>}
+      <ol>
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <strong>
+              {english ? 'Observation' : '观察'} #{entry.id.slice(0, 8)}
+            </strong>
+            <span>{english ? 'Queued' : '排队中'}</span>
+            <time dateTime={entry.receivedAt}>
+              {new Date(entry.receivedAt).toLocaleString(english ? 'en-GB' : 'zh-CN')}
+            </time>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

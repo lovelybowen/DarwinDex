@@ -46,7 +46,7 @@ export function createApp() {
     await next()
   })
   app.onError((error, c) => {
-    if (error instanceof HTTPException && error.status === 400)
+    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
       return c.json({ code: 'invalid_request' }, 400)
     return c.json({ code: 'unavailable' }, 503)
   })

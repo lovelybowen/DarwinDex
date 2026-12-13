@@ -100,16 +100,24 @@ test('missing, mismatched, malformed and truncated uploads leave the journal emp
 })
 
 test('even an upload bypassing H5 cannot put EXIF in the accepted photo', async () => {
-  const { authorization, id } = await visitor()
+  const { authorization } = await visitor()
   const photo = await sharp((await sample()).photo)
     .withExif({ IFD0: { Artist: 'synthetic' } })
     .jpeg()
     .toBuffer()
   assert.ok((await sharp(photo).metadata()).exif)
-  const upload = reference(photo)
+  const upload = { ...reference(photo), submissionId: 'ABCDEFAB-1234-4890-ABCD-ABCDEFABCDEF' as const }
   await put(authorization, { photo, upload })
-  assert.equal((await request(authorization, upload)).status, 200)
-  const saved = await storage.fetch([bucket, 'photos', id, upload.submissionId, upload.sha256].join('/'))
+  const result = await request(authorization, upload)
+  assert.equal(result.status, 200)
+  const { id } = Observation.parse(await result.json())
+  const { data } = await admin
+    .from('observations')
+    .select('photo_key')
+    .eq('id', id)
+    .single()
+    .throwOnError()
+  const saved = await storage.fetch(bucket + '/' + data.photo_key)
   assert.equal(saved.status, 200)
   assert.equal((await sharp(await saved.arrayBuffer()).metadata()).exif, undefined)
 })
@@ -118,6 +126,12 @@ test('invalid wire data is rejected before signing or accepting anything', async
   const { authorization } = await visitor()
   const { upload } = await sample()
   for (const path of ['/v1/uploads', '/v1/observations']) {
+    const text = await app.request(path, {
+      method: 'POST',
+      headers: { authorization, 'content-type': 'text/plain' },
+      body: JSON.stringify(upload),
+    })
+    assert.equal(text.status, 400)
     for (const input of [
       { ...upload, bytes: 0 },
       { ...upload, bytes: 8388609 },

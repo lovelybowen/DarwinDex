@@ -2,6 +2,8 @@
 # Run on an isolated runner with Docker and Chromium, after npm ci.
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
+git ls-files --error-unmatch packages/contracts/player.json packages/contracts/player.d.ts \
+  packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
 npm run generate
 node ci/design.mjs
 if [[ -n "${BASE_SHA:-}" ]]; then

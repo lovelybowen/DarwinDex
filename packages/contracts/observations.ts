@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi'
 
 export const Upload = z
   .strictObject({
-    submissionId: z.uuid(),
+    submissionId: z.uuid().toLowerCase(),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     bytes: z
       .number()
@@ -14,20 +14,20 @@ export const Upload = z
 export type Upload = z.infer<typeof Upload>
 
 export const Observation = z
-  .strictObject({
+  .object({
     id: z.uuid(),
     receivedAt: z.iso.datetime({ offset: true }),
     status: z.literal('queued'),
   })
   .openapi('Observation')
-export const Journal = z.strictObject({ observations: z.array(Observation) })
-export const Ticket = z.strictObject({ putUrl: z.url() })
+export const Journal = z.object({ observations: z.array(Observation) })
+export const Ticket = z.object({ putUrl: z.url() })
 const content = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } })
 const request = { body: { required: true, content: content(Upload) } }
 const security = [{ visitor: [] }]
 const error = (description: string, code: string) => ({
   description,
-  content: content(z.strictObject({ code: z.literal(code) })),
+  content: content(z.object({ code: z.literal(code) })),
 })
 const failures = {
   400: error('Invalid JSON or fields', 'invalid_request'),
