@@ -6,7 +6,7 @@
 
 拍到第一只动物之后，玩家可以从附近图鉴找到下一条线索，在自己的地图上回看发现，在一次次入鉴中集齐套装、获得徽章，最后用自己喜欢的头像框和称号记录这段经历。
 
-本稿整合[五轮评审与补充确认的 47 项决定](darwindex-2.0-review.md)。正文说明目标行为，具体物种、地区、素材、套装和成就档位的例子仅用于走查。[第 13 节](#open)列出补充决定、外部核验与首发内容准备。文中的验收场景尚未执行。
+本稿整合[五轮评审与补充确认的 47 项决定](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-2.0-review.md)。正文说明目标行为，具体物种、地区、素材、套装和成就档位的例子仅用于走查。[第 13 节](#open)列出补充决定、外部核验与首发内容准备。文中的验收场景尚未执行。
 
 | 阅读目的 | 入口 |
 | --- | --- |
@@ -31,7 +31,7 @@
 
 [1.0 规格](darwindex-1.0-prd.md)中的规则继续有效，本文说明 2.0 的增量及相互影响。沿用成年人准入、邮箱验证码、全球物种目录、免费联网 H5、简体中文与英文。地图、任务和装扮都不用重新注册。没有游客身份、公开玩家链接、充值、会员、系统推送、离线待传或原生客户端。
 
-[三个版本的范围](product-planning.md#release-plan)把好友、动态、排行榜、多人 Safari、线下活动及社区治理放在 3.0。2.0 没有公开个人主页、好友地图、多人竞赛或位置打卡。三个版本的规格和 Stitch 评审完成后再恢复工程开发。
+[三个版本的范围](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#release-plan)把好友、动态、排行榜、多人 Safari、线下活动及社区治理放在 3.0。2.0 没有公开个人主页、好友地图、多人竞赛或位置打卡。
 
 ### 1.2 周末在公园的第二次发现
 
@@ -499,7 +499,7 @@ Dashboard 沿用 [1.0 统计边界](darwindex-1.0-prd.md#admin)。UTC 用于后�
 
 ### 14.1 五轮与补充决定如何验收
 
-每行对应[评审记录](darwindex-2.0-review.md)中的一项答复。答案字母仅用于追溯，验收以规则和用例为准。
+每行对应[评审记录](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-2.0-review.md)中的一项答复。答案字母仅用于追溯，验收以规则和用例为准。
 
 | 题号 | 选择 | 已确认的行为 | 规格 | 验收 |
 | --- | --- | --- | --- | --- |
@@ -560,9 +560,9 @@ UAT2-09、18、41、42 分别补验账号与位置隔离、周进度回退、跨
 | 名称 | DarwinDex 达尔文图鉴 · 2.0 探索与成长 |
 | 产品版本 / 文档版本 | 2.0 / v0.2 评审稿 |
 | 编制 | 2026-12-14 · Codex 根据 Sam 的五轮产品评审决定整理 |
-| 当前依据 | [五轮决定记录](darwindex-2.0-review.md) · [1.0 产品规格](darwindex-1.0-prd.md) · [版本范围](product-planning.md#release-plan) · [统一术语](../../GLOSSARY.md) |
-| 历史依据 | [地区观测](release-scope-review.md#地区观测数据) · [周挑战与套装删除规则](release-scope-review.md#20-周挑战与套装徽章quest-01set-01) · [旧 Stitch 索引](stitch-index.md) |
-| 使用范围 | 产品、设计与验收。位置开关、单独删除、备份与官网部署等旧约定见 [ADR 0002](../adr/0002-private-discovery-location.md)、[0003](../adr/0003-collection-backups.md)、[0004](../adr/0004-monorepo-catalog.md)，差异待工程评审，产品行为按新版规格 |
+| 当前依据 | [五轮决定记录](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-2.0-review.md) · [1.0 产品规格](darwindex-1.0-prd.md) · [版本范围](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#release-plan) · [统一术语](../../GLOSSARY.md) |
+| 历史依据 | [地区观测](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/release-scope-review.md#地区观测数据) · [周挑战与套装删除规则](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/release-scope-review.md#20-周挑战与套装徽章quest-01set-01) · [旧 Stitch 索引](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/stitch-index.md) |
+| 使用范围 | 产品、设计与验收。继承 1.0 的[资产与备份边界](../adr/0007-collection-history-and-assets.md)和[四应用部署决定](../adr/0005-application-boundaries-and-recovery.md)。2.0 增量另行评审 |
 
 | 文档版本 | 日期 | 修订说明 |
 | --- | --- | --- |

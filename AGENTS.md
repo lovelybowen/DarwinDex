@@ -1,41 +1,25 @@
+# DarwinDex
+
+当前开发 [1.0](docs/README.md#开发-10)。现有游客自动开卡仅作[迁移基线](docs/engineering/darwindex-1.0-architecture.md#current)。按新版规格决定行为，旧代码和测试只说明迁移前的实现。
+
 ## Agent skills
 
 ### Issue tracker
 
-DarwinDex 的工程规格和开发任务使用 GitHub Issues。操作约定见 [issue-tracker.md](docs/agents/issue-tracker.md)。
+工程规格、任务、依赖与证据在 GitHub Issues。领取、拆分、更新或关闭任务时读 [Issue 约定](docs/agents/issue-tracker.md)。GitHub 操作用 `gh`，API 用 `gh api`，代码和分支用 Git。
 
 ### Triage labels
 
-任务分流使用五个默认标签，含义见 [triage-labels.md](docs/agents/triage-labels.md)。
+分流任务时按[五个标签](docs/agents/triage-labels.md)区分缺信息、可实施和不处理。
 
 ### Domain docs
 
-项目共用一份 `GLOSSARY.md`，决策记录放在 `docs/adr/`。使用约定见 [domain.md](docs/agents/domain.md)。
+理解业务或调整架构时按[领域约定](docs/agents/domain.md)查根目录术语表和相关 ADR。发现冲突时指出具体条款，列明需重新决定的内容。
 
-### Visual design
+## 按任务取上下文
 
-设计或修改 H5、管理后台、分享图片和官网时，先读根目录 [DESIGN.md](DESIGN.md)。共享设计值在该文件中维护。
-
-## 工程开发
-
-`apps/h5` 是 Next.js 玩家端，`apps/api` 是独立 Hono 服务。`packages/contracts` 维护玩家契约，`packages/design` 生成设计变量。测试在 `tests/`，验证脚本在 `ci/`。模块边界见 [ADR 0004](docs/adr/0004-monorepo-catalog.md)。
-
-### 安装与启动
-
-在仓库根目录用 Bash 执行命令。使用 Node.js 22.22+，运行 `npm ci` 安装依赖。所有 npm 工作区共用根目录的 `package-lock.json`。
-
-首次按[本机复验](docs/engineering/guest-observation.md#本机复验)准备 Docker、Chromium 并启动本地 Supabase 和 RustFS。在两个终端分别执行 `source tests/local.sh`，再各启动一端。
-
-- API 用 `npm run dev -w @darwindex/api`，监听 56324。
-- H5 用 `npm run dev -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000`，显式指定端口以免继承 API 的 `PORT`。启动时 Next.js 会自动生成 `apps/h5/AGENTS.md`。
-
-### 变更与验证
-
-- 修改玩家契约或 `DESIGN.md` 后运行 `npm run generate`，一并提交 OpenAPI、玩家端类型和 CSS 变量。
-- SQL 迁移放在 `supabase/migrations/`。本地库启动后用 `node_modules/.bin/supabase migration up --local` 应用待执行迁移。数据库类型按[应用检查脚本](ci/application.sh)单独生成并提交。
-- 运行 `npm run lint` 和 `npm run typecheck` 检查代码与严格类型。
-- 在已执行 `source tests/local.sh` 的终端用 `npm test` 验证接口和契约，`npm run build` 构建两端。运行 `npm run e2e` 前停止两端开发进程，Playwright 会启动构建产物。
-
-### PR 验证
-
-按 [PR 验证与合并](docs/engineering/pr-verification.md) 执行基线检查并判定范围。目标为 `develop` 且命中 `application` 时，在干净的隔离环境运行 `BASE_SHA=$(git rev-parse origin/develop) bash ci/application.sh`。在 GitHub Actions 核对最新提交的汇总检查 [verification](.github/workflows/verification.yml)。
+- 实现功能前读任务与父规格，再[按版本查规格](docs/README.md#按版本查规格)，核对需求、页面和验收编号。Issue 中的固定提交是历史证据。遇到差异按[维护与追溯](docs/README.md#维护与追溯)核实后续决定。
+- 修改官网、H5、分享图片或后台前先读 [DESIGN.md](DESIGN.md)，再从目标版本的页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收条件归产品规格。私有稿件、玩家素材、凭据和签名地址留在仓库外。
+- 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
+- 提交 PR 前按[验证指南](docs/engineering/pr-verification.md)做基线检查并判断范围。命中 `application` 时，在干净隔离环境执行完整应用检查。核对最新提交的 `verification`，分别报告本地验证、部署与业务验收。
+- 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。

@@ -2,6 +2,8 @@
 
 **评审稿 · 2026-12-15**　依据 [统一设计规范](../../DESIGN.md#overview)及三版 v0.2 产品规格整理。[1.0 完整画布](#v1-canvas)已写入 Stitch，App、Admin、官网桌面端与自适应界面评审已通过。2.0 和 3.0 仍为设计计划。
 
+<a id="first-card"></a>
+
 **第一次看，先走一条路。** 从[橘猫的首张卡](screens-1.0.md#h103)开始。点 SCAN 后等卡片出现，点 SAVE TO DEX，庆祝结束回到取景。再从左侧 DEX 打开那只猫，点 SHARE。收到图片的人扫码进入官网，看到的是自己的起点。
 
 | 想先看什么 | 入口 | 看完应该能回答 |
@@ -23,7 +25,7 @@ flowchart TD
   Login -->|通过| Check
   Check -->|可拍摄| Scan[Scanner 取景]
   Check -->|相机不可用或平台停扫| Limit[权限指引或暂停说明]
-  Check -->|正在处理| Wait[定格照片，识别成功后讲解一次]
+  Check -->|正在处理| Wait[定格照片，确认开放物种后讲解一次]
   Check -->|成卡未入鉴| Ready[待收藏]
   Check -->|次数用尽| Today[今日总结]
   Scan -->|SCAN| Wait
@@ -102,7 +104,7 @@ flowchart TD
 | 运营目的 | 后台走法 | 换到玩家端复查 |
 | --- | --- | --- |
 | 1.0 · 次数和费用 | [概览](screens-1.0.md#a102) → [扫描明细](screens-1.0.md#a107) → [用量预算](screens-1.0.md#a109)或[玩家补发](screens-1.0.md#a105) → 日志 | 区分超时自动入鉴、系统返还、人工补发。扫描与物种制作预算互不占用，停扫不显示个人用尽 |
-| 1.0 · 上架新动物 | [物种](screens-1.0.md#a112) → [学名检索与资料起草](#admin-r13) → 人工核准与独立备图 → 预览 → [发布与回滚](screens-1.0.md#a118) | 刷新看新目录。失败仍用完整旧版。暂停后可找旧卡，取得档保留 |
+| 1.0 · 上架新动物 | [物种](screens-1.0.md#a112) → [学名检索与资料起草](screens-1.0.md#a115) → 人工核准与独立备图 → 预览 → [发布与回滚](screens-1.0.md#a118) | 刷新看新目录。失败仍用完整旧版。暂停后可找旧卡，取得档保留 |
 | 2.0 · 运营活动 | [主题库](screens-2.0.md#a201) → 排期 → 锁定或异常停止。另看[套装与成就发布](screens-2.0.md#a204) | 对照生效主题、当前进度、已发奖励、补授与佩戴。停止周挑战不停止每日任务 |
 | 2.0 · 排查异常 | [地区版本](screens-2.0.md#a208)或[奖励记录](screens-2.0.md#a104) → [统计](screens-2.0.md#a102)与日志 | 地区失败可换区，个人标记不变。进度回退与漏奖分开，后台不能手工改分 |
 | 3.0 · 处理反馈 | [核实反馈对象](screens-3.0.md#a108) → [按对象处置](screens-3.0.md#a301) → 操作日志 | 重名不误伤。单条隐藏不删卡，暂停参榜不能靠重新开启绕过 |
@@ -125,92 +127,29 @@ flowchart TD
 
 <a id="web-desktop"></a>
 
-### 官网 1.0 · 桌面端四组界面评审已通过
+### 官网桌面
 
-2026-12-15 确认。桌面基线为 W101、W105–W107 的 r18 和 W103 的 r16。下表按评审顺序列出五张画板。[自适应专项](#web-responsive)单独记录，政策正文仍为评审稿。
-
-<a id="web-r15"></a>
-
-**官网 1.0 · r15 · 第 1 组桌面首屏已通过（2026-12-15）**　按[官网规格](darwindex-1.0-prd.md#entry)和[首屏设计规范](../../DESIGN.md#官网--从实拍到图鉴点亮)走查。手机首屏见[自适应专项](#web-responsive)。W102 交互试玩、W104 扫码弹窗已隐藏，不计入现行画板。
-
-| Web 评审顺序 | 范围 | 核对重点 |
-| --- | --- | --- |
-| 1 首屏与进入 App | W101 | 完整标志、口号、自动演示、常驻二维码与手机、平板单入口。1280 × 720 和 1366 × 768 下完整显示三步与入口 |
-| 2 [精选与产品特色](#web-collection) | W101、W103 | 精选放大、收藏成长、林博士 |
-| 3 [FAQ 与页尾](#web-faq) | W101 | 成年受众、登录与设备、次数与照片用途、重复入口 |
-| 4 [政策与署名](#web-documents) | W105–W107 | 独立长文、来源与返回路径 |
-
-<a id="web-collection"></a>
-
-**官网 1.0 · r16 · 第 2 组桌面设计已通过（2026-12-15）**　[W101 桌面长页](screens-1.0.md#w101)保留 r15 首屏，下方是 Collection。右侧 [W103 桌面浮层](screens-1.0.md#w103)展示第一只橘猫，手机全屏详情见[自适应第 2 组](#responsive-collection)。按[精选区验收步骤](darwindex-1.0-prd.md#uat01-collection)走查。
-
-1. 三只家猫先对照个体，再看五档示例。绿头鸭、穴兔、普通翠鸟、赤狐分别示范前四档，传说档保持剪影与问号。档位与数值仅为评审样例。
-2. 两组样例分别在组内切换。核对讲解、返回原位、焦点与传说档信息遮蔽。
-3. 核对同日三张家猫卡、一格、60 XP、连续第 1 天，以及林博士的三个可切换剪影提示。
-
-<a id="web-faq"></a>
-
-**官网 1.0 · r17 · 第 3 组 FAQ 与页尾桌面设计已通过（2026-12-15）**　从 [W101](screens-1.0.md#w101) 的 FAQ 定位到常见问题。对照[官网与账号](darwindex-1.0-prd.md#entry)、[取景](darwindex-1.0-prd.md#scan)、[次数与换日](darwindex-1.0-prd.md#quota)及第 8.3 节核对文案。按[FAQ 专项步骤](darwindex-1.0-prd.md#uat01-faq)核对十问单项展开、右侧常驻码、版权、联系与返回顶部，以及居中的 [W105](screens-1.0.md#w105) 至 [W107](screens-1.0.md#w107) 的入口与返回。联系邮箱和 H5 码均为示例。三份独立长文见下方第 4 组。
+W101、W105–W107 对照 r18，W103 对照 r16。按 [UAT-01 桌面首屏](darwindex-1.0-prd.md#uat01-desktop)、[精选](darwindex-1.0-prd.md#uat01-collection)、[FAQ](darwindex-1.0-prd.md#uat01-faq) 和[长文](darwindex-1.0-prd.md#uat01-documents)走查。
 
 <a id="web-documents"></a>
 
-**官网 1.0 · r18 · 第 4 组桌面设计已通过（2026-12-15）**　从 W101 桌面长页右侧依次看 [W105 隐私政策](screens-1.0.md#w105)、[W106 用户协议](screens-1.0.md#w106)、[W107 来源署名](screens-1.0.md#w107)。W103 在三页下方。W101 页脚已接入三份桌面评审稿，手机长文见[自适应第 4 组](#responsive-documents)。对照[内容边界](darwindex-1.0-prd.md#web-documents)及[专项步骤](darwindex-1.0-prd.md#uat01-documents)走查。
-
-1. 从页脚进入，点左侧目录定位，切换文档后返回，核对 FAQ 展开项、焦点和滚动位置。
-2. 比对照片与地点、准入与自动入鉴，确认草稿标记和待核定事项。核对家猫资料出处、分布图加工说明和三份可展开的字体许可。
-3. 桌面交互稿只验证官网入口。App 登录、设置、About 返回及双语适配待实际验收。正式政策、联络邮箱和素材许可另核。
+W105–W107 在 W101 右侧，分别对应隐私、协议与署名。政策稿待核定，见[发布前核验](darwindex-1.0-prd.md#open)。
 
 <a id="web-responsive"></a>
 
-### 官网 1.0 · 自适应四组界面评审已通过
+### 官网手机与平板
 
-2026-12-15 确认。手机画布基线为 W101、W105–W107 的 r22 和 W103 的 r20。按 [UAT-01 八组检查表](darwindex-1.0-prd.md#uat01-index)分别核对桌面和移动设备。模拟视口与交互稿的走查记录不能替代真机、正式地址及实际业务验收。
-
-**官网自适应专项 · r19 · 第 1 组首屏与导航已通过（2026-12-15）**　[W101 手机英文稿](screens-1.0.md#w101)按 390 × 884 展示。保留桌面 r18。核对[入口规则](darwindex-1.0-prd.md#web-responsive-entry)与[专项检查](darwindex-1.0-prd.md#uat01-responsive)。手机固定小标志、独立语言切换和折叠菜单，竖屏主按钮在演示前，短屏可精简，横屏左右分栏。手机和平板本机直达，桌面常驻码。入口只放在首屏和页尾。
-
-本轮覆盖导航与首屏。中英文字形和 125% 字号在本地浏览器模拟检查，App 演示素材沿用英文。320 × 568 大字号优先保留主按钮，允许下滚查看三步说明。真机相机、设备分流和正式 H5 链接待工程验收。第 2–4 组单独评审。
-
-| 顺序 | 评审范围 | 重点 |
-| --- | --- | --- |
-| 1 | 首屏、导航与进入 App | 390 × 884、320 × 568、手机横屏、平板横竖屏。检查旋转后能否在本机开始，导航与语言能否触达，放大字号和减少动效时按钮是否可见 |
-| 2 | [精选、成长与林博士](#responsive-collection) | 卡片放大、组内切换、线索、焦点及返回位置 |
-| 3 | [FAQ 与页尾](#responsive-faq) | 折叠、移动设备直达入口、链接换行和返回顶部 |
-| 4 | [政策与署名](#responsive-documents) | 目录定位、许可全文、长链接和返回来源 |
-
-<a id="responsive-collection"></a>
-
-**官网自适应专项 · r20 · 第 2 组精选与成长（2026-12-15）**　从 [W101 手机长页](screens-1.0.md#w101) 的 Collection 进入 [W103 全屏详情](screens-1.0.md#w103)。对照[第 2 组交互](darwindex-1.0-prd.md#web-responsive-collection)和[验收步骤](darwindex-1.0-prd.md#uat01-responsive-collection)。
-
-1. 从三只家猫的横滑精选进入，检查序号与原卡返回。五档手机竖屏 2＋2＋1，平板 3＋2，末行居中。
-2. 详情顶部固定序号和关闭，底部固定切换与返回。竖屏上卡下讲解，横屏左卡右讲解。旋转不换卡，传说档不揭晓。
-3. 核对图鉴三列两行、等级经验和连续探索，再点选对话框下的三个剪影，核对绿色边框、勾选标记及线索。
-4. 本轮卡面保留英文示例。模拟视口用于核对布局与交互，真机安全区、手势及中英文卡面另验。第 3、4 组见下方记录。
-
-<a id="responsive-faq"></a>
-
-**官网自适应专项 · r21 · 第 3 组 FAQ 与页尾已通过（2026-12-15）**　从 [W101 手机长页](screens-1.0.md#w101) 的折叠菜单点 FAQ，或直接看长页底部。对照[十条常见问题](darwindex-1.0-prd.md#web-faq)、[移动端布局](darwindex-1.0-prd.md#web-responsive-faq)和[专项验收](darwindex-1.0-prd.md#uat01-responsive-faq)。
-
-1. 先看默认展开的免费次数问题，再切换到识别失败和照片用途。核对长问题换行、展开后的阅读位置、切换语言和全部收起。
-2. 手机竖屏问答下方看森林插画和本机按钮，手机横屏及平板竖屏看横向卡，平板宽横屏看右侧入口。核对三项政策与署名链接居中、联系与返回顶部、版权置底及大字号分行。
-3. 经三份文档直接或交叉返回，检查原问题、阅读位置与焦点。联系邮箱和 H5 地址仍是示例，独立文档的移动端设计见[第 4 组](#responsive-documents)。
+W101、W105–W107 对照 r22，W103 对照 r20。按 [UAT-01 自适应首屏](darwindex-1.0-prd.md#uat01-responsive)、[精选](darwindex-1.0-prd.md#uat01-responsive-collection)、[FAQ](darwindex-1.0-prd.md#uat01-responsive-faq) 和[长文](darwindex-1.0-prd.md#uat01-responsive-documents)走查。
 
 <a id="responsive-documents"></a>
 
-**官网自适应专项 · r22 · 第 4 组政策与来源署名已通过（2026-12-15）**　从 W101 手机页脚分别进入 [W105 隐私政策](screens-1.0.md#w105)、[W106 用户协议](screens-1.0.md#w106)、[W107 来源与署名](screens-1.0.md#w107)。三份手机长页放在 W103 手机稿右侧，按[长文规则](darwindex-1.0-prd.md#web-responsive-documents)和[专项验收步骤](darwindex-1.0-prd.md#uat01-responsive-documents)走查。
-
-1. 对照手机双层导航、吸顶章节栏和底部目录。查看短横屏和宽屏平板布局，核对章节标题不被遮挡。
-2. 切换中英文和 125% 字号，检查正文、来源链接、许可原文和收起后的焦点。切换文档再回官网，核对 FAQ 展开项与原链接。
-3. 手机交互稿覆盖官网来源。登录页、设置和 About 的返回状态，真机安全区和正式文本仍待独立核验。
-
-**上线前另核**　正式政策文本、服务商数据处理与清理能力、素材授权、联系邮箱及 H5 地址按 [PRD 第 13 节](darwindex-1.0-prd.md#open)和[官网验收步骤](darwindex-1.0-prd.md#uat01-documents)核验。
-
-**App 复查路径**　从 [H103 取景](screens-1.0.md#h103)和 [H105 扫描中](screens-1.0.md#h105)开始，依次看定格、识别中和确认物种后的讲解，再对照待收藏与已入鉴的同一个体。
+W105–W107 在 W103 手机稿右侧。分别检查官网、登录、设置和 About 的返回路径。
 
 <a id="admin-r14"></a>
 
-### Admin 1.0 · 界面评审已通过
+### 管理后台
 
-**r14**　依据[九项已确认业务规则](product-planning.md#admin-1-rules)修订 32 张，新增 21 张。保留原有八行，补充状态接在各行右侧。按画布标签查找，底层标题可能仍是旧名。操作示例在对应画板的 HTML 预览里查看。
+八行基本稿见[画布分区](#canvas-rows)，下表列出每行右侧的 r14 补充稿。按英文标签查找，底层标题可能仍沿用旧名。
 
 | 位置 | 新增画板 | 评审动作 |
 | --- | --- | --- |
@@ -225,54 +164,17 @@ flowchart TD
 
 **验证边界**　预算金额、模型标识、物种数据和管理员记录为演示样例。英文稿展示语言入口和内容编辑，完整双语排版另验。并发写入、重复提交、预算隔离、模型任务与真实发布须在工程环境复验。规则已回填至[后台运营](darwindex-1.0-prd.md#admin)和[目录制作](darwindex-1.0-prd.md#catalog)，另见[后台专项验收 UAT-39–53](darwindex-1.0-prd.md#admin-acceptance)。
 
-<a id="admin-r13"></a>
+<a id="admin-dialogs"></a>
 
-**Admin 1.0 · r13 记录**　更新 9 张，新增 6 张。第 6 行从 [A115 New Species](screens-1.0.md#a115) 开始。画板内仅演示局部操作，数据、预设版本、费用与审批状态均为样例。
-
-1. 选择 Try sample，按家猫首次入库走 Confirm Species → Generating Draft → Review AI Draft → Compare Suggestions。Check Match 另示已有 SP-001 时如何避免重复建档。
-2. 核对 [A116](screens-1.0.md#a116) 的分类、科普和预测分布来源。在审核页重试发现线索、比较介绍并保留人工修改。Generate with AI 只生成资料和评分建议。标准图与剪影从 Manage artwork 单独处理。
-3. 对照 [A114](screens-1.0.md#a114) 的逐项结果、[A117](screens-1.0.md#a117) 的人工复核示例和第 4 行 A109 Catalog Costs。用实际调用与费用记录另验[物种制作规则](darwindex-1.0-prd.md#catalog-ai)。
-
-<a id="admin-r11"></a>
-
-**Admin 1.0 · r11 / r12 记录**　右侧官网下方仍为八行。r11 原位修订 23 张，补充 13 张状态。r12 更新 A112 的三张稿，并在第 6 行补充 [A115 New Species](screens-1.0.md#a115)。先看第 5 行的 [A112](screens-1.0.md#a112)，对照第 6 行的新建与编辑，最后看第 2、4、7、8 行。画布按英文标签查找。r11 的补充弹窗有独立画板，r13 的单项重试和素材操作在审核页内打开。
-
-- 第 5 行从 Species 对照 Finders Tip、No Results。目录取消 Excel 导出，保留单建和批建草稿。悬停或聚焦 Finders 可读去重说明。
-- 第 2 行从 User Actions 对照原因缺失、补发成功、禁用与恢复。第 4 行看反馈附件放大和保存设置前的生效时间。
-- 第 7 行先对照 A117 与 H119 的个体卡样例，再区分发布前校验被阻止、提交结果未知与发布失败。第 8 行逐项核对暂停、恢复和回滚的影响。
-- 确认框打开时背景不可操作，焦点先到取消或关闭。最终危险操作用实心红键，取消保留原状态。稿件用于检查展示与局部交互，实际写入、权限与日志另验。
+**提示与弹窗**　按 A105 补发、A108 附件、A110 设置、A112 查找、A115 编辑、A118 发布和 A119 回滚核对确认与失败状态。单项重试和独立备图在审核画板内打开。对照[后台专项验收](darwindex-1.0-prd.md#admin-acceptance)查操作结果。
 
 <a id="app-r10"></a>
 
-### App 1.0 · 界面评审已通过
+### 玩家端与分享图
 
-**App 1.0 · r10**　原位修订 21 张玩家稿与 DESIGN.md。按[验收场景](darwindex-1.0-prd.md#acceptance)中的 UAT-37、38 复核操作热区和布局。Stitch 画布预览保留 390 × 884，横屏查对应画板的响应式 HTML。
+按[登录和取景](screens-1.0.md#access)、[入鉴与图鉴](screens-1.0.md#save)、[个人中心](screens-1.0.md#profile)查状态。手机稿 390 × 884，横屏、字号与防误触分别按 [UAT-37](darwindex-1.0-prd.md#uat-37)、[UAT-38](darwindex-1.0-prd.md#uat-38) 验证。
 
-- H101 Email Sign-in 默认未勾选，复核发送按钮和协议返回。H103 先看首次拍摄告知，再对照后续简短提示。H105 和 H106 也要横屏看进度、讲解和等待操作。
-- H107、H119 核对地图来源。H122 三种地图稿默认示意待收藏，放大仍显示署名与日期。已入鉴时另有同种有效卡数。没有地图时仍保留署名。
-- H108 先看整卡再放大还原。H109、H125 和 H137 在短屏滚动查看后果和两项操作，分别从 H107、H124、H136 原位连点检查误触。
-
-**App 1.0 · r9**　H109、H125 两种确认及 H137 将保留或返回设为绿色主键，危险操作使用下方红色文字按钮。H136 同步调整验证与取消顺序。按[防误触规则](../../DESIGN.md#玩家-app-10--操作层级与防误触)检查窄屏、放大字号和原位连点。
-
-**App 1.0 · r8**　登录页与注册暂停页的协议链接居中，首次照片告知移至 Scanner。普通提示去框，表单错误用红字，重要风险用均匀细边框。保留灯泡知识框。
-
-**App 1.0 · r7**　原位更新 17 张 App 稿及画布上的 DESIGN.md。验收依据见[扫描](darwindex-1.0-prd.md#scan)、[待收藏](darwindex-1.0-prd.md#save)与[个体卡](darwindex-1.0-prd.md#dex)。
-
-- H105 38% 只显示定格照片、扫描线和进度。78% 示意识别成功后的唯一一次自动讲解。H106 Guide Closed 示意关闭后可主动重开。
-- H107 与 H119 的四种状态共用连续详情。H119 Single Card 展示下滑后的地图与署名，Without Map 展示无分布、无发现点时的署名位置。两张画板的滚动位置用于走查。
-- H109、H121、H123 两种状态、H124、H125 两种状态、H133 Card Feedback 和 Feedback Failed 同步底层卡片，保留弹窗操作。
-
-**App 1.0 · r6**　已在原位更新 19 张玩家稿、6 张分享卡和画布上的 DESIGN.md。按[操作层级](../../DESIGN.md#玩家-app-10--操作层级与防误触)与[卡框规则](../../DESIGN.md#稀有度与卡框)核对。此次确认限于这两项设计，未变动的状态保留原修订号。
-
-- H105 38% 和 78%、H117、H121 统一林博士对话框的文字按钮热区。H106 Long Wait、H116 Filter & Sort、H123 两种状态、H127、H133 的 Feedback、Card Feedback 和 Feedback Failed 降低辅助操作的视觉分量。
-- H107 与 H109、H124 与 H125 的两种确认、H137 统一危险入口和最终确认的层级。分别从 H107、H124、H136 进入，检查原位连点不会误触危险操作。
-- H108 与 I101 六张卡使用闭合像素边框，顶边内侧按取得档显示一至五颗四芒星。两只猫的 Common 卡均为一星。
-
-**品牌已确认**　采用 `Brand · Pixel Paws · en · r5` 的 A 版 First Discovery。金色四趾脚印带掌心星芒，搭配多彩 DarwinDex 像素字。小尺寸看 `Brand · Pixel Paws Sizes · en · r5` 的 A 列。r5 阶段已为 39 张业务稿同步标志，当时仅确认品牌，页面评审状态见各轮记录。
-
-- 对照 W101 桌面和手机。多彩字标、口号、桌面常驻码与手机主按钮应清晰，背景中能看见森林、河谷与狐狸。
-- 对照 A102 概览、A112 物种列表、A115 编辑表单和 A105 补发弹窗。64 张后台稿统一采用 App 深蓝灰主题、像素字和操作色。核对数字、邮箱、禁用和危险确认。
-- 从 H138 About 对照官网与后台，再从 H108 预览对照 I101 六张输出。品牌形状和配色固定，只有卡框与档名随稀有度变化。玩家页头继续只显示页面或阶段。
+画布中的 DESIGN.md 是出稿快照，样式查[当前规范](../../DESIGN.md)。品牌对照 `Brand · Pixel Paws · en · r5` 的 A 版和 `Brand · Pixel Paws Sizes · en · r5` 的 A 列。复查样式资产、生成方式或历次改动时查[原画布记录](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/screen-map.md#core)。
 
 <a id="canvas-rows"></a>
 
@@ -300,11 +202,9 @@ flowchart TD
 | 后台 3 · [第 3 行补充稿](#admin-r14) | [A106 Scans](screens-1.0.md#a106) · [A107 Scan Detail](screens-1.0.md#a107) · [A107 Original Cleared](screens-1.0.md#a107) | 分别看手动、自动和原照清理后的记录，核对费用与返还。 |
 | 后台 4 · [第 4 行补充稿](#admin-r14) | [A108 Feedback](screens-1.0.md#a108) · [A109 Usage & Budget](screens-1.0.md#a109) · [A110 Settings](screens-1.0.md#a110) · A108 Attachment Preview · A110 Confirm Settings · [A109 Catalog Costs](screens-1.0.md#a109) | 反馈附件、已用与预留费用、全局和个人配置生效时间。 |
 | 后台 5 · [第 5 行补充稿](#admin-r14) | [A111 Activity Logs](screens-1.0.md#a111) · [A112 Species](screens-1.0.md#a112) · [A113 Categories](screens-1.0.md#a113) · A112 Finders Tip · No Results | 敏感操作留痕。核对独立发现人数与卡数，清除筛选。 |
-| 后台 6 · [第 6 行补充稿](#admin-r14) | [A114 Batch Drafts](screens-1.0.md#a114) · [A115 Species Editor](screens-1.0.md#a115) · [A116 Sources & Range](screens-1.0.md#a116) · [A115 New Species](screens-1.0.md#a115) · A115 Confirm Species · Check Match · Generating Draft · Review AI Draft · Compare Suggestions | [单建、批建与审核](#admin-r13)，核对重复物种、来源、人工修改保护与独立备图。 |
+| 后台 6 · [第 6 行补充稿](#admin-r14) | [A114 Batch Drafts](screens-1.0.md#a114) · [A115 Species Editor](screens-1.0.md#a115) · [A116 Sources & Range](screens-1.0.md#a116) · [A115 New Species](screens-1.0.md#a115) · A115 Confirm Species · Check Match · Generating Draft · Review AI Draft · Compare Suggestions | [单建、批建与审核](screens-1.0.md#a115)，核对重复物种、来源、人工修改保护与独立备图。 |
 | 后台 7 · [第 7 行补充稿](#admin-r14) | [A117 Species Preview](screens-1.0.md#a117) · [A118 Publish Catalog](screens-1.0.md#a118) · [A118 Publication Blocked](screens-1.0.md#a118) · A118 Checking Publication · Publication Failed | 整批发布和校验失败对照，失败沿用完整旧版。 |
 | 后台 8 · [第 8 行补充稿](#admin-r14) | [A119 Versions & Availability](screens-1.0.md#a119) · [A120 Rarity Review](screens-1.0.md#a120) · A119 Pause Collection · Resume Collection · Roll Back Catalog | 暂停或恢复、版本回滚和人工核定稀有度。 |
-
-**首轮复查**　按仓库 [DESIGN.md](../../DESIGN.md#overview) 与 DarwinDex r2 检查原 25 张。H105 三个时刻和 H108 预览在 320px 宽时有横向溢出，修订为 r3 后复查通过。其余 21 张保持原稿。新稿 82 张沿用 r2。手机评审尺寸 390 × 884，桌面 1440 × 960，图片原图 1200 × 1600。画布回读已核对编号、文件、尺寸与位置。
 
 **评审边界**　以上是设计覆盖。原生权限和分享面板由设备提供。静态稿不证明实际跳转、提交、计费、权限或数据清理已实现。部分状态在同一画板内表达。官网和分享码分别使用示例主机 `app.darwindex.example` 和 `darwindex.example`，政策、署名、授权及上线地址待外部核验。双语产品、真实设备和服务仍按 [1.0 验收用例](darwindex-1.0-prd.md#acceptance)验证。
 
@@ -312,23 +212,15 @@ flowchart TD
 
 ## 1.0 核心稿 · 左侧前五行
 
-**画布左上方**　`DESIGN.md · 1.0–3.0 · r22` 是出稿时的[仓库设计规范](../../DESIGN.md#overview)副本。`DarwinDex r5 · Design System` 是 r5 阶段生成的样式资产。两项参考资料独立于下方的 25 张界面稿，整理旧页面时保留。
-
-**继续出稿**　从画布上可见的 `DarwinDex r5 · Design System` 读取所引用的资产，生成时显式传入该资产的 `designSystem` 标识。系统列表存在同名项，不能仅按名称选择。品牌固定用 Pixel Paws 的 A 版，森林背景参照 W101。项目默认主题仍可能包含旧规则。用对应版本的页面清单和已审画板说明状态与操作，逐项对照仓库规范。尤其注意仅显示 ANALYZING、识别成功后 Dr. Lin 只自动讲解一次、灯泡框内的文字入口和五档星数。不要用一次批量套用样式改写已有评审稿。
-
-核心稿按三组、五行排列，均从左向右阅读。先看第一行，再从第二行的 Ready to Collect 分别走各条分支。第三组用后三行对照单卡、多卡与导出。共 25 张英文静态稿，覆盖 12 个编号。下表中的状态名与画布标签对应。
-
 | 行 | 画布顺序 | 要检查的关系 |
 | --- | --- | --- |
-| 1 · 拍摄与等待 | H103 Scanner → H105 Analyzing 12%、38%、78% | 一次分析的三个时刻。上传、排队和识别中只显示定格画面、扫描线和进度。识别成功后林博士给出学名与可见特征。顶部和灰色禁用主键始终显示 ANALYZING |
+| 1 · 拍摄与等待 | H103 Scanner → H105 Analyzing 12%、38%、78% | 一次分析的三个时刻。上传、排队和识别中只显示定格画面、扫描线和进度。确认匹配开放物种后林博士给出学名与可见特征。顶部和灰色禁用主键始终显示 ANALYZING |
 | 2 · 待收藏与入鉴 | H107 Ready to Collect · H108 Card Preview · H109 Discard · H113 New Discovery · H114 Auto-saved | 预览可以返回。丢弃、手动保存和到期自动入鉴互斥。手动首次收藏展示 +60 XP，自动入鉴回到取景时仅 Dex 红点提示 |
 | 3 · 单卡与分享 | H115 Dex → H119 Single Card → H120 Pixel Art、Original · H123 Save Image、Export Failed | 首张卡占一格。插画与原照可以对照。系统分享由设备提供，末两张分别展示无法直接分享图片和图片生成失败的处理 |
 | 4 · 同种切换 | H115 Two Cats → H119 Second Cat → H120 Second Cat · Original → I101 Second Cat · Common → H119 Card Detail | 第二次收集仍为 1/200，格子显示 ×2。对照戴项圈的猫、其原照和导出图，再切回白胸橘猫。H119 直接展示介绍与雷达图，小知识框内点 Ask Dr. Lin。下滚看同卡地图、署名和日期 |
 | 5 · 图片输出 | I101 Common、Uncommon、Rare、Epic、Legendary | 同一只猫对照银灰一星、翠绿二星、亮蓝三星、紫色四星、金色五星。用于比较卡框，不改变家猫的实际取得档。图片无原照、坐标或应用按钮 |
 
 **交付核对**　19 张 H5 画布为 390 × 884 CSS px，截图为两倍尺寸。6 张竖版 PNG 原图为 1200 × 1600，画布按 420 × 560 等比展示。逐张回读了画布标签、坐标、HTML 标题和截图。预览与分享图中的 DEMO QR 解码为 `https://darwindex.example/`，正式官网地址确定后再替换并验收落地页。测试日期、地图标记、档位和数值均为示例。
-
-**旧稿处理**　核心稿由 28 张精简为 25 张。重复排队、两个独立的 Field Notes 和更早的废弃稿、重复候选画板已改用于 1.0 新稿。历史已审的 9 张 v2 稿和旧参考素材仍隐藏。Stitch 底层标题可能仍沿用旧名，评审按画布标签查找。
 
 ### 三组走查要点
 
@@ -348,7 +240,7 @@ flowchart TD
 | 去重合计 | 5 | 79 | 1 | 34 | 同一编号可多次复查 | 167 |
 
 - **119 个编号**覆盖 40 个页面、32 个页内视图、17 个浮层、11 组状态、18 组确认和 1 个图片模板。分组与英文稿名为评审建议。一个编号可以有多张对照稿，多个编号也可以在同一画面出现。浏览器授权和系统分享由设备呈现，只设计调用前后的应用状态。
-- 首位数字表示首次引入的产品版本。新版沿用同一编号并标出调整或复用，未列出的内容继承前版。建议稿名如 `H105 · Analyzing 38% · en · 1.0 · r2`，同一次分析的各时刻沿用 H105。历史 [H01 等旧稿](stitch-index.md)仅供追溯，不沿用原评审结论。
+- 首位数字表示首次引入的产品版本。新版沿用同一编号并标出调整或复用，未列出的内容继承前版。建议稿名如 `H105 · Analyzing 38% · en · 1.0 · r2`，同一次分析的各时刻沿用 H105。历史 [H01 等旧稿](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/stitch-index.md)仅供追溯，不沿用原评审结论。
 - **出稿**仅英文。手机 H5 和手机官网按 390 × 884 CSS px，官网另看桌面，Admin 独立桌面，I101 按 1200 × 1600 核对五档。产品实际验中英文、320px 宽、125% 字号、键盘、安全区、减少动效和长文本。App 丢弃、删卡或删号时优先保留，下方用红字确认危险操作。处理中禁用重复操作。
 - **通用分支**　列表分别检查无记录、无匹配、读取失败和恢复。编辑失败保留输入，结果未知先核对。关闭浮层回原对象与滚动位置，原对象已失效则回有权访问的上级。旧页、旧提示和旧码都按最新权限判断。
 - **留证边界**　用例编号标出要从哪里检查。真机相机、扫码和系统分享、模型效果与费用、资料许可、时间边界、并发、撤权、数据清理和备份恢复另需实际证据。详见 [1.0](darwindex-1.0-prd.md#open)、[2.0](darwindex-2.0-prd.md#open)、[3.0](darwindex-3.0-prd.md#open) 的外部核验。公开仓库仅保留索引和验收要点，稿件留在 Stitch。

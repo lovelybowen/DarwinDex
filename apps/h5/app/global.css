@@ -5,12 +5,12 @@
 }
 @font-face {
   font-family: 'Press Start 2P';
-  src: url('../../../poc/card-detail/fonts/PressStart2P-Regular.ttf');
+  src: url('./PressStart2P-Regular.ttf');
   font-display: swap;
 }
 @font-face {
   font-family: VT323;
-  src: url('../../../poc/card-detail/fonts/VT323-Regular.ttf');
+  src: url('./VT323-Regular.ttf');
   font-display: swap;
 }
 * {

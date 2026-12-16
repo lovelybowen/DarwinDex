@@ -14,9 +14,9 @@ class RepositoryTests(unittest.TestCase):
         self.root = Path(tmp.name)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
-    def run_check(self, mode="baseline"):
+    def run_check(self):
         subprocess.run(["git", "add", "-f", "."], cwd=self.root, check=True)
-        return subprocess.run([sys.executable, CHECK, mode], text=True,
+        return subprocess.run([sys.executable, CHECK, "baseline"], text=True,
                               capture_output=True, cwd=self.root)
 
     def test_link_and_private_files(self):
@@ -33,18 +33,9 @@ class RepositoryTests(unittest.TestCase):
             self.assertIn(path, result.stderr)
             target.unlink()
 
-    def test_catalog(self):
-        path = self.root / "catalog" / "test.json"
-        path.parent.mkdir()
-        path.write_text('{"name":"cat"}')
-        self.assertEqual(self.run_check("catalog").returncode, 0)
-        path.write_text('{"name":')
-        self.assertNotEqual(self.run_check("catalog").returncode, 0)
-
-    def test_broken_prototype(self):
-        path = self.root / "poc" / "example.html"
-        path.parent.mkdir()
-        path.write_text("<script>let x = 1</script>")
-        self.assertEqual(self.run_check("prototype").returncode, 0)
-        path.write_text("<script>let x = </script>")
-        self.assertNotEqual(self.run_check("prototype").returncode, 0)
+    def test_experiment_content_does_not_gate_a_pr(self):
+        poc = self.root / "poc"
+        poc.mkdir()
+        (poc / "README.md").write_text("[scratch](missing.md)")
+        (poc / "example.html").write_text("<script>let x = </script>")
+        self.assertEqual(self.run_check().returncode, 0)

@@ -11,43 +11,45 @@ def verify(*args, stdin=""):
 
 
 class VerificationTests(unittest.TestCase):
-    def test_scope_union(self):
-        result = verify("scope", stdin="catalog/cat.json\0poc/card-detail/index.html\0")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout), ["catalog", "prototype"])
-
-    def test_docs_and_fallback(self):
+    def test_scope(self):
         for paths, expected in [
             ("docs/README.md\0", []),
-            ("docs/clock.md\0", []),
-            ("poc/npm-shrinkwrap.json\0", ["application", "catalog", "prototype"]),
-            ("apps/h5/app/page.tsx\0", ["application"]),
+            ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
+            ("poc/ai-cards/example.mjs\0poc/card-detail/index.html\0", []),
+            ("poc/experiment/package-lock.json\0docs/notes.md\0", []),
+            ("poc/card-detail/fonts/file.ttf\0poc/card-detail/art/01D.png\0", []),
+            ("poc/example.py\0apps/h5/app/page.tsx\0", ["application"]),
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
-            ("poc/card-detail/fonts/FieldPixel.otf\0", ["application", "prototype"]),
-            ("catalog/cat.json\0", ["catalog"]),
-            ("poc/card-detail/art/01D.png\0", ["application", "prototype"]),
-            ("", ["application", "catalog", "prototype"]),
-            ("docs/README.md", ["application", "catalog", "prototype"]),
-            ("docs/README.md\0ci/verify.py\0", ["application", "catalog", "prototype"]),
-            ("docs/README.md\0pnpm-lock.yaml\0", ["application", "catalog", "prototype"]),
-            ("DESIGN.md\0", ["application", "catalog", "prototype"]),
-            ("unknown\0", ["application", "catalog", "prototype"]),
+            ("tests/fixtures/01D.png\0", ["application"]),
+            ("", ["application"]),
+            ("docs/README.md", ["application"]),
+            ("docs/README.md\0ci/verify.py\0", ["application"]),
+            ("docs/README.md\0package-lock.json\0", ["application"]),
+            ("DESIGN.md\0", ["application"]),
+            ("unknown\0", ["application"]),
         ]:
             with self.subTest(paths=paths):
-                self.assertEqual(json.loads(verify("scope", stdin=paths).stdout), expected)
+                result = verify("scope", stdin=paths)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_only_unselected_application_can_be_skipped(self):
+        needs = {
+            "baseline": {"result": "success", "outputs": {"scope": "[]"}},
+            "application": {"result": "skipped"},
+        }
+        self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
+        needs["baseline"]["result"] = "skipped"
+        self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
 
     def test_report_requires_each_selected_result(self):
         needs = {
-            "baseline": {"result": "success", "outputs": {"scope": '["application", "catalog"]'}},
+            "baseline": {"result": "success", "outputs": {"scope": '["application"]'}},
             "application": {"result": "success"},
-            "catalog": {"result": "success"},
-            "prototype": {"result": "skipped"},
         }
         self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
         for job in needs:
             for result in ("failure", "cancelled", None, "skipped"):
-                if job == "prototype" and result == "skipped":
-                    continue
                 with self.subTest(job=job, result=result):
                     changed = needs.copy()
                     if result is None:
@@ -63,7 +65,5 @@ class VerificationTests(unittest.TestCase):
             needs = {
                 "baseline": {"result": "success", "outputs": {"scope": scope}},
                 "application": {"result": "skipped"},
-                "catalog": {"result": "skipped"},
-                "prototype": {"result": "skipped"},
             }
             self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)

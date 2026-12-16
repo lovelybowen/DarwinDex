@@ -12,4 +12,4 @@ MVP 只接入 Vercel Workflows。API 保存观察时在同一事务写入待启�
 
 保留 Graphile Worker 作为未来替代方案。等有可用常驻环境、单步时限影响任务或实测成本需要优化时，再用同一批任务比较。若迁移，先核对在途任务与预留费用，确保每项任务只由一个调度器接管。MVP 不部署第二套调度器。
 
-见[第七轮决策](../engineering/mvp-review-decisions.md)和[技术方案第 9 节](../engineering/mvp-technical-review.md)。
+见[第七轮决策](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/engineering/mvp-review-decisions.md)和[技术方案第 9 节](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/engineering/mvp-technical-review.md)。

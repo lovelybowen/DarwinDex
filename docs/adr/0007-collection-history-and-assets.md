@@ -12,4 +12,4 @@
 - 更新 [ADR 0003](0003-collection-backups.md) 的备份范围。玩家可长期对照原照与插画，因此已收藏的两者均纳入备份。代价是增加私有副本、存储费用和删除核对工作。沿用每日备份、滚动七天的目标，恢复时重放删除与撤权决定，实际能力待演练。
 - 丢弃、删卡和删号均清理相应私人资产。删卡后保留必要的入鉴统计与奖励依据，不得据此取回资产。独立头像副本可保留至替换或删号。删号按 [ADR 0006](0006-identity-and-sessions.md) 和 [1.0 数据清理规则](../product/darwindex-1.0-prd.md#profile)执行。
 
-完整记录见[第四轮工程技术复审](../engineering/architecture-review.md)。
+工程实现见[收藏与结算](../engineering/darwindex-1.0-architecture.md#scan)。

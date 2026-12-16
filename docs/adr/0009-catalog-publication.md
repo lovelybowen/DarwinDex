@@ -12,4 +12,4 @@
 
 成卡前再次核对收集资格。撤下物种后仍保留已有卡片及其最后可展示的有效资料，待收藏卡仍可入鉴。保存版本与运营状态的生效历史，使 [延迟自动入鉴](0008-scan-recovery-and-settlement.md) 可核对业务时刻的分类和资格。为此需要保留历史版本所引用的资料与素材，并管理访问、备份和回滚验证。
 
-选种、来源、评分和验收依据见[第七轮工程技术复审](../engineering/architecture-review.md)。
+选种、来源、评分和验收依据见[目录制作与评分](../engineering/darwindex-1.0-architecture.md#catalog)。
