@@ -236,4 +236,4 @@ P0 涉及泄露、资产丢失或费用失控，P1 涉及核心功能不可用�
 | [目录匹配](../../apps/api/src/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
 | [现有应用检查](../../ci/application.sh)和[固定测试环境](develop-preview.md) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
 
-下一阶段结合[已完成的选型与样卡评审](ai-photo-experiment.md#closeout)编制工程规格，明确接口、数据约束、升级路径与最终失败判据。将未验证项关联到[验收追踪表](darwindex-1.0-acceptance.md)，新增真实调用须单独获准。再对照[旧任务索引](mvp-ticket-review.md)评审保留、修改、拆分、合并或废弃的范围，确认后按[项目约定](../agents/issue-tracker.md)发布。历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。
+[工程规格第一版](darwindex-1.0-spec.md)已结合[选型与样卡评审](ai-photo-experiment.md#closeout)整理接口、数据约束、升级路径与最终失败判据，发布至[父规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)。实际渠道的结果查询与失败判据仍须验证，新增真实调用须单独获准。旧任务已停用。[新版开发任务](darwindex-1.0-ticket-review.md)从 #42 独立拆分，已通过评审并按[项目约定](../agents/issue-tracker.md)发布。历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。
