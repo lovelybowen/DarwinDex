@@ -25,45 +25,68 @@ create view guest_upgrade.unresolved_calls as
       then '/illustration' else '/recognition' end as call_id
   from public.pending_tasks where stage in ('recognizing', 'drawing', 'review');
 
--- The caller supplies independently verified sample receipt IDs, not a list
--- inferred from invitations (which can also have been revoked).
-create function guest_upgrade.inventory(verified uuid[]) returns jsonb
+create view guest_upgrade.owners as
+  select owner_id from public.eligible_guests
+  union select owner_id from public.observations;
+
+-- Bind the operator's review to the exact receipt, task and card. Normalize
+-- timestamp rendering so inspection and cutover can use different time zones.
+create view guest_upgrade.samples as
+  select o.id as observation_id, o.owner_id, o.submission_id,
+    encode(sha256(convert_to(jsonb_build_array(
+      to_jsonb(o) - 'received_at', extract(epoch from o.received_at),
+      to_jsonb(t) - 'dispatched_at', extract(epoch from t.dispatched_at),
+      to_jsonb(c) - 'issued_at', extract(epoch from c.issued_at)
+    )::text, 'UTF8')), 'hex') as fingerprint
+  from public.observations o
+    left join public.pending_tasks t on t.observation_id = o.id
+    left join public.cards c on c.observation_id = o.id;
+
+-- Only operators can see individual exceptions. An invitation or an anonymous
+-- identity alone is not evidence that the submitted photo was a test sample.
+create function guest_upgrade.problems(verified jsonb)
+returns table(reason text, owner_id uuid, observation_id uuid)
 language sql stable security invoker set search_path = ''
 as $$
-  with owners as (
-    select owner_id from public.eligible_guests
-    union select owner_id from public.observations
-  ), issues as (
-    select 'invalid_owner' as reason from owners o
+    select 'invalid_owner', o.owner_id, null::uuid from guest_upgrade.owners o
       left join auth.users u on u.id = o.owner_id
       where u.is_anonymous is not true
     union all
-    select 'unverified_sample' from public.observations o
-      where (o.id = any(verified)) is not true
+    select 'unverified_sample', s.owner_id, s.observation_id from guest_upgrade.samples s
+      where (verified ->> s.observation_id::text) is distinct from s.fingerprint
     union all
-    select 'invalid_photo' from public.observations o
+    select 'missing_receipt', null::uuid, k::uuid from jsonb_object_keys(verified) as k
+      where not exists (select from public.observations where id = k::uuid)
+    union all
+    select 'invalid_photo', o.owner_id, o.id from public.observations o
       where o.photo_key <> 'photos/' || o.owner_id || '/' || o.submission_id || '/' || o.upload_sha256
     union all
-    select 'invalid_task' from public.observations o
+    select 'invalid_task', o.owner_id, o.id from public.observations o
       left join public.pending_tasks t on t.observation_id = o.id
       left join public.cards c on c.observation_id = o.id
       where t.stage is null or (t.stage = 'ready') <> (c.id is not null)
         or (t.stage in ('recognized','drawing','ready') and t.species_id is null)
         or (t.stage in ('queued','recognizing') and t.species_id is not null)
     union all
-    select 'non_sample_species' from public.pending_tasks t
+    select 'non_sample_species', null::uuid, t.observation_id from public.pending_tasks t
       join public.species s on s.id = t.species_id
       where s.id <> 'test-001' or s.scientific_name <> 'Felis catus'
     union all
-    select 'invalid_artwork' from public.cards
+    select 'invalid_artwork', null::uuid, observation_id from public.cards
       where artwork_key <> 'illustrations/' || observation_id || '/illustration.png'
     union all
-    select 'non_sample_card' from public.cards where output_version <> 'controlled-D-1'
-  ), totals as (
-    select reason, count(*) as n from issues group by reason
+    select 'non_sample_card', null::uuid, observation_id from public.cards where output_version <> 'controlled-D-1'
+$$;
+
+create function guest_upgrade.inventory(verified jsonb) returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with totals as (
+    select reason, count(*) as n from guest_upgrade.problems(verified) group by reason
   )
   select jsonb_build_object(
-    'owners', (select count(*) from owners),
+    'anonymous_identities', (select count(*) from auth.users where is_anonymous),
+    'owners', (select count(*) from guest_upgrade.owners),
     'receipts', (select count(*) from public.observations),
     'photos', (select count(photo_key) from public.observations),
     'tasks', (select count(*) from public.pending_tasks),
@@ -74,7 +97,7 @@ as $$
   )
 $$;
 
-create function guest_upgrade.close_intake(verified uuid[]) returns jsonb
+create function guest_upgrade.close_intake(verified jsonb) returns jsonb
 language plpgsql security invoker set search_path = ''
 as $$
 declare report jsonb;
@@ -82,7 +105,7 @@ begin
   lock table public.eligible_guests, public.observations, public.pending_tasks,
     public.cards, public.species in share mode;
   perform 1 from auth.users where id in (
-    select owner_id from public.eligible_guests union select owner_id from public.observations
+    select owner_id from guest_upgrade.owners
   ) for share;
   report := guest_upgrade.inventory(verified);
   if report->'issues' = '{}'::jsonb then

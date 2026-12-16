@@ -227,7 +227,7 @@
             }
           },
           "403": {
-            "description": "Guest has no invitation",
+            "description": "Guest has no invitation or guest intake is closed",
             "content": {
               "application/json": {
                 "schema": {
@@ -364,7 +364,7 @@
             }
           },
           "403": {
-            "description": "Guest has no invitation",
+            "description": "Guest has no invitation or guest intake is closed",
             "content": {
               "application/json": {
                 "schema": {

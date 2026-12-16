@@ -13,7 +13,7 @@ rehearse_migration() {
   cat <<'SQL'
 do $$
 begin
-  if rehearsal.close_intake('{}') is distinct from
+  if rehearsal.close_intake('{}') - 'anonymous_identities' is distinct from
     '{"owners":0,"receipts":0,"photos":0,"tasks":0,"cards":0,"artworks":0,
       "unresolved_calls":0,"issues":{}}'::jsonb
     or exists (select from upgrade.species) then

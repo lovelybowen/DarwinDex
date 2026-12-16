@@ -1,3 +1,7 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import type { createApp } from '../apps/api/src/app.js'
+import { Discovery, Ticket, Observation } from '../packages/contracts/observations.js'
 import { createClient } from '@supabase/supabase-js'
 import { AwsClient } from 'aws4fetch'
 import { createHash, randomUUID } from 'node:crypto'
@@ -41,4 +45,52 @@ export function reference(photo: Buffer) {
     bytes: photo.length,
     sha256: createHash('sha256').update(photo).digest('hex'),
   }
+}
+
+export async function submit(app: ReturnType<typeof createApp>) {
+  const owner = await visitor()
+  const { photo, upload } = await sample()
+  const post = (path: string) =>
+    app.request(path, {
+      method: 'POST',
+      headers: { authorization: owner.authorization, 'content-type': 'application/json' },
+      body: JSON.stringify(upload),
+    })
+  const { putUrl } = Ticket.parse(await (await post('/v1/uploads')).json())
+  assert.ok(
+    (
+      await fetch(putUrl, {
+        method: 'PUT',
+        body: new Uint8Array(photo),
+        headers: { 'content-type': 'image/jpeg' },
+      })
+    ).ok,
+  )
+  const replay = () => post('/v1/observations')
+  const receipt = Observation.parse(await (await replay()).json())
+  const get = (path: string, guest = owner) =>
+    app.request(path, { headers: { authorization: guest.authorization } })
+  const path = '/v1/discoveries/' + receipt.id
+  const read = async () => Discovery.parse(await (await get(path)).json())
+  return { owner, get, read, path, receipt, replay }
+}
+
+export function localSql(input: string | Buffer, variables: Record<string, string> = {}) {
+  const args = Object.entries(variables).flatMap(([name, value]) => ['-v', name + '=' + value])
+  return execFileSync(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'supabase_db_darwindex-t01',
+      'psql',
+      '-U',
+      'postgres',
+      '-qAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      ...args,
+    ],
+    { input, encoding: 'utf8' },
+  ).trim()
 }

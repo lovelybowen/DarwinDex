@@ -1,10 +1,9 @@
 // Run the rollback-only SQL rehearsal with real objects in disposable RustFS.
 // fixtures.ts rejects non-local endpoints before we touch either service.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { bucket, sample, storage } from './fixtures.js'
+import { bucket, localSql, sample, storage } from './fixtures.js'
 import { privatePhotos } from '../apps/api/src/photos.js'
 
 const owner = randomUUID()
@@ -34,32 +33,14 @@ try {
   }
   await assets.save(image, artwork)
   await verify([...originals, image])
-  const output = execFileSync(
-    'docker',
-    [
-      'exec',
-      '-i',
-      'supabase_db_darwindex-t01',
-      'psql',
-      '-U',
-      'postgres',
-      '-qAt',
-      '-v',
-      'ON_ERROR_STOP=1',
-      '-v',
-      'guest=' + owner,
-      '-v',
-      'ready=' + ready,
-      '-v',
-      'submissions={' + submissions.join(',') + '}',
-      '-v',
-      'digest=' + upload.sha256,
-      '-v',
-      'size=' + upload.bytes,
-    ],
-    { input: readFileSync(0), encoding: 'utf8' },
-  )
-  await verify(output.trim().split('\n'))
+  const output = localSql(readFileSync(0), {
+    guest: owner,
+    ready,
+    submissions: '{' + submissions.join(',') + '}',
+    digest: upload.sha256,
+    size: String(upload.bytes),
+  })
+  await verify(output.split('\n'))
   console.log('Guest cutover verified with six private photos and one illustration')
 } finally {
   for (const key of [...originals, image]) {

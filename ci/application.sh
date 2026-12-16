@@ -27,6 +27,7 @@ supabase gen types typescript --local --schema public | prettier --no-config --p
 git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
 docker exec -i supabase_db_darwindex-t01 psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
 bash tests/upgrade.sh
+node --import tsx tests/guest-api.ts
 npm run lint
 npm run typecheck
 npm test

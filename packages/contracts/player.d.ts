@@ -58,7 +58,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Guest has no invitation */
+                /** @description Guest has no invitation or guest intake is closed */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -215,7 +215,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Guest has no invitation */
+                /** @description Guest has no invitation or guest intake is closed */
                 403: {
                     headers: {
                         [name: string]: unknown;
