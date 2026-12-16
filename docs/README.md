@@ -1,6 +1,16 @@
-# DarwinDex 产品规划与原型
+# DarwinDex 产品规划、原型与工程方案
 
-**2026-12-15** · 三版产品规格均为 v0.2 评审稿。1.0 的 Stitch 原型已完成界面评审。2.0 和 3.0 已整理页面清单，尚待设计。技术架构、工程规格和 GitHub Issues 留待下一阶段对齐。
+**2026-12-16** · 三版产品规格均为 v0.2 评审稿。1.0 已完成 Stitch 界面评审、十轮工程技术复审和玩家扫描模型选型。2.0 和 3.0 已整理页面清单，尚待设计。新版工程规格、GitHub Issues 以及真实环境验收尚待完成。
+
+## 1.0 工程入口
+
+| 工作 | 从这里开始 |
+| --- | --- |
+| 核对实现边界与现有差距 | [工程技术方案](engineering/darwindex-1.0-architecture.md) · [十轮 85 项决定](engineering/architecture-review.md) |
+| 核对业务和数据归属 | [四应用与后端](adr/0005-application-boundaries-and-recovery.md) · [身份与会话](adr/0006-identity-and-sessions.md) · [收藏与历史](adr/0007-collection-history-and-assets.md) |
+| 核对任务、发布与恢复 | [到期与结算](adr/0008-scan-recovery-and-settlement.md) · [物种目录](adr/0009-catalog-publication.md) · [环境与恢复](adr/0010-environment-recovery.md) |
+| 核对识别、插画与成卡 | [实验结论与待验证项](engineering/ai-photo-experiment.md#closeout) · [调用与费用](engineering/ai-cost-review.md#trial-usage) · [本机样卡回放说明](../poc/ai-cards/README.md) · [外部核验](product/darwindex-1.0-prd.md#open) |
+| 关联工程任务和验收证据 | [53 条验收追踪表](engineering/darwindex-1.0-acceptance.md) · [测试与交付规则](engineering/architecture-review.md#round-10) · [Issues 约定](agents/issue-tracker.md) |
 
 ## 三个版本
 
@@ -23,7 +33,7 @@
 | 走查范围 | 对照稿件 | 重点核对 |
 | --- | --- | --- |
 | 玩家 App | [登录与扫描](product/screens-1.0.md#access) · [入鉴与图鉴](product/screens-1.0.md#save) · [个人中心](product/screens-1.0.md#profile) | [手动入鉴、30 分钟超时自动入鉴、丢弃与多设备恢复](product/darwindex-1.0-prd.md#save) |
-| 分享收藏卡 | [I101 图片模板](product/screens-1.0.md#i101) · [五档卡框](../DESIGN.md#稀有度与卡框) | [导出内容与隐私](product/darwindex-1.0-prd.md#dex)，图片不带原照和发现地点，二维码指向官网 |
+| 分享收藏卡 | [I101 图片模板](product/screens-1.0.md#i101) · [五档卡框](../DESIGN.md#稀有度与卡框) | [导出内容与隐私](product/darwindex-1.0-prd.md#dex)，[分享图及其预览使用六条属性条，详情保留雷达图](engineering/ai-photo-experiment.md#trait-design)。图片不带原照和发现地点，二维码指向官网 |
 | 官网 | [桌面四组](product/screen-map.md#web-desktop) · [自适应四组](product/screen-map.md#web-responsive) | [UAT-01 八组检查表](product/darwindex-1.0-prd.md#uat01-index)，桌面扫码与手机、平板直接进入 |
 | 管理后台 | [Admin r14](product/screen-map.md#admin-r14) · [物种制作](product/screens-1.0.md#catalog) · [九项业务规则](product/product-planning.md#admin-1-rules) | [UAT-39 至 UAT-53](product/darwindex-1.0-prd.md#admin-acceptance)，覆盖运营、预算、审核与发布，已计入 1.0 的 53 条 |
 
@@ -39,6 +49,6 @@
 | 追溯旧版 MVP | [产品规格](<product/DarwinDex H5 1.0（MVP）产品规格.md>) · [原型评审结论](product/mvp-prototype-acceptance.md) · [旧版 Stitch 索引](product/stitch-index.md) · [首次发现原型](https://github.com/lovelybowen/DarwinDex/tree/b3060a0c4e344bc4bb1211eb052451f4523502ce/prototype) |
 | 对照早期家猫实验 | [样卡记录](../poc/ai-cards/README.md) · [可点击电子图鉴原型](../poc/card-detail/README.md) · [林博士提示词](../poc/card-detail/guide-prompt.md) |
 | 复查工程方案 | [技术方案与成本](engineering/mvp-technical-review.md) · [工程决策记录](engineering/mvp-review-decisions.md) · [工程规格第四版](engineering/mvp-engineering-spec.md) |
-| 查阅架构决策 | [观察与工作流](adr/0001-observation-workflow.md) · [发现地点](adr/0002-private-discovery-location.md) · [备份](adr/0003-collection-backups.md) · [仓库与目录发布](adr/0004-monorepo-catalog.md) |
+| 追溯早期架构决策 | [观察与工作流](adr/0001-observation-workflow.md) · [发现地点](adr/0002-private-discovery-location.md) · [备份](adr/0003-collection-backups.md) · [仓库与目录发布](adr/0004-monorepo-catalog.md) |
 | 查阅旧任务 | [父规格 #1](https://github.com/lovelybowen/DarwinDex/issues/1) · [30 个任务索引](engineering/mvp-ticket-review.md) · [Issues 约定](agents/issue-tracker.md) · [分流标签](agents/triage-labels.md) |
 | 核对已合入 develop 的工作 | [游客提交 #2](https://github.com/lovelybowen/DarwinDex/issues/2) · [PR 验证 #4](https://github.com/lovelybowen/DarwinDex/issues/4) · [受控家猫自动开卡 #3](https://github.com/lovelybowen/DarwinDex/issues/3) · [固定测试环境](engineering/develop-preview.md) |

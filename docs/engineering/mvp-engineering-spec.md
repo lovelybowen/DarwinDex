@@ -1,5 +1,7 @@
 # DarwinDex H5 1.0 · 从真实拍摄到朋友首卡
 
+> **旧版 MVP 历史材料**　此后需求已修订。新工作请从 [1.0 工程技术方案](darwindex-1.0-architecture.md) 和[新版验收追踪表](darwindex-1.0-acceptance.md)进入。以下保留当时的结论与编号。
+
 **工程规格 · 2026-12-12 · 第四版已通过**　[父规格 #1](https://github.com/lovelybowen/DarwinDex/issues/1) 作为 MVP 任务拆分与验收基线。后续调整记录受影响的故事、任务和验收依据。真实服务、真机和受邀测试仍需分别验收。
 
 **本轮变更**　Sam 已确认独立 API 使用 Hono、Zod 与 OpenAPI。MVP 沿用 Vercel Workflows，独立封装任务逻辑，保留未来迁移 Graphile Worker 的条件。第 4.6、4.9 和 5 节补充模块边界、自动检查与故障恢复验收。原有 28 条用户故事和三个部署项目保持不变。

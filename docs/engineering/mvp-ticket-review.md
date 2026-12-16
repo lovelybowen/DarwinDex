@@ -1,5 +1,7 @@
 # DarwinDex H5 1.0 · MVP 开发任务索引
 
+> **旧版 MVP 历史材料**　此后需求已修订。新工作请从 [1.0 工程技术方案](darwindex-1.0-architecture.md) 和[新版验收追踪表](darwindex-1.0-acceptance.md)进入。以下保留当时的结论与编号。
+
 **2026-12-12 · 任务拆分已通过，已发布至 GitHub**　[父规格 #1](https://github.com/lovelybowen/DarwinDex/issues/1) 已通过。[工程规格](mvp-engineering-spec.md)第 5 节是验收依据，[产品补充](../product/mvp-prototype-acceptance.md)覆盖原稿中已修订的规则。T 编号对应本次拆分，S 编号对应父规格的用户故事。点击各项的 GitHub 编号可查看验收清单和最新状态。
 
 ## 先看三个可演示的结果
