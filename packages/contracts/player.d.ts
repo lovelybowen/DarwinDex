@@ -567,6 +567,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -579,6 +582,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -591,6 +597,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "rate_limited";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -603,6 +612,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -662,6 +674,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -674,6 +689,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden" | "not_admitted" | "registration_closed" | "disabled";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -686,6 +704,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "wrong_code" | "expired_code";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -698,6 +719,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -743,6 +767,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -755,6 +782,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -767,6 +797,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -779,6 +812,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -811,6 +847,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -823,6 +862,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };
@@ -835,6 +877,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            challengeId?: string;
                         };
                     };
                 };

@@ -1,9 +1,11 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { HTTPException } from 'hono/http-exception'
 import { createTransport } from 'nodemailer'
 import { setCookie, getCookie, deleteCookie } from 'hono/cookie'
 import { createHmac, randomBytes, randomInt } from 'node:crypto'
 import {
   requestCode,
+  loginError,
   verifyCode,
   Session,
   getSession,
@@ -23,8 +25,13 @@ function gameZone(zone?: string) {
 export function playerLogin(origin: string, now: () => number) {
   const app = new OpenAPIHono({
     defaultHook: (result, c) => {
-      if (!result.success) return c.json({ code: 'invalid_request' }, 400)
+      if (!result.success) return c.json(loginError('invalid_request'), 400)
     },
+  })
+  app.onError((error, c) => {
+    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
+      return c.json(loginError('invalid_request'), 400)
+    return c.json(loginError('unavailable'), 503)
   })
   const db = database()
   function digest(value: string) {
@@ -36,7 +43,7 @@ export function playerLogin(origin: string, now: () => number) {
   app.use('/v1/player/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (c.req.header('Origin') && c.req.header('Origin') !== origin)
-      return c.json({ code: 'forbidden' }, 403)
+      return c.json(loginError('forbidden'), 403)
     await next()
   })
   app.openapi(requestCode, async (c) => {
@@ -53,7 +60,7 @@ export function playerLogin(origin: string, now: () => number) {
         at_time: issued,
       })
       .throwOnError()
-    if (!reserved) return c.json({ code: 'rate_limited' }, 429)
+    if (!reserved) return c.json(loginError('rate_limited'), 429)
     const { data, error } = await db.auth.admin.generateLink({ type: 'magiclink', email })
     if (error) throw error
     const code = z
@@ -77,7 +84,15 @@ export function playerLogin(origin: string, now: () => number) {
         ? `Your player sign-in code is ${code}. It expires in 10 minutes. Do not share this code.`
         : `你的玩家登录验证码是 ${code}，10 分钟内有效。请勿告诉他人。`,
     })
-    return c.json({ challengeId: reserved, resendAfter: 60, expiresIn: 600 }, 200)
+    const elapsed = Math.max(0, Math.floor((now() - Date.parse(issued)) / 1000))
+    return c.json(
+      {
+        challengeId: reserved,
+        resendAfter: Math.max(0, 60 - elapsed),
+        expiresIn: Math.max(0, 600 - elapsed),
+      },
+      200,
+    )
   })
   app.openapi(verifyCode, async (c) => {
     const { email, challengeId, code, timeZone } = c.req.valid('json')
@@ -89,12 +104,12 @@ export function playerLogin(origin: string, now: () => number) {
         at_time: timestamp(),
       })
       .throwOnError()
-    if (result === 'wrong_code') return c.json({ code: 'wrong_code' as const }, 422)
-    if (result !== 'accepted') return c.json({ code: 'expired_code' as const }, 422)
+    if (result === 'wrong_code') return c.json({ ...loginError('wrong_code'), challengeId }, 422)
+    if (result !== 'accepted') return c.json({ ...loginError('expired_code'), challengeId }, 422)
     // Verification mutates the Auth client. Never reuse it for service-role queries.
     const auth = database().auth
     const { data, error } = await auth.verifyOtp({ email, token: code, type: 'email' })
-    if (error?.code === 'otp_expired') return c.json({ code: 'expired_code' as const }, 422)
+    if (error?.code === 'otp_expired') return c.json({ ...loginError('expired_code'), challengeId }, 422)
     if (error || !data.user || !data.session) throw new Error('Email verification unavailable')
     await auth.signOut({ scope: 'local' })
     const token = randomBytes(32).toString('hex')
@@ -110,7 +125,7 @@ export function playerLogin(origin: string, now: () => number) {
     const denied = z
       .object({ code: z.enum(['not_admitted', 'disabled', 'registration_closed']) })
       .safeParse(account)
-    if (denied.success) return c.json(denied.data, 403)
+    if (denied.success) return c.json({ ...loginError(denied.data.code), challengeId }, 403)
     const profile = Session.parse(account)
     setCookie(c, 'player', token, {
       path: '/v1/player',
@@ -129,7 +144,7 @@ export function playerLogin(origin: string, now: () => number) {
         .throwOnError()
       if (data) return c.json(Session.parse(data), 200)
     }
-    return c.json({ code: 'unauthorized' }, 401)
+    return c.json(loginError('unauthorized'), 401)
   })
   app.openapi(endSession, async (c) => {
     const token = getCookie(c, 'player')

@@ -2,9 +2,16 @@ import { createRoute, z } from '@hono/zod-openapi'
 
 const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } })
 const body = <T extends z.ZodType>(schema: T) => ({ body: { required: true, content: json(schema) } })
+export function loginError<T extends string>(code: T) {
+  return { code, retryable: ['wrong_code', 'unavailable', 'rate_limited'].includes(code) }
+}
 const failure = (description: string, ...codes: [string, ...string[]]) => ({
   description,
-  content: json(z.object({ code: z.enum(codes) })),
+  content: json(
+    z
+      .object({ code: z.enum(codes), retryable: z.boolean(), challengeId: z.uuid().optional() })
+      .openapi({ example: loginError(codes[0]) }),
+  ),
 })
 const errors = {
   400: failure('Invalid request or missing declaration', 'invalid_request'),

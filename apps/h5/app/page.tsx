@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
-import { Brand, Fox, Policy } from './sign-in-content'
+import { Fox, Policy } from './sign-in-content'
 import s from './sign-in.module.css'
 
 const api = createFetch<paths>({
@@ -14,7 +14,28 @@ const api = createFetch<paths>({
 type Player = components['schemas']['Player']
 type Challenge = { id: string; resendAt: number; expiresAt: number }
 
+// Remount on a shared-cookie change so an old tab cannot retain private state
+// or display a late reply from the previous session.
 export default function PlayerEntry() {
+  const events = useRef<BroadcastChannel | null>(null)
+  const [revision, refresh] = useState(0)
+  useEffect(() => {
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel('player-session') : null
+    events.current = channel
+    if (channel) channel.onmessage = () => refresh((n) => n + 1)
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh((n) => n + 1)
+    }
+    window.addEventListener('pageshow', restore)
+    return () => {
+      channel?.close()
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [])
+  return <SignIn key={revision} notifyTabs={() => events.current?.postMessage('changed')} />
+}
+
+function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const [english, setEnglish] = useState(false)
   const [player, setPlayer] = useState<Player>()
   const [busy, setBusy] = useState(true)
@@ -42,10 +63,12 @@ export default function PlayerEntry() {
     rate_limited: tr('发送过于频繁，请稍后再试。', 'Too many requests. Try again in a minute.'),
   }
   const remaining = challenge ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000)) : 0
-  const expired = challenge && (now >= challenge.expiresAt || error === 'expired_code')
-  const notice = expired ? 'expired_code' : error
+  const expired = challenge && now >= challenge.expiresAt
+  const notice = expired && (!error || error === 'wrong_code') ? 'expired_code' : error
 
   useEffect(() => {
+    const preferred = document.cookie.match(/(?:^|; )darwindex_language=(zh|en)(?:;|$)/)?.[1]
+    setEnglish(preferred ? preferred === 'en' : !navigator.language.toLowerCase().startsWith('zh'))
     const update = () => setPolicy(location.hash.slice(1))
     update()
     window.addEventListener('hashchange', update)
@@ -73,7 +96,7 @@ export default function PlayerEntry() {
     return () => clearInterval(timer)
   }, [challenge])
 
-  function changeEmail() {
+  function resetChallenge() {
     setChallenge(undefined)
     setCode('')
     setError('')
@@ -88,6 +111,7 @@ export default function PlayerEntry() {
         const result = await api.DELETE('/v1/player/session')
         if (!result.response.ok) return setError('logout')
         setPlayer(undefined)
+        notifyTabs()
       } else if (action === 'send' && agreed) {
         const { data, error } = await api.POST('/v1/player/auth/challenges', {
           body: { email, language: english ? 'en' : 'zh', agreed },
@@ -112,13 +136,15 @@ export default function PlayerEntry() {
           },
         })
         if (error) {
-          if (response.status === 403) changeEmail()
+          if (error.code === 'expired_code') setChallenge({ ...challenge, expiresAt: 0 })
+          if (response.status === 403) resetChallenge()
           return setError(error.code)
         }
-        changeEmail()
+        resetChallenge()
         setAgreed(false)
         setEmail('')
         setPlayer(data.player)
+        notifyTabs()
       }
     } catch {
       setError(action === 'logout' ? 'logout' : 'unavailable')
@@ -127,20 +153,20 @@ export default function PlayerEntry() {
     }
   }
 
-  const alert = notice && (
-    <p role="alert">
-      {messages[notice] ??
-        (notice === 'logout'
-          ? tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.')
-          : tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.'))}
-    </p>
+  const alert = busy ? (
+    <p role="status">{tr('正在处理，请稍候。', 'Please wait…')}</p>
+  ) : (
+    notice && (
+      <p role="alert">
+        {messages[notice] ??
+          (notice === 'logout'
+            ? tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.')
+            : tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.'))}
+      </p>
+    )
   )
   return (
     <main className={s.shell} lang={english ? 'en' : 'zh-CN'}>
-      <header>
-        <Brand />
-        <button onClick={() => setEnglish(!english)}>{tr('EN', '中文')}</button>
-      </header>
       {policy === 'privacy' || policy === 'terms' ? (
         <Policy privacy={policy === 'privacy'} tr={tr} />
       ) : player ? (
@@ -158,6 +184,15 @@ export default function PlayerEntry() {
               'Camera unavailable. Scanning submits one photo for identification and illustration. Saved originals stay until card or account deletion. Authorized administrators can view originals. Access is logged.',
             )}
           </p>
+          <button
+            lang={english ? 'zh-CN' : 'en'}
+            onClick={() => {
+              document.cookie = `darwindex_language=${english ? 'zh' : 'en'}; Path=/; Max-Age=31536000; SameSite=Lax`
+              setEnglish(!english)
+            }}
+          >
+            {tr('English', '简体中文')}
+          </button>
           {alert}
           <button type="button" disabled={busy} onClick={() => submit('logout')}>
             {tr('退出登录', 'Sign out')}
@@ -209,7 +244,7 @@ export default function PlayerEntry() {
                 {tr('重新发送', 'Resend code')}
                 {remaining > 0 ? ' · ' + remaining + 's' : ''}
               </button>
-              <button type="button" disabled={busy} onClick={changeEmail}>
+              <button type="button" disabled={busy} onClick={resetChallenge}>
                 {tr('修改邮箱', 'Change email')}
               </button>
             </>

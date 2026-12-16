@@ -9,19 +9,11 @@
 .shell:lang(en) {
   font: var(--body-en);
 }
-.shell header,
 .shell nav,
 .agreement {
   display: flex;
   align-items: center;
   gap: var(--gap);
-}
-.shell header {
-  justify-content: space-between;
-  margin-bottom: var(--section);
-}
-.shell header svg {
-  max-width: 72%;
 }
 .shell form,
 .shell section,
@@ -109,7 +101,7 @@
   border: none;
   padding: var(--micro);
 }
-.shell header button,
+.shell article button,
 .shell .primary {
   border-radius: var(--key);
   text-decoration: none;
@@ -126,6 +118,11 @@
   font: var(--action-zh);
   min-height: var(--action-min);
 }
+.shell h2:lang(en) {
+  font: var(--heading-en);
+}
+.shell section button:lang(en),
+.shell article button:lang(en),
 .shell .primary:lang(en) {
   font: var(--action-en);
   text-transform: uppercase;

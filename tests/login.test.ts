@@ -5,6 +5,17 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
 
+async function withRegistrationClosed(check: () => Promise<void>) {
+  const changed = localSql(
+    'update public.player_registration set enabled=false where enabled returning singleton',
+  )
+  try {
+    await check()
+  } finally {
+    if (changed === 't') localSql('update public.player_registration set enabled=true')
+  }
+}
+
 function login() {
   const email = randomUUID() + '@example.test'
   let now = Date.now()
@@ -50,14 +61,21 @@ test('concurrent sends, resend at 60 seconds, replacement and 5 wrong guesses', 
   assert.equal((await send()).status, 200)
   const current = await playerCode(email)
   for (let i = 1; i <= 5; i++)
-    assert.deepEqual(await (await verify(first)).json(), {
+    assert.partialDeepStrictEqual(await (await verify(first)).json(), {
       code: i === 5 ? 'expired_code' : 'wrong_code',
+      retryable: i < 5,
     })
-  assert.deepEqual(await (await verify(current)).json(), { code: 'expired_code' })
+  assert.partialDeepStrictEqual(await (await verify(current)).json(), {
+    code: 'expired_code',
+    retryable: false,
+  })
   advance(60000)
   assert.equal((await send()).status, 200)
   advance(600000)
-  assert.deepEqual(await (await verify(await playerCode(email))).json(), { code: 'expired_code' })
+  assert.partialDeepStrictEqual(await (await verify(await playerCode(email))).json(), {
+    code: 'expired_code',
+    retryable: false,
+  })
 })
 
 test('a verified player gets one profile and keeps the registration time zone when registration closes', async () => {
@@ -77,15 +95,12 @@ test('a verified player gets one profile and keeps the registration time zone wh
   assert.match(response.headers.get('set-cookie')!, /HttpOnly/)
   advance(60000)
   assert.equal((await send({ email: email.toUpperCase() })).status, 200)
-  localSql('update public.player_registration set enabled=false')
-  try {
+  await withRegistrationClosed(async () => {
     assert.deepEqual(
       (await (await verify(await playerCode(email), 'Europe/Paris')).json()).player,
       profile,
     )
-  } finally {
-    localSql('update public.player_registration set enabled=true')
-  }
+  })
 })
 
 test('email proof cannot replace admission or override the current registration switch', async () => {
@@ -98,17 +113,15 @@ test('email proof cannot replace admission or override the current registration 
   }
   const denied = await signIn()
   assert.equal(denied.headers.get('set-cookie'), null)
-  assert.deepEqual(await denied.json(), { code: 'not_admitted' })
+  assert.partialDeepStrictEqual(await denied.json(), { code: 'not_admitted', retryable: false })
   localSql("insert into public.player_admissions(email) values (:'email')", { email })
   assert.equal((await send()).status, 200)
-  localSql('update public.player_registration set enabled=false')
-  try {
-    assert.deepEqual(await (await verify(await playerCode(email))).json(), {
+  await withRegistrationClosed(async () => {
+    assert.partialDeepStrictEqual(await (await verify(await playerCode(email))).json(), {
       code: 'registration_closed',
+      retryable: false,
     })
-  } finally {
-    localSql('update public.player_registration set enabled=true')
-  }
+  })
   advance(60000)
   const ok = await signIn()
   const { player: profile } = await ok.json()
@@ -118,7 +131,7 @@ test('email proof cannot replace admission or override the current registration 
   assert.deepEqual((await (await session()).json()).player, profile)
   localSql("update public.players set disabled=true where id=:'id'", { id: profile.id })
   assert.equal((await session()).status, 401)
-  assert.deepEqual(await (await signIn()).json(), { code: 'disabled' })
+  assert.partialDeepStrictEqual(await (await signIn()).json(), { code: 'disabled', retryable: false })
 })
 
 test('signing out revokes the player cookie even if replayed', async () => {
@@ -130,4 +143,49 @@ test('signing out revokes the player cookie even if replayed', async () => {
   const path = '/v1/player/session'
   assert.equal((await app.request(path, { headers: { cookie }, method: 'DELETE' })).status, 204)
   assert.equal((await app.request(path, { headers: { cookie } })).status, 401)
+})
+
+test('player challenges reject a different purpose or challenge and report retryability', async () => {
+  const { app, send, email } = login()
+  const challenge = await send()
+  assert.equal(challenge.status, 200)
+  const { challengeId } = await challenge.json()
+  const code = await playerCode(email)
+  const attempt = (extra: object) =>
+    app.request('/v1/player/auth/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, challengeId, agreed: true, ...extra }),
+    })
+  assert.equal((await attempt({ purpose: 'delete' })).status, 400)
+  assert.equal((await attempt({ agreed: false })).status, 400)
+  const other = randomUUID()
+  assert.deepEqual(await (await attempt({ challengeId: other })).json(), {
+    challengeId: other,
+    code: 'expired_code',
+    retryable: false,
+  })
+  assert.deepEqual(await (await attempt({})).json(), {
+    challengeId,
+    code: 'not_admitted',
+    retryable: false,
+  })
+})
+
+test('delivery time counts toward the resend and expiry limits', async () => {
+  const started = Date.now()
+  let elapsed = 0
+  const app = createApp(undefined, () => {
+    const current = started + elapsed
+    elapsed = 20000
+    return current
+  })
+  const request = await app.request('/v1/player/auth/challenges', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: randomUUID() + '@example.test', language: 'en', agreed: true }),
+  })
+  const { resendAfter, expiresIn } = await request.json()
+  assert.equal(resendAfter, 40)
+  assert.equal(expiresIn, 580)
 })
