@@ -1,11 +1,12 @@
 # DarwinDex 产品规划、原型与工程方案
 
-**2026-12-16** · 三版产品规格均为 v0.2 评审稿。1.0 已完成 Stitch 界面评审、十轮工程技术复审和玩家扫描模型选型。2.0 和 3.0 已整理页面清单，尚待设计。新版工程规格、GitHub Issues 以及真实环境验收尚待完成。
+**2026-12-16** · 三版产品规格均为 v0.2 评审稿。1.0 已完成 Stitch 界面评审、十轮工程技术复审和玩家扫描模型选型，已发布[工程父规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)。旧版任务已停用。[1.0 开发任务](engineering/darwindex-1.0-ticket-review.md)已通过评审，60 个子 Issue 和 123 条直接依赖已在 GitHub 发布。53 条验收场景仍待执行。2.0 和 3.0 保留产品规划和页面清单，暂不拆开发任务。
 
 ## 1.0 工程入口
 
 | 工作 | 从这里开始 |
 | --- | --- |
+| 查阅开发范围、任务和验收条件 | [任务索引](engineering/darwindex-1.0-ticket-review.md) · [工程规格第一版](engineering/darwindex-1.0-spec.md) · [父规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42) · [1.0 发现与收藏](https://github.com/lovelybowen/DarwinDex/milestone/1) |
 | 核对实现边界与现有差距 | [工程技术方案](engineering/darwindex-1.0-architecture.md) · [十轮 85 项决定](engineering/architecture-review.md) |
 | 核对业务和数据归属 | [四应用与后端](adr/0005-application-boundaries-and-recovery.md) · [身份与会话](adr/0006-identity-and-sessions.md) · [收藏与历史](adr/0007-collection-history-and-assets.md) |
 | 核对任务、发布与恢复 | [到期与结算](adr/0008-scan-recovery-and-settlement.md) · [物种目录](adr/0009-catalog-publication.md) · [环境与恢复](adr/0010-environment-recovery.md) |
@@ -41,7 +42,7 @@
 
 ## 历史材料与工程现状
 
-旧版 MVP 的游客、邀请、自动开卡和公开链接等流程已调整。现有实现和任务仍反映旧版范围，暂停接续旧版功能任务。后续评审时可从下表追溯当时的依据。
+旧版 MVP 的游客、邀请、自动开卡和公开链接等流程已调整。旧父规格和开发任务均已关闭。下表仅供查阅旧实现及当时的依据。
 
 | 用途 | 资料 |
 | --- | --- |
