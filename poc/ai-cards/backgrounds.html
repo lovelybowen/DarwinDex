@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'"
+  />
+  <title>DarwinDex · 灰猫画风对照</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: white;
+      background: #111827;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1510px;
+      width: 94%;
+      margin: auto;
+      padding: 20px 0;
+    }
+    header,
+    nav,
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    b,
+    small {
+      font: bold 14px monospace;
+      color: #49e797;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 25px;
+    }
+    h2 {
+      font-size: 17px;
+      padding: 10px 14px;
+    }
+    span,
+    footer {
+      color: #c4cedb;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    span {
+      margin-left: auto;
+    }
+    footer {
+      padding: 16px 0;
+    }
+    #pair {
+      display: grid;
+      grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+      gap: 14px;
+      max-width: var(--limit, 1210px);
+      margin: auto;
+    }
+    figure {
+      margin: 0;
+      background: #1f2937;
+      border: 1px solid #374151;
+      box-shadow: 0 3px #06090e;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    figure[hidden] {
+      display: none;
+    }
+    #pixel small,
+    #sample small {
+      color: #fbbf24;
+    }
+    #sample .image {
+      overflow: hidden;
+      aspect-ratio: 1;
+    }
+    /* Show only the illustration of the local 1080 x 2400 reference. */
+    #sample img {
+      width: 145.16%;
+      transform: translate(-15.556%, -9.708%);
+    }
+    .views {
+      margin-bottom: 16px;
+    }
+    .views button {
+      font-size: 14px;
+    }
+    #pair.mini .image {
+      width: 104px;
+      margin: 10px auto 20px;
+    }
+    #pair.mini img {
+      margin: 0;
+    }
+    @media (max-width: 1060px) {
+      #pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: zoom-in;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      border: 1px solid #536071;
+      background: #374151;
+      color: white;
+      cursor: pointer;
+      border-radius: 5px;
+      padding: 7px 12px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #49e797;
+    }
+    button[aria-pressed='true'] {
+      background: #49e797;
+      color: #061e12;
+    }
+    .image {
+      border: none;
+      padding: 0;
+      display: block;
+      width: 100%;
+      background: transparent;
+    }
+    dialog {
+      border: 0;
+      background: #111827;
+      color: white;
+      padding: 10px;
+      max-width: 100vw;
+    }
+    dialog::backdrop {
+      background: #06090eee;
+    }
+    dialog img {
+      max-width: min(94vw, 1024px);
+      max-height: 82vh;
+      object-fit: contain;
+      cursor: zoom-out;
+    }
+    dialog header {
+      margin-bottom: 8px;
+    }
+    #pair.mini {
+      max-width: 850px;
+      margin: 0 auto;
+    }
+    .mini span {
+      display: none;
+    }
+    @media (max-width: 680px) {
+      #pair:not(.mini) {
+        grid-template-columns: 1fr;
+      }
+      h2 {
+        font-size: 14px;
+        gap: 6px;
+        padding: 10px;
+      }
+      nav {
+        gap: 6px;
+      }
+      button {
+        padding: 6px 8px;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <b>DarwinDex / 02</b>
+        <h1>灰猫 · 半写实像素图鉴</h1>
+      </div>
+      <nav>
+        <button id="small" aria-pressed="false">图鉴缩略图</button><button id="source">实拍原照</button
+        ><button id="prior">上轮首选 B</button>
+      </nav>
+    </header>
+    <nav class="views" aria-label="对比版本">
+      <button data-pair="sample soft fine mint" aria-pressed="true">样图与三版</button>
+      <button data-pair="sample soft" aria-pressed="false">样图 / 05</button>
+      <button data-pair="sample fine" aria-pressed="false">样图 / 06</button>
+      <button data-pair="sample mint" aria-pressed="false">样图 / 07</button>
+      <button data-pair="combined mint" aria-pressed="false">04 / 07</button>
+      <button data-pair="pixel combined" aria-pressed="false">02 / 04</button>
+      <button data-pair="quiet combined" aria-pressed="false">03 / 04</button>
+      <button data-pair="pixel quiet" aria-pressed="false">02 / 03</button>
+      <button data-pair="original pixel" aria-pressed="false">01 / 02</button>
+    </nav>
+    <div id="pair">
+      <figure id="original" hidden>
+        <h2><small>01</small>原 D 版 · 柔和绘画背景<span>13.79 秒 · $0.04774</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/bg-d.jpg" alt="原 D 版背景提示词生成的灰猫" />
+        </button>
+      </figure>
+      <figure id="pixel" hidden>
+        <h2><small>02</small>像素版 · 简化环境<span>9.78 秒 · $0.04377</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/bg-pixel.jpg" alt="低细节像素环境中的灰猫" />
+        </button>
+      </figure>
+      <figure id="quiet" hidden>
+        <h2><small>03</small>像素版 · 弱化背景花纹<span>15.16 秒 · $0.04453</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/bg-quiet.jpg" alt="浅色像素靠垫前的灰猫" />
+        </button>
+      </figure>
+      <figure id="combined" hidden>
+        <h2><small>04</small>02 的猫 + 03 的背景<span>编辑样图 · 1254 × 1254</span></h2>
+        <button class="image">
+          <img
+            src="private/field-trial/02/bg-combined.png"
+            alt="结合 02 灰猫和 03 浅色像素背景的编辑样图"
+          />
+        </button>
+      </figure>
+      <figure id="sample">
+        <h2><small>REF</small>同源灰猫样图<span>仅本地对照</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/local-style-reference.jpg" alt="用户提供的同源灰猫参考截图" />
+        </button>
+      </figure>
+      <figure id="soft">
+        <h2><small>05</small>柔和手绘环境<span>19.71 秒</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/guide-05.jpg" alt="05 · 室内暖光与手绘靠垫" />
+        </button>
+      </figure>
+      <figure id="fine">
+        <h2><small>06</small>细像素环境<span>11.47 秒</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/guide-06.jpg" alt="06 · 细像素室内环境" />
+        </button>
+      </figure>
+      <figure id="mint">
+        <h2><small>07</small>已选定 · 渐变与投影<span>18.24 秒</span></h2>
+        <button class="image">
+          <img src="private/field-trial/02/guide-07.jpg" alt="07 · 杏黄到薄荷绿的渐变背景与投影" />
+        </button>
+      </figure>
+    </div>
+    <footer>
+      05–07 使用同一张灰猫实拍与相同的主体描述，分别由 Nano Banana 3 · 1K 独立绘制。未上传参考截图。01–03
+      是此前的像素精灵实验，04 是编辑样图。点击图片可放大。
+    </footer>
+  </main>
+  <dialog id="viewer">
+    <header><strong id="title"></strong><button id="close">关闭 ×</button></header>
+    <img alt="" />
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const viewer = $('viewer')
+    function openImage(src, label) {
+      $('title').textContent = label
+      const img = viewer.querySelector('img')
+      img.src = src
+      img.alt = label
+      viewer.showModal()
+    }
+    const pairs = document.querySelectorAll('[data-pair]')
+    for (const button of pairs) {
+      button.onclick = () => {
+        const pair = button.dataset.pair.split(' ')
+        $('pair').style.setProperty('--columns', pair.length)
+        $('pair').style.setProperty('--limit', pair.length === 2 ? '1210px' : '1510px')
+        for (const figure of $('pair').children) figure.hidden = !pair.includes(figure.id)
+        for (const item of pairs) item.setAttribute('aria-pressed', item === button)
+      }
+    }
+    pairs[0].click()
+    $('small').onclick = () => {
+      const mini = $('pair').classList.toggle('mini')
+      $('small').setAttribute('aria-pressed', mini)
+      $('small').textContent = mini ? '恢复大图' : '图鉴缩略图'
+    }
+    for (const b of document.querySelectorAll('.image'))
+      b.onclick = () => openImage(b.firstElementChild.src, b.firstElementChild.alt)
+    $('source').onclick = () => openImage('private/field-trial/02/input.jpg', '灰猫实拍 · 去元数据')
+    $('prior').onclick = () =>
+      openImage('private/field-trial/02/nb3-1k.jpg', '上轮首选 B · Nano Banana 3 1K')
+    viewer.querySelector('img').onclick = $('close').onclick = () => viewer.close()
+  </script>
+</html>

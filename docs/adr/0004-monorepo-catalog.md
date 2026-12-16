@@ -1,5 +1,7 @@
 # 一个仓库，H5、Admin、API 各自部署，物种目录独立发布
 
+> 2026-12-15 · 部署范围已由 [ADR 0005](0005-application-boundaries-and-recovery.md) 更新为四个应用。目录内容改由 Admin 和数据库维护，见 [ADR 0009](0009-catalog-publication.md)。下文保留历史依据。
+
 **2026-12-12 · 修订并确认**　DarwinDex 采用 Monorepo。MVP 建立 H5、Admin、API 三个独立部署项目，各自构建、配置、发布和回滚。官网使用 www 命名，本期只预留位置。此决定取代[第十轮](../engineering/mvp-review-decisions.md)及初版 ADR 中后台随 H5 部署的安排，管理功能和原照访问权限不变。
 
 未来 Android 和微信小程序需要复用身份、观察、发卡和分享规则。独立 API 统一执行业务规则和管理员授权，维护一套数据库与迁移历史。自 MVP 起用 OpenAPI 描述接口，按玩家和管理用途生成客户端。新增客户端按同一契约接入，本期不交付原生应用或小程序。

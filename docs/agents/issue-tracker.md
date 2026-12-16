@@ -1,6 +1,6 @@
 # GitHub Issues
 
-DarwinDex 的工程规格和开发任务发布到 `lovelybowen/DarwinDex` 的 GitHub Issues。Google Docs 的 [v0.1 产品规格评审稿](https://docs.google.com/document/d/1C8X35DffnE3ItMevARF_mNhhtStafc5PV0jJp8Z-L5I) 是需求来源，发布工程规格时引用相应来源。
+DarwinDex 的工程规格和开发任务发布到 `lovelybowen/DarwinDex` 的 GitHub Issues。发布时引用相应需求来源。1.0 按[产品规格 v0.2](../product/darwindex-1.0-prd.md)、[工程技术方案](../engineering/darwindex-1.0-architecture.md)和[验收追踪表](../engineering/darwindex-1.0-acceptance.md)对齐。Google Docs 的 [v0.1 产品规格评审稿](https://docs.google.com/document/d/1C8X35DffnE3ItMevARF_mNhhtStafc5PV0jJp8Z-L5I) 保留为原始需求来源。
 
 ## 日常操作
 
