@@ -3,7 +3,7 @@ import json
 from pathlib import PurePosixPath
 import sys
 
-OPTIONAL = {"application", "catalog", "prototype"}
+OPTIONAL = {"application"}
 
 
 def scope(raw):
@@ -11,25 +11,18 @@ def scope(raw):
     if not raw.endswith("\0"):
         return sorted(OPTIONAL)
     paths = raw[:-1].split("\0")
-    selected = set()
     for path in paths:
+        if path.startswith("poc/"):
+            continue
         name = PurePosixPath(path).name
         if name.endswith((".lock", ".lockb")) or name in {
             "package.json", "package-lock.json", "npm-shrinkwrap.json",
             "pnpm-lock.yaml", "DESIGN.md",
         }:
             return sorted(OPTIONAL)
-        if path.startswith("catalog/"):
-            selected.add("catalog")
-        elif path.startswith(("apps/", "packages/", "supabase/", "tests/")):
-            selected.add("application")
-        elif path.startswith("poc/card-detail/fonts/") or path == "poc/card-detail/art/01D.png":
-            selected.update({"application", "prototype"})
-        elif path.startswith("poc/"):
-            selected.add("prototype")
-        elif not (path.startswith("docs/") or path in {"AGENTS.md", "GLOSSARY.md", "README.md"}):
+        if not (path.startswith("docs/") or path in {"AGENTS.md", "GLOSSARY.md", "README.md"}):
             return sorted(OPTIONAL)
-    return sorted(selected)
+    return []
 
 
 def report(needs):

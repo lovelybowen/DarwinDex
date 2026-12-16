@@ -21,7 +21,7 @@ const cat = JSON.parse(readFileSync('tests/cat.json', 'utf8'))
 await admin.from('species').upsert(cat).throwOnError()
 const sample = await storage.fetch(bucket + '/fixtures/01D.png', {
   method: 'PUT',
-  body: new Uint8Array(readFileSync('poc/card-detail/art/01D.png')),
+  body: new Uint8Array(readFileSync('tests/fixtures/01D.png')),
   headers: { 'Content-Type': 'image/png' },
 })
 if (!sample.ok) throw new Error('Sample unavailable')

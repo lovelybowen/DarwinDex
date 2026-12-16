@@ -1,6 +1,6 @@
 # DarwinDex · 个体卡详情与分享收藏卡原型
 
-**2026-12-12 · 原型评审通过。** 本地演示使用两张 D 版家猫插画。已回写[产品补充规格](../../docs/product/mvp-prototype-acceptance.md)，正式端到端验收见[工程规格](../../docs/engineering/mvp-engineering-spec.md)。
+**2026-12-12 · 早期原型。** 本地演示使用两张 D 版家猫插画。1.0 的[插画画风](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/engineering/ai-photo-experiment.md#field-guide)和[个体卡规则](../../docs/product/darwindex-1.0-prd.md#dex)已更新。
 
 ## 配色与引导角色评审
 

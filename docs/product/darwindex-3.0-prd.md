@@ -6,7 +6,7 @@
 
 朋友可以一起寻找同一份清单里的动物。每个人仍要亲自拍到、入鉴，才能完成自己的目标。玩家可以只参加一场活动，保留私人图鉴，既不发布动态，也不参与排行。
 
-本文整合[五轮评审及补充答复](darwindex-3.0-review.md)共 58 项决定。涉及跨版本行为时，与 [1.0 发现与收藏](darwindex-1.0-prd.md)、[2.0 探索与成长](darwindex-2.0-prd.md)共同使用。[第 13 节](#open)汇总补充决定和仍需验证的事项。下文描述目标行为，用例尚未执行。
+本文整合[五轮评审及补充答复](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-3.0-review.md)共 58 项决定。涉及跨版本行为时，与 [1.0 发现与收藏](darwindex-1.0-prd.md)、[2.0 探索与成长](darwindex-2.0-prd.md)共同使用。[第 13 节](#open)汇总补充决定和仍需验证的事项。下文描述目标行为，用例尚未执行。
 
 | 阅读目的 | 入口 |
 | --- | --- |
@@ -28,7 +28,7 @@
 | App 玩家端 | 符合既有准入条件并完成邮箱验证的成年玩家 | 双向好友、发现动态、爪印、站内提示、好友与全球排行、多人 Safari、屏蔽与社交反馈 |
 | Admin 管理后台 | 已授权管理员 | 关联反馈对象、处理违规展示与参赛资格、查询或终止 Safari、核对社交指标 |
 
-沿用[三版本规划](product-planning.md#release-plan)。线上和线下共用联网 H5。保留简体中文与英文、既有账号和扫描额度、个人收藏、系统图片分享、日周任务及装扮。首次进入 3.0 不要求添加好友、公开资料、加入活动或重新注册。访问好友功能要登录，官网不提供游客参赛或查榜入口。
+沿用[三版本规划](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#release-plan)。线上和线下共用联网 H5。保留简体中文与英文、既有账号和扫描额度、个人收藏、系统图片分享、日周任务及装扮。首次进入 3.0 不要求添加好友、公开资料、加入活动或重新注册。访问好友功能要登录，官网不提供游客参赛或查榜入口。
 
 本版不做陌生人推荐、通讯录导入、私信、文字评论、公开卡片链接、地图打卡、团队合并计分、周榜、活动清单打印、离线待传、系统推送、订阅或购买次数。没有独立的举报工单、玩家申诉进度或重绘流程。
 
@@ -391,7 +391,7 @@ Admin 新增 Safari 列表，按活动查询创建者、预设标题、参与方
 
 **跨日与跨场示例**　某玩家加入两场同时寻找鸟类的 Safari，均于周一 00:00 截止。周日 23:58 服务端完整接收照片，周一 00:02 成卡，00:32 自动入鉴。周日扣一次，个人经验和日任务按周一计算，周挑战只看新一期主题。两个 Safari 都在结算窗口内，可各计一次。符合资格的排行榜更新，不产生好友动态，也不增加周一的主动访问数。
 
-**旧稿处理**　[早期社交与 Safari 决定](release-scope-review.md#20-好友动态feed-01)中仍适用的规则已合入正文。按新版取消游客、公开个体卡链接、离线待传、纸质打印和系统推送。目标数量改为 1–5，正常到期以成功入鉴完成计分。旧稿中的「成卡即计分」和「1.0 无取得档」不适用。3.0 新增的装扮展示只扩展好友资料与排行，不改写 2.0 分享图片规则。
+**旧稿处理**　[早期社交与 Safari 决定](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/release-scope-review.md#20-好友动态feed-01)中仍适用的规则已合入正文。按新版取消游客、公开个体卡链接、离线待传、纸质打印和系统推送。目标数量改为 1–5，正常到期以成功入鉴完成计分。旧稿中的「成卡即计分」和「1.0 无取得档」不适用。3.0 新增的装扮展示只扩展好友资料与排行，不改写 2.0 分享图片规则。
 
 ### 11.2 按使用目的评审画面
 
@@ -417,7 +417,7 @@ Admin 新增 Safari 列表，按活动查询创建者、预设标题、参与方
 - 继承 [DESIGN.md](../../DESIGN.md)、[1.0 界面约束](darwindex-1.0-prd.md#design)与 [2.0 交互规则](darwindex-2.0-prd.md#design)。H5 评审视口 390 × 884 CSS 像素，内容宽度上限 452px。另验 320px 宽、125% 字号、长昵称、长称号、英文预设标题、键盘与底部安全区。
 - 顶部只放页面或阶段，语言在 Profile 切换。好友与活动扫码不能占用动物扫描状态。固定本人排名不能遮挡末行。画面要区分剪影、历史已认识、本场已命中和物种暂停四种含义。
 - 危险入口用红字，最终移除、取消或终止等操作用实心红色主键，写明对象与后果，保留取消。处理中禁止重复提交，失败后允许核对当前状态。状态提示同时用文字或图标。减少动态效果时保留结果与数值。
-- Admin 沿用App 的深蓝灰主题、像素字体和操作色，保留桌面工作区。Stitch 只制作英文稿，产品实际验收中英文。公开仓库只记录页面索引与验收要点，不放私有稿件、可用邀请码或真实玩家素材。三个版本均完成规格与 Stitch 评审后再进入工程拆分和开发。
+- Admin 沿用 App 的深蓝灰主题、像素字体和操作色，保留桌面工作区。Stitch 只制作英文稿，产品实际验收中英文。公开仓库只记录页面索引与验收要点，不放私有稿件、可用邀请码或真实玩家素材。
 
 <a id="acceptance"></a>
 
@@ -549,7 +549,7 @@ Admin 新增 Safari 列表，按活动查询创建者、预设标题、参与方
 
 ### 14.1 五轮与补充决定如何验收
 
-以下按[评审记录](darwindex-3.0-review.md)中的问题编号追溯。选择字母只用于核对答复，具体结果以对应章节和验收用例为准。
+以下按[评审记录](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-3.0-review.md)中的问题编号追溯。选择字母只用于核对答复，具体结果以对应章节和验收用例为准。
 
 | 题号 | 选择 | 已确认的行为 | 规格 | 验收 |
 | --- | --- | --- | --- | --- |
@@ -621,9 +621,9 @@ UAT3-08 另验展示时段与关系变化，UAT3-55 另验跨设备布局与可�
 | 文档名称 | DarwinDex 达尔文图鉴 · 3.0 社交与冒险 |
 | 产品版本 / 文档版本 | 3.0 / v0.2 评审稿 |
 | 编制 | 2026-12-14 · Codex 根据 Sam 的五轮评审及补充答复整理 |
-| 依据 | [版本范围](product-planning.md#release-plan) · [1.0 v0.2](darwindex-1.0-prd.md) · [2.0 v0.2](darwindex-2.0-prd.md) · [3.0 决定记录](darwindex-3.0-review.md) · [术语](../../GLOSSARY.md) |
-| 历史证据 | [早期讨论稿](<../DarwinDex H5 产品规格 v0.1.md>) · [原路线图](release-scope-review.md) · [旧设计索引](stitch-index.md) |
-| 范围 | 产品、设计与验收。与旧版工程任务的差异待后续工程评审。当前未发布工程任务或验收新版实现 |
+| 依据 | [版本范围](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#release-plan) · [1.0 v0.2](darwindex-1.0-prd.md) · [2.0 v0.2](darwindex-2.0-prd.md) · [3.0 决定记录](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/darwindex-3.0-review.md) · [术语](../../GLOSSARY.md) |
+| 历史证据 | [早期讨论稿](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/DarwinDex%20H5%20%E4%BA%A7%E5%93%81%E8%A7%84%E6%A0%BC%20v0.1.md) · [原路线图](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/release-scope-review.md) · [旧设计索引](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/stitch-index.md) |
+| 范围 | 产品、设计与验收。3.0 增量另行评审 |
 
 | 文档版本 | 日期 | 修订说明 |
 | --- | --- | --- |

@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 APPS = ("api", "h5")
-ROOTS = ["apps/api", "apps/h5", "packages", "poc/card-detail/fonts",
+ROOTS = ["apps/api", "apps/h5", "packages",
          "package.json", "package-lock.json", "tsconfig.json"]
 
 
@@ -23,13 +23,11 @@ def command(*args):
 def affected(paths, app):
     # Each app compares against its own live revision, including skipped/failed releases.
     for path in paths:
-        if path.startswith(("docs/", "catalog/", "tests/")) or path in (
+        if path.startswith(("docs/", "poc/", "tests/")) or path in (
             "README.md", "AGENTS.md", "GLOSSARY.md", "LICENSE"
         ):
             continue
         if path.startswith("apps/") and not path.startswith(f"apps/{app}/"):
-            continue
-        if path.startswith("poc/") and not (app == "h5" and path.startswith("poc/card-detail/fonts/")):
             continue
         if path.startswith("supabase/") and app != "api":
             continue

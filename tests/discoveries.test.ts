@@ -88,7 +88,7 @@ test('concurrent deliveries reveal the catalog name then issue one private D car
   const image = await get(path)
   assert.equal(image.headers.get('content-type'), 'image/png')
   assert.match(image.headers.get('cache-control') ?? '', /no-store/)
-  assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync('poc/card-detail/art/01D.png'))
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync('tests/fixtures/01D.png'))
   const other = await visitor()
   assert.equal((await get(path, other)).status, 404)
   assert.ok((await other.client.from('cards').select()).error)

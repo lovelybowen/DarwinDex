@@ -40,32 +40,6 @@ jobs:
       - name: Format, credentials, workflows, design, local links and tests
         run: bash ci/baseline.sh
 
-  catalog:
-    needs: baseline
-    if: >-
-      !cancelled() &&
-      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'catalog'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - run: python3 ci/repository.py catalog
-
-  prototype:
-    needs: baseline
-    if: >-
-      !cancelled() &&
-      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'prototype'))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - run: python3 ci/repository.py prototype
-
   application:
     needs: baseline
     if: >-
@@ -87,7 +61,7 @@ jobs:
 
   verification:
     if: always()
-    needs: [baseline, catalog, prototype, application]
+    needs: [baseline, application]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
