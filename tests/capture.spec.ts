@@ -11,7 +11,7 @@ test('retake stays local, confirmation uploads only the second image and refresh
   page.on('request', (req) => {
     if (req.method() === 'PUT') uploads.push(req.postDataBuffer()!)
   })
-  await page.goto('/')
+  await page.goto('/guest')
   const camera = page.locator('input[type=file]')
   const shot = { name: 'synthetic.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo }
   await camera.setInputFiles(shot)
@@ -48,7 +48,7 @@ test('retake stays local, confirmation uploads only the second image and refresh
 
 test('capture fits narrow screens in both languages at enlarged text size', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
-  await page.goto('/')
+  await page.goto('/guest')
   await page.addStyleTag({ content: 'html { font-size: 125% }' })
   for (const language of ['zh', 'en']) {
     if (language === 'en') await page.getByRole('button', { name: 'EN' }).click()
@@ -85,7 +85,7 @@ test('a lost receipt is not described as unsent and a retry reuses the observati
     }
     await route.continue()
   })
-  await page.goto('/')
+  await page.goto('/guest')
   await page.locator('input[type=file]').setInputFiles({
     name: 'test.jpg',
     mimeType: 'image/jpeg',
@@ -103,7 +103,7 @@ test('confirmation reveals the name before automatic D artwork, recoverable from
   page,
 }) => {
   await qualify(page, () => {})
-  await page.goto('/')
+  await page.goto('/guest')
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo })
@@ -152,7 +152,7 @@ test('finishing the previous card during a second preview only updates the journ
   page,
 }) => {
   await qualify(page, () => {})
-  await page.goto('/')
+  await page.goto('/guest')
   const file = { name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo }
   await page.locator('input[type=file]').setInputFiles(file)
   const progress = page.waitForResponse(
@@ -180,7 +180,7 @@ test('finishing the previous card during a second preview only updates the journ
 
 test('journal updates in place and failed artwork loads do not restart progress', async ({ page }) => {
   await qualify(page, () => {})
-  await page.goto('/')
+  await page.goto('/guest')
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'cat.jpg', mimeType: 'image/jpeg', buffer: (await sample()).photo })

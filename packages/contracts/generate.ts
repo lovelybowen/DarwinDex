@@ -1,3 +1,4 @@
+import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
 import { OpenAPIHono } from '@hono/zod-openapi'
 import openapiTS, { astToString } from 'openapi-typescript'
@@ -6,7 +7,23 @@ import { authorize, receive, journal, discoveries, progress, illustration } from
 
 const api = new OpenAPIHono()
 api.openAPIRegistry.registerComponent('securitySchemes', 'visitor', { type: 'http', scheme: 'bearer' })
-for (const route of [authorize, receive, journal, discoveries, progress, illustration])
+api.openAPIRegistry.registerComponent('securitySchemes', 'player', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: 'player',
+})
+for (const route of [
+  authorize,
+  receive,
+  journal,
+  discoveries,
+  progress,
+  illustration,
+  requestCode,
+  verifyCode,
+  getSession,
+  endSession,
+])
   api.openAPIRegistry.registerPath(route)
 const doc = api.getOpenAPIDocument({
   openapi: '3.0.3',

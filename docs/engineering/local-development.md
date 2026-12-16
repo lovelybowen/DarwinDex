@@ -1,6 +1,6 @@
 # 本地开发
 
-在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、56320 至 56324 和 [Supabase 辅助端口](../../supabase/config.toml)。
+在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
 
 ## 首次准备
 
@@ -34,7 +34,23 @@ npm run dev -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000
 
 打开 [本地 H5](http://127.0.0.1:3000)。显式指定 3000，避免继承 API 的 `PORT=56324`。Next.js 启动时可能在应用目录生成 `AGENTS.md`，项目约定维护在[根目录](../../AGENTS.md)。
 
+## 走查邮箱登录
+
+首页使用本地 Supabase Auth 和 Mailpit。停止旧版服务后重新执行应用检查，确保 Auth 使用六位码，且 Mailpit 的收件箱与 SMTP 均已启动。只用合成测试地址，避免在公开网络暴露测试服务。
+
+在可丢弃的本地库中为一个合成邮箱准备准入通过的结果。
+
+```bash
+docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.player_admissions(email) values ('scout@example.test') on conflict do nothing"
+```
+
+用该邮箱勾选成年声明和协议，发送后从 [Mailpit](http://127.0.0.1:56325/) 读取最新验证码。首次登录查看默认资料和游戏时区，刷新后退出。换用未配置的合成邮箱，正确验证后也应拒绝准入。受控结果只用于本地验证，实际地区与年龄核验由 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 和 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 承接。
+
+[本地环境](../../tests/local.sh) 为 API 配置 `PLAYER_SMTP_URL` 和 `PLAYER_MAIL_FROM`，不向外部投递。邮箱每 60 秒限发一次，同一来源每分钟最多 20 次。验证码 10 分钟过期，连续错误五次或重发后失效。测试使用本地共享来源，Vercel 部署按平台转发的客户端地址分组。协议为 H5 内的双语评审稿，官网完整文档见 [#46](https://github.com/lovelybowen/DarwinDex/issues/46)。
+
 ## 走查游客样例
+
+打开 [本地游客回归入口](http://127.0.0.1:3000/guest)。玩家首页不提供游客入口。
 
 [初始化脚本](../../tests/bucket.ts)把[家猫测试资料](../../tests/cat.json)写入本地数据库，把[固定样图](../../tests/fixtures/01D.png)写入测试桶。1.0 的物种草稿、审核和整版发布由[管理后台与 API](../adr/0009-catalog-publication.md)负责，测试资料只用于复验游客样例。
 

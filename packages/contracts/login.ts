@@ -1,0 +1,80 @@
+import { createRoute, z } from '@hono/zod-openapi'
+
+const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } })
+const body = <T extends z.ZodType>(schema: T) => ({ body: { required: true, content: json(schema) } })
+const failure = (description: string, ...codes: [string, ...string[]]) => ({
+  description,
+  content: json(z.object({ code: z.enum(codes) })),
+})
+const errors = {
+  400: failure('Invalid request or missing declaration', 'invalid_request'),
+  403: failure('Wrong origin', 'forbidden'),
+  503: failure('Service unavailable', 'unavailable'),
+}
+const email = z.string().trim().toLowerCase().pipe(z.email().max(254))
+export const requestCode = createRoute({
+  method: 'post',
+  path: '/v1/player/auth/challenges',
+  request: body(z.strictObject({ email, language: z.enum(['zh', 'en']), agreed: z.literal(true) })),
+  responses: {
+    200: {
+      description: 'Player sign-in code sent',
+      content: json(z.object({ challengeId: z.uuid(), resendAfter: z.number(), expiresIn: z.number() })),
+    },
+    429: failure('Wait before requesting another code', 'rate_limited'),
+    ...errors,
+  },
+})
+
+export const Player = z
+  .strictObject({
+    id: z.uuid(),
+    nickname: z.string(),
+    avatar: z.literal('fox'),
+    timeZone: z.string(),
+    email: z.email(),
+  })
+  .openapi('Player')
+export const Session = z
+  .object({
+    player: Player,
+    expiresAt: z.iso.datetime({ offset: true }),
+    absoluteExpiresAt: z.iso.datetime({ offset: true }),
+  })
+  .openapi('PlayerSession')
+export const verifyCode = createRoute({
+  method: 'post',
+  path: '/v1/player/auth/sessions',
+  request: body(
+    z.strictObject({
+      email,
+      challengeId: z.uuid(),
+      agreed: z.literal(true),
+      code: z.string().regex(/^\d{6}$/),
+      timeZone: z.string().optional(),
+    }),
+  ),
+  responses: {
+    ...errors,
+    200: { description: 'Signed in with a private player session', content: json(Session) },
+    403: failure('Access denied', 'forbidden', 'not_admitted', 'registration_closed', 'disabled'),
+    422: failure('Correct the code or request a new one', 'wrong_code', 'expired_code'),
+  },
+})
+const security = [{ player: [] }]
+export const getSession = createRoute({
+  method: 'get',
+  path: '/v1/player/session',
+  security,
+  responses: {
+    ...errors,
+    200: { description: 'Current player', content: json(Session) },
+    401: failure('Sign in again', 'unauthorized'),
+  },
+})
+export const endSession = createRoute({
+  method: 'delete',
+  path: '/v1/player/session',
+  security,
+  responses: { ...errors, 204: { description: 'Signed out on this device' } },
+})

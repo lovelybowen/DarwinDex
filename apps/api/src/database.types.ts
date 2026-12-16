@@ -153,6 +153,124 @@ export type Database = {
           },
         ];
       };
+      player_admissions: {
+        Row: {
+          email: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+        };
+        Update: {
+          email?: string;
+        };
+        Relationships: [];
+      };
+      player_codes: {
+        Row: {
+          challenge_id: string;
+          failures: number;
+          issued_at: string;
+          mailbox: string;
+          proof: string | null;
+          source_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id?: string;
+          failures?: number;
+          issued_at: string;
+          mailbox: string;
+          proof?: string | null;
+          source_key: string;
+        };
+        Update: {
+          challenge_id?: string;
+          failures?: number;
+          issued_at?: string;
+          mailbox?: string;
+          proof?: string | null;
+          source_key?: string;
+        };
+        Relationships: [];
+      };
+      player_registration: {
+        Row: {
+          enabled: boolean;
+          singleton: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled: boolean;
+          singleton?: boolean;
+        };
+        Update: {
+          enabled?: boolean;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      player_sessions: {
+        Row: {
+          active_at: string;
+          player_id: string;
+          started_at: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active_at?: string;
+          player_id: string;
+          started_at?: string;
+          token_hash: string;
+        };
+        Update: {
+          active_at?: string;
+          player_id?: string;
+          started_at?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_sessions_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      players: {
+        Row: {
+          avatar: string;
+          disabled: boolean;
+          id: string;
+          identity_id: string;
+          joined_at: string;
+          nickname: string;
+          time_zone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avatar?: string;
+          disabled?: boolean;
+          id?: string;
+          identity_id: string;
+          joined_at?: string;
+          nickname: string;
+          time_zone: string;
+        };
+        Update: {
+          avatar?: string;
+          disabled?: boolean;
+          id?: string;
+          identity_id?: string;
+          joined_at?: string;
+          nickname?: string;
+          time_zone?: string;
+        };
+        Relationships: [];
+      };
       species: {
         Row: {
           collecting: boolean;
@@ -193,6 +311,17 @@ export type Database = {
         Args: { artwork: string; task: string; version: string };
         Returns: undefined;
       };
+      login_player: {
+        Args: {
+          initial_name: string;
+          mailbox: string;
+          session_hash: string;
+          verified_id: string;
+          zone: string;
+        };
+        Returns: Json;
+      };
+      read_player_session: { Args: { session_hash: string }; Returns: Json };
       receive_observation: {
         Args: {
           digest: string;
@@ -217,6 +346,19 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      redeem_player_code: {
+        Args: {
+          address_key: string;
+          answer: string;
+          at_time: string;
+          requested_id: string;
+        };
+        Returns: string;
+      };
+      reserve_player_code: {
+        Args: { address_key: string; at_time: string; origin_key: string };
+        Returns: string;
       };
     };
     Enums: {

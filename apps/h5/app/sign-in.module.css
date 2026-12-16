@@ -1,0 +1,171 @@
+.shell {
+  max-width: 452px;
+  margin: auto;
+  padding: calc(env(safe-area-inset-top) + var(--section)) var(--inset)
+    calc(env(safe-area-inset-bottom) + var(--section));
+  font: var(--body-zh);
+  overflow-wrap: anywhere;
+}
+.shell:lang(en) {
+  font: var(--body-en);
+}
+.shell header,
+.shell nav,
+.agreement {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.shell header {
+  justify-content: space-between;
+  margin-bottom: var(--section);
+}
+.shell header svg {
+  max-width: 72%;
+}
+.shell form,
+.shell section,
+.shell article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--inset);
+  background: var(--surface);
+  padding: var(--section) var(--inset);
+  border: 2px solid var(--edge);
+  border-radius: var(--panel);
+  box-shadow:
+    inset 0 2px var(--raised),
+    0 4px var(--edge);
+}
+.shell h1,
+.shell h2,
+.shell p {
+  margin: 0;
+}
+.shell h1 {
+  font: var(--heading-zh);
+  font-weight: bold;
+}
+.shell h1:lang(en) {
+  font: var(--heading-en);
+}
+.shell h2 {
+  font: var(--action-zh);
+}
+.shell p,
+.shell small {
+  color: var(--muted);
+}
+.shell strong {
+  color: var(--gold);
+}
+.shell input:not([type='checkbox']) {
+  width: 100%;
+  min-height: var(--action-min);
+  color: var(--ink);
+  background: var(--canvas);
+  border: 2px solid var(--edge);
+  border-radius: var(--key);
+  font: inherit;
+  padding: var(--compact);
+  margin-top: var(--gap);
+}
+.shell input::placeholder {
+  color: var(--muted);
+}
+.shell input[inputmode='numeric'] {
+  letter-spacing: 0.35em;
+  text-align: center;
+  font: var(--heading-en);
+}
+.agreement {
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+.agreement input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.shell nav {
+  flex-wrap: wrap;
+  justify-content: space-around;
+}
+.shell button,
+.shell a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  cursor: pointer;
+  font: inherit;
+  color: var(--info);
+  text-decoration: underline;
+  text-underline-offset: var(--micro);
+  background: none;
+  border: none;
+  padding: var(--micro);
+}
+.shell header button,
+.shell .primary {
+  border-radius: var(--key);
+  text-decoration: none;
+  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  box-shadow: 0 4px var(--edge);
+  font: var(--body-zh);
+  padding: var(--gap);
+}
+.shell .primary {
+  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
+  color: var(--on-primary);
+  font: var(--action-zh);
+  min-height: var(--action-min);
+}
+.shell .primary:lang(en) {
+  font: var(--action-en);
+  text-transform: uppercase;
+}
+.shell button:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+.shell .primary:disabled {
+  background: var(--raised);
+  box-shadow: none;
+}
+.shell [role='alert'] {
+  color: var(--danger);
+}
+.shell :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell button:enabled,
+  .shell a {
+    transition: transform 90ms;
+  }
+  .shell button:enabled:active,
+  .shell a:active {
+    transform: translateY(3px);
+  }
+}
+@media (max-width: 360px) {
+  .shell {
+    padding-inline: var(--compact);
+  }
+  .shell form,
+  .shell section,
+  .shell article {
+    padding-inline: var(--compact);
+  }
+  .shell h1:lang(zh) {
+    font-size: 1.5rem;
+  }
+}

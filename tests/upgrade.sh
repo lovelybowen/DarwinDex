@@ -10,6 +10,8 @@ rehearse_migration() {
   rehearse_migration 20261212000100_observation_queue
   rehearse_migration 20261212000200_discovery
   rehearse_migration 20261216000100_guest_isolation
+  rehearse_migration 20261216000200_player_login
+  rehearse_migration 20261216000300_players
   cat <<'SQL'
 do $$
 begin
@@ -39,6 +41,8 @@ SQL
   rehearse_migration 20261212000200_discovery
   cat tests/legacy-tasks.sql
   rehearse_migration 20261216000100_guest_isolation
+  rehearse_migration 20261216000200_player_login
+  rehearse_migration 20261216000300_players
   cat <<'SQL'
 do $$
 declare prior record; replay record;
@@ -48,6 +52,11 @@ begin
     prior.owner_id, prior.submission_id, prior.upload_sha256, prior.upload_bytes);
   if replay.source_version <> 'guest-v0' or replay.photo_key <> prior.photo_key then
     raise exception 'Legacy source or photo reference lost';
+  end if;
+  if exists (select from upgrade.players) or exists (select from upgrade.player_sessions)
+    or has_table_privilege('authenticated','upgrade.players','insert')
+    or has_function_privilege('anon','upgrade.login_player(uuid,text,text,text,text)','execute') then
+    raise exception 'Player access granted during guest upgrade';
   end if;
   if prior.id <> replay.id or prior.received_at <> replay.received_at or replay.status <> 'queued'
     or not exists (select from upgrade.pending_tasks where observation_id = prior.id and stage = 'queued')

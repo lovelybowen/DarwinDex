@@ -20,7 +20,7 @@ fi
 
 bash tests/storage.sh
 # Do not print local credentials from the CLI.
-supabase start -x realtime,storage-api,imgproxy,inbucket,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
 source tests/local.sh
 node --import tsx tests/bucket.ts
 supabase gen types typescript --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts

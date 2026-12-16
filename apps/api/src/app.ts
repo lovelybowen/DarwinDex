@@ -1,3 +1,4 @@
+import { playerLogin } from './login.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { database } from './database.js'
 import { cors } from 'hono/cors'
@@ -27,7 +28,7 @@ function receipt(row: Pick<Row, 'id' | 'status' | 'received_at'>) {
   return { id: row.id, status: row.status, receivedAt: row.received_at }
 }
 
-export function createApp(startTask?: (id: string) => Promise<void>) {
+export function createApp(startTask?: (id: string) => Promise<void>, now = Date.now) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
   const db = database()
@@ -60,7 +61,11 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
       if (!result.success) return c.json({ code: 'invalid_request' }, 400)
     },
   })
-  app.use('*', cors({ origin: env.H5_ORIGIN, allowMethods: ['GET', 'POST'] }))
+  app.use(
+    '*',
+    cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }),
+  )
+  app.route('/', playerLogin(env.H5_ORIGIN, now))
   app.use('/v1/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     const token = c.req.header('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
