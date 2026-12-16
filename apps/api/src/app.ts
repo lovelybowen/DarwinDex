@@ -66,7 +66,7 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
     const token = c.req.header('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
     if (!token) return c.json({ code: 'unauthorized' }, 401)
     const { data, error } = await db.auth.getUser(token)
-    if (error || !data.user) return c.json({ code: 'unauthorized' }, 401)
+    if (error || !data.user?.is_anonymous) return c.json({ code: 'unauthorized' }, 401)
     c.set('guest', data.user.id)
     await next()
   })
@@ -82,7 +82,14 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
       .eq('owner_id', guest)
       .maybeSingle()
       .throwOnError()
-    return Boolean(data)
+    if (!data) return false
+    const { data: intake } = await db
+      .from('guest_intake')
+      .select('closed_at')
+      .eq('source_version', 'guest-v0')
+      .single()
+      .throwOnError()
+    return intake.closed_at === null
   }
   function history(guest: string) {
     return db

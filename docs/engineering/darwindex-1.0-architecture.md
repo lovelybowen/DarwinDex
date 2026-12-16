@@ -240,7 +240,7 @@ P0 涉及泄露、资产丢失或费用失控，P1 涉及核心功能不可用�
 | 已有基础 | 1.0 需要处理的差距 |
 | --- | --- |
 | [游客提交](../../apps/h5/app/observations.ts)与[原有拍摄页](../../apps/h5/app/page.tsx) | 改为独立玩家登录、相机实时取景与本机恢复。移除旧交互依赖，明确既有测试身份与数据的迁移处置 |
-| [数据库受理](../../supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](../../supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别验证空库和旧库升级。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
+| [数据库受理](../../supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](../../supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别[演练空库和旧库升级](local-development.md#游客样例升级演练)。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
 | [现有任务](../../packages/jobs/discovery.ts)与[调度实现](../../apps/api/src/app.ts) | 补齐无人访问时的恢复机制、实际计费证据、未知结果处理与超时裁决，验证真实服务能否查询原结果 |
 | [目录匹配](../../apps/api/src/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
 | [现有应用检查](../../ci/application.sh)和[固定测试环境](develop-preview.md) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |

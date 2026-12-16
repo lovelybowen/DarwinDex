@@ -7,7 +7,7 @@ declare
   first_receipt record;
   replay record;
 begin
-  insert into auth.users (id) values (guest);
+  insert into auth.users (id, is_anonymous) values (guest, true);
   insert into public.eligible_guests (owner_id) values (guest);
   select * into strict first_receipt from public.receive_observation(guest, submission, repeat('a',64), 100);
   select * into strict replay from public.receive_observation(guest, submission, repeat('a',64), 100);
@@ -24,7 +24,7 @@ alter table public.pending_tasks add constraint simulate_queue_failure check (fa
 do $$
 declare guest uuid := gen_random_uuid();
 begin
-  insert into auth.users (id) values (guest);
+  insert into auth.users (id, is_anonymous) values (guest, true);
   insert into public.eligible_guests (owner_id) values (guest);
   begin
     perform public.receive_observation(guest, gen_random_uuid(), repeat('b',64), 100);

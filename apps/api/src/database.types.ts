@@ -55,12 +55,29 @@ export type Database = {
         };
         Relationships: [];
       };
+      guest_intake: {
+        Row: {
+          closed_at: string | null;
+          source_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          source_version: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          source_version?: string;
+        };
+        Relationships: [];
+      };
       observations: {
         Row: {
           id: string;
           owner_id: string;
           photo_key: string;
           received_at: string;
+          source_version: string;
           status: string;
           submission_id: string;
           upload_bytes: number;
@@ -72,6 +89,7 @@ export type Database = {
           owner_id: string;
           photo_key: string;
           received_at?: string;
+          source_version?: string;
           status?: string;
           submission_id: string;
           upload_bytes: number;
@@ -82,12 +100,21 @@ export type Database = {
           owner_id?: string;
           photo_key?: string;
           received_at?: string;
+          source_version?: string;
           status?: string;
           submission_id?: string;
           upload_bytes?: number;
           upload_sha256?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "observations_source_version_fkey";
+            columns: ["source_version"];
+            isOneToOne: false;
+            referencedRelation: "guest_intake";
+            referencedColumns: ["source_version"];
+          },
+        ];
       };
       pending_tasks: {
         Row: {
@@ -178,6 +205,7 @@ export type Database = {
           owner_id: string;
           photo_key: string;
           received_at: string;
+          source_version: string;
           status: string;
           submission_id: string;
           upload_bytes: number;
