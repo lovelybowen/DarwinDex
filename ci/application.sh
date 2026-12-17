@@ -41,6 +41,12 @@ source tests/local.sh --start "$workdir"
 supabase gen types typescript --workdir "$workdir" --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts
 git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
 docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
+# Exercise the production-only cutover on a fresh database without changing test defaults.
+{
+  echo 'begin;'
+  cat ci/first-release.sql ci/check-internal.sql ci/first-release.sql ci/check-internal.sql
+  echo 'rollback;'
+} | docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1
 bash tests/upgrade.sh
 node --import tsx tests/guest-api.ts
 npm run lint
