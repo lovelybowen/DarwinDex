@@ -347,3 +347,26 @@
   font: var(--stage-en);
   margin: 8px 0;
 }
+.unread {
+  position: relative;
+}
+.unread::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: var(--danger-key);
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--edge);
+}
+.notice:has(.saved) {
+  text-align: center;
+  width: max-content;
+  max-width: calc(100% - 52px);
+}
+.saved {
+  display: block;
+}

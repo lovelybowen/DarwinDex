@@ -318,7 +318,7 @@ for (const lost of [false, true])
       await expect(page.getByText('Time to collect', { exact: false })).toBeVisible()
       await expect(page.getByText('OVR 64')).toBeVisible()
       await expect(page.getByText('M-shaped forehead stripes, White bib')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'SAVE TO DEX' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'SAVE TO DEX' })).toBeEnabled()
       await expect(page.getByText(/SHARE|NEW|XP earned/)).toHaveCount(0)
       const opened = page.getByRole('dialog')
       await page.getByText('View original photo').click()
@@ -335,6 +335,60 @@ for (const lost of [false, true])
       await expect(page.getByText('DR. LIN', { exact: true })).toHaveCount(0)
       await expect(page.locator('video')).toHaveCount(0)
       expect(uploads).toBe(1)
+      let writes = 0
+      let checks = 0
+      if (lost) {
+        await page.setViewportSize({ width: 640, height: 320 })
+        await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+        await page.route('**/v1/player/cards/*/save', (r) => r.abort(), { times: 1 })
+        await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
+        await expect(page.locator('nav').getByRole('alert')).toHaveText('UNCONFIRMED')
+        await expect(page.getByRole('button', { name: 'RETRY SAVE' })).toBeInViewport({ ratio: 1 })
+      }
+      await page.route('**/v1/player/cards/*/save', async (route) => {
+        writes++
+        const response = await route.fetch()
+        expect(response.status()).toBe(200)
+        if (lost) {
+          // The commit succeeds, but the reply and the immediate GET are both lost.
+          await page.route('**/v1/player/cards/*?*', (r) => r.abort(), { times: 1 })
+          await route.abort()
+        } else await route.fulfill({ response })
+      })
+      page.on('request', (r) => {
+        if (
+          r.method() === 'GET' &&
+          r.url().includes('/v1/player/cards/') &&
+          r.url().includes('requestId=')
+        )
+          checks++
+      })
+      const save = page.getByRole('button', { name: lost ? 'RETRY SAVE' : 'SAVE TO DEX' })
+      await save.evaluate((btn) => {
+        const button = btn as HTMLButtonElement
+        button.click()
+        button.click()
+      })
+      if (lost) {
+        await expect.poll(() => checks).toBe(2)
+        await expect(page.locator('nav').getByRole('alert')).toHaveText('UNCONFIRMED')
+        await page.reload()
+      }
+      await expect(page.getByRole('heading', { name: 'NEW SPECIES!' })).toBeVisible()
+      await expect(page.getByText('+60 XP')).toBeVisible()
+      await expect(page.getByText('60 / 100 XP')).toBeVisible()
+      expect(writes).toBe(1)
+      expect(checks).toBe(lost ? 3 : 0)
+      await page.getByRole('button', { name: 'CONTINUE' }).click()
+      await expect(page.getByText('4/5')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(
+        'aria-description',
+        'New collection',
+      )
+      await page.reload()
+      await expect(page.getByText('4/5')).toBeVisible()
+      await expect(page.getByText('NEW SPECIES!')).toHaveCount(0)
+      expect(writes).toBe(1)
     },
   )
 

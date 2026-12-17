@@ -1,3 +1,4 @@
+import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -18,6 +19,10 @@ import {
   scanProgress,
   scanOutcome,
   ScanOutcome,
+  CardDecision,
+  cardDecision,
+  saveCard,
+  collectedIllustration,
   ScanStage,
   Identification,
   ScanReceipt,
@@ -33,9 +38,10 @@ export function playerScans(
 ) {
   const db = database()
   const photos = privatePhotos()
-  const app = new OpenAPIHono<{
+  type PlayerEnv = {
     Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
-  }>({
+  }
+  const app = new OpenAPIHono<PlayerEnv>({
     defaultHook: (result, c) => {
       if (!result.success) return c.json(scanError('invalid_request'), 400)
     },
@@ -303,6 +309,47 @@ export function playerScans(
     )
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
     return c.body(await photos.read(data.photo_key), 200, { 'Content-Type': 'image/jpeg' })
+  })
+  async function decide(
+    c: Context<PlayerEnv>,
+    id: string,
+    key: { instanceId: string; requestId: string },
+    save: boolean,
+  ) {
+    const { data } = await db
+      .rpc('card_decision', {
+        owner_id: c.get('owner'),
+        session_hash: c.get('sessionHash'),
+        browser_id: key.instanceId,
+        target: id,
+        operation: key.requestId,
+        save,
+      })
+      .throwOnError()
+    const value = z
+      .union([z.object({ code: z.enum(['unauthorized', 'not_found', 'conflict']) }), CardDecision])
+      .parse(data)
+    if ('code' in value)
+      return c.json(
+        scanError(value.code),
+        value.code === 'not_found' ? 404 : value.code === 'conflict' ? 409 : 401,
+      )
+    return c.json(value, 200)
+  }
+  app.openapi(saveCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), true))
+  app.openapi(cardDecision, (c) => decide(c, c.req.valid('param').id, c.req.valid('query'), false))
+  app.openapi(collectedIllustration, async (c) => {
+    const { data } = await db
+      .from('card_collections')
+      .select('player_cards!inner(illustration_key)')
+      .eq('card_id', c.req.valid('param').id)
+      .eq('player_id', c.get('owner'))
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json(scanError('not_found'), 404)
+    return c.body(await photos.read(data.player_cards.illustration_key), 200, {
+      'Content-Type': 'image/png',
+    })
   })
   return app
 }

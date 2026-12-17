@@ -46,6 +46,7 @@ export const ScannerState = z
     restriction: z.enum(['exhausted', 'paused', 'budget']).nullable(),
     active: z.object(ScanReceipt.shape).nullable(),
     resultId: z.uuid().nullable().optional(),
+    unread: z.boolean().optional(),
   })
   .openapi('ScannerState')
 export const scanner = createRoute({
@@ -221,6 +222,72 @@ export const scanProgress = createRoute({
         .openapi('ScanProgress'),
     ),
     404: error('No active scan here', 'not_found'),
+    ...failures,
+  },
+})
+
+const cardId = z.object({ id: z.uuid() })
+const saveKey = z.strictObject({ instanceId: z.uuid(), requestId: z.uuid() })
+export const CollectionReceipt = z
+  .object({
+    method: z.enum(['manual', 'automatic']),
+    collectedAt: z.iso.datetime({ offset: true }),
+    gameDay: z.iso.date(),
+    commonName: localized,
+    rarity: PendingCard.shape.rarity,
+    dailyXp: z.number().int().nonnegative(),
+    firstXp: z.number().int().nonnegative(),
+    level: z.number().int().positive(),
+    levelUp: z.boolean(),
+    progress: z.number().int().nonnegative(),
+    totalXp: z.number().int().nonnegative(),
+    copies: z.number().int().positive(),
+    collectedSpecies: z.number().int().nonnegative(),
+    openSpecies: z.number().int().nonnegative(),
+  })
+  .openapi('CollectionReceipt')
+export const CardDecision = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(['pending', 'collected']),
+    expiresAt: z.iso.datetime({ offset: true }),
+    original: z
+      .boolean()
+      .describe('This request performed the manual save. Deduplicate playback by card ID.'),
+    receipt: CollectionReceipt.nullable(),
+  })
+  .openapi('CardDecision')
+const decisionResponses = {
+  200: reply('Current collection state and original settlement, if any', CardDecision),
+  404: error('Card unavailable in this browser', 'not_found'),
+  409: error('Request ID already used for another card', 'conflict'),
+  ...failures,
+}
+export const saveCard = createRoute({
+  method: 'post',
+  path: '/v1/player/cards/{id}/save',
+  security,
+  request: { headers, params: cardId, body: { required: true, content: json(saveKey) } },
+  responses: decisionResponses,
+})
+export const cardDecision = createRoute({
+  method: 'get',
+  path: '/v1/player/cards/{id}',
+  security,
+  request: { headers, params: cardId, query: saveKey },
+  responses: decisionResponses,
+})
+export const collectedIllustration = createRoute({
+  method: 'get',
+  path: '/v1/player/cards/{id}/illustration',
+  security,
+  request: { headers, params: cardId },
+  responses: {
+    200: {
+      description: 'Saved illustration belonging to this player',
+      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: error('No collected card', 'not_found'),
     ...failures,
   },
 })

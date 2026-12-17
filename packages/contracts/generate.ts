@@ -8,6 +8,9 @@ import {
   pendingCard,
   scanProgress,
   scanOutcome,
+  saveCard,
+  cardDecision,
+  collectedIllustration,
 } from './scans.js'
 import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
@@ -44,6 +47,9 @@ for (const route of [
   pendingCard,
   scanProgress,
   scanOutcome,
+  saveCard,
+  cardDecision,
+  collectedIllustration,
 ])
   api.openAPIRegistry.registerPath(route)
 

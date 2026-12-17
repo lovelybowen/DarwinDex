@@ -1,3 +1,4 @@
+import { collectionClient } from './collection-client'
 import { estimate, forgetWait, rememberWait } from './scan-wait'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
@@ -191,6 +192,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     return data
   }
   return {
+    collection: collectionClient(api, header, instanceId, scope, signal),
     current,
     waitKey,
     outcome,
@@ -208,9 +210,9 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
   }
 }
 
-// A single read/write transaction serializes the autoplay decision across tabs.
+// A single read/write transaction serializes once-only feedback across tabs.
 // The marker contains no guide, image, credential or other player content.
-export function firstGuide(id: string) {
+export function firstPresentation(id: string) {
   return new Promise<boolean>((resolve) => {
     const open = indexedDB.open('darwindex.guides', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('shown')
