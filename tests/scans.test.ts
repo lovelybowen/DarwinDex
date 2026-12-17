@@ -337,19 +337,28 @@ test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose 
   await verify('unconfirmed', { sourceId: 'fixture:other' })
   await verify('unconfirmed', { scientificName: 'Other cat' })
   await verify('outside', { scientificName: 'Other cat', sourceId: 'fixture:other' })
+  const vars = { paused: randomUUID(), other: randomUUID(), release: randomUUID() }
+  const candidate = { sourceId: vars.paused, scientificName: 'Fixture ' + vars.paused }
   t.after(() => {
     localSql(
-      "delete from public.published_scan_species where species_id='other';delete from public.scan_pauses",
+      `delete from public.scan_pauses where species_id=:'paused';
+      delete from public.published_scan_species where species_id in (:'paused',:'other')`,
+      vars,
     )
   })
   localSql(
-    `insert into public.scan_pauses(species_id) select species_id from public.published_scan_species`,
+    `insert into public.published_scan_species
+    values(:'paused',:'release',array[:'paused'],'Fixture ' || :'paused','{}','家猫','Cat',true);
+    insert into public.scan_pauses(species_id) values(:'paused')`,
+    vars,
   )
-  await verify('paused', {})
-  localSql(`insert into public.published_scan_species
-    select 'other',release_id,array['fixture:other'],'Other cat',array['Felis catus'],zh,en,true
-    from public.published_scan_species`)
-  await verify('unconfirmed', {})
+  await verify('paused', candidate)
+  localSql(
+    `insert into public.published_scan_species
+    values(:'other',:'release',array[:'other'],'Fixture ' || :'other',array['Fixture ' || :'paused'],'家猫','Cat',true)`,
+    vars,
+  )
+  await verify('unconfirmed', candidate)
 })
 
 test('a late result cannot reopen a released observation', async () => {

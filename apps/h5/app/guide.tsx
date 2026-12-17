@@ -4,21 +4,20 @@ import s from './guide.module.css'
 
 export type GuideData = {
   id: string
-  autoplay: boolean
+  closed: boolean
   identification: NonNullable<components['schemas']['Identification']>
 }
 
 export function Guide({
   english,
   guide,
-  closed,
   toggle,
 }: {
   english: boolean
   guide: GuideData
-  closed: boolean
   toggle: () => void
 }) {
+  const { closed } = guide
   const button = useRef<HTMLButtonElement>(null)
   const focus = useRef(false)
   useEffect(() => {
@@ -49,7 +48,6 @@ export function Guide({
       <div className={s.bubble}>
         <b>{english ? 'DR. LIN' : '林博士'}</b>
         <Speech
-          key={english ? 'en' : 'zh'}
           english={english}
           data={guide.identification}
           close={
@@ -72,6 +70,7 @@ function Speech({
   data: GuideData['identification']
   close: React.ReactNode
 }) {
+  const [initialEnglish] = useState(english)
   const [count, reveal] = useState(0)
   const [expanded, expand] = useState(false)
   const text = english ? data.guide.en : data.guide.zh
@@ -82,6 +81,10 @@ function Speech({
   const end = english ? '! ' : '！'
   useEffect(() => {
     if (expanded) return
+    if (english !== initialEnglish) {
+      expand(true)
+      return
+    }
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let timer: number
     let index = 0
@@ -107,11 +110,11 @@ function Speech({
       clearTimeout(timer)
       motion.removeEventListener('change', finish)
     }
-  }, [text, english, expanded])
+  }, [text, english, initialEnglish, expanded])
   const all = () => {
     expand(true)
-    reveal(text.length)
   }
+  const length = expanded || english !== initialEnglish ? text.length : count
   return (
     <>
       <button
@@ -124,9 +127,9 @@ function Speech({
         {name}
         <span>{data.scientificName}</span>
         {end}
-        {text.slice(0, count)}
+        {text.slice(0, length)}
         <span aria-hidden className={s.rest}>
-          {text.slice(count)}
+          {text.slice(length)}
         </span>
       </button>
       <div className={s.actions}>

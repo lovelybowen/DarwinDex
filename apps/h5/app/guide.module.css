@@ -145,6 +145,10 @@
     margin: 3px 0 6px;
     font-size: 1rem;
   }
+  .bubble .copy:lang(zh) {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
   .bubble .copy:lang(en) {
     font-size: 1.1875rem;
     line-height: 1.03;

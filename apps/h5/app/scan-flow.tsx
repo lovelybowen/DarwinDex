@@ -7,7 +7,14 @@ import { Scanner, type Props } from './scanner'
 import { objectPosition } from './camera'
 import s from './scanner.module.css'
 
-type Waiting = { kind: 'waiting'; photo?: Blob; checking: boolean; progress?: string; guide?: GuideData }
+type Waiting = {
+  kind: 'waiting'
+  photo?: Blob
+  checking: boolean
+  progress?: string
+  guide?: GuideData
+  toggle?: () => void
+}
 
 type View =
   { kind: 'loading' | 'unavailable' } | { kind: 'ready'; state: ScannerState; failed: boolean } | Waiting
@@ -52,13 +59,21 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (state.stage === 'identified' && state.identification) {
         const autoplay = await firstGuide(id)
         if (stale()) return
-        progress = '78%'
+        progress = autoplay ? '78%' : '83%'
         show({
           kind: 'waiting',
           photo,
           checking: !navigator.onLine,
           progress,
-          guide: { id, autoplay, identification: state.identification },
+          guide: { id, closed: !autoplay, identification: state.identification },
+          toggle() {
+            progress = '83%'
+            setView((current) =>
+              current.kind === 'waiting' && current.guide?.id === id
+                ? { ...current, progress, guide: { ...current.guide, closed: !current.guide.closed } }
+                : current,
+            )
+          },
         })
         return
       }
@@ -225,11 +240,11 @@ function Analyzing({
   photo,
   checking,
   guide,
+  toggle,
   progress,
 }: Waiting & { english: boolean }) {
-  const [closed, setClosed] = useState<boolean>()
-  const hidden = guide && (closed ?? !guide.autoplay)
-  const estimate = guide && (closed !== undefined || !guide.autoplay) ? '83%' : (progress ?? '12%')
+  const hidden = guide?.closed
+  const estimate = progress ?? '12%'
   const [english, setLanguage] = useState(initialEnglish)
   useEffect(() => {
     const sync = () => setLanguage(!prefersChinese())
@@ -285,15 +300,7 @@ function Analyzing({
         ) : (
           <>
             {!hidden && <div className={s.sweep} />}
-            {guide && (
-              <Guide
-                key={guide.id}
-                english={english}
-                guide={guide}
-                closed={!!hidden}
-                toggle={() => setClosed(!hidden)}
-              />
-            )}
+            {guide && toggle && <Guide key={guide.id} english={english} guide={guide} toggle={toggle} />}
           </>
         )}
       </div>

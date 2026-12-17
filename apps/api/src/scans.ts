@@ -61,10 +61,22 @@ export function playerScans(
       )
       .eq('player_id', owner)
   }
-  async function dispatch(id: string) {
+  async function dispatch(id: string, replay = false) {
     // The receipt is durable even if workflow dispatch is unavailable.
     try {
-      await startScan?.(id)
+      if (!startScan) return
+      if (replay) {
+        const { data } = await db
+          .from('scan_tasks')
+          .select('player_scans!inner(id)')
+          .eq('observation_id', id)
+          .eq('stage', 'queued')
+          .is('player_scans.released_at', null)
+          .maybeSingle()
+          .throwOnError()
+        if (!data) return
+      }
+      await startScan(id)
     } catch {
       console.warn('Scan dispatch pending')
     }
@@ -121,7 +133,7 @@ export function playerScans(
         prior.upload_bytes !== upload.bytes
       )
         return c.json(scanError('conflict', upload.submissionId), 409)
-      await dispatch(prior.id)
+      await dispatch(prior.id, true)
       return c.json(receipt(prior), 200)
     }
     // Each attempt owns a separate object. A losing race can only remove its own copy.
@@ -161,7 +173,7 @@ export function playerScans(
       if (result.code === 'unauthorized') return c.json(scanError('unauthorized'), 401)
       return c.json(scanError(result.code, upload.submissionId), 409)
     }
-    await dispatch(result.id)
+    if (result.photoKey === key) await dispatch(result.id)
     return c.json(receipt(result), 200)
   })
   app.openapi(scanProgress, async (c) => {
