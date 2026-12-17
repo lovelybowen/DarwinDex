@@ -84,3 +84,10 @@ button.options[type]:lang(en) {
 .resuming section:has(img) {
   max-height: calc(100% - 126px);
 }
+@media (max-height: 500px) {
+  /* In a short landscape viewport the speech scrolls underneath the portrait. */
+  .resuming section > img {
+    top: auto;
+    bottom: 100%;
+  }
+}

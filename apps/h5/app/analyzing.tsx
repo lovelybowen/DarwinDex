@@ -108,7 +108,13 @@ export function Analyzing({
         </button>
       }
     >
-      <div className={canLeave && !options ? s.frozen + ' ' + w.resuming : s.frozen}>
+      <div
+        className={
+          (canLeave || (!checking && elapsed >= 15000)) && !options
+            ? s.frozen + ' ' + w.resuming
+            : s.frozen
+        }
+      >
         {url && <img src={url} style={{ objectPosition }} alt={english ? 'Frozen photo' : '定格照片'} />}
         {!checking && !hidden && !options && <div className={s.sweep} />}
         {guide && toggle && (
