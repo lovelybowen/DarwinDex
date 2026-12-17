@@ -85,3 +85,24 @@ class ApplicationChecks(unittest.TestCase):
         self.assertEqual(result.returncode, 17, result.stderr)
         self.assertIn("packages/contracts/player.json", result.stdout)
         self.assertRegex(summary.read_text(), r"Contracts and design \| \d+ \| 17 \|")
+
+    def test_parallel_failures_stop_website_before_browser_tests(self):
+        self.stub("git", "exit 0")
+        self.stub("node", "exit 0")
+        self.stub("npm", '''
+echo "$*"
+if [[ $* == "$FAIL" ]]; then exit 17; fi
+if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
+        self.stub("playwright", 'if [[ $FAIL == install ]]; then exit 18; fi')
+        for failure, code in [("run lint", 17), ("run build -w @darwindex/www", 17),
+                              ("run build -w @darwindex/h5", 17), ("install", 18), ("none", 0)]:
+            with self.subTest(failure=failure):
+                result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www"],
+                                        cwd=self.root, text=True, capture_output=True,
+                                        env={"INSTALL_CHROMIUM": "1", "FAIL": failure,
+                                             "PATH": "/usr/bin:/bin"})
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertEqual("run e2e" in result.stdout, code == 0)
+                self.assertNotIn("@darwindex/api", result.stdout)
+                self.assertNotIn("@darwindex/admin", result.stdout)
+                self.assertIn(f"| {code} |", result.stdout)

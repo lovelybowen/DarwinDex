@@ -1,84 +1,144 @@
 #!/usr/bin/env bash
-# Run on an isolated runner with Docker and Chromium, after npm ci.
+# Run on an isolated runner after npm ci. Local runs use the installed Chromium.
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
+profile=${1:-application}
+case "$profile" in
+  application|www|h5|admin) ;;
+  *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
+esac
+export NEXT_PUBLIC_API_URL=http://127.0.0.1:56324 NEXT_TELEMETRY_DISABLED=1
 workdir=$(mktemp -d -t darwindex-ci-XXXXXXXXXX)
 project=$(basename "$workdir" | tr '[:upper:]' '[:lower:]')
-# Keep commands in this shell so errexit, pipefail and sourced exports still work.
-stage_started=$SECONDS
-stage_name=
-stage() {
-  if [[ -n "$stage_name" ]]; then
-    local line="| $stage_name | $((SECONDS - stage_started)) | ${2:-0} |"
-    echo "$line"
-    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-      echo "$line" >> "$GITHUB_STEP_SUMMARY"
-    fi
+
+# Each timed command owns its timer and writes one row, including on failure.
+timed() (
+  label=$1
+  shift
+  started=$SECONDS
+  trap 'record "$?"' EXIT
+  "$@"
+)
+record() {
+  local line="| $label | $((SECONDS - started)) | $1 |"
+  echo "$line"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    echo "$line" >> "$GITHUB_STEP_SUMMARY"
   fi
-  stage_name=$1
-  stage_started=$SECONDS
 }
 cleanup() {
   local status=$?
-  stage "" "$status" || status=1
+  # On failure, let any sibling finish before removing its workspace.
+  wait
   if [[ -f "$workdir/supabase/config.toml" ]]; then
     supabase stop --project-id "$project" --no-backup || status=1
-  fi
-  if docker container inspect "$project-storage" >/dev/null 2>&1; then
-    docker stop "$project-storage" >/dev/null || status=1
+    if docker container inspect "$project-storage" >/dev/null 2>&1; then
+      docker stop "$project-storage" >/dev/null || status=1
+    fi
   fi
   rm -rf -- "$workdir"
   exit "$status"
 }
 trap cleanup EXIT
+
+contracts() {
+  git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
+    packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
+  npm run generate
+  node ci/design.mjs
+  git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
+  if [[ -n "${BASE_SHA:-}" ]]; then
+    git rev-parse --verify "$BASE_SHA^{commit}" >/dev/null
+    for contract in player admin; do
+      spec="packages/contracts/$contract.json"
+      echo "Checking $spec against $BASE_SHA"
+      git show "$BASE_SHA:$spec" > "$workdir/previous.json"
+      openapi-diff "$workdir/previous.json" "$spec"
+    done
+  fi
+}
+
+# The CLI pulls these two images late, during database initialization.
+# Prefetch only pinned local versions. The real startup handles cache misses.
+prefetch() {
+  supabase services -o json | jq -r '.[] | select(.name == "supabase/storage-api" or .name == "supabase/realtime") | "public.ecr.aws/\(.name):\(.local)"' |
+    xargs -r -n1 -P2 docker pull --quiet
+}
+
+prepare_builds() {
+  timed "Lint" npm run lint
+  timed "Types" npm run typecheck
+  if [[ $profile != www ]]; then
+    timed "API build" npm run build -w @darwindex/api
+  fi
+  if [[ $profile != admin ]]; then
+    timed "Website build" npm run build -w @darwindex/www
+  fi
+  if [[ $profile == application || $profile == admin ]]; then
+    timed "Admin build" npm run build -w @darwindex/admin
+  fi
+}
+
+database_types() {
+  supabase gen types typescript --workdir "$workdir" --local --schema public |
+    prettier --no-config --parser typescript > "$workdir/database.types.ts"
+  diff -u apps/api/src/database.types.ts "$workdir/database.types.ts"
+}
+queue() {
+  docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
+  {
+    echo 'begin;'
+    cat ci/first-release.sql ci/check-internal.sql ci/first-release.sql ci/check-internal.sql
+    echo 'rollback;'
+  } | docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1
+}
+vercel_build() {
+  NITRO_PRESET=vercel npm run build -w @darwindex/api
+  test -s apps/api/.vercel/output/functions/.well-known/workflow/v1/flow.func/.vc-config.json
+}
+
+echo "Application profile: $profile"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-  printf '| Application phase | Seconds | Exit code |\n| --- | ---: | ---: |\n' >> "$GITHUB_STEP_SUMMARY"
+  printf '### %s (overlapping phases)\n\n| Application phase | Seconds | Exit code |\n| --- | ---: | ---: |\n' "$profile" >> "$GITHUB_STEP_SUMMARY"
 fi
-stage "Contracts and design"
-git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
-  packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
-npm run generate
-node ci/design.mjs
-if [[ -n "${BASE_SHA:-}" ]]; then
-  git rev-parse --verify "$BASE_SHA^{commit}" >/dev/null
-  for contract in player admin; do
-    spec="packages/contracts/$contract.json"
-    echo "Checking $spec against $BASE_SHA"
-    git show "$BASE_SHA:$spec" > "$workdir/previous.json"
-    openapi-diff "$workdir/previous.json" "$spec"
-  done
+if [[ ${INSTALL_CHROMIUM:-} == 1 ]]; then
+  timed "Chromium" playwright install --with-deps --only-shell chromium &
+  browser_pid=$!
+fi
+if [[ ${GITHUB_ACTIONS:-} == true && $profile != www ]]; then
+  prefetch &
+  prefetch_pid=$!
 fi
 
-stage "Supabase and storage startup"
-# Never reuse the developer's database, even in a fresh checkout.
-mkdir "$workdir/supabase"
-cp -R supabase/migrations "$workdir/supabase/"
-sed -e "s/^project_id = .*/project_id = \"$project\"/" -e 's/port = 5632/port = 5642/g' \
-  supabase/config.toml > "$workdir/supabase/config.toml"
-source tests/local.sh --start "$workdir"
-stage "Generated types and tracked files"
-supabase gen types typescript --workdir "$workdir" --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts
-git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
-stage "Queue and cutover"
-docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
-# Exercise the production-only cutover on a fresh database without changing test defaults.
-{
-  echo 'begin;'
-  cat ci/first-release.sql ci/check-internal.sql ci/first-release.sql ci/check-internal.sql
-  echo 'rollback;'
-} | docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1
-stage "Migration rehearsals and guest API"
-bash tests/upgrade.sh
-node --import tsx tests/guest-api.ts
-stage "Lint and types"
-npm run lint
-npm run typecheck
-stage "Node tests"
-npm test
-stage "Four application builds"
-npm run build
-stage "Browser tests"
-npm run e2e
-stage "Vercel API build"
-NITRO_PRESET=vercel npm run build -w @darwindex/api
-test -s apps/api/.vercel/output/functions/.well-known/workflow/v1/flow.func/.vc-config.json
+timed "Contracts and design" contracts
+prepare_builds &
+build_pid=$!
+if [[ $profile != www ]]; then
+  mkdir "$workdir/supabase"
+  cp -R supabase/migrations "$workdir/supabase/"
+  sed -e "s/^project_id = .*/project_id = \"$project\"/" -e 's/port = 5632/port = 5642/g' \
+    supabase/config.toml > "$workdir/supabase/config.toml"
+  timed "Supabase and storage startup" bash tests/local.sh --start "$workdir"
+  source tests/local.sh --load "$workdir"
+  if [[ -n ${prefetch_pid:-} ]]; then
+    wait "$prefetch_pid" || echo "Optional image prefetch missed; service startup succeeded."
+  fi
+fi
+wait "$build_pid"
+# H5 needs the isolated anon key for guest regressions. Website tests intercept
+# player requests and only need the local H5 build for language sharing.
+if [[ $profile != admin ]]; then
+  timed "H5 build" npm run build -w @darwindex/h5 &
+  h5_pid=$!
+fi
+if [[ $profile != www ]]; then
+  timed "Generated database types" database_types
+  timed "Queue and cutover" queue
+  timed "Migration rehearsals" bash tests/upgrade.sh
+  timed "Guest API" node --import tsx tests/guest-api.ts
+  timed "Node tests" npm test
+fi
+if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
+if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
+DARWINDEX_E2E="$profile" timed "Browser tests" npm run e2e
+if [[ $profile == application ]]; then timed "Vercel API build" vercel_build; fi

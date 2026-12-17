@@ -4,7 +4,7 @@ set -euo pipefail
 stack_dir=.
 export DARWINDEX_TEST_PROJECT=darwindex-t01
 ports=5632
-if [[ ${1:-} == --start && -n ${2:-} ]]; then
+if [[ ( ${1:-} == --start || ${1:-} == --load ) && -n ${2:-} ]]; then
   stack_dir=$2
   DARWINDEX_TEST_PROJECT=$(basename "$stack_dir" | tr '[:upper:]' '[:lower:]')
   [[ $DARWINDEX_TEST_PROJECT =~ ^darwindex-ci-[a-z0-9]{10}$ ]]
