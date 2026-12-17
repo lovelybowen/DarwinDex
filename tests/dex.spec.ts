@@ -80,7 +80,7 @@ async function openDex(page: Page, paused = false) {
         position: newest ? 1 : 2,
         previous: newest ? older : latest,
         next: newest ? older : latest,
-        stats: [40, 41, 45, 50, 50, 50],
+        stats: [58, 62, 44, 86, 65, 72],
         introduction: commonName,
         fact: { en: 'Look closer.', zh: '仔细看。' },
         identification: {
@@ -163,6 +163,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await page.locator('article button').first().click()
   await expect(page.getByText('1/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Short legs')).toBeVisible()
+  await expect(page.getByText('OVR 65')).toBeVisible()
   await expect.poll(() => reads).toEqual([latest])
   await dex.click()
   await expect(page.getByText('NEW')).toBeVisible()
@@ -185,6 +186,10 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   })
   await expect(page.getByText('2/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Golden coat')).toBeVisible()
+  await expect(page.getByText('OVR 65')).toBeVisible()
+  await expect(
+    page.getByRole('img', { name: 'HP 58, PWR 62, DEF 44, MOB 86, INT 65, STL 72' }),
+  ).toBeVisible()
   await expect(page.getByText('Dec 15, 2026', { exact: false })).toBeVisible()
   await expect.poll(() => reads).toEqual([latest, latest, older])
   await expect(img.locator('img')).toHaveJSProperty('naturalWidth', 128)
@@ -285,4 +290,33 @@ test('Dex browser does not reuse a private photo after access is revoked', async
   await expect(page.getByLabel('Email address')).toBeEnabled()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Short legs')).toHaveCount(0)
+})
+
+test('card details release a held original when the owned card is removed', async ({ page }) => {
+  await page.clock.install()
+  const { latest } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.getByText('View original photo').click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 71)
+  await page.route('**/cards/' + latest + '/original?verify=1', (r) =>
+    r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
+  )
+  await page.clock.fastForward(11000)
+  await expect(panel.getByText('Original unavailable. Retry')).toBeVisible()
+  await expect(panel.locator('img')).toHaveCount(0)
+})
+
+test('card details replace a corrupt original with a working retry', async ({ page }) => {
+  const { latest } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.route(
+    '**/cards/' + latest + '/original',
+    (r) => r.fulfill({ contentType: 'image/jpeg', body: 'unreadable' }),
+    { times: 1 },
+  )
+  await page.getByText('View original photo').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+  await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
 })

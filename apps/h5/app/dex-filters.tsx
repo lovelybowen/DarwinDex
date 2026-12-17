@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { paths } from '@darwindex/contracts/player'
-import { tiers } from './pending-card'
+import { tiers } from './card-details'
 import s from './dex.module.css'
 
 type Query = NonNullable<paths['/v1/player/dex']['get']['parameters']['query']>

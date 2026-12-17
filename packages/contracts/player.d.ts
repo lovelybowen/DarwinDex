@@ -1369,6 +1369,8 @@ export interface paths {
             parameters: {
                 query: {
                     instanceId: string;
+                    /** @description Check access to an already visible original without fetching bytes or renewing the session */
+                    verify?: "1";
                 };
                 header: {
                     "x-player-id": string;
@@ -1388,6 +1390,13 @@ export interface paths {
                     content: {
                         "image/jpeg": string;
                     };
+                };
+                /** @description Still authorized to display this photo */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request */
                 400: {
@@ -2807,7 +2816,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Check access to an already visible original without fetching bytes or renewing the session */
+                    verify?: "1";
+                };
                 header: {
                     "x-player-id": string;
                 };
@@ -2826,6 +2838,13 @@ export interface paths {
                     content: {
                         "image/jpeg": string;
                     };
+                };
+                /** @description Still authorized to display this photo */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request */
                 400: {

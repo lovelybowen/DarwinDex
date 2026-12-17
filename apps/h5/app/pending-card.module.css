@@ -330,3 +330,8 @@ nav button.discard:disabled {
   background: var(--raised);
   border-radius: var(--key);
 }
+.slide button.retryPhoto {
+  color: var(--info);
+  text-decoration: underline;
+  margin-inline: var(--pad);
+}

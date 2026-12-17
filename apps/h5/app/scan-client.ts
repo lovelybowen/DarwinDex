@@ -192,6 +192,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     return data
   }
   return {
+    instanceId,
     collection: collectionClient(api, header, instanceId, scope, signal),
     current,
     waitKey,
