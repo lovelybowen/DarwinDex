@@ -31,7 +31,13 @@ def pages(path):
 
 
 def evidence(pr):
+    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
+            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
     body = pr["body"].replace("\r\n", "\n")
+    # A native close would run before the acceptance comment, even for a second task.
+    require(not re.search(r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b\s*:?\s*"
+                          r"(?:(?:[\w.-]+/[\w.-]+)?#|https?://github\.com/[\w.-]+/[\w.-]+/issues/)\d+",
+                          pr["title"] + "\n" + body, re.I), "Remove GitHub closing keywords")
     require(body.count(START) == body.count(END) == 1, "Expected a single acceptance block")
     # An example in a code fence or a quote is never an opt-in.
     match = re.match(r"<!-- darwindex-accept #([1-9][0-9]*) ([a-f0-9]{40}) -->\n"
@@ -57,8 +63,6 @@ def preflight(pr):
     if START not in body and END not in body:
         print("No automatic acceptance requested")
         return
-    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
-            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
     issue, _ = evidence(pr)
     require(eligible(issue), "Acceptance task already closed")
     print(f"Acceptance evidence checked for #{issue}")
@@ -68,9 +72,10 @@ def verification(number, head, *, metadata=False):
     sha = head["sha"]
     workflow, title, check = (("pr-metadata", "Metadata", "pr-metadata") if metadata
                               else ("verification", "Verify", "verification"))
-    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=100")
+    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=100",
+               "--paginate", "--slurp")
     # Ignore only the explicit no-code events. Never fall back past a failed code run.
-    run = next((r for r in runs["workflow_runs"]
+    run = next((r for page in runs for r in page["workflow_runs"]
                 if metadata or r["display_title"] != f"Metadata only PR #{number}"), None)
     require(run, "No verification run for the reviewed head")
     # GitHub can return an empty pull_requests array after deleting the source branch.
@@ -113,8 +118,6 @@ def comments(issue):
 def accept(pr):
     if not pr["merged"] or START not in (pr["body"] or ""):
         return
-    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
-            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
     issue, summary = evidence(pr)
     number = pr["number"]
     current = api(f"pulls/{number}")

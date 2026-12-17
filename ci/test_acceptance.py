@@ -28,6 +28,7 @@ class AcceptanceTests(unittest.TestCase):
         self.run = dict(id=15, display_title="Verify PR #120", head_repository=dict(full_name=ac.REPO),
                         head_sha=SHA, head_branch="ci/119-test", conclusion="success")
         self.runs = [self.run]
+        self.older_runs = []
         self.metadata = dict(self.run, id=17, display_title="Metadata PR #120")
         self.job = dict(name="verification", conclusion="success", head_sha=SHA)
         self.comments = []
@@ -40,6 +41,8 @@ class AcceptanceTests(unittest.TestCase):
     def gh(self, *args, body=None):
         import json
         if args[0] == "api":
+            if "actions/workflows/" in args[1]:
+                self.assertEqual(args[2:], ("--paginate", "--slurp"))
             path = args[1].split("?")[0].removeprefix(f"repos/{ac.REPO}/")
             if path == "issues/119/dependencies/blocking":
                 self.reports += 1
@@ -47,8 +50,9 @@ class AcceptanceTests(unittest.TestCase):
                 "issues/77": {"state": "open"},
                 "issues/78": {"state": "closed"},
                 "pulls/120": self.pr, "issues/119": self.issue,
-                "actions/workflows/verification.yml/runs": {"workflow_runs": self.runs},
-                "actions/workflows/pr-metadata.yml/runs": {"workflow_runs": [self.metadata]},
+                "actions/workflows/verification.yml/runs": [
+                    {"workflow_runs": self.runs}, {"workflow_runs": self.older_runs}],
+                "actions/workflows/pr-metadata.yml/runs": [{"workflow_runs": [self.metadata]}],
                 "actions/runs/17/jobs": {"jobs": [dict(self.job, name="pr-metadata")]},
                 "actions/runs/15/jobs": {"jobs": [self.job]},
                 "issues/119/comments": [self.comments],
@@ -79,13 +83,22 @@ class AcceptanceTests(unittest.TestCase):
             ac.preflight(PR)
         self.assertFalse(self.calls)
 
+    def test_native_closing_directives_cannot_bypass_acceptance(self):
+        for directive in ("Closes #94", "FIXED: lovelybowen/DarwinDex#94",
+                          "resolves https://github.com/lovelybowen/DarwinDex/issues/119"):
+            with self.subTest(directive=directive), self.assertRaises(RuntimeError):
+                ac.preflight(dict(PR, body=BODY + "\n" + directive))
+        self.assertFalse(self.calls)
+
     def test_metadata_edits_never_replace_code_verification(self):
-        self.runs.insert(0, dict(self.run, display_title="Metadata only PR #120", id=16))
+        self.older_runs.append(self.runs.pop())
+        self.runs.extend([dict(self.run, display_title="Metadata only PR #120", id=16)] * 100)
         self.assertTrue(ac.verification(120, PR["head"]).endswith("/15"))
         self.runs.insert(1, dict(self.run, conclusion="failure"))
         with self.assertRaises(RuntimeError):
             ac.verification(120, PR["head"])
         del self.runs[1:]
+        self.older_runs.clear()
         with self.assertRaises(RuntimeError):
             ac.verification(120, PR["head"])
 
