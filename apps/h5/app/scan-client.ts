@@ -1,6 +1,7 @@
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
+export type ScanOutcome = components['schemas']['ScanOutcome']
 export type ScannerState = components['schemas']['ScannerState']
 type Submission = components['schemas']['Upload'] & { instanceId: string }
 
@@ -59,6 +60,31 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
       signal: signal(),
     })
     if (error) throw error
+    return data
+  }
+  // The marker contains no player id, species, photo or balance.
+  let lastDismissed: string | undefined
+  function dismiss(id: string) {
+    lastDismissed = id
+    try {
+      localStorage.setItem('scan-result.' + instanceId, id)
+    } catch {
+      // Allow retaking a photo even when persistent storage is unavailable.
+    }
+  }
+  async function outcome(id: string) {
+    if (lastDismissed === id) return
+    try {
+      if (localStorage.getItem('scan-result.' + instanceId) === id) return
+    } catch {
+      // The current view can still show the authoritative result.
+    }
+    const { data, error } = await api.GET('/v1/player/observations/{id}/result', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+    })
+    if (error) throw error
+    if (data.id !== id) throw new Error('Unexpected result')
     return data
   }
   async function progress(id: string) {
@@ -152,6 +178,8 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
   }
   return {
     current,
+    outcome,
+    dismiss,
     progress,
     restore,
     illustration,

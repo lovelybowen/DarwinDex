@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
-import type { ScannerState } from './scan-client'
+import type { ScannerState, ScanOutcome } from './scan-client'
+import { ScanResult } from './scan-result'
 import { Handheld } from './handheld'
 import { Icon } from './viewfinder'
 import { objectPosition, useCamera } from './camera'
@@ -17,16 +18,20 @@ export function Scanner({
   returning,
   navigate,
   stateInfo,
+  outcome,
+  dismiss,
   capture,
   failed,
 }: Props & {
   stateInfo: ScannerState
+  outcome?: ScanOutcome
+  dismiss: () => void
   capture: (video: HTMLVideoElement) => void
   failed: boolean
 }) {
   const { restriction, remaining, allowance, extraRemaining } = stateInfo
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { video, state, controls, actions, retry } = useCamera(!restriction)
+  const { video, state, controls, actions, retry } = useCamera(!restriction && !outcome)
   const live = state === 'live'
   const opening = state === 'opening'
   const unsupported = state === 'unsupported'
@@ -73,9 +78,13 @@ export function Scanner({
     else actions.current?.zoom((pinch.current.zoom * distance) / pinch.current.distance)
   }
 
+  function leave(destination: 'dex' | 'profile') {
+    if (outcome) dismiss()
+    navigate(destination, live)
+  }
   const navigation = (
     <nav className={s.nav}>
-      <button type="button" data-key="side" onClick={() => navigate('dex', live)}>
+      <button type="button" data-key="side" onClick={() => leave('dex')}>
         <svg aria-hidden viewBox="0 0 20 20">
           <path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z" />
         </svg>
@@ -89,7 +98,7 @@ export function Scanner({
             : `${remaining}/${allowance}`}
         </strong>
       </div>
-      <button type="button" data-key="side" onClick={() => navigate('profile', live)}>
+      <button type="button" data-key="side" onClick={() => leave('profile')}>
         <svg aria-hidden viewBox="0 0 20 20">
           <path d="M7 1h6v2h2v6h-2v2H7V9H5V3h2zM4 12h12v2h2v5H2v-5h2z" />
         </svg>
@@ -97,6 +106,16 @@ export function Scanner({
       </button>
     </nav>
   )
+  if (outcome)
+    return (
+      <ScanResult
+        english={english}
+        outcome={outcome}
+        state={stateInfo}
+        navigation={navigation}
+        again={dismiss}
+      />
+    )
   if (restriction) {
     const limit = restriction === 'exhausted'
     const paused = restriction === 'paused'

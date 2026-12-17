@@ -606,6 +606,10 @@ export type Database = {
           next_attempt_at: string;
           observation_id: string;
           release_id: string | null;
+          result_reason: string | null;
+          result_species: Json | null;
+          settled_at: string | null;
+          settlement: string | null;
           species_id: string | null;
           stage: string;
         };
@@ -619,6 +623,10 @@ export type Database = {
           next_attempt_at?: string;
           observation_id: string;
           release_id?: string | null;
+          result_reason?: string | null;
+          result_species?: Json | null;
+          settled_at?: string | null;
+          settlement?: string | null;
           species_id?: string | null;
           stage?: string;
         };
@@ -631,6 +639,10 @@ export type Database = {
           next_attempt_at?: string;
           observation_id?: string;
           release_id?: string | null;
+          result_reason?: string | null;
+          result_species?: Json | null;
+          settled_at?: string | null;
+          settlement?: string | null;
           species_id?: string | null;
           stage?: string;
         };
@@ -782,6 +794,15 @@ export type Database = {
       };
       scan_availability: {
         Args: { decision: string; owner_id: string; zone: string };
+        Returns: Json;
+      };
+      scanner_state: {
+        Args: {
+          browser_id: string;
+          decision: string;
+          owner_id: string;
+          zone: string;
+        };
         Returns: Json;
       };
       valid_card_profile: { Args: { profile: Json }; Returns: boolean };

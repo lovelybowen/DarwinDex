@@ -1713,7 +1713,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Confirmed details only for an open species in this active scan */
+                /** @description Scan stage, with identification details only for an active confirmed species */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1768,6 +1768,122 @@ export interface paths {
                     };
                 };
                 /** @description No active scan here */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/player/observations/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    instanceId: string;
+                };
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Final no-card result and personal settlement for this browser */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScanOutcome"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No result here */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -1891,6 +2007,8 @@ export interface components {
                 /** @enum {number} */
                 charged: 1;
             } | null;
+            /** Format: uuid */
+            resultId?: string | null;
         };
         ScanReceipt: {
             /** Format: uuid */
@@ -1955,6 +2073,21 @@ export interface components {
                 en: string;
             };
         } | null;
+        ScanOutcome: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reason: "no_animal" | "unclear" | "ambiguous" | "outside" | "paused";
+            /** @enum {string} */
+            settlement: "used" | "returned" | "carryover";
+            species: {
+                scientificName: string;
+                commonName?: {
+                    zh: string;
+                    en: string;
+                };
+            } | null;
+        };
     };
     responses: never;
     parameters: never;

@@ -1,0 +1,44 @@
+.spot svg {
+  color: var(--info);
+}
+.name {
+  margin: 0 0 10px;
+  font: var(--heading-zh);
+  font-weight: bold;
+}
+.name:lang(en) {
+  font: var(--heading-en);
+  line-height: 1.25;
+}
+.latin {
+  font: var(--body-en);
+  font-style: italic;
+  color: var(--info);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  align-items: center;
+  padding: 8px 0;
+}
+.row + .row {
+  border-top: 1px solid var(--raised);
+}
+.row span {
+  color: var(--gold);
+  text-align: right;
+  max-width: 68%;
+}
+.hint {
+  color: var(--body-copy);
+  margin-top: 10px;
+}
+.hint:lang(en) {
+  font: var(--caption-en);
+}
+@media (max-width: 360px) {
+  .name:lang(zh) {
+    font-size: 1.5rem;
+  }
+}
