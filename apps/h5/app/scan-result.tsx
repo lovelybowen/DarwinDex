@@ -91,13 +91,13 @@ export function ScanResult({
             <span>{tr('未入鉴', 'Not collected')}</span>
           </div>
           <div className={s.row}>
-            {tr('扫描次数', 'Scans')}
+            {tr('次数', 'Scans')}
             <span>
               {settlement === 'used'
-                ? tr('已使用 1 次', '1 used')
+                ? tr('已使用 1\u00a0次', '1 used')
                 : settlement === 'returned'
-                  ? tr('已返还 1 次', '1 returned')
-                  : tr('已补发至确认日 1 次', '1 added on the confirmation day')}
+                  ? tr('已返还 1\u00a0次', '1 returned')
+                  : tr('已补发至确认日 1\u00a0次', '1 added on the confirmation day')}
             </span>
           </div>
         </div>
