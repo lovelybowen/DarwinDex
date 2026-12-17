@@ -41,7 +41,7 @@ class EventTests(unittest.TestCase):
             self.assertEqual(prod.validate("release", event, SHA, "refs/tags/" + TAG), TAG)
 
     def test_website_uses_whole_diff_from_live_commit(self):
-        for path, expected in [("docs/page.md", False), ("apps/admin/index.ts", False),
+        for path, expected in [("playwright.config.ts", False), ("docs/page.md", False), ("apps/admin/index.ts", False),
                                ("apps/api/index.ts", False), ("supabase/schema.sql", False),
                                ("apps/www/page.ts", True), ("packages/design/tokens.css", True),
                                ("apps/h5/a\0package-lock.json", True), ("unknown", True)]:
@@ -93,7 +93,7 @@ class ReleaseTests(unittest.TestCase):
                 raise RuntimeError("smoke failed")
 
         for name, action in dict(check_source=None, already_published=lambda *_: False,
-                                 preflight=None, probe=None, live=self.active.get,
+                                 preflight=None, probe=None, live=self.active.get, latest_core=lambda read: "ok",
                                  probe_root=None, migrate=lambda first: self.events.append("migrate"),
                                  stage=stage, promote=promote, report=None,
                                  host=lambda app: app + ".example.test").items():
@@ -105,6 +105,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(self.events)
             prod.publish(SHA, "")
             self.assertEqual(self.events, ["build-www", "new-www"])
+
+    def test_publish_retry_must_recheck_core_before_migration(self):
+        prod.latest_core.side_effect = RuntimeError("nightly failure after validation")
+        with self.assertRaisesRegex(RuntimeError, "nightly failure"):
+            prod.publish(SHA, TAG)
+        self.assertFalse(self.events)
 
     def test_bootstrap_only_when_all_business_targets_are_unversioned(self):
         for app in prod.BUSINESS:
@@ -156,6 +162,14 @@ class ReleaseTests(unittest.TestCase):
 
 
 class SafetyTests(unittest.TestCase):
+    def test_production_github_reads_exclude_cloud_secrets(self):
+        with patch.dict(os.environ, VERCEL_TOKEN="cloud", DB_PASSWORD="db", GH_TOKEN="github"), \
+                patch.object(prod.subprocess, "check_output", return_value="{}") as proc:
+            prod.github("actions/runs/1/jobs")
+            self.assertEqual(proc.call_args.kwargs["env"], {**prod.BASE_ENV, "GH_TOKEN": "github"})
+            self.assertNotIn("VERCEL_TOKEN", proc.call_args.kwargs["env"])
+            self.assertNotIn("DB_PASSWORD", proc.call_args.kwargs["env"])
+
     def test_missing_workspace_cannot_reach_cloud(self):
         # Keep this test valid after www and admin are added.
         cfg = {"ADMIN_PROJECT_ID": "prj_test", "ADMIN_HOST": "admin.example.test"}

@@ -73,6 +73,8 @@ Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家�
 | [官网](../../.github/workflows/website.yml) | `gh variable set WWW_RELEASE_ENABLED --body true` | 下一次 master 更新时对比线上提交。首次接管占位部署会构建，此后忽略其他应用、文档、测试、迁移和 CI 文件。官网、共享包、锁文件或未知输入变化会构建。Tag、Release 不触发 |
 | [业务应用](../../.github/workflows/release.yml) | `gh variable set BUSINESS_RELEASE_ENABLED --body true` | 用 `gh release create` 指定已合入 master 的提交和新正式版本，发布前检查版本说明及备份。仅[正式 Release 发布事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)触发。普通合入、仅推标签、草稿、预发布不部署 |
 
+[发布前核验](../../ci/release_check.py)用目标 SHA 查唯一已合入 master 的 PR，核对其头提交、来源和 verification、pr-metadata 两项成功记录。无法确认来源、检查失败或记录缺失时停止。官网忽略根目录 `playwright.config.ts` 的单独变更。业务正式 Release 还须通过最近一次已完成的 master 夜间 regression 检查。预检和生产迁移前各查一次，单独重跑发布作业也会复核。这是主干健康条件，发布提交自身的依据仍是对应 PR。尚无记录或核心失败时，先修复并执行 `gh workflow run nightly.yml --ref master`，确认核心成功后再重试。仅 browsers 失败由故障单跟踪。历史工作流缺少新检查时，选择有完整证据的新版本，不移动旧标签。
+
 业务先发布，确认正式玩家域名可用后再接入官网。每次只发一个版本，等本次运行结束后再发布下一版。按[发布脚本](../../ci/production.py)核对以下结果。
 
 1. 事件提交与标签一致，属于 master 第一父链。受保护的生产作业再次核对 Release、标签、既有部署记录、应用和项目归属。已成功的同一发布跳过，拒绝降级和同版本换提交。

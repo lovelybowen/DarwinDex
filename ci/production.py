@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
+from nightly import latest_core
+
 REPO = "lovelybowen/DarwinDex"
 BUSINESS = ("api", "h5", "admin")
 VERSION = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
@@ -97,7 +99,7 @@ def website_changed(previous, sha):
     for path in paths.split("\0"):
         if not path or path.startswith(("docs/", "poc/", "tests/", "supabase/", ".github/", "ci/")):
             continue
-        if path in ("README.md", "AGENTS.md", "GLOSSARY.md", "LICENSE"):
+        if path in ("README.md", "AGENTS.md", "GLOSSARY.md", "LICENSE", "playwright.config.ts"):
             continue
         if path.startswith("apps/") and not path.startswith("apps/www/"):
             continue
@@ -315,6 +317,8 @@ def publish(sha, tag):
         report("Requested version is already live")
         return
     if tag:
+        # A failed publish job can be retried without rerunning validate.
+        report(latest_core(lambda path: json.loads(github(path))))
         migrate(all(not old.sha for old in previous.values()))
     builds = {app: stage(app, sha, tag) for app in plan}
     attempted = []

@@ -7,8 +7,18 @@ trap 'rm -rf "$tools"' EXIT
 install_tool() {
   local name=$1 url=$2 sha=$3 member=$4
   local archive="$tools/$name.tgz"
-  curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$url" -o "$archive"
-  echo "$sha  $archive" | sha256sum --check -
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/darwindex/verification"
+  if [[ -z "${GITHUB_ACTIONS:-}" && -f "$cache/$sha" ]] &&
+     cp -- "$cache/$sha" "$archive" && echo "$sha  $archive" | sha256sum --check -; then
+    echo "Using verified local $name archive"
+  else
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --speed-limit 1024 --speed-time 30 "$url" -o "$archive"
+    echo "$sha  $archive" | sha256sum --check -
+    if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
+      (mkdir -p "$cache" && cp -- "$archive" "$cache/$sha.$BASHPID.tmp" &&
+        mv -T "$cache/$sha.$BASHPID.tmp" "$cache/$sha") || echo "Could not cache $name" >&2
+    fi
+  fi
   tar -xzf "$archive" -C "$tools" "$member"
 }
 

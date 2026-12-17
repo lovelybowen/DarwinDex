@@ -1,5 +1,7 @@
 # 单主干开发，官网与业务应用分开发布
 
+**补充**　[ADR 0015](0015-nightly-verification.md) 细化推送前本地验证范围、主干夜间检查和发布前置条件。
+
 **补充**　[工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 将验收信息预检从代码验证中分开。合入须同时通过 [verification 和 pr-metadata](../engineering/pr-verification.md#合入前的两项检查)，合入后复核两项结果。
 
 **更新**　[ADR 0012](0012-agent-auto-merge.md) 替代下文对项目代理 PR 逐张确认的要求，[ADR 0014](0014-shared-vercel-team.md) 取消首次部署时官网等待隔离授权的条件。其他交付和发布约定继续有效。

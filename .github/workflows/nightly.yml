@@ -1,0 +1,97 @@
+name: Nightly verification
+on:
+  schedule:
+    - cron: '23 19 * * *' # 03:23 UTC+8
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    if: github.repository == 'lovelybowen/DarwinDex' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HEAD_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Select comparison base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api 'repos/{owner}/{repo}/actions/workflows/nightly.yml/runs?branch=master&status=success&per_page=1' --jq '.workflow_runs[0].head_sha // empty')
+          if [[ -z "$base" || "$base" == "$HEAD_SHA" ]]; then base=$(git rev-parse HEAD^); fi
+          git merge-base --is-ancestor "$base" "$HEAD_SHA"
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+      - run: bash ci/baseline.sh
+      - run: npm ci --prefer-offline
+      - name: Full isolated application regression
+        id: suite
+        env:
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
+          INSTALL_CHROMIUM: '1'
+        run: bash ci/application.sh application
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() && steps.suite.outputs.files != '' }}
+        with:
+          name: nightly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.suite.outputs.files }}
+          retention-days: 7
+          if-no-files-found: error
+
+  browsers:
+    if: github.repository == 'lovelybowen/DarwinDex' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:56324
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --prefer-offline
+      - run: npm ci --prefix ci/metrics --ignore-scripts --no-audit --no-fund
+      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
+      - run: npm run build -w @darwindex/www -w @darwindex/h5 -w @darwindex/admin
+      - run: node_modules/.bin/playwright test -c ci/metrics/playwright.config.ts
+
+  track:
+    if: >-
+      !cancelled() && github.repository == 'lovelybowen/DarwinDex' &&
+      github.ref == 'refs/heads/master'
+    needs: [regression, browsers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Record recurring failures or verified recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: python3 ci/nightly.py

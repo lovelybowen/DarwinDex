@@ -5,6 +5,8 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: production-www
@@ -21,6 +23,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: python3 ci/release_check.py website
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: npm ci --prefix ci/tools --ignore-scripts --no-audit --no-fund
       - name: Compare with the live website and promote only changed inputs
         env:
