@@ -1,3 +1,5 @@
+import { identifyScan } from '../apps/api/src/identification.js'
+import { controlledIdentification } from '../packages/ai/controlled-identification.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
@@ -269,3 +271,108 @@ for (const personal of [true, false]) {
     },
   )
 }
+
+async function acceptedScan() {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const { id } = await (await p.request('observations', body)).json()
+  const path = 'observations/' + id + '?instanceId='
+  const check = () => p.request(path + p.instanceId)
+  return { p, id, path, check }
+}
+
+test('one location-free identification survives delivery races and polling, scoped to player and browser', async () => {
+  const { p, id, path, check } = await acceptedScan()
+  assert.deepEqual(await (await check()).json(), { id, stage: 'queued', identification: null })
+  let calls = 0
+  const run = () =>
+    identifyScan(id, async (input) => {
+      calls++
+      assert.deepEqual(Object.keys(input).sort(), ['callId', 'maxOutputTokens', 'model', 'photo'])
+      assert.equal(input.model, 'gemini-3.5-flash-lite')
+      assert.equal(input.maxOutputTokens, 2048)
+      assert.equal(input.callId, id + '/identification')
+      assert.equal((await sharp(input.photo).metadata()).format, 'jpeg')
+      assert.deepEqual(await (await check()).json(), { id, stage: 'identifying', identification: null })
+      return { ...(await controlledIdentification(input)), scientificName: 'Felis silvestris catus' }
+    })
+  await Promise.all([run(), run()])
+  await run()
+  const response = await check()
+  assert.match(response.headers.get('Cache-Control')!, /no-store/)
+  const result = await response.json()
+  assert.partialDeepStrictEqual(result, {
+    id,
+    stage: 'identified',
+    identification: {
+      commonName: { zh: '家猫', en: 'Domestic cat' },
+      scientificName: 'Felis catus',
+      traits: [
+        { zh: '额头M形纹', en: 'M-shaped forehead stripes' },
+        { zh: '白胸毛', en: 'White bib' },
+      ],
+    },
+  })
+  assert.match(result.identification.guide.zh, /额头/)
+  assert.match(result.identification.guide.en, /forehead/)
+  assert.deepEqual(await (await check()).json(), result)
+  assert.equal(calls, 1)
+  assert.equal((await player().request(path + p.instanceId)).status, 404)
+  assert.equal((await p.request(path + randomUUID())).status, 404)
+  localSql("update public.players set disabled=true where id=:'id'", { id: p.id })
+  assert.equal((await check()).status, 401)
+})
+
+test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose a guide', async (t) => {
+  async function verify(stage: string, change: object | null) {
+    const { id, check } = await acceptedScan()
+    await identifyScan(id, async (input) => {
+      if (!change) throw new Error('unavailable')
+      return { ...(await controlledIdentification(input)), ...change }
+    })
+    await identifyScan(id, controlledIdentification)
+    assert.deepEqual(await (await check()).json(), { id, stage, identification: null })
+  }
+  await verify('unknown', null)
+  await verify('unconfirmed', { sourceId: 'fixture:other' })
+  await verify('unconfirmed', { scientificName: 'Other cat' })
+  await verify('outside', { scientificName: 'Other cat', sourceId: 'fixture:other' })
+  const vars = { paused: randomUUID(), other: randomUUID(), release: randomUUID() }
+  const candidate = { sourceId: vars.paused, scientificName: 'Fixture ' + vars.paused }
+  t.after(() => {
+    localSql(
+      `delete from public.scan_pauses where species_id=:'paused';
+      delete from public.published_scan_species where species_id in (:'paused',:'other')`,
+      vars,
+    )
+  })
+  localSql(
+    `insert into public.published_scan_species
+    values(:'paused',:'release',array[:'paused'],'Fixture ' || :'paused','{}','家猫','Cat',true);
+    insert into public.scan_pauses(species_id) values(:'paused')`,
+    vars,
+  )
+  await verify('paused', candidate)
+  localSql(
+    `insert into public.published_scan_species
+    values(:'other',:'release',array[:'other'],'Fixture ' || :'other',array['Fixture ' || :'paused'],'家猫','Cat',true)`,
+    vars,
+  )
+  await verify('unconfirmed', candidate)
+})
+
+test('a late result cannot reopen a released observation', async () => {
+  const { id, check } = await acceptedScan()
+  await identifyScan(id, async (input) => {
+    localSql("update public.player_scans set released_at=now() where id=:'id'", { id })
+    return controlledIdentification(input)
+  })
+  assert.equal((await check()).status, 404)
+  assert.equal(
+    localSql(
+      "select count(*) from public.scan_tasks where observation_id=:'id' and identification is not null",
+      { id },
+    ),
+    '0',
+  )
+})

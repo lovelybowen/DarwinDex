@@ -23,7 +23,11 @@ function gameZone(zone?: string) {
   }
 }
 
-export function playerLogin(origin: string, now: () => number) {
+export function playerLogin(
+  origin: string,
+  now: () => number,
+  startScan?: (id: string) => Promise<void>,
+) {
   const app = new OpenAPIHono({
     defaultHook: (result, c) => {
       if (!result.success) return c.json(loginError('invalid_request'), 400)
@@ -158,6 +162,6 @@ export function playerLogin(origin: string, now: () => number) {
     // Revoke on the server only. A late Set-Cookie here would erase a newer login.
     return c.body(null, 204)
   })
-  app.route('/', playerScans(digest, now))
+  app.route('/', playerScans(digest, now, startScan))
   return app
 }

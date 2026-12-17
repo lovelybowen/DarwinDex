@@ -11,13 +11,20 @@ import {
   submitScan,
   submission,
   activePhoto,
+  scanProgress,
+  ScanStage,
+  Identification,
   ScanReceipt,
   ScannerState,
 } from '../../../packages/contracts/scans.js'
 import { database } from './database.js'
 import { privatePhotos } from './photos.js'
 
-export function playerScans(digest: (value: string) => string, now: () => number) {
+export function playerScans(
+  digest: (value: string) => string,
+  now: () => number,
+  startScan?: (id: string) => Promise<void>,
+) {
   const db = database()
   const photos = privatePhotos()
   const app = new OpenAPIHono<{
@@ -53,6 +60,26 @@ export function playerScans(digest: (value: string) => string, now: () => number
         'id,submissionId:submission_id,receivedAt:received_at,remaining,instance_id,upload_sha256,upload_bytes',
       )
       .eq('player_id', owner)
+  }
+  async function dispatch(id: string, replay = false) {
+    // The receipt is durable even if workflow dispatch is unavailable.
+    try {
+      if (!startScan) return
+      if (replay) {
+        const { data } = await db
+          .from('scan_tasks')
+          .select('player_scans!inner(id)')
+          .eq('observation_id', id)
+          .eq('stage', 'queued')
+          .is('player_scans.released_at', null)
+          .maybeSingle()
+          .throwOnError()
+        if (!data) return
+      }
+      await startScan(id)
+    } catch {
+      console.warn('Scan dispatch pending')
+    }
   }
   const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
   app.openapi(scanner, async (c) => {
@@ -106,6 +133,7 @@ export function playerScans(digest: (value: string) => string, now: () => number
         prior.upload_bytes !== upload.bytes
       )
         return c.json(scanError('conflict', upload.submissionId), 409)
+      await dispatch(prior.id, true)
       return c.json(receipt(prior), 200)
     }
     // Each attempt owns a separate object. A losing race can only remove its own copy.
@@ -145,7 +173,29 @@ export function playerScans(digest: (value: string) => string, now: () => number
       if (result.code === 'unauthorized') return c.json(scanError('unauthorized'), 401)
       return c.json(scanError(result.code, upload.submissionId), 409)
     }
+    if (result.photoKey === key) await dispatch(result.id)
     return c.json(receipt(result), 200)
+  })
+  app.openapi(scanProgress, async (c) => {
+    const { data } = await db
+      .from('player_scans')
+      .select('id,scan_tasks!inner(stage,identification)')
+      .eq('id', c.req.valid('param').id)
+      .eq('instance_id', c.req.valid('query').instanceId)
+      .eq('player_id', c.get('owner'))
+      .is('released_at', null)
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json(scanError('not_found'), 404)
+    const { stage, identification } = data.scan_tasks
+    return c.json(
+      {
+        id: data.id,
+        stage: ScanStage.parse(stage),
+        identification: stage === 'identified' ? Identification.parse(identification) : null,
+      },
+      200,
+    )
   })
   app.openapi(activePhoto, async (c) => {
     const { data } = await db

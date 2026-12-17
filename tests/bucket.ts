@@ -32,3 +32,18 @@ await admin
   .update({ enabled: true, daily_limit_micros: 100000000, reserve_micros: 60000 })
   .eq('singleton', true)
   .throwOnError()
+
+// Published identity fixture for players, separate from the legacy guest catalog.
+await admin
+  .from('published_scan_species')
+  .upsert({
+    species_id: 'f883c440-473b-4983-80a0-c04a13095108',
+    release_id: '91336dbe-7ff5-48d1-b08a-70f95f300c1d',
+    source_ids: ['fixture:cat'],
+    scientific_name: 'Felis catus',
+    synonyms: ['Felis silvestris catus'],
+    zh: '家猫',
+    en: 'Domestic cat',
+    collecting: true,
+  })
+  .throwOnError()

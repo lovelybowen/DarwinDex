@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import type { components } from '@darwindex/contracts/player'
+import s from './guide.module.css'
+
+export type GuideData = {
+  id: string
+  closed: boolean
+  identification: NonNullable<components['schemas']['Identification']>
+}
+
+export function Guide({
+  english,
+  guide,
+  toggle,
+}: {
+  english: boolean
+  guide: GuideData
+  toggle: () => void
+}) {
+  const { closed } = guide
+  const button = useRef<HTMLButtonElement>(null)
+  const focus = useRef(false)
+  useEffect(() => {
+    if (focus.current) button.current?.focus()
+  }, [closed])
+  function switchGuide() {
+    focus.current = true
+    toggle()
+  }
+  if (closed)
+    return (
+      <section className={s.closed}>
+        <h1>{english ? 'Still analyzing' : '分析仍在继续'}</h1>
+        {english ? 'Your card is taking shape.' : '正在绘制你的个体卡。'}
+        <button type="button" ref={button} onClick={switchGuide}>
+          {english ? 'ASK DR. LIN' : '请林博士讲解'}
+        </button>
+      </section>
+    )
+  return (
+    <section
+      className={s.guide}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') switchGuide()
+      }}
+    >
+      <img src="/lin.webp" alt="" />
+      <div className={s.bubble}>
+        <b>{english ? 'DR. LIN' : '林博士'}</b>
+        <Speech
+          english={english}
+          data={guide.identification}
+          close={
+            <button type="button" ref={button} onClick={switchGuide}>
+              {english ? 'Close' : '关闭'}
+            </button>
+          }
+        />
+      </div>
+    </section>
+  )
+}
+
+function Speech({
+  english,
+  data,
+  close,
+}: {
+  english: boolean
+  data: GuideData['identification']
+  close: React.ReactNode
+}) {
+  const [initialEnglish] = useState(english)
+  const [count, reveal] = useState(0)
+  const [expanded, expand] = useState(false)
+  const text = english ? data.guide.en : data.guide.zh
+  const language = english ? 'en' : 'zh'
+  const name = english
+    ? 'It’s a ' + data.commonName.en.toLowerCase() + ', '
+    : '这是' + data.commonName.zh + '，学名是'
+  const end = english ? '! ' : '！'
+  useEffect(() => {
+    if (expanded) return
+    if (english !== initialEnglish) {
+      expand(true)
+      return
+    }
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    let timer: number
+    let index = 0
+    function step() {
+      index++
+      reveal(index)
+      if (index < text.length) {
+        const ch = text[index - 1]!
+        timer = window.setTimeout(
+          step,
+          /[。！？.!?]/.test(ch) ? 180 : /[,，]/.test(ch) ? 95 : english ? 20 : 45,
+        )
+      }
+    }
+    function finish() {
+      clearTimeout(timer)
+      reveal(text.length)
+    }
+    if (motion.matches) finish()
+    else timer = window.setTimeout(step, 180)
+    motion.addEventListener('change', finish)
+    return () => {
+      clearTimeout(timer)
+      motion.removeEventListener('change', finish)
+    }
+  }, [text, english, initialEnglish, expanded])
+  const all = () => {
+    expand(true)
+  }
+  const length = expanded || english !== initialEnglish ? text.length : count
+  return (
+    <>
+      <button
+        type="button"
+        className={s.copy}
+        onClick={all}
+        lang={language}
+        aria-label={name + data.scientificName + end + text}
+      >
+        {name}
+        <span>{data.scientificName}</span>
+        {end}
+        {text.slice(0, length)}
+        <span aria-hidden className={s.rest}>
+          {text.slice(length)}
+        </span>
+      </button>
+      <div className={s.actions}>
+        <button type="button" onClick={all}>
+          {english ? 'Show all' : '显示全文'}
+        </button>
+        {close}
+      </div>
+    </>
+  )
+}
