@@ -114,7 +114,7 @@
 
 ## 生产配置与后续验收
 
-[第五阶段记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)覆盖[基础资源配置](production.md#resources)。首次部署暂缓，以下项目保留待验。配置记录不计入 UAT 通过数。
+[第五阶段记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)覆盖[基础资源配置](production.md#resources)。[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)承接 UAT-01、02、04、20 的首批生产验证。业务三端先行，官网待权限隔离。配置记录不计入 UAT 通过数。
 
 | 承接任务 | 已核对 | 仍需提交的证据 |
 | --- | --- | --- |
@@ -122,7 +122,7 @@
 | [D52] 外部条件 | 域名、服务商与配置区域 | 适用条款、数据处理范围、保留及删除证明 |
 | [D53] 邮件与准入 | 发信域、SMTP 配置与 Auth 设置 | 双语实收、跨域会话、新旧玩家和管理员准入 |
 | [D57] 备份恢复 | 私有分桶及应用凭据的签名 HEAD 结果 | 备份任务、隔离恢复、撤权重放、RPO 与 RTO 实测 |
-| [D60] 开放评审 | 首次部署暂缓的决定 | 运行版本、专项证据、剩余风险与 Sam 的开放决定 |
+| [D60] 开放评审 | 正式域名可直接访问，注册关闭 | 运行版本、专项证据、剩余风险与 Sam 的开放决定 |
 
 ## 跨场景故事
 
@@ -131,7 +131,7 @@
 | 跨场景故事 | 关联验收 | 承接任务 |
 | --- | --- | --- |
 | 54 · 离线恢复与核账 | UAT-07、UAT-14、UAT-35 | [D16]、[D19]、[D54]、[D57]、[D58] |
-| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119) |
+| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122) |
 | 56 · 删除、撤权和恢复 | UAT-23、UAT-31、UAT-33、UAT-39 | [D37]、[D57]、[D60] |
 | 57 · 发布决策 | UAT-24、UAT-25、UAT-36、UAT-51 | [D52]、[D55]、[D56]、[D58]、[D59]、[D60] |
 
