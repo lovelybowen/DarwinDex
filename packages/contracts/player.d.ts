@@ -2038,7 +2038,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Request ID already used for another card */
+                /** @description Request ID already used for another card or action */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2178,7 +2178,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Request ID already used for another card */
+                /** @description Request ID already used for another card or action */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2308,7 +2308,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Request ID already used for another card */
+                /** @description Request ID already used for another card or action */
                 409: {
                     headers: {
                         [name: string]: unknown;

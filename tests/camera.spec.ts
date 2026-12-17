@@ -1360,16 +1360,20 @@ test('disconnect during PUT keeps the frozen frame and reconnect checks the slot
   expect(writes).toBe(0)
 })
 
-async function pendingDiscard(page: Page, exhausted = false) {
-  await page.clock.install()
+async function pendingDiscard(
+  page: Page,
+  exhausted = false,
+  restoring?: { id: string; submissionId: string; cardId: string; progress: Promise<void> },
+) {
+  if (!restoring) await page.clock.install()
   await camera(page, 'live')
-  const id = randomUUID()
-  const cardId = randomUUID()
+  const id = restoring?.id ?? randomUUID()
+  const cardId = restoring?.cardId ?? randomUUID()
   const art = await sharp('tests/fixtures/01D.png').resize(1024, 1024).png().toBuffer()
   const now = '2026-12-15T12:29:05Z'
   const active = {
     id,
-    submissionId: randomUUID(),
+    submissionId: restoring?.submissionId ?? randomUUID(),
     receivedAt: '2026-12-15T11:59:30Z',
     status: 'queued' as const,
     charged: 1 as const,
@@ -1391,8 +1395,9 @@ async function pendingDiscard(page: Page, exhausted = false) {
   await page.route('**/' + id + '/illustration?*', (r) =>
     r.fulfill({ body: art, contentType: 'image/png' }),
   )
-  await page.route('**/observations/' + id + '?*', (r) =>
-    r.fulfill({
+  await page.route('**/observations/' + id + '?*', async (r) => {
+    await restoring?.progress
+    return r.fulfill({
       json: {
         id,
         stage: 'identified',
@@ -1405,8 +1410,8 @@ async function pendingDiscard(page: Page, exhausted = false) {
           guide: { zh: '白胸毛', en: 'White bib' },
         },
       },
-    }),
-  )
+    })
+  })
   await page.route('**/' + id + '/card?*', (r) =>
     r.fulfill({
       json: {
@@ -1430,12 +1435,51 @@ async function pendingDiscard(page: Page, exhausted = false) {
   await page.goto('/')
   return {
     writes,
+    id,
+    submissionId: active.submissionId,
     cardId,
     commit: () => {
       ended = true
     },
   }
 }
+
+test('discard hides a frozen photo in a restoring tab before the progress reply arrives', async ({
+  page,
+  context,
+}) => {
+  const source = await pendingDiscard(page)
+  const other = await context.newPage()
+  let resume!: () => void
+  const progress = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  const restored = await pendingDiscard(other, false, { ...source, progress })
+  const photo = other.getByAltText('Frozen photo')
+  await expect(photo).toBeVisible()
+  await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
+    await progress
+    source.commit()
+    restored.commit()
+    return r.fulfill({
+      json: {
+        id: source.cardId,
+        status: 'discarded',
+        original: false,
+        receipt: null,
+        expiresAt: '2026-12-15T12:30:00Z',
+        discardedAt: '2026-12-15T12:29:10Z',
+      } satisfies Decision,
+    })
+  })
+  await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
+  await page.getByRole('dialog').getByText('Discard card', { exact: true }).click()
+  await expect(photo).toHaveCount(0)
+  resume()
+  await expect(other.locator('video')).toBeVisible()
+  await expect(photo).toHaveCount(0)
+  expect(restored.writes).toEqual([])
+})
 
 for (const english of [true, false])
   test(

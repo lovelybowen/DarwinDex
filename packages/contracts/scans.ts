@@ -267,7 +267,7 @@ export const CardDecision = z
 const decisionResponses = {
   200: reply('Current collection state and original settlement, if any', CardDecision),
   404: error('Card unavailable in this browser', 'not_found'),
-  409: error('Request ID already used for another card', 'conflict'),
+  409: error('Request ID already used for another card or action', 'conflict'),
   ...failures,
 }
 export const saveCard = createRoute({

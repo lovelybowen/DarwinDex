@@ -136,7 +136,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     let displayedCard: string | undefined
     function announceDiscard(id: string, phase: 'pending' | 'check') {
-      const message = 'discard.' + phase + '.' + id
+      const message = ['discard', phase, id, submissionId].join('.')
       if (channel && !signal.aborted) channel.postMessage(message)
       else {
         try {
@@ -438,13 +438,16 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     // Hide matching private content as soon as confirmation is sent. The
     // initiating tab can disappear without delivering its final message.
     function otherDiscard(message: unknown) {
-      if (!displayedCard || celebrating || typeof message !== 'string') return false
-      const pending = message === 'discard.pending.' + displayedCard
-      if (!pending && message !== 'discard.check.' + displayedCard) return false
+      if (celebrating || typeof message !== 'string' || !message.startsWith('discard.')) return false
+      const [, phase, id, submission] = message.split('.')
+      // A recovering tab can already have the photo but not yet the card ID.
+      if (!id || (id !== displayedCard && (!submissionId || submissionId !== submission))) return true
       generation++
-      show({ kind: 'loading' })
+      photo = undefined
+      concealed = true
+      setView({ kind: 'loading' })
       clearTimeout(timer)
-      const id = displayedCard
+      const pending = phase === 'pending'
       if (pending)
         timer = window.setTimeout(async () => {
           // If the sender closed, check once for an already committed result.

@@ -4449,7 +4449,7 @@
             }
           },
           "409": {
-            "description": "Request ID already used for another card",
+            "description": "Request ID already used for another card or action",
             "content": {
               "application/json": {
                 "schema": {
@@ -4720,7 +4720,7 @@
             }
           },
           "409": {
-            "description": "Request ID already used for another card",
+            "description": "Request ID already used for another card or action",
             "content": {
               "application/json": {
                 "schema": {
@@ -4977,7 +4977,7 @@
             }
           },
           "409": {
-            "description": "Request ID already used for another card",
+            "description": "Request ID already used for another card or action",
             "content": {
               "application/json": {
                 "schema": {
