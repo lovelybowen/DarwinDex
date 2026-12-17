@@ -1,14 +1,8 @@
 import { z } from 'zod'
 
-export type CompareRanges = (
-  context: 'wild' | 'pet' | 'captive' | 'transported' | 'held' | 'packaged' | 'unknown',
-  candidates: readonly { visualSupport: number; evidence: string; range: readonly string[] }[],
-) => number | undefined
-
 export type Identify = (request: {
   callId: string
   photo: Uint8Array
-  compareRanges?: CompareRanges
   model: 'gemini-3.5-flash-lite'
   maxOutputTokens: 2048
 }) => Promise<unknown>
@@ -28,7 +22,7 @@ const pair = (zh: number, en: number) =>
   })
 
 const noAnimal = z.strictObject({ clear: z.literal(false), reason: z.literal('no_animal') })
-const candidate = z.strictObject({
+export const candidate = z.strictObject({
   clear: z.literal(true),
   subject: z.enum(['single', 'distinct_center']),
   evidence: z.array(z.string().trim().min(1)).min(1),
@@ -52,14 +46,12 @@ export async function identifyPhoto(
   photo: Uint8Array,
   identify: Identify,
   callId = task + '/identification',
-  compareRanges?: CompareRanges,
 ) {
   const output = await identify({
     callId,
     photo,
     model: 'gemini-3.5-flash-lite',
     maxOutputTokens: 2048,
-    ...(compareRanges ? { compareRanges } : {}),
   })
   return parseIdentification(output)
 }

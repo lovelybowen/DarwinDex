@@ -1,4 +1,4 @@
-import { regionalComparison } from '../apps/api/src/region.js'
+import { regionalSelection } from '../apps/api/src/region.js'
 import { recoverScan, reconcileFee, type Recovery } from '../apps/api/src/recovery.js'
 import { RejectedUnbilled, PermanentScanFailure, reportCall } from '../apps/api/src/scan-calls.js'
 import {
@@ -2441,11 +2441,33 @@ test('discovery point is private, immutable on replay and retained only for the 
   )
 })
 
-test('regional assistance checks separate authorization, scope, boundary, subject and visual support', async () => {
+test('regional assistance checks separate authorization, scope, boundary, subject and visual support', async (t) => {
   const p = player()
   const body = await p.put((await sample()).photo)
   const { id } = await (await p.request('observations', { ...body, discovery })).json()
   assert.ok(id)
+  const species = randomUUID()
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity,category_id,card_profile)
+    select :'species',gen_random_uuid(),array[:'species'],'Fixture orientalis','模拟东鸟','Eastern bird',true,'common','birds',card_profile
+      from public.published_scan_species where 'fixture:cat'=any(source_ids)`,
+    { species },
+  )
+  t.after(() => {
+    localSql("delete from public.published_scan_species where species_id=:'species'", { species })
+  })
+  const answer = (sourceId: string, scientificName: string) => ({
+    clear: true,
+    subject: 'single',
+    sourceId,
+    scientificName,
+    evidence: ['white wing stripe'],
+    guide: { zh: '翅膀上有白色条纹。', en: 'See the white wing stripe?' },
+    traits: [{ zh: '白色翼斑', en: 'White wing patch' }],
+  })
+  const a = { answer: answer('west', 'Fixture occidentalis'), visualSupport: 1 }
+  const b = { answer: answer(species, 'Fixture orientalis'), visualSupport: 1 }
+  const tie = { clear: false, context: 'wild', alternatives: [a, b] }
   let conversions = 0
   const grant = {
     observationId: id,
@@ -2457,6 +2479,10 @@ test('regional assistance checks separate authorization, scope, boundary, subjec
       assert.deepEqual(fix, discovery)
       return ['US-OR']
     },
+    wildRanges: new Map([
+      ['west', ['US-CA']],
+      [species, ['US-OR']],
+    ]),
   }
   for (const missing of [
     { informed: false },
@@ -2464,41 +2490,68 @@ test('regional assistance checks separate authorization, scope, boundary, subjec
     { verified: false },
     { observationId: randomUUID() },
   ])
-    assert.equal(await regionalComparison(id, { ...grant, ...missing }), undefined)
+    assert.equal(await regionalSelection(id, tie, { ...grant, ...missing }), tie)
+  for (const context of ['pet', 'held', 'captive', 'transported', 'packaged', 'unknown']) {
+    const input = { ...tie, context }
+    assert.equal(await regionalSelection(id, input, grant), input)
+  }
   assert.equal(conversions, 0)
-  for (const codes of [[], ['US', 'CA'], ['CA-BC', 'US-OR'], ['US-CA', 'unknown'], ['street']])
-    assert.equal(await regionalComparison(id, { ...grant, areas: () => codes }), undefined)
+  for (const codes of [
+    [],
+    ['US', 'CA'],
+    ['CA-BC', 'US-OR'],
+    ['US-CA', 'unknown'],
+    ['street'],
+    ['US-CA', 'US-OR'],
+  ])
+    assert.equal(await regionalSelection(id, tie, { ...grant, areas: () => codes }), tie)
   assert.equal(
-    await regionalComparison(id, {
+    await regionalSelection(id, tie, {
       ...grant,
       areas: () => {
         throw Error('unavailable')
       },
     }),
-    undefined,
+    tie,
   )
-  const a = { range: ['California'], visualSupport: 1, evidence: 'black chin' }
-  const b = { range: ['Oregon'], visualSupport: 1, evidence: 'white wing stripe' }
-  const country = await regionalComparison(id, { ...grant, areas: () => ['US-CA', 'US-OR'] })
-  assert.ok(country)
-  assert.equal(country('wild', [a, b]), undefined)
-  assert.equal(country('wild', [{ ...a, range: ['United States'] }, b]), 0)
-  const swapped = await regionalComparison(id, { ...grant, areas: () => ['US-CA'] })
-  assert.equal(swapped?.('wild', [a, b]), 0)
+  const country = { ...grant, areas: () => ['US-CA', 'US-OR'] }
+  assert.equal(
+    await regionalSelection(id, tie, {
+      ...country,
+      wildRanges: new Map([
+        ['west', ['US']],
+        [species, ['US-OR']],
+      ]),
+    }),
+    tie,
+  )
+  assert.deepEqual(
+    await regionalSelection(id, tie, {
+      ...country,
+      wildRanges: new Map([
+        ['west', ['CA']],
+        [species, ['US-OR']],
+      ]),
+    }),
+    b.answer,
+  )
+  assert.deepEqual(await regionalSelection(id, tie, { ...grant, areas: () => ['US-CA'] }), a.answer)
+  for (const replacement of [
+    { ...a, visualSupport: 2 },
+    { ...a, answer: { ...a.answer, evidence: [' '] } },
+    b,
+  ]) {
+    const input = { ...tie, alternatives: [replacement, b] }
+    assert.equal(await regionalSelection(id, input, grant), input)
+  }
   let checked = false
   await identifyScan(
     id,
     async (input) => {
-      const compare = input.compareRanges
-      assert.ok(compare)
-      assert.equal(compare('wild', [a, b]), 1)
-      assert.equal(compare('wild', [{ ...a, visualSupport: 2 }, b]), undefined)
-      assert.equal(compare('wild', [a, { ...b, evidence: ' ' }]), undefined)
-      assert.equal(compare('wild', [b, b]), undefined)
-      for (const subject of ['pet', 'held', 'captive', 'transported', 'packaged', 'unknown'] as const)
-        assert.equal(compare(subject, [a, b]), undefined)
+      // The model has already produced its guide and labels before comparison.
+      assert.deepEqual(Object.keys(input).sort(), ['callId', 'maxOutputTokens', 'model', 'photo'])
       checked = true
-      return controlledIdentification(input)
+      return tie
     },
     grant,
   )
@@ -2511,7 +2564,7 @@ test('regional assistance checks separate authorization, scope, boundary, subjec
   })
   assert.ok(prompt)
   const status = await (await p.request('observations/' + id + '?instanceId=' + p.instanceId)).json()
-  assert.equal(status.identification.scientificName, 'Felis catus')
+  assert.equal(status.identification.scientificName, 'Fixture orientalis')
   assert.doesNotMatch(prompt + JSON.stringify(status), /43\.12345|Oregon|US-OR|region|discovery/i)
   const result = await p.request('cards/' + status.cardId + '/discard', {
     confirmed: true,
@@ -2520,7 +2573,7 @@ test('regional assistance checks separate authorization, scope, boundary, subjec
   })
   assert.equal(result.status, 200)
   assert.equal(pointCount(id), '0')
-  assert.equal(await regionalComparison(id, grant), undefined)
+  assert.equal(await regionalSelection(id, tie, grant), tie)
 })
 
 test('terminal rejection clears the discovery point while keeping the original receipt', async () => {
@@ -2559,4 +2612,49 @@ test('concurrent discovery points cannot mix or overwrite coordinates on the win
   await p.request('observations', { ...body, discovery: { latitude: 0, longitude: 0 } })
   assert.deepEqual(await point(), saved)
   assert.equal((await p.scanner()).remaining, 4)
+})
+
+test('discovery point reads recheck disposition and session after intervening requests', async () => {
+  const p = player()
+  let interrupt: (() => Promise<void>) | undefined
+  const fetch = globalThis.fetch
+  globalThis.fetch = async (...args) => {
+    const response = await fetch(...args)
+    if (interrupt && /\/(published_scan_species|rpc\/dex_card)(\?|$)/.test(response.url)) {
+      const run = interrupt
+      interrupt = undefined
+      await run()
+    }
+    return response
+  }
+  try {
+    for (const action of ['discard', 'signout']) {
+      const { id } = await (
+        await p.request('observations', { ...(await p.put((await sample()).photo)), discovery })
+      ).json()
+      await identifyScan(id, controlledIdentification)
+      await illustrateScan(id, controlledIllustration(privatePhotos().read))
+      const detail = 'observations/' + id + '/card?instanceId=' + p.instanceId
+      const card = await (await p.request(detail)).json()
+      assert.deepEqual(card.discovery, discovery)
+      const key = { requestId: randomUUID(), instanceId: p.instanceId }
+      const path = 'cards/' + card.id
+      if (action === 'discard') {
+        interrupt = async () => {
+          assert.equal((await p.request(path + '/discard', { ...key, confirmed: true })).status, 200)
+        }
+        assert.equal((await p.request(detail)).status, 404)
+      } else {
+        assert.equal((await p.request(path + '/save', key)).status, 200)
+        const dex = await (await p.request('dex')).json()
+        interrupt = async () => {
+          localSql("delete from public.player_sessions where player_id=:'id'", { id: p.id })
+        }
+        assert.equal((await p.request('dex/' + dex.entries[0].key + '/cards')).status, 401)
+      }
+      assert.equal(interrupt, undefined)
+    }
+  } finally {
+    globalThis.fetch = fetch
+  }
 })

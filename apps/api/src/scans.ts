@@ -387,6 +387,16 @@ export function playerScans(
       rarity: pending.rarity,
     })
 
+    if (card.discovery) {
+      const active = await activeScan(
+        c.get('owner'),
+        c.req.valid('param').id,
+        c.req.valid('query').instanceId,
+        'id',
+      )
+      if (!active.data) return c.json(scanError('not_found'), 404)
+      if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
+    }
     return c.json(card, 200)
   })
   async function authorized(c: Context<PlayerEnv>) {
@@ -482,7 +492,12 @@ export function playerScans(
       })
       .throwOnError()
     if (!data) return c.json(scanError('not_found'), 404)
-    return c.json(DexCard.parse(data), 200)
+    const card = DexCard.parse(data)
+    if (card.discovery) {
+      if (!(await ownedCard(c, card.id)).data) return c.json(scanError('not_found'), 404)
+      if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
+    }
+    return c.json(card, 200)
   })
   app.openapi(markRead, async (c) => {
     const { data } = await db

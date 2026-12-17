@@ -1,5 +1,6 @@
+import { z } from 'zod'
+import { candidate } from '../../../packages/jobs/identification.js'
 import { database } from './database.js'
-import type { CompareRanges } from '../../../packages/jobs/identification.js'
 
 // Only a trusted service may supply this, never the H5 submission. No such
 // approval is configured on the live path pending external verification.
@@ -8,48 +9,48 @@ export type RegionalApproval = {
   informed: boolean
   consented: boolean
   verified: boolean
-  // Offline lookup of all areas consistent with this fix, including
-  // uncertainty. No reverse geocoding request or free-form address.
+  // Offline coverage including uncertainty. Never reverse geocode remotely.
   areas: (point: { latitude: number; longitude: number }) => readonly string[]
+  wildRanges: ReadonlyMap<string, readonly string[]>
 }
 
-// Small controlled vocabulary for the isolated adapter. Unknown areas
-// cannot be promoted to a confident match at a border.
+// Controlled vocabulary for the isolated adapter. Missing or unrecognized
+// coverage is not evidence against a candidate.
 const areas = new Map([
-  ['US-CA', ['United States', 'California']],
-  ['US-OR', ['United States', 'Oregon']],
-  ['US', ['United States']],
-  ['CA', ['Canada']],
-  ['CA-BC', ['Canada', 'British Columbia']],
+  ['US-CA', { country: 'United States', state: 'California' }],
+  ['US-OR', { country: 'United States', state: 'Oregon' }],
+  ['US', { country: 'United States' }],
+  ['CA', { country: 'Canada' }],
+  ['CA-BC', { country: 'Canada', state: 'British Columbia' }],
 ])
-
 function commonRegion(codes: readonly string[]) {
   const first = areas.get(codes[0] ?? '')
-  if (!first || !codes.every((code) => areas.get(code)?.[0] === first[0])) return
-  return codes.every((code) => code === codes[0]) ? (first[1] ?? first[0]) : first[0]
+  if (!first || !codes.every((code) => areas.get(code)?.country === first.country)) return
+  return codes.every((code) => code === codes[0]) ? first : { country: first.country }
 }
 
-// Expose only a tie-break between visually supported alternatives. The
-// adapter receives an index, never place text to echo into a guide or tag.
-function comparison(region: string): CompareRanges {
-  return (context, candidates) => {
-    if (context !== 'wild' || candidates.length < 2) return
-    const best = candidates[0]!.visualSupport
-    if (!(best > 0) || !candidates.every((c) => c.visualSupport === best && c.evidence.trim())) return
-    const index = candidates.findIndex((c) => c.range.includes(region))
-    if (index < 0 || candidates.some((c, i) => i !== index && c.range.includes(region))) return
-    return index
-  }
-}
+// A single response may offer equally supported alternatives. Only compare
+// after the provider has finished producing all bilingual content.
+const tie = z.strictObject({
+  clear: z.literal(false),
+  context: z.literal('wild'),
+  alternatives: z
+    .array(z.strictObject({ visualSupport: z.number().positive(), answer: candidate }))
+    .min(2),
+})
 
-export async function regionalComparison(task: string, approval?: RegionalApproval) {
+export async function regionalSelection(task: string, output: unknown, approval?: RegionalApproval) {
   if (
     approval?.observationId !== task ||
     approval.informed !== true ||
     approval.consented !== true ||
     approval.verified !== true
   )
-    return
+    return output
+  const result = tie.safeParse(output)
+  if (!result.success) return output
+  const { alternatives } = result.data
+  if (!alternatives.every((item) => item.visualSupport === alternatives[0]!.visualSupport)) return output
   try {
     const { data } = await database()
       .from('discovery_locations')
@@ -57,11 +58,28 @@ export async function regionalComparison(task: string, approval?: RegionalApprov
       .eq('observation_id', task)
       .abortSignal(AbortSignal.timeout(300))
       .maybeSingle()
-    if (!data) return
+    if (!data) return output
     const region = commonRegion(approval.areas(data))
-    if (region) return comparison(region)
+    if (!region) return output
+    let selection
+    for (const { answer } of alternatives) {
+      const range = approval.wildRanges.get(answer.sourceId)?.map((code) => areas.get(code))
+      if (!range?.length || range.includes(undefined)) return output
+      // A country-wide range overlaps every state in it and vice versa.
+      if (
+        range.some(
+          (area) =>
+            area?.country === region.country &&
+            (!region.state || !area.state || area.state === region.state),
+        )
+      ) {
+        if (selection) return output
+        selection = answer
+      }
+    }
+    return selection ?? output
   } catch {
     // Optional context must never interrupt the scan or log the fix.
-    return
+    return output
   }
 }
