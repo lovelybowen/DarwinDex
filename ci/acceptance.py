@@ -114,6 +114,26 @@ def comments(issue):
             if c["user"]["login"] == "github-actions[bot]"]
 
 
+def acceptance_marker(number):
+    return f"<!-- darwindex-accepted pr={number} -->"
+
+
+def acceptance_comment(pr, summary):
+    number = pr["number"]
+    marker = acceptance_marker(number)
+    checks = verification(number, pr["head"])
+    metadata = verification(number, pr["head"], metadata=True)
+    return (f"## 交付验收通过\n\n[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
+               f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
+               f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。"
+               f"\n\n{summary}\n\n{marker}")
+
+
+def remaining_blockers(issue):
+    return {task["number"]: task["issue_dependencies_summary"]["blocked_by"]
+            for task in pages(f"issues/{issue}/dependencies/blocking") if task["state"] == "open"}
+
+
 def accept(pr):
     if not pr["merged"] or START not in (pr["body"] or ""):
         return
@@ -124,17 +144,12 @@ def accept(pr):
             and current["head"]["sha"] == pr["head"]["sha"] and evidence(current) == (issue, summary),
             "PR or acceptance evidence changed after merge")
     open_task = eligible(issue)
-    marker = f"<!-- darwindex-accepted pr={number} -->"
+    marker = acceptance_marker(number)
     previous = [c for c in comments(issue) if marker in c]
     if not open_task and not previous:
         print(f"#{issue} closed separately")
         return
-    checks = verification(number, pr["head"])
-    metadata = verification(number, pr["head"], metadata=True)
-    comment = (f"## 交付验收通过\n\n[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
-               f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
-               f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。"
-               f"\n\n{summary}\n\n{marker}")
+    comment = acceptance_comment(pr, summary)
     if not previous:
         gh("issue", "comment", issue, "--repo", REPO, "--body-file", "-", body=comment)
         previous = [c for c in comments(issue) if marker in c]
@@ -145,9 +160,8 @@ def accept(pr):
     require((result["state"], result["state_reason"]) == ("closed", "completed"),
             "Failed to confirm completion")
     print(f"Completed #{issue} for PR #{number}")
-    for task in pages(f"issues/{issue}/dependencies/blocking"):
-        if task["state"] == "open":
-            print(f"#{task['number']} remaining blockers: {task['issue_dependencies_summary']['blocked_by']}")
+    for successor, count in remaining_blockers(issue).items():
+        print(f"#{successor} remaining blockers: {count}")
 
 
 if __name__ == "__main__":

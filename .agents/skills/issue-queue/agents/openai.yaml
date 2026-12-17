@@ -1,0 +1,6 @@
+interface:
+  display_name: "DarwinDex 串行开发"
+  short_description: "按实时依赖逐票启动新线程，在合并和验收后继续或暂停队列"
+  default_prompt: "使用 $issue-queue 检查我指定的 DarwinDex 任务并按要求串行执行。"
+policy:
+  allow_implicit_invocation: false
