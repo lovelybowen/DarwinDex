@@ -6,6 +6,7 @@ import {
   browserId,
   firstPresentation,
   freeze,
+  locateCapture,
   scanClient,
   type ScanOutcome,
   type ScannerState,
@@ -396,10 +397,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         setSaved(undefined)
         startedAt = Date.now()
         progress = estimate.queued
-        photo = await freeze(video)
+        const frame = freeze(video)
+        const locate = locateCapture(startedAt)
+        photo = await frame
         waiting = true
         showWait({ checking: !navigator.onLine })
-        submissionId = await client.upload(photo, startedAt)
+        submissionId = await client.upload(photo, startedAt, locate)
         await receive(false)
       } catch (error) {
         if (!submissionId && !signal.aborted && navigator.onLine) {

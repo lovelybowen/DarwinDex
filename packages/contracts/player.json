@@ -362,6 +362,27 @@
           "charged"
         ]
       },
+      "DiscoveryPoint": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false,
+        "description": "This capture only. Save privately for the owner. No identification consent."
+      },
       "PendingCard": {
         "type": "object",
         "properties": {
@@ -384,6 +405,27 @@
           "foundOn": {
             "type": "string",
             "format": "date"
+          },
+          "discovery": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude"
+            ],
+            "additionalProperties": false
           },
           "nickname": {
             "type": "string"
@@ -956,6 +998,27 @@
           "foundOn": {
             "type": "string",
             "format": "date"
+          },
+          "discovery": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude"
+            ],
+            "additionalProperties": false
           },
           "nickname": {
             "type": "string"
@@ -3212,24 +3275,37 @@
           "content": {
             "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/Upload"
+                "type": "object",
+                "properties": {
+                  "submissionId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "instanceId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "instanceId"
-                    ],
-                    "additionalProperties": false
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 8388608
+                  },
+                  "instanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "discovery": {
+                    "$ref": "#/components/schemas/DiscoveryPoint"
                   }
-                ]
+                },
+                "required": [
+                  "submissionId",
+                  "sha256",
+                  "bytes",
+                  "instanceId"
+                ],
+                "additionalProperties": false
               }
             }
           }

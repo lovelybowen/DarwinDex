@@ -313,6 +313,33 @@ export type Database = {
           },
         ];
       };
+      discovery_locations: {
+        Row: {
+          latitude: number;
+          longitude: number;
+          observation_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          latitude: number;
+          longitude: number;
+          observation_id: string;
+        };
+        Update: {
+          latitude?: number;
+          longitude?: number;
+          observation_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discovery_locations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       eligible_guests: {
         Row: {
           owner_id: string;
@@ -1344,6 +1371,20 @@ export type Database = {
       };
       read_player_session: { Args: { session_hash: string }; Returns: Json };
       rebuild_dex: { Args: { owner_id: string }; Returns: undefined };
+      receive_located_scan: {
+        Args: {
+          asset_key: string;
+          browser_id: string;
+          digest: string;
+          lat: number;
+          lon: number;
+          owner_id: string;
+          session_hash: string;
+          size_bytes: number;
+          submission: string;
+        };
+        Returns: Json;
+      };
       receive_observation: {
         Args: {
           digest: string;

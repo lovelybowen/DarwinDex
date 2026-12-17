@@ -26,6 +26,38 @@ export function browserId() {
   })
 }
 
+// Start only on SCAN. Take a fresh fix if available when the upload finishes.
+// Neither the permission prompt nor a late callback can hold up submission.
+export function locateCapture(startedAt: number) {
+  let point: components['schemas']['DiscoveryPoint'] | undefined
+  const timeout = 5000
+  try {
+    navigator.geolocation?.getCurrentPosition(
+      ({ coords, timestamp }) => {
+        if (!(
+          timestamp >= startedAt &&
+          timestamp <= startedAt + timeout &&
+          Date.now() <= startedAt + timeout
+        ))
+          return
+        const { latitude, longitude } = coords
+        if (
+          Number.isFinite(latitude) &&
+          Math.abs(latitude) <= 90 &&
+          Number.isFinite(longitude) &&
+          Math.abs(longitude) <= 180
+        )
+          point = { latitude, longitude }
+      },
+      () => {},
+      { maximumAge: 0, timeout },
+    )
+  } catch {
+    // A disabled browser API is equivalent to declining.
+  }
+  return () => point
+}
+
 export function freeze(video: HTMLVideoElement) {
   const canvas = document.createElement('canvas')
   const scale = Math.min(1, 2560 / Math.max(video.videoWidth, video.videoHeight))
@@ -144,7 +176,8 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     }
     return data
   }
-  async function upload(photo: Blob, startedAt: number) {
+  let capture: { submissionId: string; discovery: components['schemas']['DiscoveryPoint'] } | undefined
+  async function upload(photo: Blob, startedAt: number, locate: ReturnType<typeof locateCapture>) {
     const sha256 = await digestHex(await photo.arrayBuffer())
     const body = { submissionId: crypto.randomUUID(), sha256, bytes: photo.size }
     const ticket = await api.POST('/v1/player/uploads', { params: { header }, body, signal: signal() })
@@ -157,6 +190,8 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     })
     if (!put.ok) throw new Error('Upload failed')
     lifetime.throwIfAborted()
+    const discovery = locate()
+    capture = discovery ? { submissionId: body.submissionId, discovery } : undefined
     // Persist only the reference to an already uploaded object, never an offline photo.
     sessionStorage.setItem(key, JSON.stringify({ ...body, instanceId }))
     rememberWait(waitKey(body.submissionId), { startedAt, progress: estimate.queued })
@@ -173,6 +208,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
         signal: signal(),
       })
       if (data) {
+        capture = undefined
         sessionStorage.removeItem(key)
         return data
       }
@@ -180,10 +216,14 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     }
     const { data, error, response } = await api.POST('/v1/player/observations', {
       params: { header },
-      body,
+      body: {
+        ...body,
+        discovery: capture?.submissionId === body.submissionId ? capture.discovery : undefined,
+      },
       signal: signal(),
     })
     if (error && ![400, 409, 422].includes(response.status)) throw error
+    capture = undefined
     sessionStorage.removeItem(key)
     if (error) {
       forgetWait(waitKey(body.submissionId))

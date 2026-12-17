@@ -22,7 +22,7 @@ const pair = (zh: number, en: number) =>
   })
 
 const noAnimal = z.strictObject({ clear: z.literal(false), reason: z.literal('no_animal') })
-const candidate = z.strictObject({
+export const candidate = z.strictObject({
   clear: z.literal(true),
   subject: z.enum(['single', 'distinct_center']),
   evidence: z.array(z.string().trim().min(1)).min(1),
