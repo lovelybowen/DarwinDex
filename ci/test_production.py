@@ -2,6 +2,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from io import BytesIO
+from urllib.error import HTTPError
 import unittest
 from unittest.mock import patch
 
@@ -62,7 +64,8 @@ class EventTests(unittest.TestCase):
         with patch.dict(os.environ, SUPABASE_PROJECT_REF="a" * 20, DB_PASSWORD="stub",
                         DB_POOLER="aws-0-ap-southeast-1.pooler.supabase.com",
                         VERCEL_TOKEN="not-for-db"), patch.object(prod.subprocess, "run") as run:
-            prod.migrate()
+            with patch.object(prod, "report"):
+                prod.migrate()
             first, second = run.call_args_list
             self.assertIn("--dry-run", first.args[0])
             self.assertNotIn("--dry-run", second.args[0])
@@ -161,3 +164,16 @@ class SafetyTests(unittest.TestCase):
             self.assertNotIn("stub", args)
             self.assertNotIn("DB_PASSWORD", cli.call_args.kwargs["env"])
             self.assertNotIn("GH_TOKEN", cli.call_args.kwargs["env"])
+
+    def test_api_probe_requires_matching_revision_and_unauthenticated_session(self):
+        revision = json.dumps({"app": "api", "sha": SHA}).encode()
+        unauthorized = HTTPError("https://api.example.test", 401, "Unauthorized", {},
+                                 BytesIO(b'{"code":"unauthorized"}'))
+        with patch.object(prod.HTTP, "open", side_effect=[BytesIO(revision), unauthorized]):
+            prod.probe("api", "api.example.test", SHA)
+        with patch.object(prod.HTTP, "open", return_value=BytesIO(revision)), \
+                self.assertRaisesRegex(RuntimeError, "revision"):
+            prod.probe("api", "api.example.test", OLD)
+        with patch.object(prod.HTTP, "open", side_effect=[BytesIO(revision), BytesIO()]), \
+                self.assertRaisesRegex(RuntimeError, "smoke"):
+            prod.probe("api", "api.example.test", SHA)

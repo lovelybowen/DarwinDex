@@ -202,8 +202,9 @@ def probe(app, domain, sha):
                        timeout=10) as response:
             require(app != "api" and response.status == 200, f"Unexpected {app} smoke result")
     except urllib.error.HTTPError as error:
-        if app != "api" or error.code != 401 or json.load(error).get("code") != "unauthorized":
-            raise
+        with error:
+            if app != "api" or error.code != 401 or json.load(error).get("code") != "unauthorized":
+                raise
 
 
 def stage(app, sha, tag):
