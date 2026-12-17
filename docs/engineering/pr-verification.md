@@ -20,7 +20,7 @@ bash ci/baseline.sh
 根据 [scope 的输出](../../ci/verify.py)决定是否继续。
 
 - `[]` 表示只跑基线，例如只改项目说明或 `poc/`。实验代码和实验文档不做语法、测试或链接检查。仓库统一的凭据扫描和敏感路径检查仍然生效。
-- `["application"]` 表示还需在干净隔离环境按[首次准备](local-development.md#首次准备)执行 [ci/application.sh](../../ci/application.sh)，使用本次 PR 的 `BASE_SHA`。应用、共享包、迁移、测试、`DESIGN.md`、CI 脚本和未知路径都会触发此项。当前验证覆盖 API、H5 和受控家猫流程。
+- `["application"]` 表示还需在干净隔离环境按[隔离复验 PR](local-development.md#隔离复验-pr)执行 [ci/application.sh](../../ci/application.sh)，使用本次 PR 的 `BASE_SHA`。应用、共享包、迁移、测试、`DESIGN.md`、CI 脚本和未知路径都会触发此项。当前验证覆盖 API、H5、模拟邮件、受控家猫和迁移演练。临时服务与开发数据库隔离，PR 不使用云端部署凭据。
 
 ## 1.0 任务如何验收
 

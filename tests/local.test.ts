@@ -7,7 +7,7 @@ test('legacy tester flag cannot expose the guest sample on remote services', (t)
   t.after(() => {
     process.env = original
   })
-  process.env = { NEXT_PUBLIC_DEVELOP_TESTERS: '1' }
+  process.env = { NODE_ENV: 'test', NEXT_PUBLIC_DEVELOP_TESTERS: '1' }
   assert.equal(localGuestEnabled(), false)
   for (const port of [56321, 56421]) {
     process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${port}`
