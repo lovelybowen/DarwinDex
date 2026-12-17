@@ -49,6 +49,9 @@
   color: var(--muted);
   font: inherit;
 }
+.identity time {
+  display: inline-block;
+}
 .identity span {
   color: var(--info);
 }
@@ -140,9 +143,15 @@
 .stats strong:lang(en) {
   font: var(--heading-en);
 }
-nav button.current[data-key='side'][aria-current='page'] {
-  background: var(--gold);
-  color: var(--canvas);
+.panel button.retry {
+  min-width: var(--tap-min);
+  padding: var(--micro) var(--gap);
+  color: var(--info);
+  text-decoration: underline;
+}
+.panel button:disabled {
+  background: var(--raised);
+  color: var(--muted);
 }
 .dialog {
   margin: auto;

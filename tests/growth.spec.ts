@@ -36,7 +36,7 @@ test('growth shows the account calendar, progress and remaining XP across both l
     return r.fulfill({ json: summary })
   })
   await openProfile(page)
-  await expect(page.getByText('Joined Dec 10, 2026')).toBeVisible()
+  await expect(page.locator('time[datetime="2026-12-10"]')).toBeVisible()
   for (const english of [true, false]) {
     if (!english) await page.getByRole('button', { name: '简体中文' }).click()
     for (const [width, height] of [
@@ -109,7 +109,10 @@ test('growth retries an unavailable read and conceals the old account after revo
   await page.route('**/v1/player/growth', (r) => r.abort(), { times: 1 })
   await openProfile(page)
   await expect(page.getByText('Could not load your progress.')).toBeVisible()
-  await page.getByRole('button', { name: 'Retry' }).click()
+  const retry = page.getByRole('button', { name: 'Retry' })
+  const box = await retry.boundingBox()
+  expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44)
+  await retry.click()
   await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toBeVisible()
   await page.route('**/v1/player/growth', (r) =>
     r.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } }),
@@ -117,4 +120,64 @@ test('growth retries an unavailable read and conceals the old account after revo
   await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
   await expect(page.getByLabel('Email address')).toBeEnabled()
   await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toHaveCount(0)
+})
+
+test('growth picks up an auto-save from another device while the streak is open', async ({ page }) => {
+  await page.clock.install()
+  let committed = false
+  await page.route('**/v1/player/growth', (r) =>
+    r.fulfill({
+      json: committed
+        ? summary
+        : {
+            ...summary,
+            level: 1,
+            totalXp: 90,
+            progress: 90,
+            nextLevelXp: 100,
+            unread: false,
+            cards: 3,
+            species: 1,
+            streak: 3,
+            days: summary.days.map((d, i) => ({ ...d, explored: i >= 3 && i < 6 })),
+          },
+    }),
+  )
+  await openProfile(page)
+  await page.getByRole('button', { name: /Streak/ }).click()
+  await expect(page.getByRole('heading', { name: '3 days in a row' })).toBeVisible()
+  committed = true
+  await page.clock.fastForward(61000)
+  await expect(page.getByRole('heading', { name: '4 days in a row' })).toBeVisible()
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(
+    'aria-description',
+    'New collection',
+  )
+})
+
+test('growth retry target meets the touch minimum in Chinese and the profile key reflects a pending logout', async ({
+  page,
+}) => {
+  await page.route('**/v1/player/growth', (r) => r.abort())
+  await openProfile(page)
+  await page.getByRole('button', { name: '简体中文' }).click()
+  const retry = page.getByRole('button', { name: '重试' })
+  await expect(retry).toBeVisible()
+  const box = await retry.boundingBox()
+  expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44)
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route('**/v1/player/session', async (r) => {
+    await pending
+    return r.fulfill({ status: 204 })
+  })
+  await page.getByRole('button', { name: '退出登录' }).click()
+  const profile = page.getByRole('button', { name: '个人资料' })
+  await expect(profile).toBeDisabled()
+  expect(await profile.evaluate((el) => getComputedStyle(el).backgroundImage)).toEqual('none')
+  finish()
 })
