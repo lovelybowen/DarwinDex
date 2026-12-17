@@ -81,7 +81,7 @@ export function Scanner({
         </svg>
         {tr('图鉴', 'DEX')}
       </button>
-      <div className={s.display} role="status">
+      <div className={s.display} role="status" data-large={remaining >= 100}>
         {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
         <strong>
           {extraRemaining > 0
@@ -151,7 +151,9 @@ export function Scanner({
               : paused
                 ? tr(
                     '剩余次数不变，仍可查看图鉴和个人资料。',
-                    `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
+                    remaining === 1
+                      ? 'You still have 1 scan. You can still use your Dex and Profile.'
+                      : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
                   )
                 : tr(
                     '本次未受理，个人次数不变。',

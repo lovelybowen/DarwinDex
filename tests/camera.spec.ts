@@ -649,3 +649,25 @@ test('budget restriction is rechecked at UTC midnight before the next personal r
   await expect(page.getByText('4/5')).toBeVisible()
   expect(reads).toBe(2)
 })
+
+test('three-digit scan totals keep their unit on a narrow screen at 125%', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await camera(page, 'live')
+  await page.route('**/v1/player/scanner?*', (r) =>
+    r.fulfill({ json: scannerState({ extraRemaining: 95 }) }),
+  )
+  await page.goto('/')
+  const value = page.getByText('100 SCANS', { exact: true })
+  await expect(value).toBeVisible()
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '125%'
+    await document.fonts.ready
+  })
+  expect(
+    await value.evaluate(
+      (el) =>
+        el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)) &&
+        el.scrollWidth <= el.parentElement!.clientWidth,
+    ),
+  ).toBe(true)
+})
