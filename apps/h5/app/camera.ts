@@ -99,7 +99,7 @@ function controlsFor(track: MediaStreamTrack, update: (controls: Controls) => vo
   }
 }
 
-export function useCamera() {
+export function useCamera(enabled = true) {
   const video = useRef<HTMLVideoElement>(null)
   const actions = useRef<ReturnType<typeof controlsFor> | null>(null)
   const [controls, setControls] = useState<Controls>({})
@@ -107,6 +107,7 @@ export function useCamera() {
   const [attempt, retry] = useState(0)
 
   useEffect(() => {
+    if (!enabled) return
     const element = video.current!
     let generation = 0
     function release() {
@@ -169,6 +170,6 @@ export function useCamera() {
       window.removeEventListener('pagehide', release)
       release()
     }
-  }, [attempt])
+  }, [attempt, enabled])
   return { video, controls, state, actions, retry: () => retry((n) => n + 1) }
 }

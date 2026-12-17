@@ -12,6 +12,8 @@ rehearse_migration() {
   rehearse_migration 20261216000100_guest_isolation
   rehearse_migration 20261216000200_player_login
   rehearse_migration 20261216000300_players
+  rehearse_migration 20261217000100_player_scans
+  rehearse_migration 20261217000200_receive_scan
   cat <<'SQL'
 do $$
 begin
@@ -43,6 +45,8 @@ SQL
   rehearse_migration 20261216000100_guest_isolation
   rehearse_migration 20261216000200_player_login
   rehearse_migration 20261216000300_players
+  rehearse_migration 20261217000100_player_scans
+  rehearse_migration 20261217000200_receive_scan
   cat <<'SQL'
 do $$
 declare prior record; replay record;

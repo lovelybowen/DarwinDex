@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+import { localSql } from './fixtures'
+import { playerCode } from './mail'
 import { expect, test, type Page } from '@playwright/test'
 
 const player = {
@@ -13,6 +16,9 @@ async function camera(
   mode: 'denied' | 'live' | 'missing' | 'late' | 'basic' | 'unknown' | 'front',
 ) {
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
+  await page.route('**/v1/player/scanner?*', (route) =>
+    route.fulfill({ json: { remaining: 5, active: null, restriction: null } }),
+  )
   await page.addInitScript((mode) => {
     const record = (key: string, value: unknown) => {
       document.documentElement.dataset[key] = JSON.stringify(value)
@@ -131,7 +137,10 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await page.getByText('Back to scanner').click()
   await page.getByText('SCAN takes and sends one photo.').click()
   await expect(page.getByText(/Authorized admins/)).toBeVisible()
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
+  expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length])).toEqual([
+    ['darwindex.browser'],
+    0,
+  ])
   expect(writes).toEqual([])
 })
 
@@ -250,3 +259,81 @@ for (const locale of ['zh-CN', 'en'])
     await expect(page.getByRole('heading', { name: /Camera interrupted|相机已中断/ })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
   })
+
+test('one SCAN freezes the camera and recovers a lost receipt without a second upload', async ({
+  page,
+}) => {
+  const email = randomUUID() + '@example.test'
+  localSql("insert into public.player_admissions(email) values (:'email')", { email })
+  await camera(page, 'live')
+  await page.unroute('**/v1/player/session')
+  await page.unroute('**/v1/player/scanner?*')
+  await page.goto('/')
+  await page.getByLabel('Email address').fill(email)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
+  await page.getByLabel('Email code').fill(await playerCode(email))
+  await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
+  await expect(page.getByText('5/5')).toBeVisible()
+  let uploads = 0
+  page.on('request', (r) => {
+    if (r.method() === 'PUT') uploads++
+  })
+  let accepted
+  await page.route('**/v1/player/observations', async (route) => {
+    const response = await route.fetch()
+    accepted = await response.json()
+    await route.abort()
+  })
+  const lookup = page.waitForResponse('**/v1/player/submissions/*')
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+  await expect(page.locator('header')).toHaveText('ANALYZING')
+  await expect(page.getByRole('button', { name: /ANALYZING/ })).toBeDisabled()
+  await expect(page.locator('video')).toHaveCount(0)
+  expect(await (await lookup).json()).toEqual(accepted)
+  expect(accepted).toMatchObject({ charged: 1, remaining: 4 })
+  await page.reload()
+  await expect(page.getByText('12%')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Frozen photo' })).toBeVisible()
+  expect(uploads).toBe(1)
+})
+
+test('a second open tab switches its live view to the accepted scan, without uploading', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage()
+  let accepted = false
+  let uploads = 0
+  for (const tab of [page, other]) {
+    await camera(tab, 'live')
+    await tab.route('**/v1/player/scanner?*', (r) =>
+      r.fulfill({
+        json: {
+          remaining: accepted ? 4 : 5,
+          active: accepted ? { id: 'active' } : null,
+          restriction: null,
+        },
+      }),
+    )
+    await tab.route('**/v1/player/uploads', (r) =>
+      r.fulfill({ json: { putUrl: 'http://127.0.0.1:3000/photo' } }),
+    )
+    await tab.route('**/photo', (r) => {
+      uploads++
+      return r.fulfill({ status: 200 })
+    })
+    await tab.route('**/v1/player/observations', (r) => {
+      accepted = true
+      return r.fulfill({ json: { id: 'active' } })
+    })
+    await tab.route('**/active/photo?*', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
+    await tab.goto('/')
+    await expect(tab.locator('video')).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+  await expect(other.getByRole('img', { name: 'Frozen photo' })).toBeVisible()
+  await expect(other.locator('video')).toHaveCount(0)
+  expect(uploads).toBe(1)
+})

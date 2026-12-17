@@ -1,0 +1,99 @@
+import { createRoute, z } from '@hono/zod-openapi'
+import { Ticket, Upload } from './observations.js'
+
+const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } })
+const reply = <T extends z.ZodType>(description: string, schema: T) => ({
+  description,
+  content: json(schema),
+})
+const error = (description: string, code: string) =>
+  reply(description, z.object({ code: z.literal(code) }))
+const security = [{ player: [] }]
+const headers = z.object({ 'x-player-id': z.uuid().toLowerCase() })
+const failures = {
+  400: error('Invalid request', 'invalid_request'),
+  401: error('Missing or expired player session', 'unauthorized'),
+  403: error('Wrong origin or player changed', 'forbidden'),
+  503: error('Check the original submission before retrying', 'unavailable'),
+}
+export const ScanReceipt = z
+  .object({
+    id: z.uuid(),
+    submissionId: z.uuid(),
+    receivedAt: z.iso.datetime({ offset: true }),
+    status: z.literal('queued'),
+    remaining: z.number().int().nonnegative(),
+    charged: z.literal(1),
+  })
+  .openapi('ScanReceipt')
+export const ScannerState = z
+  .object({
+    resetAt: z.iso.datetime({ offset: true }),
+    remaining: z.number().int().nonnegative(),
+    restriction: z.enum(['exhausted', 'paused', 'budget']).nullable(),
+    active: z.object(ScanReceipt.shape).nullable(),
+  })
+  .openapi('ScannerState')
+export const scanner = createRoute({
+  method: 'get',
+  path: '/v1/player/scanner',
+  security,
+  request: { headers, query: z.object({ instanceId: z.uuid().toLowerCase() }) },
+  responses: {
+    200: reply('Current balance and the active scan in this browser', ScannerState),
+    ...failures,
+  },
+})
+export const playerUpload = createRoute({
+  method: 'post',
+  path: '/v1/player/uploads',
+  security,
+  request: { headers, body: { required: true, content: json(Upload) } },
+  responses: {
+    200: reply('PUT the exact location-free JPEG within five minutes. No scan charged.', Ticket),
+    ...failures,
+  },
+})
+export const submission = createRoute({
+  method: 'get',
+  path: '/v1/player/submissions/{id}',
+  security,
+  request: { headers, params: z.object({ id: z.uuid().toLowerCase() }) },
+  responses: {
+    200: reply('Original receipt including balance at acceptance', ScanReceipt),
+    404: error('No receipt for this player', 'not_found'),
+    ...failures,
+  },
+})
+export const submitScan = createRoute({
+  method: 'post',
+  path: '/v1/player/observations',
+  security,
+  request: {
+    headers,
+    body: { required: true, content: json(Upload.extend({ instanceId: z.uuid().toLowerCase() })) },
+  },
+  responses: {
+    200: reply('Accepted once or replayed with original balance', ScanReceipt),
+    409: reply(
+      'Changed content, busy browser or intake refused',
+      z.object({ code: z.enum(['conflict', 'occupied', 'exhausted', 'paused', 'budget']) }),
+    ),
+    422: error('Missing, corrupt or unsafe JPEG', 'invalid_upload'),
+    ...failures,
+  },
+})
+export const activePhoto = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}/photo',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: {
+      description: 'Private active scan for this browser',
+      content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: error('No active scan here', 'not_found'),
+    ...failures,
+  },
+})

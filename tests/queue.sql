@@ -36,3 +36,28 @@ begin
   end;
 end $$;
 rollback;
+
+-- Reject the final player outbox write. The slot, debit and reservation must all roll back.
+begin;
+alter table public.scan_tasks add constraint simulate_scan_failure check (false) not valid;
+do $$
+declare
+  owner_id uuid := gen_random_uuid();
+  address text := owner_id::text || '@example.test';
+  held bigint := (select count(*) from public.scan_reservations);
+begin
+  insert into auth.users(id,email) values (owner_id,address);
+  insert into public.player_admissions values (address);
+  insert into public.players(id,identity_id,nickname,time_zone) values (owner_id,owner_id,'Scout','UTC');
+  insert into public.player_sessions(token_hash,player_id) values ('test-scan',owner_id);
+  begin
+    perform public.receive_scan(owner_id,'test-scan',gen_random_uuid(),gen_random_uuid(),repeat('a',64),100,'synthetic');
+    raise exception 'Expected the task write to fail';
+  exception when check_violation then
+    if exists (select from public.player_scans where player_id=owner_id)
+       or (select count(*) from public.scan_reservations) <> held then
+      raise exception 'Failed scan was partially accepted';
+    end if;
+  end;
+end $$;
+rollback;

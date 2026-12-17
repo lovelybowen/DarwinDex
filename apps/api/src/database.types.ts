@@ -295,6 +295,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      player_scans: {
+        Row: {
+          game_day: string;
+          id: string;
+          instance_id: string;
+          photo_key: string;
+          player_id: string;
+          received_at: string;
+          released_at: string | null;
+          remaining: number;
+          submission_id: string;
+          upload_bytes: number;
+          upload_sha256: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          game_day: string;
+          id?: string;
+          instance_id: string;
+          photo_key: string;
+          player_id: string;
+          received_at: string;
+          released_at?: string | null;
+          remaining: number;
+          submission_id: string;
+          upload_bytes: number;
+          upload_sha256: string;
+        };
+        Update: {
+          game_day?: string;
+          id?: string;
+          instance_id?: string;
+          photo_key?: string;
+          player_id?: string;
+          received_at?: string;
+          released_at?: string | null;
+          remaining?: number;
+          submission_id?: string;
+          upload_bytes?: number;
+          upload_sha256?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_scans_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       player_sessions: {
         Row: {
           active_at: string;
@@ -355,6 +406,82 @@ export type Database = {
           time_zone?: string;
         };
         Relationships: [];
+      };
+      scan_policy: {
+        Row: {
+          daily_limit_micros: number;
+          enabled: boolean;
+          reserve_micros: number;
+          singleton: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          daily_limit_micros?: number;
+          enabled?: boolean;
+          reserve_micros?: number;
+          singleton?: boolean;
+        };
+        Update: {
+          daily_limit_micros?: number;
+          enabled?: boolean;
+          reserve_micros?: number;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      scan_reservations: {
+        Row: {
+          budget_day: string;
+          micros: number;
+          observation_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          budget_day: string;
+          micros: number;
+          observation_id: string;
+        };
+        Update: {
+          budget_day?: string;
+          micros?: number;
+          observation_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      scan_tasks: {
+        Row: {
+          next_attempt_at: string;
+          observation_id: string;
+          stage: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          next_attempt_at?: string;
+          observation_id: string;
+          stage?: string;
+        };
+        Update: {
+          next_attempt_at?: string;
+          observation_id?: string;
+          stage?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scan_tasks_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       species: {
         Row: {
@@ -445,6 +572,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      receive_scan: {
+        Args: {
+          asset_key: string;
+          browser_id: string;
+          digest: string;
+          owner_id: string;
+          session_hash: string;
+          size_bytes: number;
+          submission: string;
+        };
+        Returns: Json;
+      };
       redeem_admin_code: {
         Args: {
           answer: string;
@@ -470,6 +609,10 @@ export type Database = {
       reserve_player_code: {
         Args: { address_key: string; at_time: string; origin_key: string };
         Returns: string;
+      };
+      scan_availability: {
+        Args: { decision: string; owner_id: string; zone: string };
+        Returns: Json;
       };
     };
     Enums: {

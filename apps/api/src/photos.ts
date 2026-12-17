@@ -47,7 +47,11 @@ export function privatePhotos() {
       })
       return signed.url
     },
-    async accept(owner: string, upload: Upload) {
+    async discard(key: string) {
+      const response = await s3.fetch(env.R2_BUCKET_URL + '/' + key, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Photo cleanup unavailable')
+    },
+    async accept(owner: string, upload: Upload, playerKey?: string) {
       const response = await s3.fetch(temp(owner, upload))
       if (response.status === 404) return false
       if (!response.ok) throw new Error('Upload storage unavailable')
@@ -61,17 +65,32 @@ export function privatePhotos() {
       let clean: Uint8Array<ArrayBuffer>
       try {
         const image = sharp(bytes, { limitInputPixels: 16_777_216, failOn: 'warning' })
-        if ((await image.metadata()).format !== 'jpeg') return false
+        const metadata = await image.metadata()
+        if (metadata.format !== 'jpeg') return false
+        // Camera canvas output has no EXIF, XMP or IPTC. Reject these containers
+        // before re-encoding, including unparsed APP1 and APP13 location tags.
+        if (
+          playerKey &&
+          (metadata.exif ||
+            metadata.xmp ||
+            metadata.iptc ||
+            Buffer.from(bytes).includes(Buffer.from([0xff, 0xe1])) ||
+            Buffer.from(bytes).includes(Buffer.from([0xff, 0xed])))
+        )
+          return false
         clean = new Uint8Array(await image.autoOrient().jpeg({ quality: 94 }).toBuffer())
       } catch {
         return false
       }
       // A still-valid temporary PUT must never be able to overwrite the accepted photo.
-      const saved = await s3.fetch(env.R2_BUCKET_URL + '/photos/' + path(owner, upload), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'image/jpeg' },
-        body: clean,
-      })
+      const saved = await s3.fetch(
+        env.R2_BUCKET_URL + '/' + (playerKey ?? 'photos/' + path(owner, upload)),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: clean,
+        },
+      )
       if (!saved.ok) throw new Error('Photo storage unavailable')
       return true
     },

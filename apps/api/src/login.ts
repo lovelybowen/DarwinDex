@@ -1,3 +1,4 @@
+import { playerScans } from './scans.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { HTTPException } from 'hono/http-exception'
 import { createTransport } from 'nodemailer'
@@ -152,5 +153,6 @@ export function playerLogin(origin: string, now: () => number) {
     deleteCookie(c, 'player', { path: '/v1/player' })
     return c.body(null, 204)
   })
+  app.route('/', playerScans(digest, now))
   return app
 }

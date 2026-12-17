@@ -1,0 +1,110 @@
+import createFetch from 'openapi-fetch'
+import type { components, paths } from '@darwindex/contracts/player'
+
+export type ScannerState = components['schemas']['ScannerState']
+type Submission = components['schemas']['Upload'] & { instanceId: string }
+
+export function browserId() {
+  function identify() {
+    const key = 'darwindex.browser'
+    const saved = localStorage.getItem(key)
+    if (saved) return saved
+    const id = crypto.randomUUID()
+    localStorage.setItem(key, id)
+    return id
+  }
+  return navigator.locks ? navigator.locks.request('darwindex.browser', identify) : identify()
+}
+
+export function freeze(video: HTMLVideoElement) {
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 2560 / Math.max(video.videoWidth, video.videoHeight))
+  canvas.width = Math.round(video.videoWidth * scale)
+  canvas.height = Math.round(video.videoHeight * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !canvas.width || !canvas.height || video.readyState < 2) throw new Error('No frame')
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => {
+        if (blob && blob.type === 'image/jpeg' && blob.size <= 8388608) resolve(blob)
+        else reject(new Error('Invalid frame'))
+      },
+      'image/jpeg',
+      0.9,
+    ),
+  )
+}
+
+export function scanClient(playerId: string, instanceId: string, lifetime: AbortSignal) {
+  const api = createFetch<paths>({
+    baseUrl: process.env.NEXT_PUBLIC_API_URL,
+    credentials: 'include',
+    cache: 'no-store',
+  })
+  const header = { 'x-player-id': playerId }
+  const signal = () => AbortSignal.any([lifetime, AbortSignal.timeout(20000)])
+  const key = 'submission.' + playerId + '.' + instanceId
+
+  async function current() {
+    const { data, error } = await api.GET('/v1/player/scanner', {
+      params: { header, query: { instanceId } },
+      signal: signal(),
+    })
+    if (error) throw error
+    return data
+  }
+  async function restore(id: string) {
+    const { data, error } = await api.GET('/v1/player/observations/{id}/photo', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+      parseAs: 'blob',
+    })
+    if (error) throw error
+    return data
+  }
+  async function upload(photo: Blob) {
+    const digest = await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())
+    const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+    const body = { submissionId: crypto.randomUUID(), sha256, bytes: photo.size }
+    const ticket = await api.POST('/v1/player/uploads', { params: { header }, body, signal: signal() })
+    if (ticket.error) throw ticket.error
+    const put = await fetch(ticket.data.putUrl, {
+      method: 'PUT',
+      body: photo,
+      signal: signal(),
+      referrerPolicy: 'no-referrer',
+    })
+    if (!put.ok) throw new Error('Upload failed')
+    lifetime.throwIfAborted()
+    // Persist only the reference to an already uploaded object, never an offline photo.
+    sessionStorage.setItem(key, JSON.stringify({ ...body, instanceId }))
+  }
+
+  async function confirm(checkFirst: boolean) {
+    const pending = sessionStorage.getItem(key)
+    if (!pending) return
+    const body: Submission = JSON.parse(pending)
+    if (checkFirst) {
+      const { data, error } = await api.GET('/v1/player/submissions/{id}', {
+        params: { header, path: { id: body.submissionId } },
+        signal: signal(),
+      })
+      if (data) {
+        sessionStorage.removeItem(key)
+        return data
+      }
+      if (error.code !== 'not_found') throw error
+    }
+    const { data, error } = await api.POST('/v1/player/observations', {
+      params: { header },
+      body,
+      signal: signal(),
+    })
+    if (error && ['unavailable', 'unauthorized', 'forbidden'].includes(error.code)) throw error
+    sessionStorage.removeItem(key)
+    if (error) throw error
+    return data
+  }
+  return { current, restore, upload, confirm, hasPending: () => sessionStorage.getItem(key) !== null }
+}
