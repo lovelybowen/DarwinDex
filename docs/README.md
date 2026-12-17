@@ -21,7 +21,8 @@
 | 哪一端负责，如何从游客样例升级 | [技术方案与相关 ADR](engineering/darwindex-1.0-architecture.md) · [迁移边界](engineering/darwindex-1.0-architecture.md#current) |
 | 识别、绘图和费用如何验证 | [模型选型与验证](engineering/player-models.md) · [用量与成本](engineering/player-models.md#cost) · [外部待核验项](product/darwindex-1.0-prd.md#open) |
 | 如何定位原稿并验收界面 | [界面开发与视觉验收](engineering/visual-verification.md) · [共享视觉规范](../DESIGN.md) |
-| 怎么启动和交付 | [本地开发](engineering/local-development.md) · [PR 验证](engineering/pr-verification.md) · [环境与发布](engineering/darwindex-1.0-architecture.md#ops) · [生产接入清单](engineering/production.md) · [ADR 0011](adr/0011-master-and-releases.md) |
+| 怎么启动和交付 | [本地开发](engineering/local-development.md) · [PR 验证](engineering/pr-verification.md) · [环境与发布](engineering/darwindex-1.0-architecture.md#ops) · [ADR 0011](adr/0011-master-and-releases.md) |
+| 生产已配置什么，首次部署前还缺什么 | [资源与权限](engineering/production.md#resources) · [首次部署与注册检查](engineering/production.md#first-deploy) · [后续验收](engineering/darwindex-1.0-acceptance.md#production) |
 | 哪些任务共同覆盖一个场景 | [验收追踪表](engineering/darwindex-1.0-acceptance.md) · [设备和测量目标](engineering/darwindex-1.0-acceptance.md#verification) · [开放条件](engineering/darwindex-1.0-architecture.md#release) |
 
 ## 维护与追溯
