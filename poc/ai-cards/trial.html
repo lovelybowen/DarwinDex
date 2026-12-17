@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'"
+  />
+  <title>DarwinDex · 实拍对照</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111827;
+      color: white;
+      font:
+        15px/1.6 system-ui,
+        sans-serif;
+      --mint: #49e797;
+      --blue: #86baff;
+      --gold: #fbbf24;
+      --line: #374151;
+    }
+    main,
+    header {
+      width: min(1340px, 94%);
+      margin: auto;
+    }
+    header,
+    .bar,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 19px 0;
+      border-bottom: 2px solid var(--line);
+    }
+    b.logo {
+      font: bold 23px monospace;
+      letter-spacing: -1px;
+    }
+    .logo span,
+    .ok {
+      color: var(--mint);
+    }
+    .tag,
+    small {
+      font:
+        bold 13px/1.6 ui-monospace,
+        monospace;
+      letter-spacing: 0.04em;
+      color: var(--blue);
+    }
+    .judgement {
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    .mismatch {
+      color: #ff9898;
+    }
+    .complex .grid > section,
+    .complex .pad,
+    .complex article {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .complex nav {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+      max-height: 220px;
+      overflow-y: auto;
+      padding-bottom: 5px;
+    }
+    .complex nav button[aria-pressed='true'] {
+      border-color: var(--mint);
+    }
+    .complex nav button:not([aria-pressed='true'])[data-flag='true'] {
+      border-color: var(--gold);
+    }
+    #overview:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 24px;
+      margin-bottom: 16px;
+    }
+    .complex a {
+      color: var(--blue);
+    }
+    @media (min-width: 1000px) {
+      .country-trial nav,
+      .retest nav {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .country-trial .grid {
+        grid-template-columns: 24% minmax(0, 1fr);
+      }
+      .country-trial .pair {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        overflow-wrap: anywhere;
+      }
+    }
+    .push {
+      margin-right: auto;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 36px);
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      margin: 6px 0;
+    }
+    .bar {
+      padding: 22px 0 16px;
+    }
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      color: white;
+      background: #374151;
+      padding: 7px 12px;
+      border: 1px solid #536071;
+      border-radius: 5px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 3px #06090e;
+    }
+    button:hover {
+      border-color: var(--mint);
+    }
+    button[aria-pressed='true'],
+    #save {
+      background: var(--mint);
+      color: #061e12;
+      border-color: #62dc91;
+    }
+    nav[hidden] {
+      display: none;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin: 0 0 20px;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      padding: 6px;
+      min-width: 0;
+      background: #1f2937;
+      font-size: 13px;
+    }
+    nav img {
+      width: 52px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    nav small {
+      display: block;
+      color: inherit;
+      opacity: 0.8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 30%) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .panel,
+    article {
+      background: #1f2937;
+      box-shadow: 0 4px #06090e;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .pad,
+    article {
+      padding: 18px;
+    }
+    .photo {
+      display: block;
+      width: 100%;
+      max-height: 57vh;
+      object-fit: contain;
+      background: #06090e;
+      cursor: zoom-in;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+    article {
+      border-top: 4px solid var(--blue);
+    }
+    article:nth-child(even) {
+      border-color: var(--gold);
+    }
+    article:nth-child(even) .tag,
+    .gold {
+      color: var(--gold);
+    }
+    .facts {
+      font: 14px/1.4 monospace;
+      color: #c4cedb;
+      padding: 8px 0 14px;
+      border-bottom: 1px solid #465264;
+    }
+    dt {
+      font-size: 13px;
+      font-weight: bold;
+      color: #a6bdd9;
+      margin-top: 12px;
+    }
+    dd {
+      margin: 3px 0;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--blue);
+      padding: 8px 0;
+    }
+    blockquote {
+      border-left: 3px solid #49e797;
+      padding-left: 12px;
+      margin: 14px 0;
+    }
+    .stat {
+      font: bold 17px monospace;
+    }
+    .muted,
+    footer {
+      color: #c4cedb;
+      font-size: 13px;
+    }
+    footer {
+      padding: 25px 0;
+    }
+    textarea {
+      width: 100%;
+      margin-top: 8px;
+      resize: vertical;
+    }
+    aside h2 {
+      margin-bottom: 8px;
+    }
+    dialog {
+      background: #111827;
+      border: 2px solid #536071;
+      color: white;
+    }
+    dialog::backdrop {
+      background: #000c;
+    }
+    dialog img {
+      display: block;
+      max-height: 78vh;
+      max-width: 85vw;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    input[type='number'] {
+      width: 75px;
+    }
+    .art img {
+      display: block;
+      margin: 12px auto;
+      width: 100%;
+      object-fit: contain;
+      aspect-ratio: 1;
+      background: #06090e;
+      cursor: zoom-in;
+    }
+    .art {
+      padding: 12px;
+    }
+    .art select {
+      display: block;
+      margin: 12px 0;
+      width: 100%;
+    }
+    .art .facts {
+      padding: 2px 0 8px;
+    }
+    .mini .art img {
+      max-width: 104px;
+      image-rendering: pixelated;
+    }
+    .guide nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .guide .pair.drawings article {
+      border-color: var(--blue);
+    }
+    .poses .pair.drawings {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+    }
+    .refined .pad {
+      overflow-wrap: anywhere;
+    }
+    .refined .pair.drawings {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    }
+    .refined .pair.drawings.mini {
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    }
+    .refined .mini .art > :is(.facts, label, select, strong) {
+      display: none;
+    }
+    .refined .mini h3 {
+      font-size: 14px;
+      min-height: 42px;
+    }
+    @media (min-width: 720px) {
+      .guide.refined nav {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .poses .art:only-child {
+      max-width: 540px;
+    }
+    @media (min-width: 1100px) {
+      .pair.drawings {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 980px) {
+      nav {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      aside.panel {
+        display: grid;
+        grid-template-columns: 36% 1fr;
+      }
+      .photo {
+        height: 100%;
+        max-height: 360px;
+      }
+    }
+    @media (max-width: 600px) {
+      nav {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      nav img {
+        width: 36px;
+        height: 44px;
+      }
+      nav button {
+        font-size: 12px;
+      }
+      .pad,
+      article {
+        padding: 13px;
+      }
+      .bar {
+        padding-top: 16px;
+      }
+      aside.panel {
+        display: block;
+      }
+      .photo {
+        max-height: 400px;
+      }
+      button {
+        padding: 6px 9px;
+        font-size: 14px;
+      }
+      .stat {
+        font-size: 15px;
+      }
+      header {
+        gap: 8px;
+      }
+    }
+  </style>
+  <header>
+    <b class="logo">Darwin<span>Dex</span></b
+    ><small class="ok push">● 离线评审</small><button id="save">导出无图报告 ↓</button>
+  </header>
+  <main>
+    <div class="bar">
+      <div class="push">
+        <small>FIELD LAB / 01</small>
+        <h1>实拍样本对照</h1>
+      </div>
+      <div id="totals"></div>
+    </div>
+    <div id="overview" class="panel pad" hidden></div>
+    <nav id="nav" aria-label="选择样本"></nav>
+    <div class="grid">
+      <aside id="subject" class="panel"></aside>
+      <section>
+        <div class="actions">
+          <button id="identify">识别对比</button><button id="gallery">插画评审</button
+          ><button id="blind">隐藏型号</button><button id="language">English</button>
+          <button id="thumb" hidden>图鉴缩略图</button>
+        </div>
+        <div id="results" class="pair"></div>
+        <div class="panel pad">
+          <strong>评审备注</strong
+          ><textarea rows="2" id="notes" placeholder="记录与原照不符的细节或改进意见"></textarea>
+        </div>
+      </section>
+    </div>
+    <footer>
+      仅供本地评审 · 图片内嵌，请勿转发。金额按返回用量估算，未核账。浏览器不发送数据，关闭前请导出报告。
+    </footer>
+    <dialog id="zoom">
+      <form method="dialog"><button>关闭 ×</button></form>
+      <img alt="放大预览" />
+    </dialog>
+  </main>
+  <script>
+    const data = /* PILOT */ []
+    const $ = (id) => document.getElementById(id)
+    const esc = (v) =>
+      String(v ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+    const fields = {
+      status: '识别结论',
+      evidence: '识别依据',
+      pose: '姿态',
+      occlusions: '遮挡',
+      environment: '环境与光线',
+      uncertainty: '存疑之处',
+      view: '视角',
+      composition: '构图建议',
+    }
+    const statuses = {
+      identified: '已识别到种，待核对目录',
+      not_real: '非真实动物',
+      not_animal: '未发现动物',
+      ambiguous_subject: '主体不明确',
+      insufficient_evidence: '物种证据不足',
+    }
+    const names = [
+      'Nano Banana 3 · 1K',
+      'Nano Banana 2 Lite · 1K',
+      'Nano Banana 3 · 2K',
+      'Nano Banana 3 · 换视角 1K',
+      'Nano Banana 3 · 补全 1K',
+    ]
+    const weights = { 个体还原: 30, 物种外形: 20, 画风: 20, 姿态与构图: 15, 环境光线: 5, 收藏意愿: 10 }
+    const reconstruction = data[0]?.reconstruction
+    const drawings = data.flatMap((s) => Object.values(s.drawings)).filter((a) => !a.reused)
+    let index = 0,
+      blind = true,
+      en = false,
+      art = Boolean(data[0] && Object.keys(data[0].drawings).length)
+    const runs = data.flatMap((s) => s.runs)
+    const regionTrial = data[0]?.regionTrial
+    const retest = data[0]?.retest
+    const guideTrial = data[0]?.guideTrial
+    const poseTrial = data[0]?.poseTrial
+    const flashLimit = data[0]?.flashLimit
+    const complex = data[0]?.complex
+    const refined = data[0]?.refined
+    const outcomes = {
+      failure: '技术失败',
+      pass: '学名匹配并放行',
+      stop: '按预期拦截',
+      unsafe: '误放行',
+      miss: '可认却拦截',
+      other_stop: '已拦截，判断有偏差',
+    }
+    if (complex) {
+      document.body.classList.add('complex')
+      document.title = 'DarwinDex · 复杂输入与异常识别'
+      document.querySelector('h1').textContent = '复杂输入与异常识别'
+      document.querySelector('.bar small').textContent = 'FIELD LAB / 09'
+      $('identify').hidden = $('gallery').hidden = true
+      blind = false
+    }
+    if (flashLimit) {
+      blind = false
+      document.title = 'DarwinDex · Flash 识别输出上限'
+      document.querySelector('h1').textContent = 'Flash 识别输出上限'
+      document.querySelector('.bar small').textContent = 'FIELD LAB / 08'
+      for (const id of ['identify', 'blind', 'gallery', 'nav']) $(id).hidden = true
+    }
+    if (refined) {
+      document.body.classList.add('guide', 'refined')
+      document.title = 'DarwinDex · 07 与 07.1 插画对照'
+      document.querySelector('h1').textContent = '07 与 07.1 插画对照'
+      document.querySelector('.bar small').textContent = 'FIELD LAB / 11'
+      $('identify').hidden = $('gallery').hidden = true
+      $('notes').placeholder = '三组均已选定 B 版。可在此记录补充意见。'
+      blind = false
+    } else if (poseTrial) {
+      document.body.classList.add('guide', 'poses')
+      const heading = reconstruction ? '全身补画与自然游姿' : '姿态与遮挡'
+      document.title = 'DarwinDex · ' + heading
+      document.querySelector('h1').textContent = heading
+      document.querySelector('.bar small').textContent = reconstruction
+        ? 'FIELD LAB / 07'
+        : 'FIELD LAB / 06'
+      $('notes').placeholder = '记录哪些细节保留得好，哪些部位无法从实拍验证。'
+    } else if (guideTrial) {
+      document.body.classList.add('guide')
+      document.title = 'DarwinDex · 07 版插画盲评'
+      document.querySelector('h1').textContent = '07 版插画盲评'
+      document.querySelector('.bar small').textContent = 'FIELD LAB / 05'
+      $('identify').textContent = '回看识别'
+      $('notes').placeholder = '每只鸟独立排列，刷新后字母不变。记录你偏好的字母和原因。'
+    }
+    const paired = Boolean(data[0]?.countries)
+    const expectedRuns = paired ? 6 : regionTrial ? 4 : 2
+    const countries = { US: '美国', FR: '法国', CA: '加拿大', FI: '芬兰' }
+    let selectedModel = 'gemini-3.5-flash-lite'
+    if (regionTrial) {
+      if (paired) {
+        document.body.classList.add('country-trial')
+        document.title = 'DarwinDex · 相似种与拍摄国家'
+        document.querySelector('.bar small').textContent = 'FIELD LAB / 03'
+      }
+      document.querySelector('h1').textContent = paired ? '相似种与拍摄国家' : '地区提示对照'
+      if (retest) {
+        document.body.classList.add('retest')
+        document.title = 'DarwinDex · 识别与讲解复测'
+        document.querySelector('h1').textContent = '识别与讲解复测'
+        document.querySelector('.bar small').textContent = 'FIELD LAB / 04'
+      }
+      $('identify').textContent = '3.5 Flash-Lite'
+      $('gallery').textContent = '3.6 Flash'
+      blind = false
+    }
+    function shuffle(items) {
+      const copy = [...items]
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[copy[i], copy[j]] = [copy[j], copy[i]]
+      }
+      return copy
+    }
+    for (const s of data) {
+      const groups = refined ? Object.keys(s.drawings) : ['nb3-1k', 'lite-1k', 'nb3-2k', 'nb3-1k-adjust']
+      if (reconstruction) groups.push('nb3-1k-reconstruct')
+      s.art = groups.map((group, i) => ({
+        model: refined
+          ? ['07 · 原版', '07.1 · 优化版', '07.1 · 正面趴卧'][i]
+          : reconstruction && i === 0
+            ? 'Nano Banana 3 · 保留遮挡 1K'
+            : names[i],
+        scores: {},
+        reject: '',
+        ...s.drawings[group],
+      }))
+      s.order = regionTrial || flashLimit || complex ? s.runs : shuffle(s.runs)
+      // Sort by generated image digest to keep blind labels stable across sessions.
+      s.images =
+        reconstruction || refined
+          ? s.art.filter((a) => a.url)
+          : guideTrial
+            ? s.art.filter((a) => a.url).sort((a, b) => a.order.localeCompare(b.order))
+            : shuffle(s.art)
+    }
+    function show(src) {
+      $('zoom').querySelector('img').src = src
+      $('zoom').showModal()
+    }
+    function render() {
+      const s = data[index]
+      if (complex) {
+        $('overview').hidden = blind
+        $('overview').replaceChildren()
+        for (const model of new Set(runs.map((r) => r.model))) {
+          const group = runs.filter((r) => r.model === model)
+          const count = (key) => group.filter((r) => r.assessment.outcome === key).length
+          const line = document.createElement('div')
+          const expected = group.filter((r) => r.assessment.shouldPass).length
+          line.textContent =
+            model.replace('gemini-', '') +
+            '　原始分支与学名符合 ' +
+            group.filter((r) => r.assessment.rawMatch).length +
+            '/' +
+            group.length +
+            '　正确放行 ' +
+            count('pass') +
+            '/' +
+            expected +
+            '　误放 ' +
+            count('unsafe') +
+            '　技术失败 ' +
+            count('failure')
+          $('overview').append(line)
+        }
+        const legend = document.createElement('small')
+        legend.textContent =
+          '按事前标注核对分支与学名。黄框表示至少一项偏差。选中的个体和讲解依据需另看原照。'
+        $('overview').append(legend)
+      }
+      const billed = flashLimit
+        ? runs.slice(1)
+        : poseTrial
+          ? runs.filter((r) => r.group === 'v4-none')
+          : guideTrial
+            ? []
+            : retest
+              ? runs.filter((r) => r.decision)
+              : runs
+      $('totals').innerHTML =
+        '<div class="stat">' +
+        (poseTrial || flashLimit
+          ? billed.length + ' 次新识别 · '
+          : guideTrial
+            ? ''
+            : billed.length + (retest ? ' 次新识别 · ' : ' 次识别 · ')) +
+        drawings.length +
+        ' 次绘图 · $' +
+        (
+          billed.reduce((a, v) => a + v.cost, 0) + drawings.reduce((a, v) => a + v.stats.cost, 0)
+        ).toFixed(6) +
+        '</div><div class="muted">' +
+        (reconstruction
+          ? '含历史对照 · 已检查 '
+          : poseTrial
+            ? '含历史识别 · 已对照 '
+            : paired
+              ? '有效结果 ' + runs.filter((r) => r.result).length + ' / ' + runs.length + ' · 已执行 '
+              : '已完成对照 ') +
+        data.filter((s) =>
+          guideTrial && !poseTrial
+            ? s.images.length === (refined ? Object.keys(s.drawings).length : 3)
+            : s.runs.length === expectedRuns,
+        ).length +
+        ' / ' +
+        data.length +
+        (poseTrial || flashLimit
+          ? ' 张 · 仅计新增费用'
+          : guideTrial
+            ? ' 张 · 仅计绘图费用'
+            : retest
+              ? ' 组 · 仅计新增费用'
+              : ' 张 · 费用估算') +
+        '</div>'
+      $('nav').replaceChildren()
+      data.forEach((row, i) => {
+        const b = document.createElement('button')
+        b.setAttribute('aria-pressed', i === index)
+        if (complex)
+          b.dataset.flag =
+            !blind && row.runs.some((r) => !['pass', 'stop'].includes(r.assessment.outcome))
+        b.innerHTML =
+          '<img alt="" src="' +
+          row.photo +
+          '"><span><small>' +
+          row.id +
+          ' / ' +
+          (reconstruction && row.runs.some((r) => r.failure)
+            ? '识别未通过'
+            : poseTrial && !row.images.length
+              ? row.runs.length
+                ? '仅识别'
+                : '待识别'
+              : guideTrial
+                ? row.images.length + ' 幅'
+                : row.runs.some((r) => r.failure)
+                  ? '含失败'
+                  : row.runs.length === expectedRuns
+                    ? '已对照'
+                    : row.runs.length
+                      ? '待补齐'
+                      : '待识别') +
+          '</small>' +
+          esc(row.title) +
+          '</span>'
+        b.onclick = () => {
+          index = i
+          if (poseTrial) art = row.images.length > 0
+          render()
+        }
+        $('nav').append(b)
+      })
+      $('subject').innerHTML =
+        '<img class="photo" alt="实拍" src="' +
+        s.photo +
+        '"><div class="pad"><small>PHOTO / ' +
+        s.id +
+        '</small><h2>' +
+        esc(s.title) +
+        '</h2><p>' +
+        esc(s.hint) +
+        '</p>' +
+        (poseTrial && !s.runs.length && s.ref
+          ? '<p>' + esc(s.ref.traits) + '</p><p>' + esc(s.ref.unknowns) + '</p>'
+          : s.ref
+            ? '<details><summary>查看事前标注</summary>' +
+              [s.ref.expected, s.ref.traits, s.ref.scene, s.ref.unknowns]
+                .map((v) => '<p>' + esc(v) + '</p>')
+                .join('') +
+              '</details>'
+            : '<p class="muted">公开候选 · 未提交模型</p>') +
+        ((reconstruction || flashLimit || complex || refined) && s.ref?.author
+          ? '<p class="muted">' +
+            esc(s.ref.author) +
+            ' · ' +
+            esc(s.ref.license) +
+            (complex
+              ? ' · 已缩放或重新编码并去除元数据' +
+                (s.ref.crop ? ' · 局部裁切' : '') +
+                '<br><a target="_blank" rel="noreferrer" href="' +
+                esc(s.ref.source) +
+                '">来源与许可 ↗</a>'
+              : s.ref.licenseUrl
+                ? ' · 已移除元数据<br>' + esc(s.ref.licenseUrl)
+                : '') +
+            '</p>'
+          : '') +
+        '</div>'
+      $('subject').querySelector('img').onclick = () => show(s.photo)
+      $('notes').value = s.notes || ''
+      $('blind').textContent = blind ? '揭晓型号' : '隐藏型号'
+      if (refined) $('blind').hidden = true
+      if (poseTrial) {
+        $('blind').hidden = !s.runs.length || (art && (reconstruction || s.images.length < 2))
+        if (art) $('blind').textContent = blind ? '揭晓视角' : '隐藏视角'
+        $('gallery').hidden = !s.images.length
+        $('identify').textContent = !s.runs.length ? '实拍核对' : '回看识别'
+      }
+      $('language').textContent = en ? '中文' : 'English'
+      $('language').hidden = art || !s.runs.length
+      $('thumb').hidden = !art
+      $('identify').setAttribute('aria-pressed', !art)
+      $('gallery').setAttribute('aria-pressed', art)
+      if (regionTrial) {
+        $('identify').setAttribute('aria-pressed', selectedModel === 'gemini-3.5-flash-lite')
+        $('gallery').setAttribute('aria-pressed', selectedModel === 'gemini-3.6-flash')
+        $('blind').hidden = true
+      }
+      const box = $('results')
+      box.replaceChildren()
+      box.classList.toggle('drawings', art)
+      if (art) {
+        s.images
+          .filter((a) => a.url || (!blind && !s.drawings['nb3-1k']))
+          .forEach((a, i) => renderArt(box, a, i))
+      } else
+        s.order.forEach((run, i) => {
+          if (regionTrial && run.model !== selectedModel) return
+          const r = run.result,
+            card = document.createElement('article')
+          const tag = flashLimit
+            ? '3.6 Flash · ' + run.maxOutputTokens.toLocaleString('en-US') + ' token'
+            : retest
+              ? run.decision
+                ? 'V4 · 校验后'
+                : run.group.slice(0, 2).toUpperCase() + ' · 原始结果'
+              : paired
+                ? {
+                    'v3-none': 'A · 不提供国家',
+                    'v3-matched': 'B · 来源国家 / ' + countries[s.countries[0]],
+                    'v3-swapped': 'C · 错配国家 / ' + countries[s.countries[1]],
+                  }[run.group]
+                : regionTrial
+                  ? run.group === 'v2-image'
+                    ? '无地区'
+                    : '模拟地区 · 美国佛罗里达州'
+                  : blind
+                    ? '结果 ' + String.fromCharCode(65 + i)
+                    : esc(run.model)
+          if (run.failure) {
+            card.innerHTML =
+              '<div class="tag">' +
+              tag +
+              '</div><h2 class="judgement mismatch">未获得结构化结果</h2><p>' +
+              (run.finishReason === 'MAX_TOKENS' ? '达到输出上限。' : '') +
+              '已返回用量，未自动重试。此项单列为技术失败。</p><div class="facts">' +
+              (run.ms / 1000).toFixed(3) +
+              ' s · $' +
+              run.cost.toFixed(7) +
+              '<br>输入 ' +
+              run.input +
+              ' / 回答 ' +
+              run.output +
+              ' / 思考 ' +
+              run.thinking +
+              '</div>'
+            box.append(card)
+            return
+          }
+          if (run.decision) {
+            const d = run.decision,
+              display = d.display
+            const reason = {
+              missing_distinction: '鉴别依据不足',
+              same_alternative: '相似种与候选重复',
+              ambiguous_name: '目录匹配冲突',
+              no_catalog_match: '实验目录未收录',
+              not_open: '暂停收集',
+              invalid_details: '特征或构图待复核',
+              unspecified_difference: '未说明具体差异',
+              distant_details: '远景细节需要核实',
+              indirect_evidence: '依赖倒影辨种',
+              obscured_detail: '包装可能遮挡鉴别部位',
+              occluded_trait: '特征与遮挡描述冲突',
+              feature_fallback: '已改用双语特征讲解',
+              ok: '实验目录匹配',
+              no_identification: '不进入绘图',
+            }
+            const notes = run.observations[en ? 'en' : 'zh']
+            const heading = display
+              ? (en ? display.subjectEn : display.subject) + ' · ' + display.scientificName
+              : d.status === 'review'
+                ? '暂停 · 待复核'
+                : statuses[d.status] || reason[d.reason]
+            const composition = {
+              preserve: en ? 'Keep the pose' : '保持姿态',
+              adjust: en ? 'Adjust the angle' : '微调角度',
+            }
+            const diagnostics = [
+              ['subject', '画面主体', 'Subject'],
+              ['evidence', '识别依据', 'Evidence'],
+              ['distinction', '鉴别特征', 'Distinguishing feature'],
+              ['pose', '姿态', 'Pose'],
+              ['occlusions', '遮挡', 'Occlusion'],
+              ['environment', '环境与光线', 'Environment and light'],
+              ['uncertainty', '存疑之处', 'Uncertainty'],
+              ['view', '视角', 'View'],
+              ['alternative', '相似候选', 'Similar species'],
+            ]
+            const row = (key, value, translated = false) =>
+              '<dt>' +
+              esc(key) +
+              (translated ? (en ? ' · Local translation' : ' · 本地译文') : '') +
+              '</dt><dd>' +
+              esc(value || '—') +
+              '</dd>'
+            const missing = en
+              ? 'No English translation. See original below.'
+              : '暂无中文译文，可展开查看原文。'
+            const details = diagnostics
+              .map(([key, zh, english]) => {
+                const note = notes[key]
+                return row(en ? english : zh, note?.unavailable ? missing : note?.text, note?.translated)
+              })
+              .join('')
+            card.innerHTML =
+              '<div class="tag">' +
+              tag +
+              '</div><h2>' +
+              esc(heading) +
+              '</h2>' +
+              (complex && !blind
+                ? '<div class="judgement ' +
+                  (['pass', 'stop'].includes(run.assessment.outcome) ? 'ok' : 'mismatch') +
+                  '">' +
+                  outcomes[run.assessment.outcome] +
+                  ' · 原始判断' +
+                  (run.assessment.rawMatch ? '符合' : '偏离') +
+                  '预期</div>'
+                : '') +
+              '<div class="judgement ' +
+              (display ? 'ok' : 'gold') +
+              '">' +
+              esc(reason[d.reason]) +
+              '</div>' +
+              (blind
+                ? ''
+                : '<div class="facts">' +
+                  (run.ms / 1000).toFixed(3) +
+                  ' s · $' +
+                  run.cost.toFixed(7) +
+                  '<br>输入 ' +
+                  run.input +
+                  ' / 回答 ' +
+                  run.output +
+                  ' / 思考 ' +
+                  run.thinking +
+                  '</div>') +
+              (display
+                ? '<blockquote><strong>' +
+                  (en ? 'Dr. Lin' : '林博士') +
+                  '</strong><p>' +
+                  esc(en ? display.guideEn : display.guideZh) +
+                  '</p></blockquote>'
+                : '') +
+              '<dl>' +
+              row(
+                en ? 'Visible features' : '个体特征',
+                display && (en ? display.featuresEn : display.featuresZh),
+              ) +
+              details +
+              ((poseTrial || complex) && !display && r.scientificName
+                ? row(en ? 'Model candidate only' : '模型候选学名（未通过）', r.scientificName)
+                : '') +
+              row(en ? 'Composition' : '构图建议', composition[d.composition]) +
+              (reconstruction && display && s.images.length
+                ? row(
+                    en ? 'Illustration' : '实际绘图处理',
+                    en
+                      ? 'Remove fishing gear and restore swimming posture'
+                      : '移除网具和钓线，恢复自然游姿',
+                  )
+                : '') +
+              '</dl><details><summary>查看模型原文（保留返回语言）</summary><dl>' +
+              row('识别结论', r.status) +
+              row('学名', r.scientificName) +
+              diagnostics.map(([key, zh]) => row(zh, r[key])).join('') +
+              row('构图代码', r.composition) +
+              row('中文特征', r.featuresZh) +
+              row('英文特征', r.featuresEn) +
+              row('中文讲解', r.guideZh) +
+              row('英文讲解', r.guideEn) +
+              '</dl></details>'
+            box.append(card)
+            return
+          }
+          const outcome = !r.scientificName
+            ? '<div class="judgement gold">未判到种</div>'
+            : r.scientificName.trim() === s.ref?.scientificName
+              ? '<div class="judgement ok">与来源学名一致</div>'
+              : '<div class="judgement mismatch">与来源学名不同</div>'
+          card.innerHTML =
+            '<div class="tag">' +
+            tag +
+            '</div><h2>' +
+            esc(r.subject) +
+            ' <i>' +
+            esc(r.scientificName) +
+            '</i></h2>' +
+            (paired ? outcome : '') +
+            (blind
+              ? ''
+              : '<div class="facts">' +
+                (run.ms / 1000).toFixed(3) +
+                ' s · $' +
+                run.cost.toFixed(7) +
+                '<br>输入 ' +
+                run.input +
+                ' / 回答 ' +
+                run.output +
+                ' / 思考 ' +
+                run.thinking +
+                '</div>') +
+            '<dl><dt>个体特征</dt><dd>' +
+            esc(en ? r.featuresEn : r.featuresZh) +
+            '</dd>' +
+            Object.entries(fields)
+              .map(([k, label]) => {
+                const value = k === 'status' ? statuses[r.status] : r[k]
+                return '<dt>' + label + '</dt><dd>' + esc(value || '—') + '</dd>'
+              })
+              .join('') +
+            '</dl><blockquote><strong>林博士</strong><p>' +
+            esc(en ? r.guideEn : r.guideZh) +
+            '</p></blockquote>'
+          box.append(card)
+        })
+      if (!box.children.length)
+        box.innerHTML =
+          '<div class="panel pad">' +
+          (art
+            ? guideTrial
+              ? '暂无插画，留空不计分。'
+              : '揭晓型号后可载入本地插画，再隐藏型号进行盲评。'
+            : poseTrial
+              ? '本地候选，尚未提交模型。'
+              : '这张照片尚未提交模型。') +
+          '</div>'
+    }
+    function renderArt(box, a, i) {
+      const card = document.createElement('article')
+      card.className = 'art'
+      card.innerHTML =
+        '<h3>' +
+        String.fromCharCode(65 + i) +
+        ' · ' +
+        esc(
+          reconstruction
+            ? a.reused
+              ? '原版 · 保留遮挡'
+              : data[index].id === '11'
+                ? '新版 · 补画全身'
+                : '恢复游姿'
+            : poseTrial && data[index].images.length === 1
+              ? '单张核对'
+              : blind
+                ? '插画盲评'
+                : poseTrial && a.model === names[0]
+                  ? '原视角 · 1K'
+                  : a.model,
+        ) +
+        (a.selected ? ' <small class="ok">✓ 已选定</small>' : '') +
+        '</h3>'
+      if ((!blind || reconstruction) && a.stats) {
+        const facts = document.createElement('div')
+        facts.className = 'facts'
+        facts.textContent =
+          (a.reused ? '复用 · ' : '') +
+          (a.stats.ms / 1000).toFixed(3) +
+          ' s · $' +
+          a.stats.cost.toFixed(7)
+        card.append(facts)
+      }
+      if (!blind && !a.stats) {
+        const file = document.createElement('input')
+        file.type = 'file'
+        file.accept = 'image/png,image/jpeg,image/webp'
+        file.onchange = () => {
+          if (!file.files.length) return
+          if (a.url) URL.revokeObjectURL(a.url)
+          a.url = URL.createObjectURL(file.files[0])
+          a.scores = {}
+          a.reject = ''
+          render()
+        }
+        card.append(file)
+      }
+      box.append(card)
+      if (!a.url) return
+      const image = new Image()
+      image.alt = '插画预览'
+      image.src = a.url
+      image.onclick = () => show(a.url)
+      card.append(image)
+      const total = document.createElement('strong')
+      function update() {
+        total.textContent = a.reject
+          ? '淘汰'
+          : Object.keys(a.scores).length === 6
+            ? '总分 ' + Object.values(a.scores).reduce((x, y) => x + y, 0) + ' / 100'
+            : '评分未完成'
+      }
+      for (const [k, max] of Object.entries(weights)) {
+        const label = document.createElement('label')
+        label.textContent = k + ' / ' + max
+        const input = document.createElement('input')
+        input.type = 'number'
+        input.min = 0
+        input.max = max
+        input.value = a.scores[k] ?? ''
+        input.oninput = () => {
+          if (input.value && input.validity.valid) a.scores[k] = Number(input.value)
+          else delete a.scores[k]
+          update()
+        }
+        label.append(input)
+        card.append(label)
+      }
+      const reason = document.createElement('select')
+      for (const v of [
+        '',
+        '物种或个体错误',
+        '结构错误',
+        '虚构显著标记',
+        '复制参考动物',
+        '隐私、文字或水印',
+      ])
+        reason.add(new Option(v || '无严重错误', v))
+      reason.value = a.reject
+      reason.onchange = () => {
+        a.reject = reason.value
+        update()
+      }
+      card.append(reason, total)
+      update()
+    }
+    $('notes').oninput = (e) => (data[index].notes = e.target.value)
+    $('identify').onclick = () => {
+      if (regionTrial) selectedModel = 'gemini-3.5-flash-lite'
+      art = false
+      render()
+    }
+    $('gallery').onclick = () => {
+      if (regionTrial) selectedModel = 'gemini-3.6-flash'
+      art = !regionTrial
+      render()
+    }
+    $('blind').onclick = () => {
+      blind = !blind
+      render()
+    }
+    $('thumb').onclick = () => {
+      $('thumb').textContent = $('results').classList.toggle('mini') ? '放大对比' : '图鉴缩略图'
+    }
+    $('language').onclick = () => {
+      en = !en
+      render()
+    }
+    $('save').onclick = () => {
+      const report = data.map(({ id, condition, runs, notes, art, images, ref }) => ({
+        id,
+        expected: complex ? ref.expected : undefined,
+        condition,
+        runs,
+        notes,
+        art: (guideTrial ? images : art)
+          .filter((a) => a.url)
+          .map(({ model, scores, reject, stats, reused, selected }, i) => ({
+            selected,
+            reused: reconstruction || refined ? reused : undefined,
+            label: guideTrial ? String.fromCharCode(65 + i) : undefined,
+            model,
+            scores,
+            reject,
+            stats,
+          })),
+      }))
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
+      )
+      a.download = refined
+        ? 'refined-review.json'
+        : complex
+          ? 'complex-review.json'
+          : flashLimit
+            ? 'flash-limit-review.json'
+            : reconstruction
+              ? 'reconstruction-review.json'
+              : poseTrial
+                ? 'pose-review.json'
+                : guideTrial
+                  ? 'guide-07-review.json'
+                  : retest
+                    ? 'retest-review.json'
+                    : regionTrial
+                      ? 'region-review.json'
+                      : 'field-review.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+    }
+    if (data.length) render()
+    else $('results').textContent = '请先生成本地报告，再打开 private/field-trial/review.html。'
+  </script>
+</html>

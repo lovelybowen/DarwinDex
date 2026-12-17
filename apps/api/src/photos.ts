@@ -1,0 +1,79 @@
+import sharp from 'sharp'
+import { AwsClient } from 'aws4fetch'
+import { createHash } from 'node:crypto'
+import { z } from 'zod'
+import type { Upload } from '../../../packages/contracts/observations.js'
+
+export function privatePhotos() {
+  const env = z
+    .object({
+      R2_BUCKET_URL: z.url(),
+      R2_ACCESS_KEY_ID: z.string().min(1),
+      R2_SECRET_ACCESS_KEY: z.string().min(1),
+    })
+    .parse(process.env)
+  const s3 = new AwsClient({
+    service: 's3',
+    region: 'auto',
+    retries: 1,
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+  })
+  function path(owner: string, upload: Upload) {
+    return owner + '/' + upload.submissionId + '/' + upload.sha256
+  }
+  const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/incoming/' + path(owner, upload)
+  return {
+    async read(key: string) {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
+      if (!res.ok) throw new Error('Private asset unavailable')
+      return new Uint8Array(await res.arrayBuffer())
+    },
+    async save(key: string, bytes: Uint8Array) {
+      const png = await sharp(bytes).metadata()
+      if (png.format !== 'png' || png.width !== png.height) throw new Error('Invalid sample')
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/png' },
+        body: new Uint8Array(bytes),
+      })
+      if (!res.ok) throw new Error('Private storage unavailable')
+    },
+    async sign(owner: string, upload: Upload) {
+      const signed = await s3.sign(temp(owner, upload) + '?X-Amz-Expires=300', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(upload.bytes) },
+        aws: { signQuery: true, allHeaders: true },
+      })
+      return signed.url
+    },
+    async accept(owner: string, upload: Upload) {
+      const response = await s3.fetch(temp(owner, upload))
+      if (response.status === 404) return false
+      if (!response.ok) throw new Error('Upload storage unavailable')
+      if (Number(response.headers.get('Content-Length')) !== upload.bytes) {
+        await response.body?.cancel()
+        return false
+      }
+      const bytes = await response.arrayBuffer()
+      if (createHash('sha256').update(new Uint8Array(bytes)).digest('hex') !== upload.sha256)
+        return false
+      let clean: Uint8Array<ArrayBuffer>
+      try {
+        const image = sharp(bytes, { limitInputPixels: 16_777_216, failOn: 'warning' })
+        if ((await image.metadata()).format !== 'jpeg') return false
+        clean = new Uint8Array(await image.autoOrient().jpeg({ quality: 94 }).toBuffer())
+      } catch {
+        return false
+      }
+      // A still-valid temporary PUT must never be able to overwrite the accepted photo.
+      const saved = await s3.fetch(env.R2_BUCKET_URL + '/photos/' + path(owner, upload), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/jpeg' },
+        body: clean,
+      })
+      if (!saved.ok) throw new Error('Photo storage unavailable')
+      return true
+    },
+  }
+}

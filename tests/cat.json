@@ -1,0 +1,9 @@
+{
+  "id": "test-001",
+  "scientific_name": "Felis catus",
+  "zh": "家猫",
+  "en": "Domestic Cat",
+  "trait_zh": "灵活的夜行猎手",
+  "trait_en": "Agile night hunter",
+  "collecting": true
+}

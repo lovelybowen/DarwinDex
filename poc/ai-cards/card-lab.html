@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'"
+  />
+  <title>DarwinDex · 完整成卡体验</title>
+  <style>
+    /* FONTS */
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --mint: #49e797;
+      --edge: #06090e;
+      --blue: #86baff;
+      --gold: #ffc439;
+      --muted: #c4cedb;
+      --cn: Field, Unifont, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: #101722;
+      color: #fff;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    main {
+      margin: auto;
+      width: min(1200px, 95%);
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header {
+      padding: 16px 0;
+      border-bottom: 1px solid #334259;
+    }
+    header img {
+      width: 172px;
+    }
+    header small {
+      color: var(--mint);
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(254px, 1fr) 390px minmax(260px, 1fr);
+      gap: 26px;
+      padding: 22px 0;
+      align-items: start;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 25px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-size: 17px;
+      margin-bottom: 10px;
+    }
+    small,
+    .label {
+      color: var(--blue);
+      font: 700 12px/1.5 monospace;
+      letter-spacing: 0.06em;
+    }
+    button,
+    select,
+    input {
+      border: 1px solid #536071;
+      border-radius: 7px;
+      background: #2c384a;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+      padding: 8px 10px;
+      min-height: 42px;
+    }
+    button {
+      font-weight: 700;
+      box-shadow: 0 3px var(--edge);
+    }
+    :focus-visible,
+    button:hover:not(:disabled) {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button[aria-pressed='true'],
+    .action {
+      background: var(--mint);
+      color: var(--edge);
+      border-color: var(--mint);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .side {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+    .panel {
+      background: #1c2737;
+      border: 1px solid #374559;
+      border-radius: 12px;
+      box-shadow: 0 4px #070c14;
+      padding: 16px;
+      min-width: 0;
+    }
+    .panel p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .full,
+    select {
+      width: 100%;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .controls button {
+      flex: 1;
+    }
+    .controls select:not(.full) {
+      width: 35%;
+      font-size: 14px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #44536b;
+      margin: 14px 0;
+    }
+    .metrics .row {
+      margin: 10px 0;
+      color: #c4cedb;
+    }
+    .metrics strong {
+      color: #fff;
+      font:
+        23px VT,
+        monospace;
+    }
+    .metrics strong.accent {
+      color: var(--mint);
+    }
+    #note {
+      line-height: 1.7;
+    }
+    #phone {
+      --body: var(--cn);
+      --heading: var(--cn);
+      --size: 16px;
+      --title: 18px;
+      --btn: 17px;
+      display: flex;
+      flex-direction: column;
+      background: #111827;
+      border: 4px solid var(--edge);
+      border-radius: 19px;
+      height: clamp(665px, calc(100dvh - 116px), 884px);
+      max-width: 100%;
+      overflow: hidden;
+      box-shadow: 0 18px 45px #05091499;
+      position: relative;
+      font-family: var(--body);
+    }
+    #phone.en {
+      --body: VT, monospace;
+      --heading: Press, monospace;
+      --size: 21px;
+      --title: 14px;
+      --btn: 11px;
+    }
+    #status,
+    .footer {
+      background: linear-gradient(#526178 0%, #344153 13%, #253040 94%, #18212d);
+      border-bottom: 4px solid var(--edge);
+      border-top: 2px solid #768499;
+    }
+    #status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 52px;
+      text-align: center;
+      font: var(--btn)/1.35 var(--heading);
+      padding: 8px 15px;
+      gap: 10px;
+    }
+    #status:before,
+    #status:after {
+      content: '';
+      width: 12px;
+      height: 12px;
+      background: var(--mint);
+      border: 3px solid #050910;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #49e797aa;
+      flex: none;
+    }
+    #status:after {
+      background: #18212d;
+      box-shadow: none;
+    }
+    #viewport {
+      flex: 1;
+      overflow: auto;
+      scrollbar-width: thin;
+      min-height: 0;
+      overscroll-behavior: contain;
+    }
+    #details {
+      padding: 12px 10px 18px;
+      font-size: var(--size);
+      line-height: 1.4;
+    }
+    #picture,
+    #subjectPhoto {
+      display: block;
+      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    #openArt {
+      width: min(85%, 302px);
+      aspect-ratio: 1;
+      display: block;
+      padding: 0;
+      margin: auto;
+      border: 3px solid var(--edge);
+      overflow: hidden;
+      box-shadow: 0 0 23px #478aff27;
+    }
+    #original {
+      display: block;
+      margin: auto;
+    }
+    .link {
+      font: inherit;
+      border: 0;
+      box-shadow: none;
+      background: none;
+      color: var(--blue);
+      text-decoration: underline;
+      min-height: 44px;
+    }
+    .sheet {
+      background: #1f2937;
+      border: 3px solid var(--edge);
+      border-radius: 12px;
+      padding: 13px;
+      box-shadow: 0 4px #06090e;
+    }
+    .sheet .row {
+      align-items: flex-start;
+      gap: 6px;
+    }
+    #common {
+      font: var(--title)/1.42 var(--heading);
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    #latin {
+      font: italic 23px VT;
+      color: var(--muted);
+    }
+    #tag {
+      font-size: 16px;
+      color: #06090e;
+      padding: 1px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #feature {
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 4px 15px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+      line-height: 1.25;
+    }
+    #feature span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #feature span::before {
+      content: '';
+      width: 13px;
+      height: 13px;
+      background: currentColor;
+      clip-path: polygon(
+        40% 0,
+        60% 0,
+        60% 24%,
+        76% 24%,
+        76% 40%,
+        100% 40%,
+        100% 60%,
+        76% 60%,
+        76% 76%,
+        60% 76%,
+        60% 100%,
+        40% 100%,
+        40% 76%,
+        24% 76%,
+        24% 60%,
+        0 60%,
+        0 40%,
+        24% 40%,
+        24% 24%,
+        40% 24%
+      );
+      flex: none;
+    }
+    #description,
+    #signature {
+      color: #e0e8f4;
+    }
+    #description {
+      font-size: 0.96em;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 45%;
+      gap: 6px;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+    .split #feature {
+      margin-top: 0;
+    }
+    #ovr {
+      text-align: center;
+      font: 13px Press;
+      color: var(--gold);
+    }
+    #chart {
+      width: 100%;
+      display: block;
+      margin-top: 7px;
+    }
+    #traitsHint {
+      font-size: 14px;
+      color: #c9d7e8;
+    }
+    #traitsHint strong {
+      color: var(--gold);
+      display: block;
+      margin-bottom: 5px;
+    }
+    #fact {
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      font-weight: 400;
+      padding: 10px;
+      background: #2a384a;
+      box-shadow: none;
+      margin-top: 12px;
+    }
+    #fact u {
+      color: var(--blue);
+      text-underline-offset: 3px;
+    }
+    #signature {
+      font-size: 0.9em;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
+    }
+    #wait {
+      position: relative;
+      height: 100%;
+      background: #06090e;
+    }
+    #subjectPhoto {
+      image-rendering: auto;
+      object-fit: contain;
+    }
+    #wait:before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--mint);
+      box-shadow: 0 -6px 20px #49e797;
+      animation: sweep 3s linear alternate infinite;
+    }
+    @keyframes sweep {
+      to {
+        top: 96%;
+      }
+    }
+    #lin {
+      flex: none;
+      padding: 8px 10px 12px;
+      font-size: var(--size);
+      background: linear-gradient(transparent, #111827 35%);
+      z-index: 2;
+      max-height: 48%;
+      overflow: auto;
+    }
+    #lin img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      display: block;
+    }
+    #bubble {
+      display: block;
+      width: 100%;
+      border: 3px solid var(--edge);
+      background: #fff9ed;
+      color: #172335;
+      text-align: left;
+      font: inherit;
+      min-height: 98px;
+    }
+    #bubble b {
+      display: block;
+      color: #205cb4;
+    }
+    #lin .row {
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+    #lin .row button {
+      font: inherit;
+    }
+    #phone.en #meter {
+      font-family: VT;
+    }
+    #hint {
+      font-size: var(--size);
+      text-align: center;
+      color: var(--gold);
+      padding: 5px;
+    }
+    .footer {
+      border-top: 4px solid #06090e;
+      border-bottom: 0;
+      padding: 10px;
+      display: grid;
+      gap: 9px;
+      font: var(--btn)/1.4 var(--heading);
+    }
+    .footer .row {
+      display: grid;
+      grid-template-columns: 1fr 1.55fr 1fr;
+      gap: 8px;
+    }
+    .footer button {
+      font: inherit;
+      min-height: 46px;
+      background: linear-gradient(#4186eb, #2661c4);
+      border: 2px solid #06090e;
+      padding: 5px 3px;
+    }
+    #primary {
+      min-height: 54px;
+      background: linear-gradient(#62dc91, #28cc66 41%, #0d9f49);
+      color: #061e12;
+    }
+    #right.danger {
+      color: #ff9999;
+      background: none;
+      border: 0;
+      text-decoration: underline;
+      box-shadow: none;
+    }
+    #meter {
+      font:
+        20px/1.1 VT,
+        var(--cn);
+      text-align: center;
+      color: #ffe96e;
+      background: #090e14;
+      border-radius: 7px;
+      padding: 7px 3px;
+    }
+    #meter b {
+      display: block;
+      font: 12px/1.5 var(--heading);
+    }
+    #preview {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      background: none;
+      border: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+    #preview canvas {
+      width: min(220px, 100%);
+      height: auto;
+      display: block;
+    }
+    #thumb {
+      width: 104px;
+      height: 104px;
+      display: block;
+      image-rendering: pixelated;
+      border: 3px solid #06090e;
+      border-radius: 7px;
+      box-sizing: content-box;
+    }
+    #dex {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    #nick {
+      min-width: 0;
+      width: 54%;
+      cursor: text;
+    }
+    .tiny {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 9px;
+    }
+    dialog {
+      width: min(94vw, 700px);
+      max-width: 96vw;
+      max-height: 96dvh;
+      border: 2px solid #536071;
+      background: #111827;
+      padding: 12px;
+      color: white;
+      border-radius: 12px;
+    }
+    dialog::backdrop {
+      background: #06090ef5;
+    }
+    #hero {
+      max-height: 74dvh;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      background: #06090e;
+      margin: 12px auto;
+    }
+    #hero img {
+      margin: auto;
+      width: 100%;
+      height: 74dvh;
+      object-fit: contain;
+      cursor: zoom-in;
+    }
+    #hero img.big {
+      width: auto;
+      height: auto;
+      max-width: none;
+      cursor: zoom-out;
+      flex-shrink: 0;
+    }
+    #modalActions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    @media (max-width: 1000px) {
+      main {
+        grid-template-columns: minmax(260px, 1fr) 390px;
+        max-width: 770px;
+      }
+      #phone {
+        grid-column: 2;
+        grid-row: 1/3;
+      }
+      .outputs {
+        grid-column: 1;
+      }
+    }
+    @media (min-width: 721px) {
+      #costMobile {
+        display: none;
+      }
+    }
+    @media (max-width: 720px) {
+      main {
+        grid-template-columns: 100%;
+        width: min(100%, 420px);
+        padding: 8px 0;
+        gap: 12px;
+      }
+      header {
+        padding: 9px 3px;
+      }
+      header img {
+        width: 132px;
+      }
+      #phone {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: 610px;
+        height: calc(100dvh - 82px);
+      }
+      .side {
+        padding: 0 8px;
+      }
+      #traitsHint,
+      .inputs .metrics,
+      .inputs h1,
+      .inputs small,
+      .inputs #note {
+        display: none;
+      }
+      .inputs .panel {
+        padding: 8px;
+      }
+      .controls {
+        margin: 8px 0 0;
+      }
+      .inputs .lang {
+        margin-top: 7px;
+      }
+      .inputs .lang button {
+        min-height: 38px;
+      }
+      .inputs .controls {
+        display: inline-flex;
+        width: 100%;
+      }
+      #costMobile:not([hidden]) {
+        display: block;
+      }
+      #summary {
+        font-size: 13px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #wait:before {
+        animation: none;
+      }
+    }
+  </style>
+  <header><img id="logo" alt="DarwinDex" /><small>FIELD LAB / 12　离线回放</small></header>
+  <main>
+    <aside class="side inputs">
+      <div class="panel">
+        <small>ROUND 04</small>
+        <h1>完整成卡体验</h1>
+        <select id="sample" aria-label="回放样本"></select>
+        <div class="controls lang">
+          <button id="zh">简体中文</button><button id="en">English</button>
+        </div>
+        <div class="controls">
+          <select id="speed" aria-label="回放倍速">
+            <option value="1">1× 原速</option>
+            <option value="4">4× 快速</option></select
+          ><button class="action" id="replay">回放扫描</button>
+        </div>
+        <p id="note">首次打开直接看卡。回放按记录用时展示识别、讲解和绘图，期间不发起请求。</p>
+      </div>
+      <div id="traitsHint" class="panel">
+        <strong>个体特征 · 短标签</strong>每张卡用 1–2
+        个金色星芒标出实拍可见的特征。样例由人工看图整理，林博士讲解沿用识别结果。
+      </div>
+      <div class="panel metrics">
+        <h2 id="type"></h2>
+        <p id="source"></p>
+        <hr />
+        <div class="row" id="firstGuide"></div>
+        <div class="row">识别 <strong id="recMs"></strong></div>
+        <div class="row">绘图 <strong id="drawMs"></strong></div>
+        <div class="row" id="aggregate"></div>
+        <div class="row">单次费用估算<strong id="cost"></strong></div>
+        <hr />
+        <p id="caption"></p>
+      </div>
+    </aside>
+    <section id="phone" aria-label="模拟掌机">
+      <div id="status"></div>
+      <div id="viewport">
+        <div id="wait" hidden><img id="subjectPhoto" alt="实拍" /></div>
+        <div id="details">
+          <button id="openArt"><img id="picture" alt="个体插画" /></button>
+          <button class="link" id="original"></button>
+          <div class="sheet">
+            <div class="row identity">
+              <div>
+                <h2 id="common"></h2>
+                <i id="latin"></i>
+              </div>
+              <span id="tag"></span>
+            </div>
+            <div class="split">
+              <div>
+                <div id="feature"></div>
+                <p id="description"></p>
+              </div>
+              <div>
+                <div id="ovr"></div>
+                <canvas id="chart" width="360" height="360" role="img"></canvas>
+              </div>
+            </div>
+            <button id="fact"></button>
+            <hr />
+            <div class="row" id="signature"></div>
+          </div>
+        </div>
+      </div>
+      <div id="hint" hidden></div>
+      <div id="lin" hidden>
+        <img id="portrait" alt="" /><button id="bubble">
+          <b id="speaker"></b><span id="message"></span>
+        </button>
+        <div class="row"><button id="show"></button><button id="dismiss"></button></div>
+      </div>
+      <div class="footer">
+        <div class="row">
+          <button id="left"></button>
+          <div id="meter"></div>
+          <button id="right"></button>
+        </div>
+        <button id="primary"></button>
+      </div>
+    </section>
+    <aside class="side outputs">
+      <div class="panel" id="timeline" hidden>
+        <small>SCAN LOG</small>
+        <h2>扫描回放</h2>
+        <p id="event"></p>
+        <hr />
+        <p>回放结束后可点插画对照实拍，或向下滚动查看小知识，重看林博士的讲解。</p>
+      </div>
+      <div id="costMobile" class="panel"><p id="summary"></p></div>
+      <div class="panel">
+        <h2>图鉴缩略图 · 104 px</h2>
+        <div id="dex">
+          <img id="thumb" alt="图鉴封面样例" />
+          <div>
+            <strong id="dexName"></strong>
+            <p id="dexStatus"></p>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <h2>分享图校样</h2>
+          <small>1200 × 1600</small>
+        </div>
+        <button id="preview" aria-label="放大校样"></button>
+        <div class="controls"><select class="full" id="tier" aria-label="卡框校样"></select></div>
+        <div class="row">
+          示例昵称<input id="nick" aria-label="示例昵称" value="Sam" maxlength="12" />
+        </div>
+        <p class="tiny">
+          档位仅供检查卡框。六维、署名和日期为示例。二维码指向演示地址。图片仅供本机评审。
+        </p>
+      </div>
+    </aside>
+  </main>
+  <dialog id="modal">
+    <div class="row">
+      <h2 id="modalTitle"></h2>
+      <button id="close">关闭</button>
+    </div>
+    <div id="hero"><img id="large" alt="" /></div>
+    <div id="modalActions"></div>
+    <p id="feedback"></p>
+  </dialog>
+  <script>
+    const bundle = /* BUNDLE */ null
+    /* ART */
+    /* PLAYER */
+  </script>
+</html>

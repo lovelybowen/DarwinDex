@@ -1,0 +1,25 @@
+project_id = "darwindex-t01"
+
+[api]
+port = 56321
+schemas = ["public"]
+
+[db]
+port = 56322
+shadow_port = 56320
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+enable_anonymous_sign_ins = true
+
+[db.seed]
+enabled = false
+
+[auth.email]
+otp_length = 6
+otp_expiry = 600
+
+[local_smtp]
+port = 56325
+smtp_port = 56326

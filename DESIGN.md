@@ -1,7 +1,7 @@
 ---
 version: "alpha"
 name: DarwinDex
-description: 海外双语动物收藏图鉴，蓝灰复古掌机与个体像素插画。
+description: 双语动物收藏图鉴。官网、玩家 H5、分享 PNG 和管理后台共用的视觉与交互规范。
 colors:
   canvas: "#111827"
   surface: "#1f2937"
@@ -9,8 +9,21 @@ colors:
   edge: "#06090e"
   ink: "#ffffff"
   muted: "#c4cedb"
+  panel-highlight: "#526071"
+  field-border: "#66788f"
+  check-border: "#8594a6"
+  check-fill: "#101927"
+  body-copy: "#e1e7ee"
+  policy-link: "#a3c9fb"
+  policy-dot: "#718399"
+  key-disabled-edge: "#182233"
   info: "#86baff"
   gold: "#fbbf24"
+  violet: "#c6a1ff"
+  frame-uncommon: "#49e797"
+  frame-rare: "#4eb6ff"
+  frame-epic: "#bd85ff"
+  frame-legendary: "#ffbf27"
   primary: "#28cc66"
   primary-top: "#62dc91"
   primary-bottom: "#22bf5c"
@@ -20,9 +33,18 @@ colors:
   neutral-top: "#536071"
   neutral-bottom: "#404b5b"
   danger: "#ff8585"
+  danger-key: "#ff5959"
+  danger-key-bottom: "#ef4444"
   speech: "#fffbef"
   on-speech: "#172335"
   speaker: "#205cb4"
+  brand-outline: "#070d1d"
+  brand-mint: "#49e797"
+  brand-teal: "#3ce1ce"
+  brand-sky: "#50baff"
+  brand-violet: "#bf91ff"
+  brand-gold: "#ffc439"
+  brand-orange: "#ff9942"
 typography:
   heading-zh:
     fontFamily: FieldPixel
@@ -40,6 +62,26 @@ typography:
     fontFamily: VT323
     fontSize: 1.375rem
     lineHeight: 1.08
+  action-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.8rem
+    lineHeight: 1.5
+  stage-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.6875rem
+    lineHeight: 1.55
+  section-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.8125rem
+    lineHeight: 1.55
+  caption-en:
+    fontFamily: VT323
+    fontSize: 1.25rem
+    lineHeight: 1.1
+  action-zh:
+    fontFamily: FieldPixel
+    fontSize: 1.25rem
+    lineHeight: 1.3
 rounded:
   key: 9px
   panel: 13px
@@ -47,6 +89,14 @@ spacing:
   gap: 8px
   inset: 16px
   compact: 11px
+  micro: 4px
+  section: 24px
+  tap-min: 44px
+  action-min: 56px
+  console-header: 57px
+  console-footer: 100px
+  console-footer-secondary: 174px
+  indicator: 13px
 components:
   screen:
     backgroundColor: "{colors.canvas}"
@@ -63,6 +113,14 @@ components:
     textColor: "{colors.gold}"
   destructive-label:
     textColor: "{colors.danger}"
+  destructive-key:
+    backgroundColor: "{colors.danger-key}"
+    textColor: "{colors.edge}"
+    rounded: "{rounded.key}"
+  destructive-key-top:
+    backgroundColor: "{colors.danger}"
+  destructive-key-bottom:
+    backgroundColor: "{colors.danger-key-bottom}"
   speaker-label:
     textColor: "{colors.speaker}"
   primary-key:
@@ -73,10 +131,18 @@ components:
     backgroundColor: "{colors.primary-top}"
   primary-key-bottom:
     backgroundColor: "{colors.primary-bottom}"
+  function-key:
+    backgroundColor: "{colors.function-bottom}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.key}"
   function-key-top:
     backgroundColor: "{colors.function-top}"
   function-key-bottom:
     backgroundColor: "{colors.function-bottom}"
+  neutral-key:
+    backgroundColor: "{colors.neutral-top}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.key}"
   neutral-key-top:
     backgroundColor: "{colors.neutral-top}"
   neutral-key-bottom:
@@ -89,59 +155,178 @@ components:
     backgroundColor: "{colors.speech}"
     textColor: "{colors.on-speech}"
     rounded: "{rounded.key}"
+  disabled-key:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.key}"
+  status-display:
+    backgroundColor: "{colors.edge}"
+    textColor: "{colors.gold}"
+    rounded: "{rounded.key}"
+  viewfinder-label:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+  rarity-common:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.edge}"
+  rarity-uncommon:
+    backgroundColor: "{colors.primary-top}"
+    textColor: "{colors.edge}"
+  rarity-rare:
+    backgroundColor: "{colors.info}"
+    textColor: "{colors.edge}"
+  rarity-epic:
+    backgroundColor: "{colors.violet}"
+    textColor: "{colors.edge}"
+  rarity-legendary:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.edge}"
+  share-frame-common:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.edge}"
+  share-frame-uncommon:
+    backgroundColor: "{colors.frame-uncommon}"
+    textColor: "{colors.edge}"
+  share-frame-rare:
+    backgroundColor: "{colors.frame-rare}"
+    textColor: "{colors.edge}"
+  share-frame-epic:
+    backgroundColor: "{colors.frame-epic}"
+    textColor: "{colors.edge}"
+  share-frame-legendary:
+    backgroundColor: "{colors.frame-legendary}"
+    textColor: "{colors.edge}"
+  brand-paw:
+    backgroundColor: "{colors.brand-gold}"
+  brand-paw-outline:
+    backgroundColor: "{colors.brand-outline}"
+  brand-wordmark-da:
+    textColor: "{colors.brand-mint}"
+  brand-wordmark-r:
+    textColor: "{colors.brand-teal}"
+  brand-wordmark-wi:
+    textColor: "{colors.brand-sky}"
+  brand-wordmark-n:
+    textColor: "{colors.brand-violet}"
+  brand-wordmark-de:
+    textColor: "{colors.brand-gold}"
+  brand-wordmark-x:
+    textColor: "{colors.brand-orange}"
+  admin-workspace:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+  admin-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+  admin-divider:
+    backgroundColor: "{colors.raised}"
+  admin-action:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+  admin-error:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.danger}"
+  admin-confirmed:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.primary-top}"
 ---
 # DarwinDex
 
 ## Overview
 
-像打开一台随身电子图鉴。先让玩家认出自己拍到的动物，再读到名称和发现故事。沿用[已审原型](poc/card-detail/README.md)与[产品补充规格](docs/product/mvp-prototype-acceptance.md)。本文件采用 [Google Labs DESIGN.md 格式](https://github.com/google-labs-code/design.md)，作为 DarwinDex 的跨端视觉约定。
+DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，明亮的实体键让人一眼看出下一步。实拍与像素插画并排时，应当能从姿势、花纹和光线认出同一个体。
 
-顶部 YAML 统一定义设计值，正文说明用法。H5、后台、分享 PNG 与后续官网共用。页面样式和导出程序从同一份数据生成各自需要的变量或常量。调整时先改此处，再核对所有使用端的效果。
+官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。后台沿用同一套字形和功能色，靠对齐和留白组织密集数据。
 
 ## Colors
 
-- 深蓝灰底 canvas，资料面板 surface，内嵌提示 raised。主文 ink，辅助文 muted。避免让插画和机身争夺注意力。
-- 绿色只强调当前主行动。蓝色表示可操作功能或信息，金色标出特性、收集次数和焦点。灰色用于次要操作。危险动作使用红色、明确动词和影响说明。
-- danger 是原型未覆盖的危险文字建议色，用在深色面板上，随首次删除界面复核。其余色值取自原型。状态同时有文字或图标。
+| 用途 | 设计值与用法 |
+| --- | --- |
+| 机身 | `canvas` 铺底，`surface` 承载面板，`raised` 用于表头、分隔和局部提示，`edge` 勾边或压暗状态屏 |
+| 阅读 | `ink` 用于标题和正文，`muted` 解释次要信息，`info` 标识链接和学名。照片上的文字放在不透明的深色底上 |
+| 操作 | `primary` 绿底配 `on-primary` 深字。蓝色功能键、灰色返回键用白字。禁用键采用 `raised` 底和 `muted` 字 |
+| 反馈 | 成功用 `primary-top`，重点数值、可见特征、本人发现点和警告用 `gold`。错误用 `danger`，落在 `canvas` 或 `surface` 上。状态同时配图形或文字 |
+| 讲解 | 暖白 `speech` 气泡内用 `on-speech` 正文和 `speaker` 角色名，和深色操作区分开 |
+
+普通文字在实际底色上的对比度建议至少达到 4.5:1。渐变键检查文字所在区域的最亮和最暗处。亮蓝高光避开白字，红字避开较亮的灰底。
 
 ## Typography
 
-全局像素字。中文正文和标题用 FieldPixel，标题突出笔画。英文标题和短按键用 Press Start 2P，正文和学名用 VT323。两种语言都保留拉丁学名。长名称允许换行，保证信息完整。
+| 用途 | 英文 | 简体中文 |
+| --- | --- | --- |
+| 页面标题、物种名、关键数字 | `heading-en` | `heading-zh`，标题加粗 |
+| 短操作键 | `action-en` | `action-zh` |
+| 介绍、线索、知识与表格 | `body-en` | `body-zh` |
 
-原型中文字体仅覆盖样例。发布前检查界面及目录双语字形与字体许可，动态署名提供可读回退。PNG 等待字体加载并核对字形，避免方框、裁切或排版跳变。
+Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel，动态缺字回退到可读字形。拉丁学名沿用 VT323，保留原拼写和大小写，卡头用浅灰斜体。长昵称、学名和标题自然换行，数字与单位同行。
+
+后台英文正文建议 20–22px，辅助信息至少 18px。官网政策长文用系统正文，桌面建议 18px、1.6 倍行高，手机建议 17px、1.65 倍行高。图片按输出像素独立排版。
 
 ## Layout
 
-手机优先。H5 内容宽度上限 452px，常规内边距用 inset，宽度不超过 360px 时用 compact，中文主标题可缩至 1.5rem。保留系统安全区和操作区，正文能滚动到最后一行。
-
-后台表格和官网可使用更宽布局。后台优先展示处理对象、状态和后果。官网用真实卡面展示产品，保持品牌字形、配色与插画风格，按内容安排版面。
+- 同组图标与短标签间用 `micro`，相邻控件间用 `gap`，内容边距用 `inset`，段落间用 `section`。
+- 掌机内容最大宽度 452px。宽度不超过 360px 时边距改用 `compact`，中文主标题可缩至 1.5rem。顶部是页面或阶段，中间是视窗或连续滚动区，底部左右放功能键，中央为状态屏，下方放主键。
+- 玩家端复用全高掌机框架。渐变顶栏居中显示阶段，两侧各保留一个带暗边的圆灯。可操作时左灯亮绿（`primary-top`），禁止或中断时右灯亮红（`danger-key`），另一灯熄灭（`canvas`）。以[业务状态](docs/product/darwindex-1.0-prd.md#design)决定灯光，单个按钮禁用不改变整页状态。处理中保留当前状态并提供文字反馈。
+- 中间内容独立滚动，底部操作面板贴住视口下沿，保留分隔线、实体键和扬声器开孔。按状态安排主键和辅助操作，输入时保证当前字段和操作可达。
+- 触控区至少为 `tap-min` 见方，主键至少高 `action-min`。避开安全区与键盘，短横屏将操作移向侧边。放大字号时允许控件增高、整张弹窗滚动。
+- 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台固定左侧导航，右侧按标题与操作、筛选、表格或表单分区。名称和状态靠左，数值按列右对齐，长表保留列头与对象标识。
 
 ## Elevation & Depth
 
-面板和按键以 2px 深色轮廓分层。按键上沿亮、下沿暗，底部有短硬阴影。主键从 primary-top 经 primary（41%）到 primary-bottom（93%），功能键和普通键分别使用 function 和 neutral 的上下沿色。确认焦点在各背景上清晰可见。
+机身和视窗用 2px 深色轮廓。实体键上沿提亮，底部用 4px 硬阴影。主键从 `primary-top` 经 `primary`（41%）过渡到 `primary-bottom`（93%）。蓝键以 `function-bottom` 托字，`function-top` 只做上沿。灰键由 `neutral-top` 过渡到 `neutral-bottom`。实心危险键由 `danger` 经 `danger-key` 过渡到 `danger-key-bottom`，配 `edge` 深字。
+
+状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，焦点保持完整可见。
 
 ## Shapes
 
-沿用小圆角实体按键和圆角资料框。像素图标边缘清楚，插画使用方形视窗。轮廓、眼睛、花纹在图鉴缩略尺寸仍可辨认。
+按键和小视窗用 `rounded.key`，面板用 `rounded.panel`。图标统一像素网格、描边与视觉重量。动物插画用方形视窗，保留清晰的阶梯边缘。取景框用绿色四角与中心十字，加暗边抵抗明亮背景。
 
 ## Motion & Micro-interaction
 
-按键按下用 90ms 位移 3px。林博士只在主动打开后逐字讲解，中文每字约 45ms，英文每字符约 20ms，逗号和句末分别停约 95ms 和 180ms。点对话区或「显示全文」立即完成。关闭、换页或切语言取消旧计时，重开从头播放。减少动态效果时直接显示全文。操作始终可用。
+实体键在 90ms 内下移 3px，松开复位。禁用键静止。讲解逐字出现，中文每字约 45ms，英文每字符约 20ms，逗号停约 95ms，句末停约 180ms。允许立即显示全文。
+
+减少动效时取消按键位移、扫描线移动、逐字播放和庆祝动画，保留全文、数字、静态结果与操作。任何动画都不能推迟可用操作。
 
 ## Voice & Content Strategy
 
-林博士用短句提示可观察的特征。只描述有依据的细节。示例「看看这只猫的额头，条纹在哪里分开？」不确定时直说「未确认」，给出下一步操作。处理中说明是否已保存以及可以在哪里找回。
+林博士用短句指出照片里看得见的特征。剪影线索只提示观察方向。错误提示把结果和下一步写在一起，例如「这次没看清。靠近一点，试着只拍一只。」危险操作写清对象和后果，按钮用具体动词。后台区分未结算、无数据和实际零值。
 
 ## Components
 
-- **D 版个体插画**　以原照为依据，16 位游戏风格的像素精灵有清晰暗轮廓，保留姿势、花纹和环境光线，背景柔和。文字和边框由界面合成。使用自有或获授权的参考素材。
-- **个体卡**　常用名和学名并列呈现，突出插画、特性和「再拍一只」。介绍、小知识、署名及日期连续阅读，物种分布图放最后，可放大。稀有度注明未开放。
-- **林博士**　深色面板内放暖白对话框，深字、蓝色角色名。可随时跳过或退出。
-- **分享收藏卡**　沿用字体、插画和署名。仅展示产品规格允许的公开字段。导出与公开页分别检查。
-- **后台和官网**　复用语义颜色与基础控件。涉及删除、撤回或重绘时写清对象和影响。官网示例只用获授权的公开内容。
+### 操作层级与防误触
+
+- 同一操作区最多一个绿色主键。常驻功能用蓝色侧键，独立返回主键用灰键，登录页协议弹窗使用底部带下划线的返回链接。与主键并列的辅助操作用带下划线的文字按钮，深底用 `info` 或 `ink`，浅色气泡用 `speaker`。
+- 丢弃卡片、删除卡片或账号时，优先聚焦上方绿色保留键，下方红色文字按钮与前一步入口错开热区。Safari 移除成员、取消场次及后台最终危险确认用实心红键，保留取消操作。弹窗打开后背景不可点、不可聚焦。
+- 文字按钮保留触控区、按下反馈和键盘焦点。普通说明用无框灰字，错误紧邻输入项，重要风险用均匀细边框。禁用时说明原因。
+
+### 品牌标志
+
+金色四趾脚印的中趾略高，外趾展开，掌心镂出深色四芒星。保留顶部高光、橙色下沿和深色像素轮廓。独立图标用 26 × 26 网格，16px 用单独绘制的简化版。
+
+横排标志使用 123 × 26 网格，左侧脚印，右侧手绘 **DarwinDex**。按 `Da / r / wi / n / De / x` 使用 `brand-wordmark-da` 到 `brand-wordmark-x` 的六种颜色。等比缩放，保留阶梯边缘、字距和硬阴影，提供 DarwinDex 可访问名称。
+
+### 稀有度与卡框
+
+标签使用 `rarity-*` 底色和 `edge` 深字。分享卡的档名底色跟随 `share-frame-*` 外框。四边闭合，四角用同样的阶梯纹样，顶边内侧居中排列像素四芒星。
+
+| 档位 | 标签 | 卡框 | 星数 |
+| --- | --- | --- | --- |
+| Common 普通 | `muted` | 银灰 `muted` | 1 |
+| Uncommon 不常见 | `primary-top` | 翠绿 `frame-uncommon` | 2 |
+| Rare 稀有 | `info` | 亮蓝 `frame-rare` | 3 |
+| Epic 史诗 | `violet` | 紫色 `frame-epic` | 4 |
+| Legendary 传说 | `gold` | 金色 `frame-legendary` | 5 |
+
+### 个体插画与讲解
+
+采用半写实像素画。保持自然头身比和眼睛大小，描边随局部光色变化，在亮面自然断开。顺着身体结构绘制毛、羽片、鳞片或半透明的鳍。主体长边约占画幅四分之三，朝视线方向留白。背景提炼现场光色，用低对比渐变衬托脸和识别特征。
+
+讲解气泡贴近画面下缘，避开动物面部、进度和操作键。个体特征用金色星芒和无框短标签，知识提示用金色像素灯泡。
 
 ## Do's and Don'ts
 
-- 用同种不同花纹的两张卡对照检查个体特征。禁止把整张照片套像素滤镜或在生成插画中烘焙卡面文案。
-- 详情不设资料与分布切换标签。分布图不标玩家位置。分享卡不含原照、私有日志、坐标、地图和个人收集次数。
-- 不从竞品截图提取资产。新增视觉值先说明语义，避免在单个页面另建调色板。用窄屏、大字号、双语和导出图复核变更。
+- 用姿势和可见花纹保持同一只动物的辨识度。避免夸张头眼、统一粗黑描边和整图滤镜。
+- 用档名、星数与颜色共同区分卡框。保留动物原色和品牌色，纹样避开署名与二维码。
+- 保留手绘字标和像素边缘。不要用字体重排标志，也不要把装饰脚印当作可操作图标。

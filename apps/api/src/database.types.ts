@@ -1,0 +1,494 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      cards: {
+        Row: {
+          artwork_key: string;
+          id: string;
+          issued_at: string;
+          observation_id: string;
+          output_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artwork_key: string;
+          id?: string;
+          issued_at?: string;
+          observation_id: string;
+          output_version: string;
+        };
+        Update: {
+          artwork_key?: string;
+          id?: string;
+          issued_at?: string;
+          observation_id?: string;
+          output_version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cards_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "pending_tasks";
+            referencedColumns: ["observation_id"];
+          },
+        ];
+      };
+      eligible_guests: {
+        Row: {
+          owner_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          owner_id: string;
+        };
+        Update: {
+          owner_id?: string;
+        };
+        Relationships: [];
+      };
+      guest_intake: {
+        Row: {
+          closed_at: string | null;
+          source_version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          source_version: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          source_version?: string;
+        };
+        Relationships: [];
+      };
+      observations: {
+        Row: {
+          id: string;
+          owner_id: string;
+          photo_key: string;
+          received_at: string;
+          source_version: string;
+          status: string;
+          submission_id: string;
+          upload_bytes: number;
+          upload_sha256: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          owner_id: string;
+          photo_key: string;
+          received_at?: string;
+          source_version?: string;
+          status?: string;
+          submission_id: string;
+          upload_bytes: number;
+          upload_sha256: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          photo_key?: string;
+          received_at?: string;
+          source_version?: string;
+          status?: string;
+          submission_id?: string;
+          upload_bytes?: number;
+          upload_sha256?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "observations_source_version_fkey";
+            columns: ["source_version"];
+            isOneToOne: false;
+            referencedRelation: "guest_intake";
+            referencedColumns: ["source_version"];
+          },
+        ];
+      };
+      pending_tasks: {
+        Row: {
+          dispatched_at: string | null;
+          observation_id: string;
+          species_id: string | null;
+          stage: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dispatched_at?: string | null;
+          observation_id: string;
+          species_id?: string | null;
+          stage?: string;
+        };
+        Update: {
+          dispatched_at?: string | null;
+          observation_id?: string;
+          species_id?: string | null;
+          stage?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pending_tasks_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "observations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pending_tasks_species_id_fkey";
+            columns: ["species_id"];
+            isOneToOne: false;
+            referencedRelation: "species";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      player_admissions: {
+        Row: {
+          email: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+        };
+        Update: {
+          email?: string;
+        };
+        Relationships: [];
+      };
+      player_codes: {
+        Row: {
+          challenge_id: string;
+          failures: number;
+          issued_at: string;
+          mailbox: string;
+          proof: string | null;
+          source_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id?: string;
+          failures?: number;
+          issued_at: string;
+          mailbox: string;
+          proof?: string | null;
+          source_key: string;
+        };
+        Update: {
+          challenge_id?: string;
+          failures?: number;
+          issued_at?: string;
+          mailbox?: string;
+          proof?: string | null;
+          source_key?: string;
+        };
+        Relationships: [];
+      };
+      player_registration: {
+        Row: {
+          enabled: boolean;
+          singleton: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled: boolean;
+          singleton?: boolean;
+        };
+        Update: {
+          enabled?: boolean;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      player_sessions: {
+        Row: {
+          active_at: string;
+          player_id: string;
+          started_at: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active_at?: string;
+          player_id: string;
+          started_at?: string;
+          token_hash: string;
+        };
+        Update: {
+          active_at?: string;
+          player_id?: string;
+          started_at?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_sessions_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      players: {
+        Row: {
+          avatar: string;
+          disabled: boolean;
+          id: string;
+          identity_id: string;
+          joined_at: string;
+          nickname: string;
+          time_zone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avatar?: string;
+          disabled?: boolean;
+          id?: string;
+          identity_id: string;
+          joined_at?: string;
+          nickname: string;
+          time_zone: string;
+        };
+        Update: {
+          avatar?: string;
+          disabled?: boolean;
+          id?: string;
+          identity_id?: string;
+          joined_at?: string;
+          nickname?: string;
+          time_zone?: string;
+        };
+        Relationships: [];
+      };
+      species: {
+        Row: {
+          collecting: boolean;
+          en: string;
+          id: string;
+          scientific_name: string;
+          trait_en: string;
+          trait_zh: string;
+          zh: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          collecting?: boolean;
+          en: string;
+          id: string;
+          scientific_name: string;
+          trait_en: string;
+          trait_zh: string;
+          zh: string;
+        };
+        Update: {
+          collecting?: boolean;
+          en?: string;
+          id?: string;
+          scientific_name?: string;
+          trait_en?: string;
+          trait_zh?: string;
+          zh?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      issue_card: {
+        Args: { artwork: string; task: string; version: string };
+        Returns: undefined;
+      };
+      login_player: {
+        Args: {
+          initial_name: string;
+          mailbox: string;
+          session_hash: string;
+          verified_id: string;
+          zone: string;
+        };
+        Returns: Json;
+      };
+      read_player_session: { Args: { session_hash: string }; Returns: Json };
+      receive_observation: {
+        Args: {
+          digest: string;
+          guest: string;
+          size_bytes: number;
+          submission: string;
+        };
+        Returns: {
+          id: string;
+          owner_id: string;
+          photo_key: string;
+          received_at: string;
+          source_version: string;
+          status: string;
+          submission_id: string;
+          upload_bytes: number;
+          upload_sha256: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "observations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      redeem_player_code: {
+        Args: {
+          address_key: string;
+          answer: string;
+          at_time: string;
+          requested_id: string;
+        };
+        Returns: string;
+      };
+      reserve_player_code: {
+        Args: { address_key: string; at_time: string; origin_key: string };
+        Returns: string;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;

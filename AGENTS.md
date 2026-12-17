@@ -1,17 +1,26 @@
+# DarwinDex
+
+当前开发 [1.0](docs/README.md#开发-10)。现有游客自动开卡仅作[迁移基线](docs/engineering/darwindex-1.0-architecture.md#current)。按新版规格决定行为，旧代码和测试只说明迁移前的实现。
+
 ## Agent skills
 
 ### Issue tracker
 
-DarwinDex 的工程规格和开发任务使用 GitHub Issues。操作约定见 [issue-tracker.md](docs/agents/issue-tracker.md)。
+工程规格、任务、依赖与证据在 GitHub Issues。领取、拆分、更新或关闭任务时读 [Issue 约定](docs/agents/issue-tracker.md)。GitHub 操作用 `gh`，API 用 `gh api`，代码和分支用 Git。
 
 ### Triage labels
 
-任务分流使用五个默认标签，含义见 [triage-labels.md](docs/agents/triage-labels.md)。
+分流任务时按[五个标签](docs/agents/triage-labels.md)区分缺信息、可实施和不处理。
 
 ### Domain docs
 
-项目共用一份 `GLOSSARY.md`，决策记录放在 `docs/adr/`。使用约定见 [domain.md](docs/agents/domain.md)。
+理解业务或调整架构时按[领域约定](docs/agents/domain.md)查根目录术语表和相关 ADR。发现冲突时指出具体条款，列明需重新决定的内容。
 
-### Visual design
+## 按任务取上下文
 
-设计或修改 H5、管理后台、分享图片和官网时，先读根目录 [DESIGN.md](DESIGN.md)。共享设计值在该文件中维护。
+- 实现功能前读任务与父规格，再[按版本查规格](docs/README.md#按版本查规格)，核对需求、页面和验收编号。Issue 中的固定提交是历史证据。遇到差异按[维护与追溯](docs/README.md#维护与追溯)核实后续决定。
+- 修改官网、H5、分享图片或后台前先读 [DESIGN.md](DESIGN.md)，再从目标版本的页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收条件归产品规格。私有稿件、玩家素材、凭据和签名地址留在仓库外。
+- 所有界面变更按[界面开发与视觉验收](docs/engineering/visual-verification.md)执行。先从 Stitch 画布实例核对各状态原稿，再独立检查[原稿自身的一致性](docs/engineering/visual-verification.md#source-review)。原稿缺失或冲突未决时暂停对应界面。独立审查规范、业务和视觉，逐状态交付三图对照，人工确认后再建立回归基线。
+- 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
+- 提交 PR 前按[验证指南](docs/engineering/pr-verification.md)做基线检查并判断范围。命中 `application` 时，在干净隔离环境执行完整应用检查。核对最新提交的 `verification`，分别报告本地验证、部署与业务验收。
+- 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。
