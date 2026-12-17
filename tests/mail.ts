@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 
 export async function playerCode(email: string, language = 'en') {
+  const port = process.env.PLAYER_SMTP_URL === 'smtp://127.0.0.1:56426' ? 56425 : 56325
   const response = await fetch(
-    'http://127.0.0.1:56325/api/v1/search?query=' + encodeURIComponent('to:' + email),
+    `http://127.0.0.1:${port}/api/v1/search?query=` + encodeURIComponent('to:' + email),
   )
   const { messages } = await response.json()
   const latest = messages[0]

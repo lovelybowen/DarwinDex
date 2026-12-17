@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { CurrentDiscovery, Collection, useJournal } from './discovery'
-import { preview, submit, testGuestId, type Discovery, type Preview } from './observations'
+import { preview, submit, type Discovery, type Preview } from './observations'
 import { Viewfinder, Icon } from './viewfinder'
 import s from './capture.module.css'
 
@@ -15,7 +15,6 @@ export default function Capture() {
   const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<'image' | 'invite' | 'submit'>()
-  const [testId, setTestId] = useState<string>()
   const tr = (zh: string, en: string) => (english ? en : zh)
   const messages = {
     image: tr('无法读取照片，请重拍。', 'Cannot open this photo. Retake it.'),
@@ -59,10 +58,7 @@ export default function Capture() {
       setShot(undefined)
     } catch (error) {
       const ineligible = (error as { code?: string })?.code === 'ineligible'
-      if (ineligible) {
-        setAttempted(false)
-        setTestId(await testGuestId())
-      }
+      if (ineligible) setAttempted(false)
       setNotice(ineligible ? 'invite' : 'submit')
     } finally {
       setBusy(false)
@@ -128,18 +124,6 @@ export default function Capture() {
               : tr('保持距离，尽量只对准一只动物。', 'Keep your distance. Focus on one animal.')}
           </p>
         </section>
-      )}
-      {process.env.NEXT_PUBLIC_DEVELOP_TESTERS === '1' && (
-        <div className={s.saved}>
-          {tr('测试环境 · 固定返回家猫样卡', 'Test environment · Fixed cat sample')}
-          {notice === 'invite' && testId && (
-            <div style={{ overflowWrap: 'anywhere' }}>
-              {tr('本机测试编号（仅私下提供给管理员）', 'Test ID (share privately with the admin)')}
-              <br />
-              <code>{testId}</code>
-            </div>
-          )}
-        </div>
       )}
       <div role="status" className={busy ? s.saved : s.alert}>
         {busy ? tr('处理中…', 'Working…') : notice && messages[notice]}

@@ -4,15 +4,27 @@
 
 ## 首次准备
 
-先更新远程引用，从最新 `origin/master` 新建任务分支。在可丢弃的本地环境执行，使用本地凭据、模拟邮件和受控模型。首次安装 Chromium 系统依赖和下载镜像需要联网。已有根目录依赖时可省略第一行。复验 PR 时沿用[目标分支基线](pr-verification.md#本地复验)，未指定时默认对照 `origin/master`。
+从最新 `origin/master` 新建任务分支。首次安装依赖和下载镜像需要联网。只使用合成数据、本地凭据、邮件捕获和受控模型。
 
 ```bash
 npm ci
+bash tests/local.sh --start
+```
+
+[启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
+
+## 隔离复验 PR
+
+只复验 PR 时，在干净检出安装依赖后直接执行以下命令，无需先启动开发服务。
+
+```bash
 node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-[应用检查](../../ci/application.sh)会启动本地 Supabase 和 RustFS，初始化[家猫样例](../../tests/bucket.ts)，检查迁移、契约和生成文件，执行测试、构建和浏览器用例。完成后保留本地依赖服务。若只想复验 PR，到这里即可按下文停止服务。
+[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API 与 H5 仍使用 56324 和 3000，请先停止这两个应用的开发进程，同一台机器一次执行一组完整检查。
+
+检查包括兼容迁移、契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 
 ## 启动两端
 
@@ -36,7 +48,7 @@ npm run dev -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000
 
 ## 走查邮箱登录
 
-首页使用本地 Supabase Auth 和 Mailpit。停止旧版服务后重新执行应用检查，确保 Auth 使用六位码，且 Mailpit 的收件箱与 SMTP 均已启动。只用合成测试地址，避免在公开网络暴露测试服务。
+首页使用本地 Supabase Auth 和 Mailpit。停止旧版服务后重新执行 `bash tests/local.sh --start`，确保 Auth 使用六位码，且 Mailpit 的收件箱与 SMTP 均已启动。只用合成测试地址，避免在公开网络暴露测试服务。
 
 在可丢弃的本地库中为一个合成邮箱准备准入通过的结果。
 
@@ -63,9 +75,9 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 界面工作从[原稿定位与视觉验收](visual-verification.md)开始。保留未通过状态的对照，等待人工确认后再更新截图基线。
 
 - **契约和设计**　修改[玩家契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、玩家类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
-- **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，按[应用检查中的生成命令](../../ci/application.sh)单独更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
+- **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，用 `node_modules/.bin/supabase gen types typescript --local --schema public | node_modules/.bin/prettier --no-config --parser typescript > apps/api/src/database.types.ts` 更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
 
-保留依赖服务，停止 API 和 H5 开发进程后执行以下命令。Playwright 会自行启动构建产物。
+如需快速复验，先安装 Chromium，保留依赖服务并停止 API 和 H5 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
 
 ```bash
 source tests/local.sh

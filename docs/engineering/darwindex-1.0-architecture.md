@@ -196,7 +196,7 @@ stateDiagram-v2
 
 ## 8. 环境、部署与恢复目标
 
-按 [ADR 0011](../adr/0011-master-and-releases.md) 只维护 Local 与 Production。当前已接入 [PR 验证](pr-verification.md)。[旧测试预览](develop-preview.md)仅作迁移记录。以下生产发布流程待 [#89](https://github.com/lovelybowen/DarwinDex/issues/89) 接入和验证。
+按 [ADR 0011](../adr/0011-master-and-releases.md) 只维护 Local 与 Production。当前已接入 [PR 验证](pr-verification.md)。旧测试部署已停用，[云资源清点](develop-preview.md)另行留证。以下生产发布流程待 [#89](https://github.com/lovelybowen/DarwinDex/issues/89) 接入和验证。
 
 Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 新建独立的认证、数据库、存储桶、凭据、调度与预算。官网发布权限与业务发布权限分开。旧开发资源清点、备份并处理异常后下线。API 与数据库优先新加坡，静态内容全球分发。R2 与模型服务的数据处理地点须按具体渠道确认。工作流尽量靠近业务服务，R2 优先亚太。
 
@@ -243,6 +243,6 @@ P0 涉及泄露、资产丢失或费用失控，P1 涉及核心功能不可用�
 | [数据库受理](../../supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](../../supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别[演练空库和旧库升级](local-development.md#游客样例升级演练)。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
 | [现有任务](../../packages/jobs/discovery.ts)与[调度实现](../../apps/api/src/app.ts) | 补齐无人访问时的恢复机制、实际计费证据、未知结果处理与超时裁决，验证真实服务能否查询原结果 |
 | [目录匹配](../../apps/api/src/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
-| [现有应用检查](../../ci/application.sh)和[旧游客冒烟](develop-preview.md) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
+| [现有应用检查](../../ci/application.sh)和[本地迁移回归](local-development.md#游客样例升级演练) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
 
 历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。迁移时按[兼容升级任务](https://github.com/lovelybowen/DarwinDex/issues/44)核对原有数据。实际渠道的结果查询与失败判据仍须验证，新增真实调用须单独获准。

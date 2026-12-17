@@ -1,19 +1,40 @@
 #!/usr/bin/env bash
-# Source in a shell reserved for the disposable local Supabase and S3 instances.
+# Run with --start to prepare services, or source to load an existing stack.
 set -euo pipefail
-local_status=$(node_modules/.bin/supabase status -o env)
+stack_dir=.
+export DARWINDEX_TEST_PROJECT=darwindex-t01
+ports=5632
+if [[ ${1:-} == --start && -n ${2:-} ]]; then
+  stack_dir=$2
+  DARWINDEX_TEST_PROJECT=$(basename "$stack_dir" | tr '[:upper:]' '[:lower:]')
+  [[ $DARWINDEX_TEST_PROJECT =~ ^darwindex-ci-[a-z0-9]{10}$ ]]
+  grep -Fxq "project_id = \"$DARWINDEX_TEST_PROJECT\"" "$stack_dir/supabase/config.toml"
+  ports=5642
+fi
+
+if [[ ${1:-} == --start ]]; then
+  node_modules/.bin/supabase start --workdir "$stack_dir" \
+    -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+fi
+local_status=$(node_modules/.bin/supabase status --workdir "$stack_dir" -o env)
 local_value() { printf '%s\n' "$local_status" | sed -n "s/^${1}=\"\(.*\)\"$/\1/p"; }
-export SUPABASE_URL=http://127.0.0.1:56321
+export SUPABASE_URL=http://127.0.0.1:${ports}1
 [[ $(local_value API_URL) == "$SUPABASE_URL" ]]
 export SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_ANON_KEY
 SUPABASE_SERVICE_ROLE_KEY=$(local_value SERVICE_ROLE_KEY)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$(local_value ANON_KEY)
 : "${SUPABASE_SERVICE_ROLE_KEY:?}" "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?}"
+unset local_status
 export NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL NEXT_PUBLIC_API_URL=http://127.0.0.1:56324
 export H5_ORIGIN=http://127.0.0.1:3000 PORT=56324
-export R2_BUCKET_URL=http://127.0.0.1:56323/observations
+export R2_BUCKET_URL=http://127.0.0.1:${ports}3/observations
 export R2_ACCESS_KEY_ID=local-only R2_SECRET_ACCESS_KEY=local-only-darwindex
 export NEXT_TELEMETRY_DISABLED=1
 export CONTROLLED_SPECIES='Felis catus'
 export WORKFLOW_LOCAL_BASE_URL=$NEXT_PUBLIC_API_URL NITRO_HOST=127.0.0.1
-export PLAYER_SMTP_URL=smtp://127.0.0.1:56326 PLAYER_MAIL_FROM=login@example.test
+export PLAYER_SMTP_URL=smtp://127.0.0.1:${ports}6 PLAYER_MAIL_FROM=login@example.test
+
+if [[ ${1:-} == --start ]]; then
+  bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
+  node --import tsx tests/bucket.ts
+fi
