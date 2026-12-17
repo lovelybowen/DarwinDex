@@ -153,6 +153,10 @@
           "player": {
             "$ref": "#/components/schemas/Player"
           },
+          "sessionTag": {
+            "type": "string",
+            "description": "Non-authorizing tag for detecting a changed cookie"
+          },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
@@ -1597,6 +1601,16 @@
             "player": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "x-player-session",
+            "in": "header"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Signed out on this device"
@@ -1635,7 +1649,7 @@
             }
           },
           "403": {
-            "description": "Wrong origin",
+            "description": "Wrong origin or session changed",
             "content": {
               "application/json": {
                 "schema": {

@@ -2,7 +2,7 @@ import { playerScans } from './scans.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { HTTPException } from 'hono/http-exception'
 import { createTransport } from 'nodemailer'
-import { setCookie, getCookie, deleteCookie } from 'hono/cookie'
+import { setCookie, getCookie } from 'hono/cookie'
 import { createHmac, randomBytes, randomInt } from 'node:crypto'
 import {
   requestCode,
@@ -40,6 +40,8 @@ export function playerLogin(origin: string, now: () => number) {
       .update('player-login:' + value)
       .digest('hex')
   }
+  // Domain-separated from the stored hash. The tag alone cannot authenticate a request.
+  const sessionTag = (token: string) => digest('session-tag:' + token)
   const timestamp = () => new Date(now()).toISOString()
   app.use('/v1/player/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -135,7 +137,7 @@ export function playerLogin(origin: string, now: () => number) {
       sameSite: 'Strict',
       maxAge: 180 * 86400,
     })
-    return c.json(profile, 200)
+    return c.json({ ...profile, sessionTag: sessionTag(token) }, 200)
   })
   app.openapi(getSession, async (c) => {
     const token = getCookie(c, 'player')
@@ -143,14 +145,17 @@ export function playerLogin(origin: string, now: () => number) {
       const { data } = await db
         .rpc('read_player_session', { session_hash: digest(token) })
         .throwOnError()
-      if (data) return c.json(Session.parse(data), 200)
+      if (data) return c.json({ ...Session.parse(data), sessionTag: sessionTag(token) }, 200)
     }
     return c.json(loginError('unauthorized'), 401)
   })
   app.openapi(endSession, async (c) => {
     const token = getCookie(c, 'player')
+    const expected = c.req.valid('header')['x-player-session']
+    if (token && expected !== undefined && expected !== sessionTag(token))
+      return c.json(loginError('forbidden'), 403)
     if (token) await db.from('player_sessions').delete().eq('token_hash', digest(token)).throwOnError()
-    deleteCookie(c, 'player', { path: '/v1/player' })
+    // Revoke on the server only. A late Set-Cookie here would erase a newer login.
     return c.body(null, 204)
   })
   app.route('/', playerScans(digest, now))

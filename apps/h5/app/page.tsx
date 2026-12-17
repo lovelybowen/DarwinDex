@@ -1,49 +1,30 @@
 'use client'
 
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
-import { useEffect, useRef, useState, useCallback } from 'react'
-import createFetch from 'openapi-fetch'
-import type { components, paths } from '@darwindex/contracts/player'
+import { useEffect, useState, useCallback } from 'react'
+import { api, usePlayerSession, usePlayerTabs } from './player-session'
 import { ScanFlow } from './scan-flow'
 import { Handheld } from './handheld'
 import { Fox, Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
 
-const api = createFetch<paths>({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL,
-  credentials: 'include',
-  cache: 'no-store',
-})
-type Player = components['schemas']['Player']
 type Challenge = { id: string; resendAt: number; expiresAt: number }
 
 // Remount on a shared-cookie change so an old tab cannot retain private state
 // or display a late reply from the previous session.
 export default function PlayerEntry() {
-  const events = useRef<BroadcastChannel | null>(null)
-  const [revision, refresh] = useState(0)
-  useEffect(() => {
-    const channel = 'BroadcastChannel' in window ? new BroadcastChannel('player-session') : null
-    events.current = channel
-    if (channel) channel.onmessage = () => refresh((n) => n + 1)
-    const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) refresh((n) => n + 1)
-    }
-    window.addEventListener('pageshow', restore)
-    return () => {
-      channel?.close()
-      window.removeEventListener('pageshow', restore)
-    }
-  }, [])
-  return <SignIn key={revision} notifyTabs={() => events.current?.postMessage('changed')} />
+  const { revision, changed } = usePlayerTabs()
+  return <SignIn key={revision} notifyTabs={changed} />
 }
 
 function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const [english, setEnglish] = useState(false)
-  const [player, setPlayer] = useState<Player>()
+  const { session, checking, unavailable, expire } = usePlayerSession()
+  const player = session?.player
   const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile'>('scanner')
   const [returning, setReturning] = useState(false)
-  const [busy, setBusy] = useState(true)
+  const [submitting, setBusy] = useState(false)
+  const busy = checking || submitting
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
   const [closed, setClosed] = useState(false)
@@ -75,23 +56,10 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
 
   useEffect(() => {
     setEnglish(!prefersChinese())
-    const controller = new AbortController()
-    api
-      .GET('/v1/player/session', { signal: controller.signal })
-      .then(({ data, response }) => {
-        if (data) setPlayer(data.player)
-        else if (response.status !== 401) setError('unavailable')
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('unavailable')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false)
-      })
-    return () => {
-      controller.abort()
-    }
   }, [])
+  useEffect(() => {
+    if (unavailable) setError('unavailable')
+  }, [unavailable])
   useEffect(() => {
     if (!challenge) return
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -109,12 +77,12 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
     setBusy(true)
     try {
       if (action === 'logout') {
-        const result = await api.DELETE('/v1/player/session')
-        if (!result.response.ok) return setError('logout')
-        setError('')
-        setPlayer(undefined)
-        setScreen('scanner')
-        setReturning(false)
+        const { response } = await api.DELETE('/v1/player/session', {
+          params: { header: { 'x-player-session': session?.sessionTag } },
+          signal: AbortSignal.timeout(10000),
+        })
+        if (response.status === 403) return expireSession()
+        if (!response.ok) return setError('logout')
         notifyTabs()
       } else if (action === 'send' && agreed) {
         const { data, error } = await api.POST('/v1/player/auth/challenges', {
@@ -131,7 +99,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
         })
         setCode('')
       } else if (action === 'verify' && challenge && agreed) {
-        const { data, error, response } = await api.POST('/v1/player/auth/sessions', {
+        const { error, response } = await api.POST('/v1/player/auth/sessions', {
           body: {
             email,
             challengeId: challenge.id,
@@ -146,8 +114,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
           if (error.code === 'registration_closed') return setClosed(true)
           return setError(error.code)
         }
-        backToSignIn()
-        setPlayer(data.player)
+        // Read the current cookie before rendering any private view, even after verification.
         notifyTabs()
       }
     } catch {
@@ -171,10 +138,10 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
     )
   )
   const expireSession = useCallback(() => {
-    setPlayer(undefined)
+    expire()
     setReturning(false)
     setScreen('scanner')
-  }, [])
+  }, [expire])
   const signIn = tr('登录', 'SIGN IN')
   const title = challenge ? tr('验证邮箱', 'VERIFY EMAIL') : signIn
   const blocked = ['unavailable', 'forbidden', 'disabled', 'not_admitted'].includes(error)

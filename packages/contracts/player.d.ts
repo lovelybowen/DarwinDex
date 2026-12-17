@@ -825,7 +825,9 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    "x-player-session"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -853,7 +855,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Wrong origin */
+                /** @description Wrong origin or session changed */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1499,6 +1501,8 @@ export interface components {
         };
         PlayerSession: {
             player: components["schemas"]["Player"];
+            /** @description Non-authorizing tag for detecting a changed cookie */
+            sessionTag?: string;
             /** Format: date-time */
             expiresAt: string;
             /** Format: date-time */
