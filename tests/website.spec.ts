@@ -1,0 +1,123 @@
+import { expect, test } from '@playwright/test'
+
+const website = 'http://127.0.0.1:3043/'
+const player = 'https://app.darwindex.app/'
+
+test('desktop demo uses only local assets, needs no permissions and keeps both codes visible', async ({
+  page,
+}) => {
+  const unexpected: string[] = []
+  await page.route('**/*', (route) => {
+    const request = route.request()
+    if (
+      request.method() !== 'GET' ||
+      !request.url().startsWith(website) ||
+      ['fetch', 'xhr'].includes(request.resourceType())
+    ) {
+      unexpected.push(request.url())
+      return route.abort()
+    }
+    return route.continue()
+  })
+  await page.addInitScript(() => {
+    const fail = () => {
+      throw new Error('Unexpected permission request')
+    }
+    navigator.mediaDevices.getUserMedia = fail
+    navigator.geolocation.getCurrentPosition = fail
+    navigator.geolocation.watchPosition = fail
+  })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto(website)
+  const codes = page.getByRole('img', { name: /QR code/ })
+  await expect(codes).toHaveCount(2)
+  await expect(page.getByRole('link', { name: 'Start Exploring' })).toHaveCount(0)
+  await page.evaluate(() => document.fonts.ready)
+  const initial = await codes.first().boundingBox()
+  expect(initial?.width).toBeGreaterThanOrEqual(160)
+  expect(initial?.width).toBeLessThanOrEqual(180)
+  for (const [index, step] of ['Discover.', 'Scan.', 'Collect.', 'Discover.'].entries()) {
+    await page.evaluate((time) => {
+      for (const animation of document.getAnimations()) {
+        animation.pause()
+        animation.currentTime = time
+      }
+    }, [500, 3300, 5500, 7500][index]!)
+    const label = page.getByText(step, { exact: true })
+    await expect(label).toBeInViewport()
+    await expect(label).toHaveCSS('color', 'rgb(98, 220, 145)')
+    expect(await codes.first().boundingBox()).toEqual(initial)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+  for (const width of [1024, 768]) {
+    await page.setViewportSize({ width, height: 768 })
+    await expect(codes).toHaveCount(2)
+  }
+  await page.getByRole('link', { name: 'Scroll down' }).click()
+  await expect(codes.last()).toBeInViewport()
+  await page.getByRole('link', { name: 'DarwinDex', exact: true }).click()
+  await expect(page.getByRole('heading').first()).toBeInViewport()
+  expect(unexpected).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test.describe('phone and tablet', () => {
+  test.use({ hasTouch: true, locale: 'zh-CN', viewport: { width: 390, height: 884 } })
+  test('language and navigation menus dismiss, return focus and remember an explicit choice', async ({
+    page,
+  }) => {
+    await page.goto(website)
+    const languages = page.getByRole('button', { name: '简体中文', exact: true }).first()
+    const menu = page.getByRole('button', { name: '导航菜单' })
+    await expect(page.getByRole('link', { name: '开始探索' })).toHaveCount(2)
+    await menu.click()
+    await expect(page.getByRole('link', { name: '玩法介绍' })).toBeFocused()
+    await languages.click()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.press('Escape')
+    await expect(languages).toBeFocused()
+    await languages.click()
+    await page.getByRole('button', { name: 'English' }).click()
+    await expect(page.getByRole('button', { name: 'English' })).toBeFocused()
+    await page.reload()
+    await expect(page.getByRole('heading').first()).toContainText('Real animals.')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await page.getByRole('button', { name: 'Navigation menu' }).click()
+    await page.getByRole('link', { name: 'How It Works' }).click()
+    await expect(page.getByRole('button', { name: 'Navigation menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await expect(page.locator('#how')).toBeFocused()
+  })
+  test('both direct links survive rotation, large text and reduced motion', async ({ page }) => {
+    await page.goto(website)
+    await page.addStyleTag({ content: 'html{font-size:125%}' })
+    const links = page.getByRole('link', { name: '开始探索' })
+    await expect(links).toHaveCount(2)
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+      [844, 390],
+      [768, 1024],
+      [1024, 768],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect(links.first()).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('img', { name: /二维码/ })).toHaveCount(0)
+      for (const link of await links.all()) {
+        await expect(link).toHaveAttribute('href', player)
+        expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(56)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    await page.route(player, (route) => route.fulfill({ body: 'H5', contentType: 'text/html' }))
+    await links.last().click()
+    await expect(page).toHaveURL(player)
+  })
+})
