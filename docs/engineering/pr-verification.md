@@ -4,7 +4,7 @@
 
 ## 合入前的两项检查
 
-- **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 的 application 摘要查看各阶段的秒数和退出码。安装依赖和浏览器的时间见各自步骤，排队、清理与汇总另计。
+- **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 的 application 摘要查看各阶段的秒数和退出码。部分阶段同时执行，耗时不能相加。评估合入等待时用整个 PR checks 从创建到完成的时长，另记排队和 npm 安装时间。
 - **[pr-metadata](../../.github/workflows/pr-metadata.yml)** 只读核对[可选验收记录](../agents/issue-tracker.md#acceptance)。只有信息预检监听编辑事件。只改标题或正文时，正在运行或已完成的 verification 保持有效。若从其他目标分支改投 master，预检会提示关闭再重新打开该 PR，或推送新提交，以触发针对 master 的代码验证。验收信息错误只需更正描述，代码检查失败仍须修复代码或排查原运行。
 - **仓库设置**　master 规则集要求分支最新，以上两项均由 GitHub Actions 提供。保持依赖图和 Dependabot 告警开启。[CodeQL](../../.github/workflows/codeql.yml) 在主干更新和每周一 UTC 05:17 扫描 Actions、JavaScript/TypeScript 和 Python，也可手动运行。在 Security 查看结果，扫描不占用 PR 必需检查时间。
 
@@ -23,10 +23,25 @@ bash ci/baseline.sh
 
 [基线检查](../../ci/baseline.sh)每次执行，联网下载并校验工具，检查差异格式、敏感信息、工作流、设计规范、文档相对路径和 CI 脚本。页内锚点和外部链接需另行核对。
 
-根据 [scope 的输出](../../ci/verify.py)决定是否继续。
+### 按差异选取应用检查
 
-- `[]` 表示只跑基线，例如只改项目说明或 `poc/`。实验代码和实验文档不做语法、测试或链接检查。仓库统一的凭据扫描和敏感路径检查仍然生效。
-- `["application"]` 表示还需在干净隔离环境按[隔离复验 PR](local-development.md#隔离复验-pr)执行 [ci/application.sh](../../ci/application.sh)，使用本次 PR 的 `BASE_SHA`。应用、共享包、迁移、测试、`DESIGN.md`、CI 脚本和未知路径都会触发此项。当前验证覆盖 API、H5、官网、Admin、模拟邮件、受控家猫和迁移演练。临时服务与开发数据库隔离，PR 不使用云端部署凭据。
+以 [scope](../../ci/verify.py) 的输出为准。仅当应用改动全部在同一前端的 `app/` 或 `public/` 下时才缩小范围。重命名按删除和新增两个路径核对。仅文档和实验内容可随同前端改动。跨应用变更、API、迁移、共享包、测试、CI、前端配置、应用锁文件、未知路径或无法取得完整差异时执行全量。
+
+| scope | 隔离复验参数 | 构建和浏览器范围 | 数据与接口 |
+| --- | --- | --- | --- |
+| `[]` | 不执行应用检查 | 仅文档、项目说明或实验 | 无 |
+| `["www"]` | `www` | 官网和 H5，跑官网用例，含跨站语言共享 | 拦截玩家请求，无需数据库 |
+| `["h5"]` | `h5` | API、H5 和官网，跑管理端以外的用例 | 完整 |
+| `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
+| `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
+
+非空范围都要求 application 成功。按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint 和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。`poc/` 不做实验专属语法、测试或链接检查，仓库级敏感路径和凭据扫描照常执行。
+
+### 并行准备与缓存
+
+[应用脚本](../../ci/application.sh)在安装 Chromium 的同时检查契约，随后让隔离环境启动与静态检查、独立构建并行。H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
+
+主干的根锁文件或[缓存工作流](../../.github/workflows/npm-cache.yml)变更时预热 npm 下载缓存。PR 按根锁文件恢复，始终执行 `npm ci --prefer-offline`。未命中时正常下载。缓存不包含 node_modules、测试数据或服务凭据。
 
 ## 1.0 任务如何验收
 

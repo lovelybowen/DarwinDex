@@ -39,9 +39,9 @@ def report(needs):
     required = REQUIRED.copy()
     if needs["baseline"]["result"] == "success":
         selected = json.loads(needs["baseline"]["outputs"]["scope"])
-        if selected != [] and selected not in ([app] for app in FRONTENDS | {"application"}):
-            sys.exit("Invalid scope")
         if selected != []:
+            if not any(selected == [profile] for profile in FRONTENDS | {"application"}):
+                sys.exit("Invalid scope")
             required.add("application")
     print("Required:", sorted(required))
     failures = []
