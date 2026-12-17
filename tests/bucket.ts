@@ -45,5 +45,14 @@ await admin
     zh: '家猫',
     en: 'Domestic cat',
     collecting: true,
+    rarity: 'common',
+    card_profile: {
+      introduction: {
+        zh: '家猫听觉灵敏，平衡感出色，是敏捷的猎手。',
+        en: 'Domestic cats are agile hunters with sharp hearing and excellent balance.',
+      },
+      fact: { zh: '胡须能帮助猫感知附近的障碍物。', en: 'Whiskers help cats sense nearby obstacles.' },
+      stats: [58, 62, 44, 86, 65, 70],
+    },
   })
   .throwOnError()

@@ -11,6 +11,9 @@ import {
   submitScan,
   submission,
   activePhoto,
+  activeIllustration,
+  PendingCard,
+  DrawingStage,
   scanProgress,
   ScanStage,
   Identification,
@@ -181,7 +184,9 @@ export function playerScans(
   app.openapi(scanProgress, async (c) => {
     const { data } = await db
       .from('player_scans')
-      .select('id,scan_tasks!inner(stage,identification)')
+      .select(
+        'id,game_day,players!inner(nickname),scan_tasks!inner(stage,identification,drawing),player_cards(id,created_at,expires_at,species_id,rarity)',
+      )
       .eq('id', c.req.valid('param').id)
       .eq('instance_id', c.req.valid('query').instanceId)
       .eq('player_id', c.get('owner'))
@@ -189,15 +194,53 @@ export function playerScans(
       .maybeSingle()
       .throwOnError()
     if (!data) return c.json(scanError('not_found'), 404)
-    const { stage, identification } = data.scan_tasks
+    const { stage, identification, drawing } = data.scan_tasks
+    const pending = data.player_cards
+    let card
+    if (drawing === 'ready' && pending) {
+      const { data: species } = await db
+        .from('published_scan_species')
+        .select('card_profile')
+        .eq('species_id', pending.species_id)
+        .single()
+        .throwOnError()
+      const profile = species.card_profile
+      card = PendingCard.parse({
+        ...(typeof profile === 'object' ? profile : {}),
+        id: pending.id,
+        createdAt: pending.created_at,
+        expiresAt: pending.expires_at,
+        serverTime: new Date(now()).toISOString(),
+        foundOn: data.game_day,
+        nickname: data.players.nickname,
+        rarity: pending.rarity,
+      })
+    }
     return c.json(
       {
         id: data.id,
         stage: ScanStage.parse(stage),
+        drawing: drawing ? DrawingStage.parse(drawing) : undefined,
+        card,
         identification: stage === 'identified' ? Identification.parse(identification) : null,
       },
       200,
     )
+  })
+  app.openapi(activeIllustration, async (c) => {
+    const { data } = await db
+      .from('player_scans')
+      .select('player_cards!inner(illustration_key)')
+      .eq('id', c.req.valid('param').id)
+      .eq('instance_id', c.req.valid('query').instanceId)
+      .eq('player_id', c.get('owner'))
+      .is('released_at', null)
+      .maybeSingle()
+      .throwOnError()
+    if (!data?.player_cards) return c.json(scanError('not_found'), 404)
+    return c.body(await photos.read(data.player_cards.illustration_key), 200, {
+      'Content-Type': 'image/png',
+    })
   })
   app.openapi(activePhoto, async (c) => {
     const { data } = await db

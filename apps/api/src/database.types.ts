@@ -251,6 +251,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      player_cards: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          illustration_key: string;
+          observation_id: string;
+          rarity: string;
+          release_id: string;
+          reward_version: string;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          expires_at: string;
+          id?: string;
+          illustration_key: string;
+          observation_id: string;
+          rarity: string;
+          release_id: string;
+          reward_version: string;
+          species_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          illustration_key?: string;
+          observation_id?: string;
+          rarity?: string;
+          release_id?: string;
+          reward_version?: string;
+          species_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_cards_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       player_codes: {
         Row: {
           challenge_id: string;
@@ -412,8 +457,10 @@ export type Database = {
       };
       published_scan_species: {
         Row: {
+          card_profile: Json | null;
           collecting: boolean;
           en: string;
+          rarity: string | null;
           release_id: string;
           scientific_name: string;
           source_ids: string[];
@@ -423,8 +470,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          card_profile?: Json | null;
           collecting: boolean;
           en: string;
+          rarity?: string | null;
           release_id: string;
           scientific_name: string;
           source_ids: string[];
@@ -433,8 +482,10 @@ export type Database = {
           zh: string;
         };
         Update: {
+          card_profile?: Json | null;
           collecting?: boolean;
           en?: string;
+          rarity?: string | null;
           release_id?: string;
           scientific_name?: string;
           source_ids?: string[];
@@ -498,6 +549,7 @@ export type Database = {
           daily_limit_micros: number;
           enabled: boolean;
           reserve_micros: number;
+          reward_version: string;
           singleton: boolean;
         };
         ComputedFields: never;
@@ -505,12 +557,14 @@ export type Database = {
           daily_limit_micros?: number;
           enabled?: boolean;
           reserve_micros?: number;
+          reward_version?: string;
           singleton?: boolean;
         };
         Update: {
           daily_limit_micros?: number;
           enabled?: boolean;
           reserve_micros?: number;
+          reward_version?: string;
           singleton?: boolean;
         };
         Relationships: [];
@@ -544,6 +598,10 @@ export type Database = {
       };
       scan_tasks: {
         Row: {
+          drawing: string | null;
+          drawing_model: string;
+          drawing_price: string;
+          drawing_prompt: string;
           identification: Json | null;
           next_attempt_at: string;
           observation_id: string;
@@ -553,6 +611,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          drawing?: string | null;
+          drawing_model?: string;
+          drawing_price?: string;
+          drawing_prompt?: string;
           identification?: Json | null;
           next_attempt_at?: string;
           observation_id: string;
@@ -561,6 +623,10 @@ export type Database = {
           stage?: string;
         };
         Update: {
+          drawing?: string | null;
+          drawing_model?: string;
+          drawing_price?: string;
+          drawing_prompt?: string;
           identification?: Json | null;
           next_attempt_at?: string;
           observation_id?: string;
@@ -614,6 +680,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      advance_illustration: {
+        Args: { action: string; asset_key?: string; task: string };
+        Returns: Json;
+      };
       claim_identification: { Args: { task: string }; Returns: string };
       issue_card: {
         Args: { artwork: string; task: string; version: string };
