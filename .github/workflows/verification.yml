@@ -46,9 +46,7 @@ jobs:
 
   application:
     needs: baseline
-    if: >-
-      !cancelled() &&
-      (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'application'))
+    if: ${{ !cancelled() && needs.baseline.outputs.scope != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -59,9 +57,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm ci
-      - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: bash ci/application.sh
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --prefer-offline
+      - name: Verify selected applications
+        env:
+          PROFILE: ${{ fromJSON(needs.baseline.outputs.scope || '["application"]')[0] }}
+          INSTALL_CHROMIUM: '1'
+        run: bash ci/application.sh "$PROFILE"
 
   dependencies:
     runs-on: ubuntu-24.04

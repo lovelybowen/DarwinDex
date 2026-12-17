@@ -18,7 +18,19 @@ class VerificationTests(unittest.TestCase):
             ("poc/ai-cards/example.mjs\0poc/card-detail/index.html\0", []),
             ("poc/experiment/package-lock.json\0docs/notes.md\0", []),
             ("poc/card-detail/fonts/file.ttf\0poc/card-detail/art/01D.png\0", []),
-            ("poc/example.py\0apps/h5/app/page.tsx\0", ["application"]),
+            ("poc/example.py\0apps/h5/app/page.tsx\0", ["h5"]),
+            ("docs/a.md\0apps/www/app/foo.tsx\0apps/www/public/a.png\0", ["www"]),
+            ("apps/admin/app/views/x.ts\0", ["admin"]),
+            ("apps/h5/public/a.png\0apps/admin/app/x.ts\0", ["application"]),
+            ("apps/www/app/old.tsx\0apps/h5/app/new.tsx\0", ["application"]),
+            ("apps/www/app/x.ts\0apps/api/src/index.ts\0", ["application"]),
+            ("apps/www/app/x.ts\0tests/website.spec.ts\0", ["application"]),
+            ("apps/admin/app/x.ts\0packages/design/tokens.css\0", ["application"]),
+            ("apps/www/app/x.ts\0apps/www/next.config.mjs\0", ["application"]),
+            ("apps/h5/app/package.json\0", ["application"]),
+            ("apps/admin/public/a.png\0package-lock.json\0", ["application"]),
+            ("apps/h5/app/a.ts\0apps/h5/app/b.ts", ["application"]),
+            ("apps/www/app/foo.ts\0\0", ["application"]),
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
             ("tests/fixtures/01D.png\0", ["application"]),
             ("", ["application"]),
@@ -46,6 +58,18 @@ class VerificationTests(unittest.TestCase):
         needs["baseline"]["result"] = "skipped"
         self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
 
+    def test_focused_scopes_require_application_success(self):
+        for app in ("www", "h5", "admin"):
+            needs = {
+                "baseline": {"result": "success", "outputs": {"scope": json.dumps([app])}},
+                "dependencies": {"result": "success"},
+                "application": {"result": "success"},
+            }
+            self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
+            for result in ("skipped", "failure", "cancelled"):
+                needs["application"]["result"] = result
+                self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
+
     def test_report_requires_each_selected_result(self):
         needs = {
             "dependencies": {"result": "success"},
@@ -66,7 +90,7 @@ class VerificationTests(unittest.TestCase):
                     self.assertIn(job, check.stdout + check.stderr)
 
     def test_invalid_scope_cannot_authorize_skips(self):
-        for scope in (None, "", "null", "{}", '["unknown"]'):
+        for scope in (None, "", "null", "{}", '["unknown"]', '["www","h5"]'):
             needs = {
                 "dependencies": {"result": "success"},
                 "baseline": {"result": "success", "outputs": {"scope": scope}},
