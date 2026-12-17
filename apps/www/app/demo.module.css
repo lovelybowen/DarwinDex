@@ -1,0 +1,299 @@
+.demo {
+  width: min(51%, 80vh);
+  position: relative;
+  aspect-ratio: 1.07;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.photo,
+.phone,
+.card {
+  position: absolute;
+  box-shadow:
+    0 1cqw 0 var(--edge),
+    0 2cqw 4cqw var(--shade);
+}
+.photo {
+  width: 39%;
+  top: 12%;
+  left: 1%;
+  transform: rotate(-11deg);
+  border: solid 1cqw var(--speech);
+  border-bottom-width: 3cqw;
+  outline: 0.5cqw solid var(--canvas);
+  background: var(--speech);
+}
+.photo img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 0.8;
+  object-fit: cover;
+  object-position: 44% center;
+}
+.phone {
+  width: 35%;
+  left: 29%;
+  top: 0;
+  aspect-ratio: 410/905;
+  background: var(--edge);
+  border: 0.48cqw solid var(--panel-highlight);
+  outline: 0.48cqw solid var(--edge);
+  border-radius: 4.4cqw;
+  overflow: hidden;
+}
+.screen {
+  position: absolute;
+  width: 96%;
+  left: 2%;
+  top: 1%;
+  border-radius: 3.3cqw;
+}
+.card {
+  width: 37.5%;
+  right: -1.5%;
+  top: 25%;
+  transform: rotate(9deg);
+  border-radius: 0.5cqw;
+  animation: lift 7s infinite;
+  outline: 0.5cqw solid var(--canvas);
+}
+.demo svg {
+  font: var(--stage-en);
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--canvas);
+}
+.demo text {
+  fill: var(--ink);
+}
+.demo .body,
+.demo .speech,
+.demo .trait {
+  font: var(--body-en);
+  font-size: 21px;
+}
+.demo .speech {
+  fill: var(--on-speech);
+  text-anchor: start;
+}
+.demo .speaker {
+  fill: var(--speaker);
+}
+.demo .side {
+  font-size: 9px;
+}
+.demo .badge {
+  font: var(--body-en);
+  font-size: 16px;
+  fill: var(--edge);
+}
+.screen .gold {
+  font-size: 18px;
+}
+.demo .scan,
+.demo .rarity {
+  fill: var(--edge);
+  font-size: 15px;
+}
+.demo .card {
+  font-size: 24px;
+}
+.card .body,
+.card .trait {
+  font-size: 26px;
+}
+.demo .gold,
+.demo .trait {
+  fill: var(--gold);
+}
+.steps {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 2.1cqw 3cqw;
+  gap: 3.4cqw;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--canvas) 93%, transparent);
+  border: 2px solid var(--edge);
+  box-shadow: 0 3px var(--edge);
+  border-radius: var(--key);
+  font: var(--heading-en);
+  font-size: 2.42cqw;
+  line-height: 1.35;
+}
+.steps:lang(zh) {
+  font: var(--action-zh);
+  font-weight: bold;
+  font-size: max(16px, 4cqw);
+  gap: 6cqw;
+}
+.discover {
+  animation: discover 7s infinite;
+}
+.analyze {
+  animation: analyze 7s infinite;
+}
+.collect {
+  animation: collect 7s infinite;
+}
+.steps span {
+  color: var(--primary-top);
+}
+/* Keep inactive labels visible while the same timeline switches the three frames. */
+.steps span {
+  animation-name: label;
+  animation-timing-function: steps(1);
+}
+.steps .analyze {
+  animation-delay: -5s;
+  animation-name: later;
+}
+.steps .collect {
+  animation-delay: -2.5s;
+  animation-name: later;
+}
+.beam {
+  animation: beam 7s infinite;
+}
+@keyframes discover {
+  0%,
+  27%,
+  100% {
+    opacity: 1;
+  }
+  30%,
+  97% {
+    opacity: 0;
+  }
+}
+@keyframes analyze {
+  0%,
+  27%,
+  67%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  63% {
+    opacity: 1;
+  }
+}
+@keyframes collect {
+  0%,
+  63%,
+  100% {
+    opacity: 0;
+  }
+  66%,
+  97% {
+    opacity: 1;
+  }
+}
+@keyframes beam {
+  0%,
+  27% {
+    transform: translateY(70px);
+  }
+  60%,
+  100% {
+    transform: translateY(505px);
+  }
+}
+@keyframes lift {
+  0%,
+  48%,
+  96%,
+  100% {
+    transform: rotate(9deg);
+  }
+  62%,
+  84% {
+    transform: translateY(-7%) rotate(5deg);
+  }
+}
+@keyframes label {
+  0% {
+    color: var(--primary-top);
+  }
+  28.5714% {
+    color: var(--ink);
+  }
+}
+@keyframes later {
+  0% {
+    color: var(--primary-top);
+  }
+  35.7143% {
+    color: var(--ink);
+  }
+}
+@media (orientation: portrait) {
+  .demo {
+    width: min(96%, 45svh, 520px);
+  }
+  .photo {
+    width: 40%;
+  }
+  .phone {
+    width: 36%;
+  }
+  .card {
+    width: 38%;
+    right: 0;
+  }
+  .steps {
+    font-size: clamp(10px, 3.1cqw, 15px);
+  }
+}
+@media (max-height: 610px) and (orientation: portrait) {
+  .demo {
+    width: min(86%, 41svh);
+  }
+}
+@media (orientation: landscape) and (max-width: 960px),
+  (orientation: landscape) and (max-height: 510px) {
+  .demo {
+    width: min(49%, 77svh);
+  }
+  .steps {
+    font-size: 3cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo * {
+    animation: none !important;
+  }
+  .screen .discover,
+  .screen .analyze {
+    opacity: 0;
+  }
+  .steps span {
+    color: var(--ink);
+  }
+}
+.screen .collect .side {
+  fill: var(--edge);
+}
+.demo .screen:lang(zh) text,
+.demo .card:lang(zh) text:not(.latin) {
+  font: var(--body-zh);
+}
+.demo .card:lang(zh) text:not(.rarity, .latin) {
+  font-size: 24px;
+}
+.demo .screen:lang(zh) text {
+  font-size: 17px;
+}
+.demo .screen:lang(zh) .side,
+.demo .screen:lang(zh) .badge {
+  font-size: 14px;
+}
+.demo .card .latin {
+  font: var(--body-en);
+  font-size: 26px;
+  font-style: italic;
+  fill: var(--muted);
+}

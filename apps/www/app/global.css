@@ -1,0 +1,38 @@
+@font-face {
+  font-family: FieldPixel;
+  src: url('./FieldPixel.otf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('./PressStart2P-Regular.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: VT323;
+  src: url('./VT323-Regular.ttf');
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--body-en);
+}
+body:lang(zh) {
+  font: var(--body-zh);
+}
+button,
+a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
