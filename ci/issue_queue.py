@@ -50,19 +50,13 @@ def verify(number, pr_number, head):
     ac.require(pr["merged"] and pr["head"]["sha"] == head, "Not merged at the reviewed head")
     issue, summary = ac.evidence(pr)
     ac.require(issue == str(number), "Wrong issue in PR evidence")
-    checks = [ac.verification(pr_number, pr["head"], metadata=flag) for flag in (False, True)]
     item = ac.api(f"issues/{number}")
     ac.require((item["state"], item["state_reason"]) == ("closed", "completed"), "Acceptance pending")
-    marker = f"<!-- darwindex-accepted pr={pr_number} -->"
+    marker = ac.acceptance_marker(pr_number)
     comments = [body for body in ac.comments(number) if marker in body]
-    merge = pr["merge_commit_sha"]
-    ac.require(len(comments) == 1 and all(value in comments[0] for value in
-               [summary, head, merge, f"({ac.URL}/pull/{pr_number})", *checks]),
-               "Missing or inconsistent acceptance comment")
-    successors = ac.pages(f"issues/{number}/dependencies/blocking")
-    return {"completed": number, "merge": merge, "remaining_blockers": {
-        task["number"]: task["issue_dependencies_summary"]["blocked_by"]
-        for task in successors if task["state"] == "open"}}
+    ac.require(comments == [ac.acceptance_comment(pr, summary)], "Missing or inconsistent acceptance comment")
+    return {"completed": number, "merge": pr["merge_commit_sha"],
+            "remaining_blockers": ac.remaining_blockers(number)}
 
 
 def main():

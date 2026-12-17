@@ -43,10 +43,10 @@ class QueueTests(unittest.TestCase):
         self.item.update(state="closed", state_reason="completed")
         self.pages.return_value = [dict(number=121, state="open", issue_dependencies_summary=dict(blocked_by=1))]
         _, summary = queue.ac.evidence(PR)
-        comment = (f"({queue.ac.URL}/pull/120) {SHA} {PR['merge_commit_sha']} checks metadata\n"
-                   f"{summary}\n<!-- darwindex-accepted pr=120 -->")
-        with patch.object(queue.ac, "verification", side_effect=lambda *a, metadata: "metadata" if metadata else "checks"), \
-                patch.object(queue.ac, "comments", return_value=[comment]) as comments:
+        with patch.object(queue.ac, "verification", side_effect=lambda *a, **kw: "checks"), \
+                patch.object(queue.ac, "comments") as comments:
+            comment = queue.ac.acceptance_comment(PR, summary)
+            comments.return_value = [comment]
             self.assertEqual(queue.verify(119, 120, SHA)["remaining_blockers"], {121: 1})
             with self.assertRaisesRegex(RuntimeError, "reviewed head"):
                 queue.verify(119, 120, "b" * 40)
@@ -54,6 +54,10 @@ class QueueTests(unittest.TestCase):
                 comments.return_value = invalid
                 with self.assertRaisesRegex(RuntimeError, "comment"):
                     queue.verify(119, 120, SHA)
+            comments.return_value = [comment]
+            self.endpoints["pulls/120"] = dict(PR, body=PR["body"].replace("由 #94 承接", ""))
+            with self.assertRaisesRegex(RuntimeError, "comment"):
+                queue.verify(119, 120, SHA)
             self.item.update(state_reason="not_planned")
             with self.assertRaisesRegex(RuntimeError, "pending"):
                 queue.verify(119, 120, SHA)
