@@ -1,0 +1,250 @@
+import { test, expect, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import type { components } from '@darwindex/contracts/player'
+import sharp from 'sharp'
+
+type Grid = components['schemas']['DexPage']
+type Card = components['schemas']['DexCard']
+async function openDex(page: Page, paused = false) {
+  const player = {
+    id: randomUUID(),
+    nickname: 'Scout',
+    email: 'scout@example.test',
+    avatar: 'fox',
+    timeZone: 'UTC',
+  }
+  const slot = randomUUID(),
+    unknown = randomUUID(),
+    older = randomUUID(),
+    latest = randomUUID()
+  const commonName = { en: 'Domestic Dog', zh: '家犬' }
+  const reads: string[] = []
+  const requests: URLSearchParams[] = []
+  const pending = new Set([older, latest])
+  const base = {
+    available: !paused,
+    rarity: 'rare',
+    key: slot,
+    copies: 2,
+    coverId: latest,
+    commonName,
+    silhouette: 'quadruped',
+    clue: null,
+  } as const
+  const hidden = {
+    key: unknown,
+    available: true,
+    rarity: 'uncommon',
+    copies: 0,
+    coverId: null,
+    commonName: null,
+    silhouette: 'fish',
+    unread: false,
+    clue: { en: 'Watch the reeds.', zh: '看看芦苇丛。' },
+  } as const
+  await page.route('**/v1/player/session', (r) => r.fulfill({ json: { player } }))
+  await page.route('**/v1/player/scanner?*', (r) =>
+    r.fulfill({ json: { allowance: 5, remaining: 4, active: null, restriction: null } }),
+  )
+  await page.route('**/v1/player/dex?*', (r) => {
+    const q = new URL(r.request().url()).searchParams
+    requests.push(q)
+    const showPaused = q.get('section') === 'paused'
+    const dog = { ...base, unread: pending.size > 0 }
+    return r.fulfill({
+      json: {
+        serverTime: new Date().toISOString(),
+        section: showPaused ? 'paused' : 'open',
+        nextDeadline: null,
+        next: null,
+        openSpecies: paused ? 1 : 2,
+        collectedSpecies: paused ? 0 : 1,
+        pausedSpecies: paused ? 1 : 0,
+        unread: pending.size > 0,
+        order: 'recent',
+        restart: false,
+        entries: q.get('q') ? [] : showPaused ? [dog] : paused ? [hidden] : [dog, hidden],
+      } satisfies Grid,
+    })
+  })
+  await page.route('**/dex/' + slot + '/cards*', (r) => {
+    const id = new URL(r.request().url()).searchParams.get('cardId') ?? latest
+    const newest = id === latest
+    return r.fulfill({
+      json: {
+        id,
+        rarity: 'common',
+        foundOn: newest ? '2026-12-16' : '2026-12-15',
+        nickname: 'Scout',
+        copies: 2,
+        position: newest ? 1 : 2,
+        previous: newest ? older : latest,
+        next: newest ? older : latest,
+        stats: [40, 41, 45, 50, 50, 50],
+        introduction: commonName,
+        fact: { en: 'Look closer.', zh: '仔细看。' },
+        identification: {
+          commonName,
+          scientificName: 'Canis familiaris',
+          traits: [{ en: newest ? 'Short legs' : 'Golden coat', zh: '特征' }],
+          guide: {
+            en: newest ? 'Watch those little legs.' : 'Watch the golden coat.',
+            zh: '认真观察。',
+          },
+        },
+      } satisfies Card,
+    })
+  })
+  for (const [index, id] of [older, latest].entries()) {
+    const art = await sharp('tests/fixtures/01D.png')
+      .resize(128 + index)
+      .png()
+      .toBuffer()
+    const photo = await sharp(art)
+      .resize(70 + index)
+      .jpeg()
+      .toBuffer()
+    await page.route('**/cards/' + id + '/illustration', (r) =>
+      r.fulfill({ contentType: 'image/png', body: art }),
+    )
+    await page.route('**/cards/' + id + '/original', (r) =>
+      r.fulfill({ contentType: 'image/jpeg', body: photo }),
+    )
+    await page.route('**/cards/' + id + '/read', (r) => {
+      expect(r.request().method()).toBe('POST')
+      reads.push(id)
+      pending.delete(id)
+      return r.fulfill({ json: { unread: pending.size > 0 } })
+    })
+  }
+  await page.goto('/')
+  await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
+  await expect(page.locator('article').first()).toBeVisible()
+  return { older, latest, reads, requests }
+}
+
+test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
+  page,
+}) => {
+  const { requests, reads } = await openDex(page)
+  await expect(page.getByText('NEW')).toBeVisible()
+  await page.getByRole('button', { name: /All species/ }).click()
+  const panel = page.getByRole('dialog')
+  await panel.getByRole('searchbox').fill('Golden eagle')
+  for (const name of ['Collected', 'Rare', 'OVR'])
+    await panel.getByRole('button', { name, exact: true }).click()
+  await panel.getByRole('combobox').selectOption('birds')
+  await panel.getByRole('button', { name: 'APPLY' }).click()
+  await expect(page.getByRole('heading', { name: 'No matches' })).toBeVisible()
+  expect(Object.fromEntries(requests.at(-1)!)).toMatchObject({
+    collection: 'collected',
+    q: 'Golden eagle',
+    category: 'birds',
+    rarity: 'rare',
+    sort: 'ovr',
+  })
+  await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
+  await page.locator('article button').nth(1).click()
+  await expect(panel).toContainText('Watch the reeds.')
+  await expect(panel).not.toContainText(/Dog|eagle|Canis/)
+  await panel.getByRole('button', { name: 'Show all' }).click()
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByText('NEW')).toBeVisible()
+  expect(reads).toEqual([])
+})
+
+test('Dex browser displays the latest individual first, follows a swipe and reads only the displayed card', async ({
+  page,
+}) => {
+  const { older, latest, reads } = await openDex(page)
+  const dex = page.getByRole('button', { name: 'DEX', exact: true })
+  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 129)
+  expect(reads).toEqual([])
+  await page.locator('article button').first().click()
+  await expect(page.getByText('1/2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Short legs')).toBeVisible()
+  await expect.poll(() => reads).toEqual([latest])
+  await dex.click()
+  await expect(page.getByText('NEW')).toBeVisible()
+  await page.locator('article button').first().click()
+  await expect.poll(() => reads).toEqual([latest, latest])
+  const img = page.getByRole('button', { name: 'PIXEL ART' })
+  await img.evaluate((el) => {
+    const touch = (type: string, x: number) => {
+      const point = new Touch({ identifier: 1, target: el, clientX: x, clientY: 110 })
+      el.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          touches: type === 'touchstart' ? [point] : [],
+          changedTouches: [point],
+        }),
+      )
+    }
+    touch('touchstart', 240)
+    touch('touchend', 50)
+  })
+  await expect(page.getByText('2/2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Golden coat')).toBeVisible()
+  await expect(page.getByText('Dec 15, 2026', { exact: false })).toBeVisible()
+  await expect.poll(() => reads).toEqual([latest, latest, older])
+  await expect(img.locator('img')).toHaveJSProperty('naturalWidth', 128)
+  await page.getByText('View original photo').click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 70)
+  await panel.getByText('BACK TO CARD').click()
+  await page.getByText('Ask Dr. Lin').click()
+  await expect(panel).toContainText('Watch the golden coat.')
+  await panel.getByText('Close', { exact: true }).click()
+  await page.getByRole('button', { name: 'Previous card' }).click()
+  await expect(page.getByText('Short legs')).toBeVisible()
+  await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
+  await dex.click()
+  await expect(page.locator('article img')).toBeVisible()
+  await expect(page.getByText('NEW')).toHaveCount(0)
+})
+
+test('Dex browser keeps failed opens unread and returns a paused card to the paused list', async ({
+  page,
+}) => {
+  const { latest, reads } = await openDex(page, true)
+  await page.getByRole('button', { name: /Paused species/ }).click()
+  await page.route('**/cards/' + latest + '/original', (r) => r.abort(), { times: 1 })
+  await page.getByRole('button', { name: /View cards/ }).click()
+  await expect(page.getByText('Could not load this card.')).toBeVisible()
+  expect(reads).toHaveLength(0)
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(() => reads).toEqual([latest])
+  await page.getByRole('button', { name: 'DEX', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Paused species' })).toBeVisible()
+  await page.getByRole('button', { name: 'BACK TO DEX' }).click()
+  await expect(page.getByRole('button', { name: /All species/ })).toBeVisible()
+})
+
+for (const english of [true, false])
+  test(
+    'Dex browser keyboard, enlarged text and narrow filter controls ' + (english ? 'en' : 'zh'),
+    async ({ page, context }) => {
+      if (!english)
+        await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
+      await openDex(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+      for (const [width, height] of [
+        [320, 568],
+        [640, 320],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        const open = page.getByRole('button', { name: /Recent|最近发现/ })
+        await open.focus()
+        await page.keyboard.press('Enter')
+        const panel = page.getByRole('dialog')
+        await expect(panel).toBeVisible()
+        await panel.getByRole('searchbox').fill('bird')
+        await panel.getByRole('button', { name: /Reset filters|重置筛选/ }).click()
+        await expect(panel.getByRole('searchbox')).toHaveValue('')
+        expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(panel).toHaveCount(0)
+        await expect(open).toBeFocused()
+      }
+    },
+  )

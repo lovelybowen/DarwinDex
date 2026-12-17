@@ -416,11 +416,17 @@ for (const lost of [false, true])
       await page.getByRole('button', { name: 'DEX', exact: true }).click()
       await expect(page.locator('article').getByText('NEW')).toBeVisible()
       await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 1024)
+      const dex = page.getByRole('button', { name: 'DEX', exact: true })
+      await expect(dex).toHaveAttribute('aria-description', 'New collection')
+      await page.locator('article button').first().click()
+      await expect(page.getByText('1 CARD', { exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Next card' })).toHaveCount(0)
+      await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
+      await dex.click()
+      await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 1024)
+      await expect(page.locator('article').getByText('NEW')).toHaveCount(0)
       await page.getByRole('button', { name: 'SCAN', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(
-        'aria-description',
-        'New collection',
-      )
+      await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
       expect(writes).toBe(1)
     },
   )

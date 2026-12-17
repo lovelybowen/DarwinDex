@@ -2474,6 +2474,11 @@ export interface paths {
                 query?: {
                     after?: string;
                     section?: "open" | "paused";
+                    q?: string;
+                    collection?: "all" | "collected" | "undiscovered";
+                    rarity?: "common" | "uncommon" | "rare" | "epic" | "legendary";
+                    category?: "mammals" | "birds" | "reptiles" | "amphibians" | "fish" | "insects" | "arachnids" | "crustaceans" | "mollusks" | "others";
+                    sort?: "recent" | "rarity" | "ovr";
                 };
                 header: {
                     "x-player-id": string;
@@ -2531,6 +2536,351 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/player/dex/{speciesId}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    cardId?: string;
+                };
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    /** @description Opaque grid key */
+                    speciesId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest or selected individual and its adjacent card IDs, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DexCard"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No such owned card in this slot */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/player/cards/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Idempotently acknowledge one card and return whether any remain unread */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadMarker"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No owned card */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/player/cards/{id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Original photo belonging to the player */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No collected card */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
                             retryable: boolean;
                             /** Format: uuid */
                             submissionId?: string;
@@ -2879,13 +3229,17 @@ export interface components {
             /** @enum {string} */
             section: "open" | "paused";
             /** @enum {string} */
-            order: "recent";
+            order: "recent" | "rarity" | "ovr";
             pausedSpecies: number;
             restart: boolean;
             entries: {
                 /** Format: uuid */
                 key: string;
                 available: boolean;
+                clue: {
+                    zh: string;
+                    en: string;
+                } | null;
                 /** @enum {string} */
                 silhouette: "fish" | "bird" | "butterfly" | "spider" | "turtle" | "frog" | "quadruped" | "animal";
                 /** @enum {string} */
@@ -2899,6 +3253,48 @@ export interface components {
                 } | null;
                 unread: boolean;
             }[];
+        };
+        DexCard: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            foundOn: string;
+            nickname: string;
+            /** @enum {string} */
+            rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+            introduction: {
+                zh: string;
+                en: string;
+            };
+            fact: {
+                zh: string;
+                en: string;
+            };
+            stats: number[];
+            identification: {
+                scientificName: string;
+                commonName: {
+                    zh: string;
+                    en: string;
+                };
+                traits: {
+                    zh: string;
+                    en: string;
+                }[];
+                guide: {
+                    zh: string;
+                    en: string;
+                };
+            };
+            copies: number;
+            position: number;
+            /** Format: uuid */
+            previous: string | null;
+            /** Format: uuid */
+            next: string | null;
+        };
+        ReadMarker: {
+            unread: boolean;
         };
         GrowthSummary: {
             /** Format: date */

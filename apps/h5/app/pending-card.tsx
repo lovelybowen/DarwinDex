@@ -186,25 +186,8 @@ export function PendingCard({
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const art = useAsset(view.art)
-  const photo = useAsset(view.photo)
   const name = identification.commonName[lang]
-  const traits = identification.traits.map((label) => label[lang]).join(tr('、', ', '))
-  const date = new Date(card.foundOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
-    timeZone: 'UTC',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [panel, setPanel] = useState<'art' | 'photo' | 'guide' | null>(null)
-  useEffect(() => {
-    if (panel && !dialog.current?.open) dialog.current?.showModal()
-  }, [panel])
-  const close = () => dialog.current?.close()
-  const original = panel === 'photo'
   const title = copies ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
-  const picture = tr('像素插画', 'PIXEL ART')
-  const source = tr('原照', 'ORIGINAL')
   return (
     <Handheld
       english={english}
@@ -275,9 +258,75 @@ export function PendingCard({
         )
       }
     >
+      <CardContent
+        english={english}
+        card={card}
+        identification={identification}
+        art={art}
+        originalPhoto={view.photo}
+        copies={copies}
+      />
+      {confirming && !copies && (
+        <DiscardDialog
+          english={english}
+          name={name}
+          scientificName={identification.scientificName}
+          art={art}
+          pending={submitting}
+          failed={failed === 'discard'}
+          expired={!left}
+          cancel={() => setConfirming(false)}
+          confirm={() => void submit('discard')}
+        >
+          <Countdown left={left} english={english} />
+        </DiscardDialog>
+      )}
+    </Handheld>
+  )
+}
+
+export function CardContent({
+  card,
+  english,
+  identification,
+  art,
+  originalPhoto,
+  copies,
+  onIllustrated,
+}: {
+  card: Card | components['schemas']['DexCard']
+  english: boolean
+  identification: GuideData['identification']
+  art: string | undefined
+  originalPhoto: Blob
+  copies?: number
+  onIllustrated?: () => void
+}) {
+  const lang = english ? 'en' : 'zh'
+  const tr = (zh: string, en: string) => (english ? en : zh)
+  const name = identification.commonName[lang]
+  const photo = useAsset(originalPhoto)
+  const traits = identification.traits.map((label) => label[lang]).join(tr('、', ', '))
+  const date = new Date(card.foundOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
+    timeZone: 'UTC',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [panel, setPanel] = useState<'art' | 'photo' | 'guide' | null>(null)
+  useEffect(() => {
+    if (panel && !dialog.current?.open) dialog.current?.showModal()
+  }, [panel])
+  const close = () => dialog.current?.close()
+  const original = panel === 'photo'
+  const picture = tr('像素插画', 'PIXEL ART')
+  const source = tr('原照', 'ORIGINAL')
+  return (
+    <>
       <div className={s.page}>
         <button className={s.art} onClick={() => setPanel('art')} aria-label={picture}>
-          <img src={art} alt={name} />
+          <img src={art} alt={name} onLoad={onIllustrated} />
         </button>
         <button className={s.original} onClick={() => setPanel('photo')}>
           <Icon kind="camera" />
@@ -329,21 +378,6 @@ export function PendingCard({
             : tr('卡面预览暂不可用。', 'Card preview is unavailable.')}
         </p>
       </div>
-      {confirming && !copies && (
-        <DiscardDialog
-          english={english}
-          name={name}
-          scientificName={identification.scientificName}
-          art={art}
-          pending={submitting}
-          failed={failed === 'discard'}
-          expired={!left}
-          cancel={() => setConfirming(false)}
-          confirm={() => void submit('discard')}
-        >
-          <Countdown left={left} english={english} />
-        </DiscardDialog>
-      )}
       <dialog
         className={panel === 'guide' ? s.modal : s.viewer}
         ref={dialog}
@@ -355,7 +389,7 @@ export function PendingCard({
             <img className={s.thumbnail} src={art} alt={name} />
             <Guide
               english={english}
-              guide={{ id: view.id, closed: false, identification }}
+              guide={{ id: card.id, closed: false, identification }}
               toggle={close}
             />
           </>
@@ -399,6 +433,6 @@ export function PendingCard({
           )
         )}
       </dialog>
-    </Handheld>
+    </>
   )
 }
