@@ -154,3 +154,11 @@
     line-height: 1.03;
   }
 }
+.guide .bubble button:focus-visible {
+  outline-color: var(--speaker);
+}
+.copy span:first-child:lang(zh) {
+  font-family: VT323, monospace;
+  font-size: 1.25em;
+  line-height: 1;
+}
