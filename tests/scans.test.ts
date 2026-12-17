@@ -336,13 +336,14 @@ test('one location-free identification survives delivery races and polling, scop
 
 test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose a guide', async (t) => {
   async function verify(stage: string, change: object | null) {
-    const { id, check } = await acceptedScan()
+    const { p, id, check } = await acceptedScan()
     await identifyScan(id, async (input) => {
       if (!change) throw new Error('unavailable')
       return { ...(await controlledIdentification(input)), ...change }
     })
     await identifyScan(id, controlledIdentification)
     assert.deepEqual(await (await check()).json(), { id, stage, identification: null })
+    assert.equal((await p.scanner()).used, ['unconfirmed', 'outside'].includes(stage) ? 1 : 0)
   }
   await verify('unknown', null)
   await verify('unconfirmed', { sourceId: 'fixture:other' })
@@ -409,7 +410,7 @@ test('two sessions spend two remaining scans and restore only their own photo an
     assert.partialDeepStrictEqual(await device.scanner(), {
       active: receipts[i],
       restriction: 'exhausted',
-      used: 5,
+      used: 0,
       remaining: 0,
     })
     for (const suffix of ['', '/photo']) {
@@ -455,7 +456,7 @@ test('free scans precede extra credits, which expire at the registered midnight'
       remaining: 8 - i,
       dailyRemaining: Math.max(0, 5 - i),
       extraRemaining: Math.min(3, 8 - i),
-      used: i,
+      used: 0,
     })
   }
   const atReset = player(
@@ -468,4 +469,19 @@ test('free scans precede extra credits, which expire at the registered midnight'
     extraRemaining: 0,
     used: 0,
   })
+})
+
+test('the next game day begins at the first local midnight, including DST changes', () => {
+  for (const [zone, instant, expected] of [
+    ['America/Havana', '2026-10-31T22:00Z', '2026-11-01T04:00Z'],
+    ['America/Havana', '2026-03-07T22:00Z', '2026-03-08T05:00Z'],
+    ['America/Los_Angeles', '2026-11-01T07:15Z', '2026-11-02T08:00Z'],
+    ['America/Los_Angeles', '2026-03-08T08:15Z', '2026-03-09T07:00Z'],
+  ] as const) {
+    const reset = localSql(
+      `select public.scan_availability(gen_random_uuid(),:'zone',:'instant')->>'resetAt'`,
+      { zone, instant },
+    )
+    assert.equal(Date.parse(reset), Date.parse(expected))
+  }
 })

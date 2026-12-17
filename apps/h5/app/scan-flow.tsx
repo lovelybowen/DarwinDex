@@ -98,12 +98,15 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         photo = undefined
         waiting = false
         // Extra scans expire at the player's midnight even with the camera still open.
-        if (state.resetAt && state.serverTime) {
-          timer = window.setTimeout(
-            () => void refresh(),
-            Math.max(1000, Date.parse(state.resetAt) - Date.parse(state.serverTime)),
-          )
-        }
+        // An older API may still serve the previous scanner contract during rollout.
+        const now = state.serverTime ? Date.parse(state.serverTime) : Date.now()
+        const midnight = Date.parse(state.resetAt)
+        const nextCheck =
+          state.restriction === 'budget'
+            ? Math.min(midnight, new Date(now).setUTCHours(24, 0, 0, 0))
+            : midnight
+        if (Number.isFinite(nextCheck))
+          timer = window.setTimeout(() => void refresh(), Math.max(1000, nextCheck - now))
         show({ kind: 'ready', state, failed })
       }
     }

@@ -326,10 +326,11 @@ export function Scanner({
 function DailyLimit({ english, balance }: { english: boolean; balance: ScannerState }) {
   const { used, resetAt, serverTime, allowance } = balance
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const [now, setNow] = useState(() => Date.parse(serverTime))
+  const [now, setNow] = useState(() => (serverTime ? Date.parse(serverTime) : Date.now()))
   useEffect(() => {
+    const initial = serverTime ? Date.parse(serverTime) : Date.now()
     const start = performance.now()
-    const timer = setInterval(() => setNow(Date.parse(serverTime) + performance.now() - start), 1000)
+    const timer = setInterval(() => setNow(initial + performance.now() - start), 1000)
     return () => clearInterval(timer)
   }, [serverTime])
   const seconds = Math.max(0, Math.ceil((Date.parse(resetAt) - now) / 1000))
@@ -356,7 +357,7 @@ function DailyLimit({ english, balance }: { english: boolean; balance: ScannerSt
       </section>
       <div className={s.totals}>
         <div className={form.box}>
-          <strong>{used}</strong>
+          <strong>{used ?? '—'}</strong>
           {tr('已用次数', 'Scans used')}
         </div>
         <div className={form.box}>

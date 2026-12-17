@@ -20,20 +20,31 @@ create or replace function public.scan_availability(owner_id uuid, zone text, de
 returns jsonb language sql stable set search_path = '' as $$
   with today as (
     select (decision at time zone zone)::date as game_day, 5 as allowance
+  ), boundary as (
+    -- PostgreSQL resolves ambiguous midnight to the later occurrence. Also
+    -- try the current offset, but only if that instant reaches the new date.
+    select game_day, allowance,
+      (game_day + 1)::timestamp at time zone zone as midnight,
+      decision + ((game_day + 1)::timestamp - (decision at time zone zone)) as candidate
+    from today
   ), usage as (
     select count(*) filter (where allowance_kind = 'free') as daily_used,
-           count(*) filter (where allowance_kind = 'extra') as extra_used
-    from public.player_scans join today using (game_day) where player_id = owner_id
+           count(*) filter (where allowance_kind = 'extra') as extra_used,
+           count(*) filter (where stage in ('outside','unconfirmed')) as settled
+    from public.player_scans s join today using (game_day)
+    left join public.scan_tasks t on t.observation_id = s.id
+    where s.player_id = owner_id
   ), balance as (
-    select game_day, allowance, daily_used + extra_used as used,
+    select allowance, settled,
+      least(midnight, case when (candidate at time zone zone)::date > game_day then candidate end) as reset_at,
       greatest(0, allowance - daily_used) as daily,
       greatest(0, coalesce((select sum(quantity) from public.scan_credits c
-        where c.player_id = owner_id and c.game_day = today.game_day),0) - extra_used) as extra
-    from today cross join usage
+        where c.player_id = owner_id and c.game_day = boundary.game_day),0) - extra_used) as extra
+    from boundary cross join usage
   )
   select jsonb_build_object('remaining',daily + extra, 'allowance',allowance,
-    'dailyRemaining',daily, 'extraRemaining',extra, 'used',used,
-    'resetAt', (game_day + 1)::timestamp at time zone zone,
+    'dailyRemaining',daily, 'extraRemaining',extra, 'used',settled,
+    'resetAt',reset_at,
     'restriction',
     case when daily + extra = 0 then 'exhausted'
          when not enabled then 'paused'
