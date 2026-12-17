@@ -2,6 +2,20 @@
 # Run on an isolated runner with Docker and Chromium, after npm ci.
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
+workdir=$(mktemp -d -t darwindex-ci-XXXXXXXXXX)
+project=$(basename "$workdir" | tr '[:upper:]' '[:lower:]')
+cleanup() {
+  local status=$?
+  if [[ -f "$workdir/supabase/config.toml" ]]; then
+    supabase stop --project-id "$project" --no-backup || status=1
+  fi
+  if docker container inspect "$project-storage" >/dev/null 2>&1; then
+    docker stop "$project-storage" >/dev/null || status=1
+  fi
+  rm -rf -- "$workdir"
+  exit "$status"
+}
+trap cleanup EXIT
 git ls-files --error-unmatch packages/contracts/player.json packages/contracts/player.d.ts \
   packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
 npm run generate
@@ -10,7 +24,7 @@ if [[ -n "${BASE_SHA:-}" ]]; then
   git rev-parse --verify "$BASE_SHA^{commit}" >/dev/null
   spec=packages/contracts/player.json
   if git cat-file -e "$BASE_SHA:$spec" 2>/dev/null; then
-    previous=$(mktemp --suffix=.json)
+    previous="$workdir/previous.json"
     git show "$BASE_SHA:$spec" > "$previous"
     openapi-diff "$previous" "$spec"
   else
@@ -18,14 +32,15 @@ if [[ -n "${BASE_SHA:-}" ]]; then
   fi
 fi
 
-bash tests/storage.sh
-# Do not print local credentials from the CLI.
-supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
-source tests/local.sh
-node --import tsx tests/bucket.ts
-supabase gen types typescript --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts
+# Never reuse the developer's database, even in a fresh checkout.
+mkdir "$workdir/supabase"
+cp -R supabase/migrations "$workdir/supabase/"
+sed -e "s/^project_id = .*/project_id = \"$project\"/" -e 's/port = 5632/port = 5642/g' \
+  supabase/config.toml > "$workdir/supabase/config.toml"
+source tests/local.sh --start "$workdir"
+supabase gen types typescript --workdir "$workdir" --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts
 git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
-docker exec -i supabase_db_darwindex-t01 psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
+docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
 bash tests/upgrade.sh
 node --import tsx tests/guest-api.ts
 npm run lint

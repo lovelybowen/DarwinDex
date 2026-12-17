@@ -10,7 +10,14 @@ import type { Database } from '../apps/api/src/database.types.js'
 
 const url = process.env.SUPABASE_URL
 export const bucket = process.env.R2_BUCKET_URL
-if (url !== 'http://127.0.0.1:56321' || bucket !== 'http://127.0.0.1:56323/observations') {
+const project = process.env.DARWINDEX_TEST_PROJECT
+const isolated = /^darwindex-ci-[a-z0-9]{10}$/.test(project ?? '')
+const ports = isolated ? '5642' : '5632'
+if (
+  (!isolated && project !== 'darwindex-t01') ||
+  url !== `http://127.0.0.1:${ports}1` ||
+  bucket !== `http://127.0.0.1:${ports}3/observations`
+) {
   throw new Error('Tests require the disposable local services')
 }
 export const storage = new AwsClient({
@@ -82,7 +89,7 @@ export function localSql(input: string | Buffer, variables: Record<string, strin
     [
       'exec',
       '-i',
-      'supabase_db_darwindex-t01',
+      `supabase_db_${project}`,
       'psql',
       '-U',
       'postgres',
