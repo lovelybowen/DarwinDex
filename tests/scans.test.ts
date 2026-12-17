@@ -1408,3 +1408,40 @@ test('simultaneous manual saves serialize per player and report a combined first
   assert.equal((await a.p.scanner()).active, null)
   assert.equal((await b.p.scanner()).active, null)
 })
+
+test('exactly at the deadline automatic settlement wins, and delayed processing uses the earlier catalog', async (t) => {
+  const { id, p, save } = await readyCard()
+  const vars = { id, owner: p.id, species: 'f883c440-473b-4983-80a0-c04a13095108' }
+  // Inject the exact decision instant only inside this rolled-back service transaction.
+  assert.equal(
+    localSql(
+      `begin;
+    select public.apply_collection(:'owner',c,'Asia/Tokyo',c.expires_at)
+      from public.player_cards c where id=:'id' for update;
+    select method,processed_at=collected_at from public.card_collections where card_id=:'id';
+    rollback`,
+      vars,
+    ),
+    'automatic|t',
+  )
+  t.after(() => {
+    localSql(
+      `delete from public.scan_pauses where species_id=:'species';
+      update public.published_scan_species set category_id='mammals' where species_id=:'species'`,
+      vars,
+    )
+  })
+  localSql(
+    `update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id';
+    update public.published_scan_species set category_id='changed' where species_id=:'species';
+    insert into public.scan_pauses(species_id) values(:'species')`,
+    vars,
+  )
+  const { receipt } = await (await save()).json()
+  assert.partialDeepStrictEqual(receipt, { method: 'automatic', collectedSpecies: 1, nextLevelXp: 100 })
+  assert.equal(
+    localSql("select category_id from public.first_discoveries where card_id=:'id'", vars),
+    'mammals',
+  )
+  assert.partialDeepStrictEqual(await p.scanner(), { returning: true, collectedToday: 1, unread: true })
+})

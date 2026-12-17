@@ -22,8 +22,8 @@ export function CollectionSaved({
   const name = receipt.commonName[english ? 'en' : 'zh']
   const tier = tiers[rarity]
   const src = useAsset(art)
-  const target = level * 100
-  const next = tr('升至 ' + level + ' 级！', 'LEVEL ' + level + '!')
+  const target = receipt.nextLevelXp
+  const next = tr('升至 ' + level + '\u00a0级！', 'LEVEL ' + level + '!')
   return (
     <Handheld
       english={english}
@@ -42,7 +42,7 @@ export function CollectionSaved({
       primary={
         <button type="button" data-key="main" onClick={done}>
           <Icon name="check" />
-          {tr('继续', 'CONTINUE')}
+          <span className={s.continue}>{tr('继续', 'CONTINUE')}</span>
         </button>
       }
     >
@@ -69,10 +69,10 @@ export function CollectionSaved({
         <p>
           {first
             ? tr(
-                '今日首次 ' + dailyXp + ' XP + 首次发现 ' + firstXp + ' XP',
-                dailyXp + ' XP today + ' + firstXp + ' XP first discovery',
+                '今日首次 ' + dailyXp + '\u00a0XP + 首次发现 ' + firstXp + '\u00a0XP',
+                dailyXp + '\u00a0XP today + ' + firstXp + '\u00a0XP first discovery',
               )
-            : tr('今日首次入鉴该物种 · 已在图鉴中', 'First of this species today · Already in your Dex')}
+            : tr('今日首次入鉴该物种 · 已在图鉴中', 'First today · Already in your Dex')}
         </p>
         {first && levelUp && <b className={s.upgrade}>{next}</b>}
         <div className={s.progress}>

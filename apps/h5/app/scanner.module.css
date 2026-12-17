@@ -369,4 +369,5 @@
 }
 .saved {
   display: block;
+  color: var(--primary-top);
 }

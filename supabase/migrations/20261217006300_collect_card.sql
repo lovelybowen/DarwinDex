@@ -1,6 +1,52 @@
 -- Acquisition and collection are distinct. An immutable receipt survives
 -- later changes to rarity, taxonomy, active holdings and unread state.
 alter table public.published_scan_species add column category_id text;
+-- The sole pre-category fixture has a verified identity. Keep genuinely
+-- unknown legacy classifications unknown rather than guessing from a name.
+update public.published_scan_species set category_id='mammals'
+  where species_id='f883c440-473b-4983-80a0-c04a13095108' and 'fixture:cat'=any(source_ids)
+    and category_id is null;
+create table public.scan_catalog_history (
+  species_id text not null,
+  effective_at timestamptz not null,
+  revision bigint generated always as identity primary key,
+  category_id text,
+  available boolean not null
+);
+create index scan_catalog_at on public.scan_catalog_history(species_id,effective_at desc,revision desc);
+alter table public.scan_catalog_history enable row level security;
+revoke all on public.scan_catalog_history from public,anon,authenticated;
+insert into public.scan_catalog_history(species_id,effective_at,category_id,available)
+  select species_id,'-infinity',category_id,collecting and not exists (
+    select from public.scan_pauses p where p.species_id=s.species_id
+  ) from public.published_scan_species s;
+
+-- Both publication and emergency pauses affect discovery progress. Retain
+-- the last known classification through withdrawal, even for a card in flight.
+create function public.record_scan_catalog_state() returns trigger
+language plpgsql set search_path='' as $$
+declare
+  species text:=coalesce(new.species_id,old.species_id);
+  category text;
+  open_now boolean;
+begin
+  select s.category_id,s.collecting and not exists (
+    select from public.scan_pauses p where p.species_id=species
+  ) into category,open_now from public.published_scan_species s where s.species_id=species;
+  if category is null then
+    select category_id into category from public.scan_catalog_history
+      where species_id=species order by effective_at desc,revision desc limit 1;
+  end if;
+  insert into public.scan_catalog_history(species_id,effective_at,category_id,available)
+    values(species,clock_timestamp(),category,coalesce(open_now,false));
+  return null;
+end $$;
+revoke execute on function public.record_scan_catalog_state from public,anon,authenticated;
+create trigger record_publication after insert or delete or update of category_id,collecting
+  on public.published_scan_species for each row execute function public.record_scan_catalog_state();
+create trigger record_pause after insert or delete
+  on public.scan_pauses for each row execute function public.record_scan_catalog_state();
+
 create table public.card_collections (
   card_id uuid primary key references public.player_cards,
   player_id uuid not null references public.players,
@@ -111,7 +157,9 @@ begin
   insert into public.card_collections(card_id,player_id,species_id,method,collected_at,processed_at,game_day,receipt)
     values(item.id,owner_id,item.species_id,mode,earned_at,decision,day_key,'{}');
 
-  select category_id into category from public.published_scan_species where species_id=item.species_id;
+  select category_id into category from public.scan_catalog_history
+    where species_id=item.species_id and effective_at<=earned_at
+    order by effective_at desc,revision desc limit 1;
   insert into public.first_discoveries values(owner_id,item.species_id,category,item.id,earned_at,mode)
     on conflict(player_id,species_id) do nothing;
   if found then
@@ -147,13 +195,15 @@ begin
       set card_count=entry.card_count+1,unread_count=entry.unread_count+1,cover_id=item.id
     returning card_count into copies;
   select count(e.species_id),count(*) into visible_count,catalog_count
-    from public.published_scan_species s
-    left join public.dex_entries e on e.player_id=owner_id and e.species_id=s.species_id
-    where s.collecting and not exists (select from public.scan_pauses where species_id=s.species_id);
+    from (
+      select distinct on (species_id) species_id,available from public.scan_catalog_history
+        where effective_at<=earned_at order by species_id,effective_at desc,revision desc
+    ) s left join public.dex_entries e on e.player_id=owner_id and e.species_id=s.species_id
+    where s.available;
   update public.card_collections set receipt=jsonb_build_object(
     'method',mode,'collectedAt',earned_at,'gameDay',day_key,'commonName',labels,'rarity',item.rarity,
     'dailyXp',daily,'firstXp',bonus,'level',growth.level,'levelUp',growth.level>old_level,
-    'progress',growth.progress,'totalXp',growth.total_xp,'copies',copies,
+    'progress',growth.progress,'nextLevelXp',growth.level*100,'totalXp',growth.total_xp,'copies',copies,
     'collectedSpecies',visible_count,'openSpecies',catalog_count)
     where card_id=item.id;
   update public.player_scans set released_at=decision where id=item.observation_id;
@@ -231,6 +281,9 @@ returns jsonb language sql stable set search_path = '' as $$
       jsonb_build_object('id',recent.id,'submissionId',recent.submission_id,
         'receivedAt',recent.received_at,'remaining',recent.remaining,'charged',1,'status','queued') end,
       'resultId',case when recent.settled_at is not null then recent.id end,
+      'returning',recent.id is not null,
+      'collectedToday',(select count(*) from public.card_collections
+        where player_id=owner_id and game_day=(decision at time zone zone)::date),
       'unread',exists(select from public.card_collections where player_id=owner_id and read_at is null))
   from (select 1) seed left join lateral (
     select s.*,t.settled_at from public.player_scans s join public.scan_tasks t on t.observation_id=s.id

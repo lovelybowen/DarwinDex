@@ -2394,6 +2394,8 @@ export interface components {
             /** Format: uuid */
             resultId?: string | null;
             unread?: boolean;
+            returning?: boolean;
+            collectedToday?: number;
         };
         ScanReceipt: {
             /** Format: uuid */
@@ -2502,6 +2504,7 @@ export interface components {
             level: number;
             levelUp: boolean;
             progress: number;
+            nextLevelXp: number;
             totalXp: number;
             copies: number;
             collectedSpecies: number;

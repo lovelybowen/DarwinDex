@@ -295,6 +295,13 @@
           },
           "unread": {
             "type": "boolean"
+          },
+          "returning": {
+            "type": "boolean"
+          },
+          "collectedToday": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -720,6 +727,11 @@
             "type": "integer",
             "minimum": 0
           },
+          "nextLevelXp": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
           "totalXp": {
             "type": "integer",
             "minimum": 0
@@ -749,6 +761,7 @@
           "level",
           "levelUp",
           "progress",
+          "nextLevelXp",
           "totalXp",
           "copies",
           "collectedSpecies",

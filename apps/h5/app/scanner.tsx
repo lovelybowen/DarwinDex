@@ -43,7 +43,7 @@ export function Scanner({
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [link])
-  const [details, setDetails] = useState(!returning)
+  const [details, setDetails] = useState(!returning && !stateInfo.returning)
   const [online, setOnline] = useState(true)
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
 
@@ -88,7 +88,7 @@ export function Scanner({
   const success = saved && (
     <span className={s.saved} role="status">
       {tr('已保存到图鉴', 'Saved to Dex')} · {saved.commonName[english ? 'en' : 'zh']} ×{saved.copies}
-      {saved.dailyXp > 0 && ' +' + saved.dailyXp + ' XP'}
+      {saved.dailyXp > 0 && ' +' + saved.dailyXp + '\u00a0XP'}
     </span>
   )
   const navigation = (
@@ -151,11 +151,9 @@ export function Scanner({
         }
       >
         <div className={form.form}>
+          {success}
           {limit ? (
-            <>
-              {success}
-              <DailyLimit english={english} balance={stateInfo} />
-            </>
+            <DailyLimit english={english} balance={stateInfo} />
           ) : (
             <div className={form.spot}>
               <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
@@ -412,7 +410,16 @@ function DailyLimit({ english, balance }: { english: boolean; balance: ScannerSt
       </div>
       <section className={form.box}>
         <h2 className={s.wait}>{tr('今日收藏', 'Today’s collection')}</h2>
-        <p>{tr('暂无收藏记录', 'No collections yet.')}</p>
+        <p>
+          {balance.collectedToday === undefined
+            ? '—'
+            : balance.collectedToday === 0
+              ? tr('暂无收藏记录', 'No collections yet.')
+              : tr(
+                  balance.collectedToday + '\u00a0张卡',
+                  balance.collectedToday + (balance.collectedToday === 1 ? '\u00a0card' : '\u00a0cards'),
+                )}
+        </p>
       </section>
     </>
   )

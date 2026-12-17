@@ -42,10 +42,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [saved, setSaved] = useState<Receipt>()
   useEffect(() => {
-    if (!saved) return
+    if (!saved || view.kind !== 'ready') return
     const timer = setTimeout(() => setSaved(undefined), 4000)
     return () => clearTimeout(timer)
-  }, [saved])
+  }, [saved, view.kind])
   const [revision, retry] = useState(0)
   const capture = useRef<(video: HTMLVideoElement) => void>(() => {})
   const tr = (zh: string, en: string) => (english ? en : zh)
@@ -333,6 +333,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       running = true
       clearTimeout(timer)
       try {
+        setSaved(undefined)
         startedAt = Date.now()
         progress = estimate.queued
         photo = await freeze(video)

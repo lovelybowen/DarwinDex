@@ -823,6 +823,31 @@ export type Database = {
           },
         ];
       };
+      scan_catalog_history: {
+        Row: {
+          available: boolean;
+          category_id: string | null;
+          effective_at: string;
+          revision: number;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          available: boolean;
+          category_id?: string | null;
+          effective_at: string;
+          revision?: never;
+          species_id: string;
+        };
+        Update: {
+          available?: boolean;
+          category_id?: string | null;
+          effective_at?: string;
+          revision?: never;
+          species_id?: string;
+        };
+        Relationships: [];
+      };
       scan_credits: {
         Row: {
           game_day: string;

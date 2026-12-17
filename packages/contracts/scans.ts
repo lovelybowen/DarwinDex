@@ -47,6 +47,8 @@ export const ScannerState = z
     active: z.object(ScanReceipt.shape).nullable(),
     resultId: z.uuid().nullable().optional(),
     unread: z.boolean().optional(),
+    returning: z.boolean().optional(),
+    collectedToday: z.number().int().nonnegative().optional(),
   })
   .openapi('ScannerState')
 export const scanner = createRoute({
@@ -240,6 +242,7 @@ export const CollectionReceipt = z
     level: z.number().int().positive(),
     levelUp: z.boolean(),
     progress: z.number().int().nonnegative(),
+    nextLevelXp: z.number().int().positive(),
     totalXp: z.number().int().nonnegative(),
     copies: z.number().int().positive(),
     collectedSpecies: z.number().int().nonnegative(),
