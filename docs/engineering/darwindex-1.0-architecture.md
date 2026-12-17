@@ -148,6 +148,8 @@ stateDiagram-v2
 
 身份匹配依次核对可信来源编号、规范学名和核准同物异名，不能只凭俗名或模糊相似度发卡。优先核对 Catalogue of Life 和 GBIF，与 iNaturalist 交叉验证。不同来源分别记录分类清单、编号、原址、版本、日期、许可、署名与加工说明。外部来源发生变化时须人工复核。分布数据在后台加工为版本化 GeoJSON，保存到 R2，注明来源、预测性质和精度限制。
 
+[个体卡地图](../product/screens-1.0.md#h122)从当前发布的 `card_profile.rangeDigest` 读取 SHA-256，按 `ranges/{摘要}.geojson` 取不超过 512 KiB 的概览。使用[玩家契约](../../packages/contracts/scans.ts)中的 `SpeciesRange`，单个 Feature 的 MultiPolygon 按经度、纬度排列，跨日期变更线处拆分。双语 `source` 标来源，`precision` 说明精度与预测性质。读取或核验失败时省略分布。H5 仅在本机用[概览底图与地区轮廓](../../apps/h5/public/map-sources.txt)匹配发现点所在国家或地区，边界为近似值，无匹配时保留标记并提示缺少地名。
+
 **后续版本只检查兼容性。** [2.0](../product/darwindex-2.0-prd.md) 的个人地图读取已入鉴有效卡的私人地点，周挑战看入鉴时开放状态与分类，长期成就保留首次发现分类。[3.0](../product/darwindex-3.0-prd.md#settlement) 的好友动态只采用符合条件的手动入鉴，排行榜看有效持有量，Safari 分开判断首次接收与入鉴时刻。1.0 不提前交付这些功能。
 
 <a id="client"></a>

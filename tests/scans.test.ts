@@ -13,10 +13,10 @@ import { identifyScan } from '../apps/api/src/identification.js'
 import { controlledIdentification } from '../packages/ai/controlled-identification.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
-import { randomUUID, createHmac } from 'node:crypto'
+import { randomUUID, createHmac, createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
-import { admin, localSql, reference, sample } from './fixtures.js'
+import { admin, localSql, reference, sample, storage, bucket } from './fixtures.js'
 
 const app = createApp()
 
@@ -2657,4 +2657,75 @@ test('discovery point reads recheck disposition and session after intervening re
   } finally {
     globalThis.fetch = fetch
   }
+})
+
+test('pending and collected maps use only the published range revision and degrade independently', async (t) => {
+  const { p, id, observation, save } = await readyCard()
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const profile = localSql(
+    "select card_profile from public.published_scan_species where species_id=:'species'",
+    { species },
+  )
+  const publish = (data: string) =>
+    localSql(
+      "update public.published_scan_species set card_profile=:'data' where species_id=:'species'",
+      { species, data },
+    )
+  t.after(() => {
+    publish(profile)
+  })
+  const triangle = (a: number[], b: number[], c: number[], end = a) => ({
+    type: 'MultiPolygon',
+    coordinates: [[[a, b, c, end]]],
+  })
+  const area = {
+    type: 'Feature',
+    properties: {
+      source: { zh: '测试来源', en: 'Test atlas' },
+      precision: { zh: '预测示意', en: 'Predicted overview' },
+    },
+    geometry: triangle([0, 0], [10, 0], [0, 10]),
+  }
+  async function revision(feature: unknown, corrupt = false) {
+    const body = JSON.stringify(feature)
+    const digest = createHash('sha256').update(body).digest('hex')
+    const url = bucket + '/ranges/' + digest + '.geojson'
+    const upload = await storage.fetch(url, { method: 'PUT', body: corrupt ? '{}' : body })
+    assert.ok(upload.ok)
+    t.after(async () => {
+      await storage.fetch(url, { method: 'DELETE' })
+    })
+    publish(JSON.stringify({ ...JSON.parse(profile), rangeDigest: digest }))
+  }
+  const path = 'observations/' + observation + '/card?instanceId=' + p.instanceId
+  const read = async (url: string) => {
+    const response = await p.request(url)
+    assert.equal(response.status, 200)
+    const card = await response.json()
+    assert.equal(card.id, id)
+    assert.equal(card.discovery, null)
+    assert.equal(card.rangeDigest, undefined)
+    return card.range
+  }
+  await revision(area)
+  assert.deepEqual(await read(path), area)
+  assert.equal((await save()).status, 200)
+  const dex = await (await p.request('dex')).json()
+  const collected = 'dex/' + dex.entries[0].key + '/cards?cardId=' + id
+  assert.deepEqual(await read(collected), area)
+  assert.equal((await player().request(collected)).status, 404)
+  for (const malformed of [
+    { ...area, properties: { ...area.properties, source: { en: ' ', zh: '测试' } } },
+    { ...area, geometry: triangle([0, 0], [10, 0], [0, 10], [2, 2]) },
+    { ...area, geometry: triangle([0, 0], [10, 0], [0, 91]) },
+    { ...area, geometry: triangle([0, 0], [5, 5], [10, 10]) },
+    { ...area, geometry: triangle([-179, 0], [179, 0], [179, 5]) },
+  ]) {
+    await revision(malformed)
+    assert.equal(await read(collected), undefined)
+  }
+  await revision(area, true)
+  assert.equal(await read(collected), undefined)
+  publish(profile)
+  assert.equal(await read(collected), undefined)
 })

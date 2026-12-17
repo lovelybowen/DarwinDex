@@ -174,6 +174,19 @@ export const activeIllustration = createRoute({
   },
 })
 
+// Published, antimeridian-split GeoJSON. Even single polygons use MultiPolygon.
+const position = z.array(z.number().min(-180).max(180)).length(2)
+export const SpeciesRange = z
+  .object({
+    type: z.literal('Feature'),
+    properties: z.object({ source: localized, precision: localized }),
+    geometry: z.object({
+      type: z.literal('MultiPolygon'),
+      coordinates: z.array(z.array(z.array(position).min(4)).min(1)).min(1),
+    }),
+  })
+  .openapi('SpeciesRange')
+
 export const PendingCard = z
   .object({
     id: z.uuid(),
@@ -181,6 +194,7 @@ export const PendingCard = z
     expiresAt: z.iso.datetime({ offset: true }),
     serverTime: z.iso.datetime({ offset: true }),
     foundOn: z.iso.date(),
+    range: SpeciesRange.optional(),
     discovery: z.strictObject(DiscoveryPoint.shape).nullish(),
     nickname: z.string(),
     rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']),

@@ -359,6 +359,11 @@ export function playerScans(
       200,
     )
   })
+  async function withRange(data: unknown) {
+    const fields = data && typeof data === 'object' ? data : {}
+    const range = 'rangeDigest' in fields ? await photos.range(fields.rangeDigest) : undefined
+    return { ...fields, range }
+  }
   app.openapi(pendingCard, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
@@ -374,9 +379,8 @@ export function playerScans(
       .eq('species_id', pending.species_id)
       .single()
       .throwOnError()
-    const profile = species.card_profile
     const card = PendingCard.parse({
-      ...(typeof profile === 'object' ? profile : {}),
+      ...(await withRange(species.card_profile)),
       id: pending.id,
       createdAt: pending.created_at,
       expiresAt: pending.expires_at,
@@ -492,7 +496,7 @@ export function playerScans(
       })
       .throwOnError()
     if (!data) return c.json(scanError('not_found'), 404)
-    const card = DexCard.parse(data)
+    const card = DexCard.parse(await withRange(data))
     if (card.discovery) {
       if (!(await ownedCard(c, card.id)).data) return c.json(scanError('not_found'), 404)
       if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)

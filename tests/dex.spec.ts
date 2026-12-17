@@ -1,3 +1,4 @@
+import { point, range, checkMap, type Layers } from './map'
 import { defaultProfile } from './growth'
 import { test, expect, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -6,7 +7,7 @@ import sharp from 'sharp'
 
 type Grid = components['schemas']['DexPage']
 type Card = components['schemas']['DexCard']
-async function openDex(page: Page, paused = false) {
+async function openDex(page: Page, paused = false, layers?: (newest: boolean) => Layers) {
   const player = {
     id: randomUUID(),
     nickname: 'Scout',
@@ -76,6 +77,7 @@ async function openDex(page: Page, paused = false) {
       json: {
         id,
         rarity: 'common',
+        ...layers?.(newest),
         foundOn: newest ? '2026-12-16' : '2026-12-15',
         nickname: 'Scout',
         copies: 2,
@@ -346,3 +348,23 @@ test('profile nickname updates an already open card without reissuing or remarki
   await expect(page.getByText('Short legs')).toBeVisible()
   expect(reads).toHaveLength(1)
 })
+
+for (const distribution of [true, false]) {
+  test('individual map follows the selected card, published range=' + distribution, async ({ page }) => {
+    const layers = (newest: boolean) => ({
+      range: distribution ? range : undefined,
+      discovery: newest ? point : null,
+    })
+    await openDex(page, false, layers)
+    await page.locator('article button').first().click()
+    for (const newest of [true, false]) {
+      if (!newest) await page.getByRole('button', { name: 'Next card' }).click()
+      await expect(page.locator('article')).toContainText('Collected 2 times')
+      await checkMap(
+        page,
+        layers(newest),
+        'Found by Scout · Dec ' + (newest ? '16' : '15') + ', 2026 · Collected 2 times',
+      )
+    }
+  })
+}

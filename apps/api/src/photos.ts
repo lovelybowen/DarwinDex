@@ -1,8 +1,22 @@
+import { SpeciesRange } from '../../../packages/contracts/scans.js'
 import sharp from 'sharp'
 import { AwsClient } from 'aws4fetch'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Upload } from '../../../packages/contracts/observations.js'
+
+// A ring must close, enclose area and already be split at the date line.
+// Otherwise a tiny range can paint most of the world in this projection.
+function validRing(ring: number[][]) {
+  let twiceArea = 0
+  for (let i = 1; i < ring.length; i++) {
+    const [x, y] = ring[i - 1]! as [number, number]
+    const [u, v] = ring[i]! as [number, number]
+    if (Math.abs(y) > 90 || Math.abs(x - u) > 180) return false
+    twiceArea += x * v - u * y
+  }
+  return twiceArea !== 0 && ring[0]![0] === ring.at(-1)![0] && ring[0]![1] === ring.at(-1)![1]
+}
 
 export function privatePhotos() {
   const env = z
@@ -31,6 +45,29 @@ export function privatePhotos() {
   }
   return {
     find,
+    // Only a published content digest selects an object. No observer data is
+    // sent to storage. Missing or malformed data must not hide the card.
+    async range(digest: unknown) {
+      if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) return
+      try {
+        const response = await s3.fetch(env.R2_BUCKET_URL + '/ranges/' + digest + '.geojson', {
+          signal: AbortSignal.timeout(2000),
+        })
+        const length = Number(response.headers.get('content-length'))
+        if (!response.ok || !length || length > 512 * 1024) {
+          await response.body?.cancel()
+          return
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        if (createHash('sha256').update(bytes).digest('hex') !== digest) return
+        const feature = SpeciesRange.parse(JSON.parse(new TextDecoder().decode(bytes)))
+        const { source, precision } = feature.properties
+        if ([source.en, source.zh, precision.en, precision.zh].some((text) => !text.trim())) return
+        if (feature.geometry.coordinates.every((polygon) => polygon.every(validRing))) return feature
+      } catch {
+        return
+      }
+    },
     async read(key: string) {
       const bytes = await find(key)
       if (!bytes) throw new Error('Private asset unavailable')
