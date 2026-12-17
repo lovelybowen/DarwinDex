@@ -74,7 +74,7 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
     >
       <div className={s.page}>
         {props.returnToRare && (
-          <button type="button" className={s.more} onClick={props.returnToRare}>
+          <button type="button" className={s.backToRare} onClick={props.returnToRare}>
             {tr('返回稀有卡片', 'Back to rare cards')}
           </button>
         )}
@@ -200,7 +200,7 @@ function Opened({
       }
     >
       {returnToRare && (
-        <button type="button" className={s.more} onClick={returnToRare}>
+        <button type="button" className={s.backToRare} onClick={returnToRare}>
           {tr('返回稀有卡片', 'Back to rare cards')}
         </button>
       )}

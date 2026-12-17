@@ -375,9 +375,12 @@ export function Profile({
           )}
           {nameEditor}
           {info.failed && (
-            <button type="button" className={s.retry} onClick={info.reload}>
-              {tr('重新读取资料', 'Retry profile')}
-            </button>
+            <>
+              <p role="alert">{tr('未能读取个人资料。', 'Could not load your profile.')}</p>
+              <button type="button" className={s.retry} onClick={info.reload}>
+                {tr('重新读取资料', 'Retry profile')}
+              </button>
+            </>
           )}
           {data && <Level data={data} tr={tr} />}
         </div>
