@@ -2,6 +2,7 @@ import { prefersChinese } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import { Guide, type GuideData } from './guide'
 import { browserId, firstGuide, freeze, scanClient, type ScannerState } from './scan-client'
+import { PendingCard, type PendingView } from './pending-card'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
 import { objectPosition } from './camera'
@@ -11,13 +12,17 @@ type Waiting = {
   kind: 'waiting'
   photo?: Blob
   checking: boolean
+  verifyingArt?: boolean
   progress?: string
   guide?: GuideData
   toggle?: () => void
 }
 
 type View =
-  { kind: 'loading' | 'unavailable' } | { kind: 'ready'; state: ScannerState; failed: boolean } | Waiting
+  | { kind: 'loading' | 'unavailable' }
+  | { kind: 'ready'; state: ScannerState; failed: boolean }
+  | Waiting
+  | PendingView
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
   const { playerId, english, signIn } = props
@@ -48,6 +53,9 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       timer = window.setTimeout(() => void refresh(), 3000)
     }
     let generation = 0
+    let presented = false
+    let guideShown = false
+    let fresh = false
     let progress: string | undefined
     async function follow(id: string, version: number) {
       const stale = () => signal.aborted || concealed || version !== generation
@@ -57,8 +65,47 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       })
       if (!state || stale() || !navigator.onLine) return
       if (state.stage === 'identified' && state.identification) {
+        if (state.drawing === 'ready' && state.cardId && photo && (!fresh || guideShown)) {
+          const fetchedAt = performance.now()
+          const result = await Promise.all([
+            client.pendingCard(id, state.cardId),
+            client.illustration(id),
+          ]).catch((error) => {
+            if (!stale()) interrupted(error)
+          })
+          if (!result || stale()) return
+          const [card, art] = result
+          presented = true
+          show({
+            kind: 'pending',
+            id,
+            art,
+            photo,
+            card,
+            identification: state.identification,
+            fetchedAt,
+          })
+          return
+        }
+        if (state.drawing === 'unknown') {
+          show({
+            kind: 'waiting',
+            photo,
+            checking: true,
+            verifyingArt: true,
+            progress: progress ?? '78%',
+          })
+          timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 3000)
+          return
+        }
+        // Keep the existing speech and its open/closed state between drawing polls.
+        if (guideShown) {
+          timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
+          return
+        }
         const autoplay = await firstGuide(id)
         if (stale()) return
+        guideShown = true
         progress = autoplay ? '78%' : '83%'
         show({
           kind: 'waiting',
@@ -75,6 +122,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
             )
           },
         })
+        timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
         return
       }
       progress = state.stage === 'queued' ? '12%' : '38%'
@@ -82,8 +130,11 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (state.stage === 'queued' || state.stage === 'identifying')
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
     }
-    function accepted(id: string) {
+    function accepted(id: string, submitted = false) {
+      fresh = submitted
       const version = ++generation
+      guideShown = false
+      progress = undefined
       show({ kind: 'waiting', photo, checking: !navigator.onLine, progress })
       if (!signal.aborted && !concealed && navigator.onLine)
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 400)
@@ -117,7 +168,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         if (receipt) channel?.postMessage('accepted')
         if (receipt && photo) {
           waiting = true
-          accepted(receipt.id)
+          accepted(receipt.id, !recover)
           return
         }
       } catch (error) {
@@ -183,13 +234,13 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     document.addEventListener('visibilitychange', visibility)
     const offline = () => {
-      if (!waiting) return
+      if (!waiting || presented) return
       generation++
       clearTimeout(timer)
       show({ kind: 'waiting', photo, checking: true, progress })
     }
     const online = () => {
-      if (waiting) void refresh()
+      if (waiting && !presented) void refresh()
     }
     if (channel)
       channel.onmessage = () => {
@@ -209,6 +260,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       window.removeEventListener('online', online)
     }
   }, [playerId, revision, signIn])
+  if (view.kind === 'pending') return <PendingCard key={view.id} english={english} view={view} />
   if (view.kind === 'ready')
     return (
       <Scanner
@@ -244,6 +296,7 @@ function Analyzing({
   english: initialEnglish,
   photo,
   checking,
+  verifyingArt,
   guide,
   toggle,
   progress,
@@ -298,9 +351,13 @@ function Analyzing({
         {checking ? (
           <section role="alert" className={s.checking} tabIndex={0}>
             <h1>{english ? 'Checking your scan' : '正在核对扫描'}</h1>
-            {english
-              ? 'Connection lost. We’ll check this scan when you’re back online. Please don’t send it again.'
-              : '连接中断。恢复联网后会自动核对本次扫描，请勿重复提交。'}
+            {verifyingArt
+              ? english
+                ? 'We’re checking the illustration. Please don’t send another photo.'
+                : '正在核对插画，请勿重复提交。'
+              : english
+                ? 'Connection lost. We’ll check this scan when you’re back online. Please don’t send it again.'
+                : '连接中断。恢复联网后会自动核对本次扫描，请勿重复提交。'}
           </section>
         ) : (
           <>

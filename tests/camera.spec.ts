@@ -258,47 +258,84 @@ for (const locale of ['zh-CN', 'en'])
     await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
   })
 
-test('one SCAN freezes the camera and recovers a lost receipt without a second upload', async ({
-  page,
-}) => {
-  const email = randomUUID() + '@example.test'
-  localSql("insert into public.player_admissions(email) values (:'email')", { email })
-  await camera(page, 'live')
-  await page.unroute('**/v1/player/session')
-  await page.unroute('**/v1/player/scanner?*')
-  await page.goto('/')
-  await page.getByLabel('Email address').fill(email)
-  await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: 'Email me a code' }).click()
-  await expect(page.getByLabel('Email code')).toBeVisible()
-  await page.getByLabel('Email code').fill(await playerCode(email))
-  await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
-  await expect(page.getByText('5/5')).toBeVisible()
-  let uploads = 0
-  page.on('request', (r) => {
-    if (r.method() === 'PUT') uploads++
-  })
-  let accepted
-  await page.route('**/v1/player/observations', async (route) => {
-    const response = await route.fetch()
-    accepted = await response.json()
-    await route.abort()
-  })
-  const lookup = page.waitForResponse('**/v1/player/submissions/*')
-  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
-  await expect(page.locator('header')).toHaveText('ANALYZING')
-  await expect(page.getByRole('button', { name: /ANALYZING/ })).toBeDisabled()
-  await expect(page.locator('video')).toHaveCount(0)
-  expect(await (await lookup).json()).toEqual(accepted)
-  expect(accepted).toMatchObject({ charged: 1, remaining: 4 })
-  await expect(page.getByText('Felis catus')).toBeVisible({ timeout: 15000 })
-  await expect(page.getByText('78%')).toBeVisible()
-  await expect(page.getByText(/Can you spot the M/)).toBeVisible()
-  await page.reload()
-  await expect(page.getByText('ASK DR. LIN')).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Frozen photo' })).toBeVisible()
-  expect(uploads).toBe(1)
-})
+for (const lost of [false, true])
+  test(
+    lost
+      ? 'one SCAN freezes the camera and recovers a lost receipt without a second upload'
+      : 'one SCAN shows the guide before the pending card, which can reopen the same guide',
+    async ({ page }) => {
+      const email = randomUUID() + '@example.test'
+      localSql("insert into public.player_admissions(email) values (:'email')", { email })
+      await camera(page, 'live')
+      await page.unroute('**/v1/player/session')
+      await page.unroute('**/v1/player/scanner?*')
+      await page.goto('/')
+      await page.getByLabel('Email address').fill(email)
+      await page.getByRole('checkbox').check()
+      await page.getByRole('button', { name: 'Email me a code' }).click()
+      await expect(page.getByLabel('Email code')).toBeVisible()
+      await page.getByLabel('Email code').fill(await playerCode(email))
+      await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
+      await expect(page.getByText('5/5')).toBeVisible()
+      let uploads = 0
+      page.on('request', (r) => {
+        if (r.method() === 'PUT') uploads++
+      })
+      let accepted
+      await page.route('**/v1/player/observations', async (route) => {
+        const response = await route.fetch()
+        accepted = await response.json()
+        if (lost) await route.abort()
+        else {
+          // A slow receipt can arrive after the worker has already completed.
+          const { id } = await response.json()
+          await expect
+            .poll(
+              () =>
+                localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
+              { timeout: 12000 },
+            )
+            .toBe('1')
+          await route.fulfill({ response })
+        }
+      })
+      const lookup = lost ? page.waitForResponse('**/v1/player/submissions/*') : null
+      await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+      await expect(page.locator('header')).toHaveText('ANALYZING')
+      await expect(page.getByRole('button', { name: /ANALYZING/ })).toBeDisabled()
+      await expect(page.locator('video')).toHaveCount(0)
+      if (lookup) expect(await (await lookup).json()).toEqual(accepted)
+      await expect(page.getByText('Felis catus')).toBeVisible({ timeout: 15000 })
+      expect(accepted).toMatchObject({ charged: 1, remaining: 4 })
+      if (!lost) {
+        await expect(page.getByText('78%')).toBeVisible()
+        await expect(page.getByText(/Can you spot the M/)).toBeVisible()
+        await page.getByRole('button', { name: 'Close' }).click()
+        await expect(page.getByText('ASK DR. LIN')).toBeVisible()
+      }
+      await expect(page.getByText('100%')).toBeVisible({ timeout: 15000 })
+      await expect(page.getByText('Time to collect', { exact: false })).toBeVisible()
+      await expect(page.getByText('OVR 64')).toBeVisible()
+      await expect(page.getByText('M-shaped forehead stripes, White bib')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'SAVE TO DEX' })).toBeDisabled()
+      await expect(page.getByText(/SHARE|NEW|XP earned/)).toHaveCount(0)
+      const opened = page.getByRole('dialog')
+      await page.getByText('View original photo').click()
+      await expect(opened.getByText('2/2')).toBeVisible()
+      await opened.getByRole('button', { name: 'PIXEL ART' }).click()
+      await expect(opened.getByText('1/2')).toBeVisible()
+      await opened.getByText('BACK TO CARD').click()
+      await page.getByText('Ask Dr. Lin').click()
+      await expect(opened.getByText(/Can you spot the M/)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(opened).toHaveCount(0)
+      await page.reload()
+      await expect(page.getByText('100%')).toBeVisible()
+      await expect(page.getByText('DR. LIN', { exact: true })).toHaveCount(0)
+      await expect(page.locator('video')).toHaveCount(0)
+      expect(uploads).toBe(1)
+    },
+  )
 
 test('a second open tab switches its live view to the accepted scan, without uploading', async ({
   page,

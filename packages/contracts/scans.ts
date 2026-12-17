@@ -125,6 +125,49 @@ export const Identification = z
   })
   .openapi('Identification')
 
+export const activeIllustration = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}/illustration',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: {
+      description: 'Private illustration for the pending card in this browser',
+      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: error('No pending card here', 'not_found'),
+    ...failures,
+  },
+})
+
+export const PendingCard = z
+  .object({
+    id: z.uuid(),
+    createdAt: z.iso.datetime({ offset: true }),
+    expiresAt: z.iso.datetime({ offset: true }),
+    serverTime: z.iso.datetime({ offset: true }),
+    foundOn: z.iso.date(),
+    nickname: z.string(),
+    rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']),
+    introduction: localized,
+    fact: localized,
+    stats: z.array(z.number().int().min(1).max(100)).length(6),
+  })
+  .openapi('PendingCard')
+
+export const pendingCard = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}/card',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: reply('Pending individual card in this browser', PendingCard),
+    404: error('No pending card here', 'not_found'),
+    ...failures,
+  },
+})
+
+export const DrawingStage = z.enum(['drawing', 'unknown', 'ready'])
 export const ScanStage = z.enum([
   'queued',
   'identifying',
@@ -147,6 +190,8 @@ export const scanProgress = createRoute({
           id: z.uuid(),
           stage: ScanStage,
           identification: Identification.nullable(),
+          drawing: DrawingStage.optional(),
+          cardId: z.uuid().optional(),
         })
         .openapi('ScanProgress'),
     ),

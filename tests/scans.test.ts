@@ -1,3 +1,6 @@
+import { illustrateScan } from '../apps/api/src/illustration.js'
+import { controlledIllustration } from '../packages/ai/controlled-illustration.js'
+import { privatePhotos } from '../apps/api/src/photos.js'
 import { identifyScan } from '../apps/api/src/identification.js'
 import { controlledIdentification } from '../packages/ai/controlled-identification.js'
 import sharp from 'sharp'
@@ -484,4 +487,166 @@ test('the next game day begins at the first local midnight, including DST change
     )
     assert.equal(Date.parse(reset), Date.parse(expected))
   }
+})
+
+test('a drawing claim issues one private pending card and keeps acquisition data without collection', async () => {
+  const { p, id, check } = await acceptedScan()
+  const photo = await (
+    await p.request('observations/' + id + '/photo?instanceId=' + p.instanceId)
+  ).arrayBuffer()
+  const path = 'observations/' + id + '/illustration?instanceId='
+  assert.equal((await p.request(path + p.instanceId)).status, 404)
+  let calls = 0
+  const run = () =>
+    illustrateScan(id, async (input) => {
+      calls++
+      assert.deepEqual(Object.keys(input).sort(), ['callId', 'model', 'photo', 'prompt', 'size'])
+      assert.deepEqual(Buffer.from(input.photo), Buffer.from(photo))
+      assert.equal(input.model, 'gemini-nano-banana-3')
+      assert.equal(input.size, 1024)
+      assert.equal(input.callId, id + '/illustration')
+      for (const part of [
+        '07.1',
+        'Felis catus',
+        'hooked',
+        'underwater swimming',
+        'partially obstructed',
+        'seated pose',
+        'pale animals',
+        'gripping a branch',
+        'preserve pose',
+        'natural head',
+        'outlines',
+        'direction of gaze',
+      ])
+        assert.ok(input.prompt.includes(part))
+      assert.equal((await (await check()).json()).drawing, 'drawing')
+      return controlledIllustration(privatePhotos().read)(input)
+    })
+  await run()
+  assert.equal(calls, 0)
+  await identifyScan(id, controlledIdentification)
+  const identified = await (await check()).json()
+  await Promise.all([run(), run()])
+  await run()
+  assert.equal(calls, 1)
+  const progress = await (await check()).json()
+  assert.deepEqual(progress.identification, identified.identification)
+  assert.equal(progress.drawing, 'ready')
+  const detail = 'observations/' + id + '/card?instanceId='
+  const card = await (await p.request(detail + p.instanceId)).json()
+  assert.equal(card.id, progress.cardId)
+  assert.equal((await p.request(detail + randomUUID())).status, 404)
+  assert.equal((await player().request(detail + p.instanceId)).status, 404)
+  assert.equal(Date.parse(card.expiresAt) - Date.parse(card.createdAt), 1800000)
+  assert.equal(card.rarity, 'common')
+  assert.equal(card.nickname, 'Scout')
+  assert.equal((await (await check()).json()).cardId, card.id)
+  assert.partialDeepStrictEqual(await p.scanner(), { remaining: 4, used: 1, active: { id } })
+  const response = await p.request(path + p.instanceId)
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('cache-control')!, /no-store/)
+  assert.partialDeepStrictEqual(await sharp(await response.arrayBuffer()).metadata(), {
+    format: 'png',
+    width: 1024,
+    height: 1024,
+  })
+  assert.equal((await p.request(path + randomUUID())).status, 404)
+  assert.equal((await player().request(path + p.instanceId)).status, 404)
+  assert.equal(
+    localSql(
+      `select count(*) from public.player_cards c join public.player_scans s on s.id=c.observation_id
+    where s.id=:'id' and s.released_at is null and c.reward_version='xp-v1' and c.rarity='common'
+    and c.illustration_key='illustrations/players/' || s.id::text
+    and not has_table_privilege('authenticated','public.player_cards','select')
+    and not has_function_privilege('anon','public.advance_illustration(uuid,text,text)','execute')`,
+      { id },
+    ),
+    '1',
+  )
+  localSql("update public.player_scans set released_at=now() where id=:'id'", { id })
+  assert.equal((await p.request(path + p.instanceId)).status, 404)
+})
+
+test('a pause during illustration, a released slot and an unreadable result all prevent issuance', async (t) => {
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const clear = () => {
+    localSql("delete from public.scan_pauses where species_id=:'species'", { species })
+  }
+  t.after(clear)
+  const result = await sharp({ create: { width: 1024, height: 1024, channels: 3, background: 'black' } })
+    .png()
+    .toBuffer()
+  for (const reason of ['paused', 'released', 'corrupt', 'timeout']) {
+    const { id, check } = await acceptedScan()
+    await identifyScan(id, controlledIdentification)
+    let calls = 0
+    const run = () =>
+      illustrateScan(id, async () => {
+        calls++
+        if (reason === 'paused')
+          localSql("insert into public.scan_pauses(species_id) values (:'species')", { species })
+        if (reason === 'released')
+          localSql("update public.player_scans set released_at=now() where id=:'id'", { id })
+        if (reason === 'timeout') throw new Error('Unknown result')
+        return reason === 'corrupt' ? result.subarray(0, 100) : result
+      })
+    await run()
+    await run()
+    assert.equal(calls, 1)
+    assert.equal(
+      localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
+      '0',
+    )
+    if (reason === 'released') assert.equal((await check()).status, 404)
+    else if (reason === 'paused') {
+      assert.deepEqual(await (await check()).json(), { id, stage: 'paused', identification: null })
+      clear()
+    } else assert.equal((await (await check()).json()).drawing, 'unknown')
+  }
+})
+
+test('a broken published profile cannot start a pending deadline or trigger another paid attempt', async (t) => {
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const profile = localSql(
+    "select card_profile from public.published_scan_species where species_id=:'species'",
+    { species },
+  )
+  const publish = (data: string) =>
+    localSql(
+      "update public.published_scan_species set card_profile=:'data' where species_id=:'species'",
+      { species, data },
+    )
+  t.after(() => {
+    publish(profile)
+  })
+  for (const invalid of [
+    {},
+    { ...JSON.parse(profile), stats: [1, 2, 3, 4, 5] },
+    { ...JSON.parse(profile), stats: [0, 2, 3, 4, 5, 6] },
+    { ...JSON.parse(profile), fact: { en: 'Fact' } },
+  ]) {
+    assert.equal(
+      localSql("select public.valid_card_profile(:'invalid')", { invalid: JSON.stringify(invalid) }),
+      'f',
+    )
+  }
+  const { id, check, p } = await acceptedScan()
+  await identifyScan(id, controlledIdentification)
+  const draw = controlledIllustration(privatePhotos().read)
+  let attempts = 0
+  await illustrateScan(id, async (input) => {
+    attempts++
+    publish('{}')
+    return draw(input)
+  })
+  publish(profile)
+  await illustrateScan(id, async (input) => {
+    attempts++
+    return draw(input)
+  })
+  assert.equal(attempts, 1)
+  assert.equal((await (await check()).json()).drawing, 'unknown')
+  assert.equal((await p.request('observations/' + id + '/card?instanceId=' + p.instanceId)).status, 404)
+  assert.equal((await p.scanner()).used, 0)
 })

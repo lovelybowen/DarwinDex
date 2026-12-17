@@ -79,6 +79,34 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     if (error) throw error
     return data
   }
+  async function pendingCard(id: string, cardId: string) {
+    const { data, error } = await api.GET('/v1/player/observations/{id}/card', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+    })
+    if (error) throw error
+    if (data.id !== cardId) throw new Error('Unexpected card')
+    return data
+  }
+  async function illustration(id: string) {
+    const { data, error } = await api.GET('/v1/player/observations/{id}/illustration', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+      parseAs: 'blob',
+    })
+    if (error) throw error
+    const url = URL.createObjectURL(data)
+    try {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024)
+        throw new Error('Unreadable illustration')
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+    return data
+  }
   async function upload(photo: Blob) {
     const digest = await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())
     const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -126,6 +154,8 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     current,
     progress,
     restore,
+    illustration,
+    pendingCard,
     upload,
     confirm,
     hasPending: () => sessionStorage.getItem(key) !== null,
