@@ -32,12 +32,15 @@ def pages(path):
 def evidence(pr):
     body = pr["body"].replace("\r\n", "\n")
     require(body.count(START) == body.count(END) == 1, "Expected a single acceptance block")
-    match = re.search(r"^<!-- darwindex-accept #([1-9][0-9]*) ([a-f0-9]{40}) -->\n"
-                      r"(.+?)\n<!-- /darwindex-accept -->$", body, re.M | re.S)
+    # An example in a code fence or a quote is never an opt-in.
+    match = re.match(r"<!-- darwindex-accept #([1-9][0-9]*) ([a-f0-9]{40}) -->\n"
+                     r"(.+?)\n<!-- /darwindex-accept -->$", body, re.M | re.S)
     require(match, "Invalid acceptance block")
     issue, sha, summary = match.groups()
     require(sha == pr["head"]["sha"], "Review does not match the merged PR head")
-    require(re.search(rf"#{issue}(?![0-9])", pr["title"]), "Task must also be in the PR title")
+    require(re.findall(r"#([0-9]+)", pr["title"]) == [issue]
+            and re.search(rf"(?:^|[\s(（])#{issue}(?!\w)", pr["title"]),
+            "Expected one local task in the PR title")
     lines = summary.splitlines()
     require(len(lines) == len(FIELDS), "Incomplete acceptance summary")
     for name, line in zip(FIELDS, lines):
@@ -48,11 +51,14 @@ def evidence(pr):
     return issue, summary
 
 
-def verification(head):
+def verification(number, head):
     sha = head["sha"]
     runs = api(f"actions/workflows/verification.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
+    require(runs["workflow_runs"], "No verification run for the reviewed head")
     run = runs["workflow_runs"][0]
-    require(run["head_sha"] == sha and run["head_branch"] == head["ref"]
+    # GitHub can return an empty pull_requests array after deleting the source branch.
+    require(run["display_title"] == f"Verify PR #{number}" and run["head_repository"]["full_name"] == REPO
+            and run["head_sha"] == sha and run["head_branch"] == head["ref"]
             and run["conclusion"] == "success", "Latest PR checks did not pass for this head")
     jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
     require([j["conclusion"] for j in jobs if j["name"] == "verification"
@@ -70,6 +76,15 @@ def eligible(issue):
             and item["issue_dependencies_summary"]["blocked_by"] == 0
             and not {"needs-info", "needs-triage", "ready-for-human", "wontfix"}.intersection(
                 label["name"] for label in item["labels"]), "Issue requires further review")
+    # The tracker also allows textual dependencies when native links are unavailable.
+    for line in (item.get("body") or "").splitlines():
+        fallback = re.search(r"\bBlocked by\s*[:：](.*)", line.replace("*", ""), re.I)
+        if fallback:
+            refs = fallback[1].strip()
+            require(re.fullmatch(r"#[0-9]+(?:[\s,，、]+#[0-9]+)*", refs),
+                    "Ambiguous fallback dependency")
+            for number in re.findall(r"#([0-9]+)", refs):
+                require(api(f"issues/{number}")["state"] == "closed", "Open fallback dependency")
     return True
 
 
@@ -89,21 +104,22 @@ def accept(pr):
     require(current["merged"] and current["merge_commit_sha"] == pr["merge_commit_sha"]
             and current["head"]["sha"] == pr["head"]["sha"] and evidence(current) == (issue, summary),
             "PR or acceptance evidence changed after merge")
-    if not eligible(issue):
-        print(f"#{issue} already closed")
-        return
-    checks = verification(pr["head"])
+    open_task = eligible(issue)
     marker = f"<!-- darwindex-accepted pr={number} -->"
+    previous = [c for c in comments(issue) if marker in c]
+    if not open_task and not previous:
+        print(f"#{issue} closed separately")
+        return
+    checks = verification(number, pr["head"])
     comment = (f"## 交付验收通过\n\n[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
                f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
                f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 通过。"
                f"\n\n{summary}\n\n{marker}")
-    previous = [c for c in comments(issue) if marker in c]
     if not previous:
         gh("issue", "comment", issue, "--repo", REPO, "--body-file", "-", body=comment)
         previous = [c for c in comments(issue) if marker in c]
     require(previous == [comment], "Acceptance comment missing, duplicated or changed")
-    if eligible(issue):
+    if open_task and eligible(issue):
         gh("issue", "close", issue, "--repo", REPO, "--reason", "completed")
     result = api(f"issues/{issue}")
     require((result["state"], result["state_reason"]) == ("closed", "completed"),

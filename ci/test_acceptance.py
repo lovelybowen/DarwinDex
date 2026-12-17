@@ -5,15 +5,15 @@ from unittest.mock import patch
 import acceptance as ac
 
 SHA = "a" * 40
-BODY = f"""另见 #42，专项 #94。
-
-<!-- darwindex-accept #119 {SHA} -->
+BODY = f"""<!-- darwindex-accept #119 {SHA} -->
 - 环境与输入：本地 Chromium，合成样本
 - 预期与实得：断网仍可看演示，与预期一致
 - 本地验证：通过，四项浏览器回归
 - 独立评审：通过，规范与规格
 - 待验范围：正式邮件由 #94 承接
-<!-- /darwindex-accept -->"""
+<!-- /darwindex-accept -->
+
+另见 #42，专项 #94。"""
 PR = dict(number=120, merged=True, merge_commit_sha="b" * 40,
           title="交付约定 (#119)", body=BODY, merged_at="2026-12-17T08:00:00Z",
           base=dict(ref="master", repo=dict(full_name=ac.REPO)),
@@ -25,10 +25,12 @@ class AcceptanceTests(unittest.TestCase):
         self.pr = copy.deepcopy(PR)
         self.issue = dict(state="open", state_reason=None, labels=[], sub_issues_summary=dict(total=0),
                           issue_dependencies_summary=dict(blocked_by=0))
-        self.run = dict(id=15, head_sha=SHA, head_branch="ci/119-test", conclusion="success")
+        self.run = dict(id=15, display_title="Verify PR #120", head_repository=dict(full_name=ac.REPO),
+                        head_sha=SHA, head_branch="ci/119-test", conclusion="success")
         self.job = dict(name="verification", conclusion="success", head_sha=SHA)
         self.comments = []
         self.calls = []
+        self.reports = 0
         mock = patch.object(ac, "gh", side_effect=self.gh)
         mock.start()
         self.addCleanup(mock.stop)
@@ -37,7 +39,11 @@ class AcceptanceTests(unittest.TestCase):
         import json
         if args[0] == "api":
             path = args[1].split("?")[0].removeprefix(f"repos/{ac.REPO}/")
+            if path == "issues/119/dependencies/blocking":
+                self.reports += 1
             return json.dumps({
+                "issues/77": {"state": "open"},
+                "issues/78": {"state": "closed"},
                 "pulls/120": self.pr, "issues/119": self.issue,
                 "actions/workflows/verification.yml/runs": {"workflow_runs": [self.run]},
                 "actions/runs/15/jobs": {"jobs": [self.job]},
@@ -64,6 +70,32 @@ class AcceptanceTests(unittest.TestCase):
         for value in ("#120", SHA, PR["merge_commit_sha"], "actions/runs/15", "待验范围", "#94"):
             self.assertIn(value, self.comments[0]["body"])
         self.assertNotIn("另见", self.comments[0]["body"])
+        self.assertEqual(self.reports, 2)
+
+    def test_closed_elsewhere_is_left_alone(self):
+        self.issue.update(state="closed", state_reason="not_planned")
+        ac.accept(PR)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.reports, 0)
+
+    def test_title_or_quoted_example_cannot_choose_another_task(self):
+        for title in ("参考 other/repo#119", "任务 #123，参考 #119", "#1190"):
+            with self.subTest(title=title), self.assertRaises(RuntimeError):
+                ac.accept(dict(PR, title=title))
+        with self.assertRaises(RuntimeError):
+            ac.accept(dict(PR, body="仅示例，暂缓关单\n```md\n" + BODY + "\n```"))
+        self.assertFalse(self.calls)
+
+    def test_body_dependencies_must_be_resolved(self):
+        for body in ("Blocked by: #77", "- **Blocked by:** #78, #77", "Blocked by: other/repo#78"):
+            self.issue["body"] = body
+            with self.assertRaises(RuntimeError):
+                ac.accept(PR)
+        self.assertFalse(self.calls)
+        self.issue["body"] = "Blocked by: #78"
+        ac.accept(PR)
+        self.assertEqual(self.calls, ["comment", "close"])
+
 
     def test_manual_or_unmerged_pr_is_not_an_instruction(self):
         for body in ("", "关联 #119，参考 #42", None):
@@ -100,7 +132,9 @@ class AcceptanceTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_wrong_commit_failed_or_missing_verification(self):
-        for obj, key, value in ((self.run, "head_sha", "c" * 40), (self.run, "conclusion", "cancelled"),
+        for obj, key, value in ((self.run, "display_title", "Verify PR #121"),
+                                (self.run, "head_repository", dict(full_name="fork/example")),
+                                (self.run, "head_sha", "c" * 40), (self.run, "conclusion", "cancelled"),
                                 (self.job, "name", "baseline"), (self.job, "conclusion", "failure")):
             with patch.dict(obj, {key: value}), self.assertRaises(RuntimeError):
                 ac.accept(PR)
