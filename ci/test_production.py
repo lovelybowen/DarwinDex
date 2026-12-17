@@ -65,8 +65,10 @@ class EventTests(unittest.TestCase):
                         DB_POOLER="aws-0-ap-southeast-1.pooler.supabase.com",
                         VERCEL_TOKEN="not-for-db"), patch.object(prod.subprocess, "run") as run:
             with patch.object(prod, "report"):
-                prod.migrate()
-            first, second = run.call_args_list
+                prod.migrate(True)
+            first, second, bootstrap, verify = run.call_args_list
+            self.assertEqual(bootstrap.args[0][-1], "ci/first-release.sql")
+            self.assertEqual(verify.args[0][-1], "ci/check-internal.sql")
             self.assertIn("--dry-run", first.args[0])
             self.assertNotIn("--dry-run", second.args[0])
             self.assertNotIn("stub", str(second.args))
@@ -92,7 +94,7 @@ class ReleaseTests(unittest.TestCase):
 
         for name, action in dict(check_source=None, already_published=lambda *_: False,
                                  preflight=None, probe=None, live=self.active.get,
-                                 migrate=lambda: self.events.append("migrate"),
+                                 probe_root=None, migrate=lambda first: self.events.append("migrate"),
                                  stage=stage, promote=promote, report=None,
                                  host=lambda app: app + ".example.test").items():
             self.enterContext(patch.object(prod, name, side_effect=action))
@@ -103,6 +105,27 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(self.events)
             prod.publish(SHA, "")
             self.assertEqual(self.events, ["build-www", "new-www"])
+
+    def test_bootstrap_only_when_all_business_targets_are_unversioned(self):
+        for app in prod.BUSINESS:
+            self.active[app] = prod.Deployment("initial-" + app, "", "")
+        prod.publish(SHA, TAG)
+        prod.migrate.assert_called_once_with(True)
+        self.active["admin"] = prod.Deployment("initial-admin", "", "")
+        prod.publish(SHA, TAG)
+        prod.migrate.assert_called_with(False)
+
+    def test_failed_internal_check_blocks_staging(self):
+        prod.migrate.side_effect = RuntimeError("registration")
+        with self.assertRaisesRegex(RuntimeError, "registration"):
+            prod.publish(SHA, TAG)
+        self.assertFalse(self.events)
+
+    def test_website_redirect_failure_restores_previous_version(self):
+        prod.probe_root.side_effect = RuntimeError("redirect")
+        with patch.object(prod, "website_changed", return_value=True), self.assertRaises(RuntimeError):
+            prod.publish(SHA, "")
+        self.assertEqual(self.events[-2:], ["new-www", "old-www"])
 
     def test_api_before_frontends_and_no_second_release(self):
         prod.publish(SHA, TAG)
@@ -165,15 +188,41 @@ class SafetyTests(unittest.TestCase):
             self.assertNotIn("DB_PASSWORD", cli.call_args.kwargs["env"])
             self.assertNotIn("GH_TOKEN", cli.call_args.kwargs["env"])
 
-    def test_api_probe_requires_matching_revision_and_unauthenticated_session(self):
-        revision = json.dumps({"app": "api", "sha": SHA}).encode()
-        unauthorized = HTTPError("https://api.example.test", 401, "Unauthorized", {},
-                                 BytesIO(b'{"code":"unauthorized"}'))
-        with patch.object(prod.HTTP, "open", side_effect=[BytesIO(revision), unauthorized]):
+    @patch.dict(os.environ, API_HOST="api.example.test", API_BYPASS="test")
+    def test_bootstrap_marker_and_candidate_only_bypass(self):
+        marker = b'{"app":"api","bootstrap":true}'
+        with patch.object(prod.HTTP, "open", side_effect=[BytesIO(marker), BytesIO(marker)]) as req:
+            prod.probe("api", "api.example.test", "")
+            prod.probe("api", "candidate.vercel.app", "")
+            self.assertIsNone(req.call_args_list[0].args[0].get_header("X-vercel-protection-bypass"))
+            self.assertEqual(req.call_args.args[0].get_header("X-vercel-protection-bypass"), "test")
+        with patch.object(prod.HTTP, "open", return_value=BytesIO(b'{}')), self.assertRaises(RuntimeError):
+            prod.probe("api", "api.example.test", "")
+
+    @patch.dict(os.environ, H5_HOST="app.example.test", ADMIN_HOST="admin.example.test",
+                API_HOST="live.example.test")
+    def test_api_probe_requires_matching_revision_and_both_origins(self):
+        def responses():
+            yield BytesIO(json.dumps({"app": "api", "sha": SHA}).encode())
+            for origin in ("https://app.example.test", "https://admin.example.test"):
+                headers = {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"}
+                yield HTTPError("", 401, "", headers, BytesIO(b'{"code":"unauthorized"}'))
+                yield HTTPError("", 403, "", {}, BytesIO(b'{"code":"forbidden"}'))
+
+        with patch.object(prod.HTTP, "open", side_effect=responses()) as request:
             prod.probe("api", "api.example.test", SHA)
-        with patch.object(prod.HTTP, "open", return_value=BytesIO(revision)), \
-                self.assertRaisesRegex(RuntimeError, "revision"):
+            self.assertEqual([c.args[0].get_header("Origin") for c in request.call_args_list[1:]],
+                             ["https://" + sub + ".example.test" for sub in ("app", "admin", "admin", "app")])
+        with patch.object(prod.HTTP, "open", side_effect=responses()), self.assertRaisesRegex(RuntimeError, "revision"):
             prod.probe("api", "api.example.test", OLD)
-        with patch.object(prod.HTTP, "open", side_effect=[BytesIO(revision), BytesIO()]), \
-                self.assertRaisesRegex(RuntimeError, "smoke"):
-            prod.probe("api", "api.example.test", SHA)
+        for index, invalid in [(1, BytesIO()), (2, HTTPError("", 401, "", {}, BytesIO())),
+                               (3, HTTPError("", 401, "", {}, BytesIO(b'{"code":"unauthorized"}'))),
+                               (4, HTTPError("", 403, "", {"Access-Control-Allow-Origin": "*"},
+                                             BytesIO(b'{"code":"forbidden"}')))]:
+            results = list(responses())
+            results[index].close()
+            results[index] = invalid
+            with patch.object(prod.HTTP, "open", side_effect=results), self.assertRaises(RuntimeError):
+                prod.probe("api", "api.example.test", SHA)
+            for result in results:
+                result.close()

@@ -2,11 +2,13 @@
 
 [ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) · [验收追踪](darwindex-1.0-acceptance.md#production)
 
-**2026-12-17 UTC · 基础资源已配置，首次部署暂缓。** 仓库已有玩家 H5 和 API，官网和 Admin 尚待实现。四个 Vercel 项目都没有生产部署。按维护者决定，应用就绪前保留 404，不创建占位部署。官网和业务发布开关均为 `false`，未执行生产数据库迁移、实际发信或业务验收。
+**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次迁移后关闭并回读。管理员单独授权。官网等待独立发布权限。域名可访问、账号准入和完整业务验收分别记录。
+
+API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 `/revision.json` 返回应用名及 `bootstrap: true`，此时根路径仍可返回 404。实际发布版本、运行结果和开关状态以 [#122](https://github.com/lovelybowen/DarwinDex/issues/122) 记录为准。官网继续保留 404，不能用业务令牌启用官网通道。
 
 <a id="resources"></a>
 
-## 1. 生产资源与核验结果
+## 1. 生产资源与核验结果（#113 配置基线）
 
 | 入口 | 域名 | 工作区与配置 |
 | --- | --- | --- |
@@ -32,21 +34,21 @@
 | `production-www` | 分支 `master` | `VERCEL_TEAM_ID`、`WWW_PROJECT_ID`、`WWW_HOST` | `VERCEL_TOKEN`、按需 `WWW_BYPASS` |
 | `production` | 标签 `v*` | `VERCEL_TEAM_ID`、`API_PROJECT_ID`、`API_HOST`、`H5_PROJECT_ID`、`H5_HOST`、`ADMIN_PROJECT_ID`、`ADMIN_HOST`、`SUPABASE_PROJECT_REF`、`DB_POOLER` | `VERCEL_TOKEN`、`DB_PASSWORD`、按需 `API_BYPASS`、`H5_BYPASS`、`ADMIN_BYPASS` |
 
-表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，尚未验证连接。
+表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，每次发布前核对连接和迁移计划。
 
-两组长期 `VERCEL_TOKEN` 尚未配置。启用前分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
+两组长期 `VERCEL_TOKEN` 分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
 
-Vercel Production 已配置下列 API 和 H5 变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
+Vercel Production 已配置下列业务变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
 
-- **API**　`H5_ORIGIN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`R2_BUCKET_URL`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`PLAYER_SMTP_URL`、`PLAYER_MAIL_FROM`。其中服务角色密钥、R2 密钥对和 SMTP 连接串均为敏感变量。核对数据库、存储及正式来源均指向同一环境。禁止启用受控家猫样例。
+- **API**　`ADMIN_ORIGIN`、`ADMIN_MAIL_FROM`、`ADMIN_SMTP_URL`、`H5_ORIGIN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`R2_BUCKET_URL`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`PLAYER_SMTP_URL`、`PLAYER_MAIL_FROM`。其中服务角色密钥、R2 密钥对和 SMTP 连接串均为敏感变量。核对数据库、存储及正式来源均指向同一环境。禁止启用受控家猫样例。
 - **H5**　`NEXT_PUBLIC_API_URL`、`NEXT_PUBLIC_WEBSITE_URL` 为正式 HTTPS 来源。浏览器不得持有管理密钥。旧游客样例仅在本机运行。
-- **官网与 Admin**　对应工作区实现后，按实际代码确认入口、API 来源、访问保护与构建输入。官网静态内容不能依赖业务密钥。
+- **官网与 Admin**　Admin 的 `NEXT_PUBLIC_API_URL` 指向 `https://api.darwindex.app`。官网静态内容不能依赖业务密钥。
 
 <a id="first-deploy"></a>
 
 ## 3. 首次部署前后
 
-1. **初始化发布目标。** 等对应应用就绪并获准后，再用无业务数据的占位部署初始化该通道的项目。核对绑定域名、根域跳转和可恢复的生产部署编号。[发布脚本](../../ci/production.py)要求已有生产目标。保留访问限制，按需配置各项目的[自动化绕过密钥](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)。
+1. **初始化发布目标。** 等对应应用就绪并获准后，再用无业务数据的占位部署初始化该通道的项目。核对绑定域名、根域跳转和可恢复的生产部署编号。[发布脚本](../../ci/production.py)要求已有生产目标。保留候选部署访问保护，正式域名不发送绕过凭据。按需配置各项目的[自动化绕过密钥](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)。
 2. **验证迁移条件。** 业务发布前验证 Session pooler 的 TLS 连接和迁移历史，确认备份可恢复、迁移兼容旧版。官网发布不访问数据库。
 3. **核对运行结果。** 首次部署后确认实际运行提交、API 和工作流、Supabase Cron、告警及回退路径。按[追踪表](darwindex-1.0-acceptance.md#production)分别提交真实邮件、真机、备份恢复和开放评审证据。真实模型调用另行授权。
 
@@ -54,11 +56,9 @@ Vercel Production 已配置下列 API 和 H5 变量。轮换凭据时只更新�
 
 ### 首次迁移时核对注册
 
-Supabase Auth 的公开注册设置与业务表 `public.player_registration.enabled` 分别生效。[玩家迁移](../../supabase/migrations/20261216000300_players.sql)将业务开关初始化为 `true`。登录函数先检查邮箱准入，再在创建新玩家时检查该开关。**首次迁移后、对外放行前，保持访问隔离，核对并确认业务注册已关闭。** 当前发布脚本不会自动关闭业务注册。获准访问生产库后，只读核对下列查询恰好返回一行且值为 `false`。若结果不符，保持隔离，按获准流程处理并回读，保留脱敏记录。
+Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家迁移](../../supabase/migrations/20261216000300_players.sql)默认允许已准入邮箱创建玩家。仅当三个业务端都仍在使用已核验的回退标记时，迁移后执行[首次初始化](../../ci/first-release.sql)。遇到旧游客数据则中止。空库关闭旧游客受理和玩家注册。应用回退后重试可以重复执行。
 
-```sql
-SELECT enabled FROM public.player_registration WHERE singleton IS TRUE;
-```
+每次业务迁移后，在构建候选前用[独立查询](../../ci/check-internal.sql)回读注册关闭和旧入口停写。记录缺失或开关不符即停止发布。数据库不随应用回退。未来开放注册前，需同步调整这项检查。公开登录页仍可能产生验证码邮件，请监控投递量和费用。
 
 由 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 验证新玩家不能注册、已有账号可以登录、管理员独立准入。正式开放由 Sam 另行决定。
 
@@ -71,12 +71,18 @@ SELECT enabled FROM public.player_registration WHERE singleton IS TRUE;
 | [官网](../../.github/workflows/website.yml) | `gh variable set WWW_RELEASE_ENABLED --body true` | 下一次 master 更新时对比线上提交。首次接管占位部署会构建，此后忽略其他应用、文档、测试、迁移和 CI 文件。官网、共享包、锁文件或未知输入变化会构建。Tag、Release 不触发 |
 | [业务应用](../../.github/workflows/release.yml) | `gh variable set BUSINESS_RELEASE_ENABLED --body true` | 用 `gh release create` 指定已合入 master 的提交和新正式版本，发布前检查版本说明及备份。仅[正式 Release 发布事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)触发。普通合入、仅推标签、草稿、预发布不部署 |
 
-业务通道须等待三个工作区齐备。每次只发一个版本，等本次运行结束后再发布下一版。按[发布脚本](../../ci/production.py)核对以下结果。
+业务先发布，确认正式玩家域名可用后再接入官网。每次只发一个版本，等本次运行结束后再发布下一版。按[发布脚本](../../ci/production.py)核对以下结果。
 
 1. 事件提交与标签一致，属于 master 第一父链。受保护的生产作业再次核对 Release、标签、既有部署记录、应用和项目归属。已成功的同一发布跳过，拒绝降级和同版本换提交。
 2. 业务应用先以锁定的 Supabase CLI 预检并应用待执行迁移，保留迁移记录。只做兼容迁移。官网不执行此步骤。
 3. 从指定提交取构建输入，写入各端 `/revision.json`，通过 [Vercel 分阶段部署](https://vercel.com/docs/cli/deploy#skip-domain)构建候选。核对元数据、版本及只读探测，依次切换 API、玩家 H5 和 Admin。已运行同一版本的端保留并复核。
-4. 核对 Actions 摘要中的新旧部署编号、各端实际 SHA 和版本。API 未登录会话应返回 401 与 `unauthorized`，前端根路径应返回 200。真实工作流调度、目录与契约版本、首卡和单端回退另按 #89 留证。首次开放前保持注册关闭，开放由 Sam 另行决定。
+4. 核对 Actions 摘要中的新旧部署编号、各端实际 SHA 和版本。玩家与管理端分别携带正式来源查询自己的未登录会话，须返回 401、`unauthorized` 和允许凭据的跨域响应头。互换来源须返回 403 与 `forbidden`。前端根路径须返回 200，官网还检查 H5 链接和根域 308 跳转。真实工作流调度、目录与契约版本、首卡和单端回退另按 #89 留证。首次开放前保持注册关闭，开放由 Sam 另行决定。
+
+### 首发后的人工验收
+
+- 从手机打开正式玩家端，使用已获准的既有玩家和受控邮箱完成验证码登录，刷新后确认会话、相机取景和拒绝权限的降级提示，再退出并复查会话失效。验证未准入邮箱不能创建玩家。注册关闭时，只有邮箱准入记录仍无法创建新玩家。
+- 在独立浏览器用已预授权的管理员完成登录，核对玩家身份无法访问后台，撤权后刷新确认会话失效。官网启用后从根域进入官网，再点入口进入同一玩家域名。
+- 在 #122 分项记录设备、版本、预期与实得、脱敏投递及回退证据。禁止记录验证码、邮箱、会话或绕过凭据。未实际执行的项保持待验。
 
 ## 5. 失败处理
 

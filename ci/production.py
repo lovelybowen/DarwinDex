@@ -191,20 +191,53 @@ def bundle(root, app, sha):
 def probe(app, domain, sha):
     headers = {"Cache-Control": "no-cache"}
     bypass = os.getenv(app.upper() + "_BYPASS")
-    if bypass:
+    if bypass and domain != host(app):
         headers["x-vercel-protection-bypass"] = bypass
     url = f"https://{domain}/revision.json?sha={sha}"
+    expected = {"app": app, "sha": sha} if sha else {"app": app, "bootstrap": True}
     with HTTP.open(urllib.request.Request(url, headers=headers), timeout=10) as response:
-        require(json.load(response) == {"app": app, "sha": sha}, f"Wrong {app} revision")
-    path = "/v1/player/session" if app == "api" else "/"
+        require(json.load(response) == expected, f"Wrong {app} revision")
+    if not sha:
+        return
+    if app == "api":
+        probe_sessions(domain, headers)
+        return
+    with HTTP.open(urllib.request.Request(f"https://{domain}/", headers=headers), timeout=10) as response:
+        require(response.status == 200, f"Unexpected {app} smoke result")
+        if app == "www":
+            require(b'href="https://app.darwindex.app/"' in response.read(), "Missing H5 link")
+
+
+def probe_sessions(domain, headers):
+    player, admin = ("https://" + host(app) for app in ("h5", "admin"))
+    for role, allowed, other in (("player", player, admin), ("admin", admin, player)):
+        for origin, status, code in ((allowed, 401, "unauthorized"), (other, 403, "forbidden")):
+            request = urllib.request.Request(f"https://{domain}/v1/{role}/session",
+                                             headers={**headers, "Origin": origin})
+            try:
+                with HTTP.open(request, timeout=10):
+                    raise RuntimeError(f"Unexpected anonymous {role} access")
+            except urllib.error.HTTPError as error:
+                with error:
+                    require(error.code == status and json.load(error).get("code") == code,
+                            f"Unexpected {role} session response")
+                    cors = error.headers.get("Access-Control-Allow-Origin")
+                    if origin == allowed:
+                        require(cors == allowed and error.headers.get("Access-Control-Allow-Credentials") == "true",
+                                f"Missing credentialed CORS for {role}")
+                    else:
+                        require(cors not in (other, "*"), f"Unexpected {role} CORS")
+
+
+def probe_root():
+    # Do not send any project bypass token to the redirector.
     try:
-        with HTTP.open(urllib.request.Request("https://" + domain + path, headers=headers),
-                       timeout=10) as response:
-            require(app != "api" and response.status == 200, f"Unexpected {app} smoke result")
+        with HTTP.open("https://darwindex.app/", timeout=10):
+            raise RuntimeError("Expected root redirect")
     except urllib.error.HTTPError as error:
         with error:
-            if app != "api" or error.code != 401 or json.load(error).get("code") != "unauthorized":
-                raise
+            require(error.code == 308 and error.headers.get("Location") == "https://" + host("www") + "/",
+                    "Unexpected website redirect")
 
 
 def stage(app, sha, tag):
@@ -225,7 +258,7 @@ def stage(app, sha, tag):
     return result
 
 
-def migrate():
+def migrate(first):
     ref = setting("SUPABASE_PROJECT_REF", r"[a-z0-9]{20}")
     pool = setting("DB_POOLER", r"aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com")
     url = f"postgresql://postgres.{ref}@{pool}:5432/postgres?sslmode=require"
@@ -235,6 +268,13 @@ def migrate():
     for extra in (["--dry-run"], []):
         subprocess.run(args + extra, env=env, check=True, timeout=300)
     report("Migration history checked and pending migrations applied")
+    scripts = ["ci/check-internal.sql"]
+    if first:
+        scripts.insert(0, "ci/first-release.sql")
+    for script in scripts:
+        subprocess.run([args[0], "db", "query", "--db-url", url, "--file", script],
+                       env=env, check=True, timeout=60)
+    report("Verified closed player registration and guest intake")
 
 
 def promote(app, target):
@@ -242,7 +282,7 @@ def promote(app, target):
     for _ in range(30):
         try:
             if live(app).id == target.id:
-                if target.sha:
+                if target.sha or app in BUSINESS:
                     probe(app, host(app), target.sha)
                 return
         except (OSError, ValueError, RuntimeError):
@@ -261,7 +301,7 @@ def publish(sha, tag):
     previous = {app: live(app) for app in apps}
     for app, old in previous.items():
         report(f"{app} before: {old.id} {old.sha or 'bootstrap'} {old.tag}")
-        if old.sha:
+        if old.sha or app in BUSINESS:
             probe(app, host(app), old.sha)
         if tag and old.tag:
             require(tuple(map(int, old.tag[1:].split("."))) <= tuple(map(int, tag[1:].split("."))),
@@ -275,7 +315,7 @@ def publish(sha, tag):
         report("Requested version is already live")
         return
     if tag:
-        migrate()
+        migrate(all(not old.sha for old in previous.values()))
     builds = {app: stage(app, sha, tag) for app in plan}
     attempted = []
     try:
@@ -288,6 +328,8 @@ def publish(sha, tag):
             current = live(app)
             require(current == builds.get(app, previous[app]), f"Unexpected live {app}")
             probe(app, host(app), sha)
+            if app == "www":
+                probe_root()
             report(f"{app} verified: {current.id} {sha} {tag}")
     except BaseException:
         for app in reversed(attempted):
