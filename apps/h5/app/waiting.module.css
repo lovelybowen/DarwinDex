@@ -1,8 +1,9 @@
 .panel {
-  display: grid;
-  grid-template-rows: minmax(0, auto) auto auto;
+  display: flex;
+  flex-direction: column;
 }
 .description {
+  flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
   min-height: var(--tap-min);
@@ -14,6 +15,7 @@
   margin: 0 0 18px;
 }
 button.keep[type] {
+  flex: none;
   display: block;
   width: 100%;
   margin-top: 12px;
@@ -32,6 +34,7 @@ button.keep[type]:lang(en) {
   font-size: 0.75rem;
 }
 .exits {
+  flex: none;
   display: flex;
   justify-content: space-around;
   margin-top: 8px;
