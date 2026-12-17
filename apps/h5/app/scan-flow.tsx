@@ -1,6 +1,7 @@
-import { prefersChinese } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
-import { Guide, type GuideData } from './guide'
+import type { GuideData } from './guide'
+import { Analyzing } from './analyzing'
+import { recallWait, rememberWait, forgetWait } from './scan-wait'
 import {
   browserId,
   firstGuide,
@@ -12,10 +13,12 @@ import {
 import { PendingCard, type PendingView } from './pending-card'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
-import { objectPosition } from './camera'
 import s from './scanner.module.css'
 
-type Waiting = {
+export type Waiting = {
+  startedAt: number
+  accepted: boolean
+  unresolved?: boolean
   kind: 'waiting'
   photo?: Blob
   checking: boolean
@@ -40,7 +43,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    let client: ReturnType<typeof scanClient>
+    let client: Awaited<ReturnType<typeof scanClient>>
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
     let running = false
     let photo: Blob | undefined
@@ -48,6 +51,33 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     let waiting = false
     let dirty = false
     let concealed = document.hidden
+    let startedAt = Date.now()
+    let submissionId = ''
+    let confirmed = false
+    let progress = 12
+    function showWait(details: Omit<Waiting, 'startedAt' | 'accepted' | 'kind' | 'progress' | 'photo'>) {
+      if (signal.aborted || concealed) return
+      show({
+        kind: 'waiting',
+        photo,
+        accepted: confirmed,
+        startedAt,
+        progress: progress + '%',
+        ...details,
+      })
+    }
+    function restoreWait(id: string, fallback: number) {
+      const prior = recallWait(client.waitKey(id), fallback)
+      if (submissionId !== id) progress = 12
+      submissionId = id
+      startedAt = prior.startedAt
+      progress = Math.max(progress, prior.progress)
+    }
+    function advance(value: number) {
+      if (value <= progress) return
+      progress = value
+      rememberWait(client.waitKey(submissionId), { startedAt, progress })
+    }
     function show(next: View) {
       if (!signal.aborted && !concealed) setView(next)
     }
@@ -56,14 +86,13 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       const code = (error as { code?: string })?.code
       if (code === 'unauthorized' || code === 'forbidden') return signIn()
       if (!waiting) return show({ kind: 'unavailable' })
-      show({ kind: 'waiting', photo, checking: true, progress })
+      showWait({ checking: true })
       timer = window.setTimeout(() => void refresh(), 3000)
     }
     let generation = 0
     let presented = false
     let guideShown = false
     let fresh = false
-    let progress: string | undefined
     async function follow(id: string, version: number) {
       const stale = () => signal.aborted || concealed || version !== generation
       if (stale()) return
@@ -87,6 +116,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           if (!result || stale()) return
           const [card, art] = result
           presented = true
+          forgetWait(client.waitKey(submissionId))
           show({
             kind: 'pending',
             id,
@@ -99,13 +129,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           return
         }
         if (state.drawing === 'unknown') {
-          show({
-            kind: 'waiting',
-            photo,
-            checking: true,
-            verifyingArt: true,
-            progress: progress ?? '78%',
-          })
+          showWait({ checking: true, verifyingArt: true })
           timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 3000)
           return
         }
@@ -117,18 +141,19 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         const autoplay = await firstGuide(id)
         if (stale()) return
         guideShown = true
-        progress = autoplay ? '78%' : '83%'
-        show({
-          kind: 'waiting',
-          photo,
+        advance(autoplay ? 78 : 83)
+        showWait({
           checking: !navigator.onLine,
-          progress,
           guide: { id, closed: !autoplay, identification: state.identification },
           toggle() {
-            progress = '83%'
+            advance(83)
             setView((current) =>
               current.kind === 'waiting' && current.guide?.id === id
-                ? { ...current, progress, guide: { ...current.guide, closed: !current.guide.closed } }
+                ? {
+                    ...current,
+                    progress: progress + '%',
+                    guide: { ...current.guide, closed: !current.guide.closed },
+                  }
                 : current,
             )
           },
@@ -136,17 +161,20 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
         return
       }
-      progress = state.stage === 'queued' ? '12%' : '38%'
-      show({ kind: 'waiting', photo, checking: state.stage === 'unknown', progress })
-      if (state.stage === 'queued' || state.stage === 'identifying')
-        timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
+      const unresolved = state.stage === 'unknown'
+      if (state.stage === 'identifying') advance(38)
+      showWait({ checking: unresolved, unresolved })
+      timer = window.setTimeout(
+        () => void follow(id, version).catch(interrupted),
+        unresolved ? 3000 : 1200,
+      )
     }
     function accepted(id: string, submitted = false) {
       fresh = submitted
       const version = ++generation
       guideShown = false
-      progress = undefined
-      show({ kind: 'waiting', photo, checking: !navigator.onLine, progress })
+      confirmed = true
+      showWait({ checking: !navigator.onLine })
       if (!signal.aborted && !concealed && navigator.onLine)
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 400)
     }
@@ -154,6 +182,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       const state = await client.current()
       if (state.active) {
         waiting = true
+        confirmed = true
+        const age = Date.parse(state.serverTime) - Date.parse(state.active.receivedAt)
+        restoreWait(
+          state.active.submissionId,
+          Date.now() - (Number.isFinite(age) ? Math.max(0, age) : 0),
+        )
         try {
           photo = await client.restore(state.active.id)
         } catch (error) {
@@ -165,6 +199,9 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         }
         accepted(state.active.id)
       } else {
+        forgetWait(client.waitKey(submissionId))
+        submissionId = ''
+        confirmed = false
         photo = undefined
         waiting = false
         // Extra scans expire at the player's midnight even with the camera still open.
@@ -218,8 +255,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       running = true
       clearTimeout(timer)
       try {
-        client ??= scanClient(playerId, await browserId(), signal)
-        waiting ||= client.hasPending()
+        client ??= await scanClient(playerId, await browserId(), signal)
+        const pending = client.pendingId()
+        if (pending) {
+          waiting = true
+          restoreWait(pending, Date.now())
+        }
         await receive(true)
       } catch (error) {
         interrupted(error)
@@ -232,9 +273,11 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       running = true
       clearTimeout(timer)
       try {
+        startedAt = Date.now()
+        progress = 12
         photo = await freeze(video)
-        show({ kind: 'waiting', photo, checking: false })
-        await client.upload(photo)
+        showWait({ checking: false })
+        submissionId = await client.upload(photo, startedAt)
         waiting = true
         await receive(false)
       } catch (error) {
@@ -265,7 +308,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (!waiting || presented) return
       generation++
       clearTimeout(timer)
-      show({ kind: 'waiting', photo, checking: true, progress })
+      showWait({ checking: true })
     }
     const online = () => {
       if (waiting && !presented) void refresh()
@@ -300,7 +343,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         capture={(video) => capture.current(video)}
       />
     )
-  if (view.kind === 'waiting') return <Analyzing english={english} {...view} />
+  if (view.kind === 'waiting') return <Analyzing english={english} navigate={props.navigate} {...view} />
   const failed = view.kind === 'unavailable'
   return (
     <Handheld
@@ -318,84 +361,6 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           ? tr('暂时无法核对扫描，请联网后重试。', 'Can’t check your scan. Reconnect and retry.')
           : tr('正在核对扫描…', 'Checking your scan…')}
       </p>
-    </Handheld>
-  )
-}
-
-function Analyzing({
-  english: initialEnglish,
-  photo,
-  checking,
-  verifyingArt,
-  guide,
-  toggle,
-  progress,
-}: Waiting & { english: boolean }) {
-  const hidden = guide?.closed
-  const estimate = progress ?? '12%'
-  const [english, setLanguage] = useState(initialEnglish)
-  useEffect(() => {
-    const sync = () => setLanguage(!prefersChinese())
-    sync()
-    window.addEventListener('focus', sync)
-    document.addEventListener('visibilitychange', sync)
-    return () => {
-      window.removeEventListener('focus', sync)
-      document.removeEventListener('visibilitychange', sync)
-    }
-  }, [])
-
-  const [url, setUrl] = useState<string>()
-  useEffect(() => {
-    if (!photo) return
-    const src = URL.createObjectURL(photo)
-    setUrl(src)
-    return () => URL.revokeObjectURL(src)
-  }, [photo])
-  return (
-    <Handheld
-      english={english}
-      title={english ? 'ANALYZING' : '分析中'}
-      blocked={checking}
-      secondary={
-        <nav className={s.progress}>
-          <div className={s.display} role="status">
-            {english ? 'EST. PROGRESS' : '预计进度'}
-            <strong>{estimate}</strong>
-            {!checking && !hidden && (
-              <span>
-                <i style={{ width: estimate }} />
-              </span>
-            )}
-          </div>
-        </nav>
-      }
-      primary={
-        <button data-key="main" type="button" disabled>
-          {english ? 'ANALYZING…' : '分析中…'}
-        </button>
-      }
-    >
-      <div className={s.frozen}>
-        {url && <img src={url} style={{ objectPosition }} alt={english ? 'Frozen photo' : '定格照片'} />}
-        {checking ? (
-          <section role="alert" className={s.checking} tabIndex={0}>
-            <h1>{english ? 'Checking your scan' : '正在核对扫描'}</h1>
-            {verifyingArt
-              ? english
-                ? 'We’re checking the illustration. Please don’t send another photo.'
-                : '正在核对插画，请勿重复提交。'
-              : english
-                ? 'Connection lost. We’ll check this scan when you’re back online. Please don’t send it again.'
-                : '连接中断。恢复联网后会自动核对本次扫描，请勿重复提交。'}
-          </section>
-        ) : (
-          <>
-            {!hidden && <div className={s.sweep} />}
-            {guide && toggle && <Guide key={guide.id} english={english} guide={guide} toggle={toggle} />}
-          </>
-        )}
-      </div>
     </Handheld>
   )
 }

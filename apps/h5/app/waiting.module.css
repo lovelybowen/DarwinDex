@@ -1,0 +1,68 @@
+.detail {
+  margin: 0 0 18px;
+}
+button.keep[type] {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  min-height: var(--action-min);
+  border: var(--outline);
+  border-radius: var(--key);
+  color: var(--ink);
+  background: linear-gradient(var(--function-top), var(--function-bottom) 20%);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 4px var(--edge);
+  font: var(--action-zh);
+}
+button.keep[type]:lang(en) {
+  font: var(--action-en);
+  font-size: 0.75rem;
+}
+.exits {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 8px;
+}
+.exits button[type] {
+  color: var(--body-copy);
+  text-decoration: underline;
+  min-width: var(--tap-min);
+}
+.hint,
+button.options[type] {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  top: 14px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  background: var(--canvas);
+  color: var(--ink);
+  border: var(--outline);
+  border-radius: var(--key);
+  padding: 8px 12px;
+  text-align: center;
+}
+button.options[type] {
+  color: var(--info);
+  text-decoration: underline;
+}
+.hint:lang(en),
+button.options[type]:lang(en) {
+  font: var(--caption-en);
+}
+@media (max-height: 500px) {
+  .hint,
+  button.options[type] {
+    top: 5px;
+    padding: 4px 8px;
+  }
+}
+/* Reserve space above the scrollable detail for the wait-options button. */
+.resuming > section {
+  max-height: calc(100% - 90px);
+}
+.resuming > section:has(img) {
+  max-height: calc(100% - 126px);
+}

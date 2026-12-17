@@ -1,3 +1,4 @@
+import { forgetWait, rememberWait } from './scan-wait'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
@@ -49,7 +50,7 @@ async function digestHex(bytes: ArrayBuffer) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export function scanClient(playerId: string, instanceId: string, lifetime: AbortSignal) {
+export async function scanClient(playerId: string, instanceId: string, lifetime: AbortSignal) {
   const api = createFetch<paths>({
     baseUrl: process.env.NEXT_PUBLIC_API_URL,
     credentials: 'include',
@@ -59,6 +60,8 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
   const signal = () => AbortSignal.any([lifetime, AbortSignal.timeout(20000)])
   const key = 'submission.' + playerId + '.' + instanceId
 
+  const scope = await digestHex(new TextEncoder().encode(key).buffer)
+  const waitKey = (submissionId: string) => (submissionId ? scope + '.' + submissionId : '')
   async function current() {
     const { data, error } = await api.GET('/v1/player/scanner', {
       params: { header, query: { instanceId } },
@@ -68,12 +71,12 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     return data
   }
   // The marker contains no player id, species, photo or balance.
-  let outcomeKey: string | undefined
+  const outcomeKey = 'scan-result.' + scope
   let lastDismissed: string | undefined
   function dismiss(id: string) {
     lastDismissed = id
     try {
-      if (outcomeKey) localStorage.setItem(outcomeKey, id)
+      localStorage.setItem(outcomeKey, id)
     } catch {
       // Allow retaking a photo even when persistent storage is unavailable.
     }
@@ -81,7 +84,6 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
   async function outcome(id: string) {
     if (lastDismissed === id) return
     try {
-      outcomeKey ??= 'scan-result.' + (await digestHex(new TextEncoder().encode(key).buffer))
       if (localStorage.getItem(outcomeKey) === id) return
     } catch {
       // The current view can still show the authoritative result.
@@ -140,7 +142,7 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     }
     return data
   }
-  async function upload(photo: Blob) {
+  async function upload(photo: Blob, startedAt: number) {
     const sha256 = await digestHex(await photo.arrayBuffer())
     const body = { submissionId: crypto.randomUUID(), sha256, bytes: photo.size }
     const ticket = await api.POST('/v1/player/uploads', { params: { header }, body, signal: signal() })
@@ -155,6 +157,8 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     lifetime.throwIfAborted()
     // Persist only the reference to an already uploaded object, never an offline photo.
     sessionStorage.setItem(key, JSON.stringify({ ...body, instanceId }))
+    rememberWait(waitKey(body.submissionId), { startedAt, progress: 12 })
+    return body.submissionId
   }
 
   async function confirm(checkFirst: boolean) {
@@ -179,11 +183,15 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     })
     if (error && ![400, 409, 422].includes(response.status)) throw error
     sessionStorage.removeItem(key)
-    if (error) throw error
+    if (error) {
+      forgetWait(waitKey(body.submissionId))
+      throw error
+    }
     return data
   }
   return {
     current,
+    waitKey,
     outcome,
     dismiss,
     progress,
@@ -192,7 +200,10 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     pendingCard,
     upload,
     confirm,
-    hasPending: () => sessionStorage.getItem(key) !== null,
+    pendingId() {
+      const pending = sessionStorage.getItem(key)
+      return pending ? (JSON.parse(pending) as Submission).submissionId : undefined
+    },
   }
 }
 
