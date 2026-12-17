@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { checkEntry } from './entry'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 const email = 'admin@example.test'
@@ -123,3 +124,12 @@ test('opening a hidden page defers the first session read until it is visible', 
   await expect(page.getByText(email)).toBeVisible()
   expect(reads).toBe(1)
 })
+
+for (const locale of ['en-US', 'zh-CN']) {
+  test.describe('A101 ' + locale, () => {
+    test.use({ locale, hasTouch: false })
+    test('public entry translation and layout', async ({ page }, info) => {
+      await checkEntry(page, info, 'A101', locale === 'zh-CN')
+    })
+  })
+}

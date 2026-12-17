@@ -21,6 +21,7 @@ timed() (
 )
 record() {
   local line="| $label | $((SECONDS - started)) | $1 |"
+  printf '%s\t%s\t%s\n' "$label" "$((SECONDS - started))" "$1" >> "$workdir/phases.tsv"
   echo "$line"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "$line" >> "$GITHUB_STEP_SUMMARY"
@@ -36,10 +37,18 @@ cleanup() {
       docker stop "$project-storage" >/dev/null || status=1
     fi
   fi
+  if [[ -n "${EVIDENCE_DIR:-}" ]]; then
+    python3 ci/evidence.py "$workdir" "$EVIDENCE_DIR" "$profile" "$status" || {
+      if [[ $status == 0 ]]; then status=1; fi
+    }
+  fi
   rm -rf -- "$workdir"
   exit "$status"
 }
 trap cleanup EXIT
+if [[ -n "${EVIDENCE_DIR:-}" ]]; then
+  export DARWINDEX_BROWSER_REPORT="$workdir/browser.json"
+fi
 
 contracts() {
   git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
@@ -136,7 +145,7 @@ if [[ $profile != www ]]; then
   timed "Queue and cutover" queue
   timed "Migration rehearsals" bash tests/upgrade.sh
   timed "Guest API" node --import tsx tests/guest-api.ts
-  timed "Node tests" npm test
+  timed "Node tests" npm test | tee "$workdir/node.tap"
 fi
 if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
 if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi

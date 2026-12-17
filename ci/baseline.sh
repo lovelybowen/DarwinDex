@@ -31,4 +31,7 @@ git -c color.ui=false diff --check "$BASE_SHA...$HEAD_SHA" | sed -nE 's/^([^+-].
 "$tools/actionlint"
 node "$tools/package/dist/index.js" lint DESIGN.md
 python3 ci/repository.py baseline
-python3 -m unittest discover -s ci -v
+python3 -m unittest discover -s ci -v 2>&1 | tee "$tools/tests.log"
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  sed -nE 's/^Ran ([0-9]+) tests? in .*/baseline_tests=\1/p' "$tools/tests.log" >> "$GITHUB_OUTPUT"
+fi

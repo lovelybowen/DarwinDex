@@ -14,6 +14,11 @@ export default defineConfig({
   testMatch: profile === 'www' ? 'website.spec.ts' : profile === 'admin' ? adminSpecs : '*.spec.ts',
   testIgnore: profile === 'h5' ? adminSpecs : [],
   workers: 1,
+  updateSnapshots: 'none',
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.DARWINDEX_BROWSER_REPORT
+    ? [['list'], ['json', { outputFile: process.env.DARWINDEX_BROWSER_REPORT }]]
+    : 'list',
   timeout: 30000,
   use: {
     baseURL: 'http://127.0.0.1:3000',

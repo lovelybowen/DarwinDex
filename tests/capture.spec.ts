@@ -46,6 +46,11 @@ test('retake stays local, confirmation uploads only the second image and refresh
   expect(registrations).toBe(1)
 })
 
+async function compareGuest(page: Page, name: string) {
+  await expect(page).toHaveScreenshot(name + '.png', { fullPage: true, maxDiffPixelRatio: 0.002 })
+  test.info().annotations.push({ type: 'guest-snapshot', description: name })
+}
+
 test('capture fits narrow screens in both languages at enlarged text size', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/guest')
@@ -54,10 +59,7 @@ test('capture fits narrow screens in both languages at enlarged text size', asyn
     if (language === 'en') await page.getByRole('button', { name: 'EN' }).click()
     await page.evaluate(() => document.fonts.ready)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-    await expect(page).toHaveScreenshot('capture-' + language + '.png', {
-      fullPage: true,
-      maxDiffPixelRatio: 0.002,
-    })
+    await compareGuest(page, 'capture-' + language)
   }
 })
 
@@ -140,10 +142,7 @@ test('confirmation reveals the name before automatic D artwork, recoverable from
       },
       label === '家猫' ? '2026/12/12' : '12/12/2026',
     )
-    await expect(page).toHaveScreenshot(label === '家猫' ? 'card-zh.png' : 'card-en.png', {
-      fullPage: true,
-      maxDiffPixelRatio: 0.002,
-    })
+    await compareGuest(page, label === '家猫' ? 'card-zh' : 'card-en')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }
 })
