@@ -710,7 +710,7 @@ test('three-digit scan totals keep their unit on a narrow screen at 125%', async
   ).toBe(true)
 })
 
-for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused'] as const) {
+for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused', 'failed'] as const) {
   test(
     'scan result ' + reason + ' releases the camera and Scan Again never submits',
     async ({ page }) => {
@@ -718,6 +718,7 @@ for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused'] 
       const id = randomUUID()
       const exhausted = reason === 'outside'
       const paused = reason === 'paused'
+      const returned = reason === 'failed'
       const writes: string[] = []
       page.on('request', (r) => {
         if (['POST', 'PUT'].includes(r.method())) writes.push(r.url())
@@ -725,9 +726,9 @@ for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused'] 
       await page.route('**/v1/player/scanner?*', (r) =>
         r.fulfill({
           json: scannerState({
-            dailyRemaining: exhausted ? 0 : paused ? 5 : 4,
+            dailyRemaining: exhausted ? 0 : paused || returned ? 5 : 4,
             extraRemaining: paused ? 1 : 0,
-            used: exhausted ? 5 : paused ? 0 : 1,
+            used: exhausted ? 5 : paused || returned ? 0 : 1,
             restriction: exhausted ? 'exhausted' : null,
             resultId: id,
           }),
@@ -738,7 +739,7 @@ for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused'] 
           json: {
             id,
             reason,
-            settlement: paused ? 'carryover' : 'used',
+            settlement: paused ? 'carryover' : returned ? 'returned' : 'used',
             species: paused
               ? { scientificName: 'Felis catus', commonName: { zh: '家猫', en: 'Domestic Cat' } }
               : exhausted
@@ -748,15 +749,19 @@ for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused'] 
         }),
       )
       await page.goto('/')
-      const title = paused
-        ? 'Collection paused'
-        : exhausted
-          ? 'Not in the Dex yet'
-          : reason === 'no_animal'
-            ? 'No animal found'
-            : 'Hard to tell'
+      const title = returned
+        ? 'Card creation failed'
+        : paused
+          ? 'Collection paused'
+          : exhausted
+            ? 'Not in the Dex yet'
+            : reason === 'no_animal'
+              ? 'No animal found'
+              : 'Hard to tell'
       await expect(page.getByRole('heading', { name: title })).toBeVisible()
-      await expect(page.getByText(paused ? '1 added on the confirmation day' : '1 used')).toBeVisible()
+      await expect(
+        page.getByText(paused ? '1 added on the confirmation day' : returned ? '1 returned' : '1 used'),
+      ).toBeVisible()
       await expect(page.getByText(/DR. LIN|ASK DR. LIN|SAVE TO DEX/)).toHaveCount(0)
       await expect(page.locator('html')).not.toHaveAttribute('data-request')
       if (exhausted) await expect(page.getByText('Ailurus fulgens')).toBeVisible()

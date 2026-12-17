@@ -77,6 +77,7 @@ export function playerScans(
           .select('player_scans!inner(id)')
           .eq('observation_id', id)
           .eq('stage', 'queued')
+          .is('workflow_id', null)
           .is('player_scans.released_at', null)
           .maybeSingle()
           .throwOnError()

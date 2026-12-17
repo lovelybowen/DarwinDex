@@ -29,15 +29,29 @@ export function privatePhotos() {
       if (!res.ok) throw new Error('Private asset unavailable')
       return new Uint8Array(await res.arrayBuffer())
     },
-    async save(key: string, bytes: Uint8Array) {
+    async find(key: string) {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
+      if (res.status === 404) return null
+      if (!res.ok) throw new Error('Private asset lookup unavailable')
+      return new Uint8Array(await res.arrayBuffer())
+    },
+    async saveFixtureReceipt(ref: string, body: Uint8Array) {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/fixtures/receipts/' + ref, {
+        method: 'PUT',
+        headers: { 'If-None-Match': '*' },
+        body: new Uint8Array(body),
+      })
+      if (!res.ok) throw new Error('Controlled receipt unavailable')
+    },
+    async save(key: string, bytes: Uint8Array, createOnly = false) {
       const png = await sharp(bytes).metadata()
       if (png.format !== 'png' || png.width !== png.height) throw new Error('Invalid sample')
       const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key, {
         method: 'PUT',
-        headers: { 'Content-Type': 'image/png' },
+        headers: { 'Content-Type': 'image/png', ...(createOnly ? { 'If-None-Match': '*' } : {}) },
         body: new Uint8Array(bytes),
       })
-      if (!res.ok) throw new Error('Private storage unavailable')
+      if (!res.ok && !(createOnly && res.status === 412)) throw new Error('Private storage unavailable')
     },
     async sign(owner: string, upload: Upload) {
       const signed = await s3.sign(temp(owner, upload) + '?X-Amz-Expires=300', {

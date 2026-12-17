@@ -1,19 +1,8 @@
 import { identifyPhoto, type Identify } from '../../../packages/jobs/identification.js'
-import { database } from './database.js'
-import { privatePhotos } from './photos.js'
+import { runScanCall } from './scan-calls.js'
 
 export async function identifyScan(task: string, identify: Identify) {
-  const db = database()
-  const { data: key } = await db.rpc('claim_identification', { task }).throwOnError()
-  if (!key) return
-
-  let candidate = null
-  try {
-    candidate = await identifyPhoto(task, await privatePhotos().read(key), identify)
-  } catch {
-    // Unknown outcomes need reconciliation. Never pay for a second call on redelivery.
-  }
-  await db.rpc('record_identification', { task, candidate }).throwOnError()
+  await runScanCall(task, 'identification', (ref, photo) => identifyPhoto(task, photo, identify, ref))
 }
 
 export function controlledScansEnabled() {

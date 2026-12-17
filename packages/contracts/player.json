@@ -455,6 +455,7 @@
               "unconfirmed",
               "outside",
               "paused",
+              "failed",
               "unknown"
             ]
           },
@@ -566,7 +567,8 @@
               "unclear",
               "ambiguous",
               "outside",
-              "paused"
+              "paused",
+              "failed"
             ]
           },
           "settlement": {

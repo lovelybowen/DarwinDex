@@ -171,7 +171,7 @@ export const pendingCard = createRoute({
 export const ScanOutcome = z
   .object({
     id: z.uuid(),
-    reason: z.enum(['no_animal', 'unclear', 'ambiguous', 'outside', 'paused']),
+    reason: z.enum(['no_animal', 'unclear', 'ambiguous', 'outside', 'paused', 'failed']),
     settlement: z.enum(['used', 'returned', 'carryover']),
     species: z
       .object({ scientificName: z.string().min(1), commonName: localized.optional() })
@@ -199,6 +199,7 @@ export const ScanStage = z.enum([
   'unconfirmed',
   'outside',
   'paused',
+  'failed',
   'unknown',
 ])
 export const scanProgress = createRoute({
