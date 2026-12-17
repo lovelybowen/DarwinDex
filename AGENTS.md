@@ -20,7 +20,7 @@
 
 - 实现功能前读任务与父规格，再[按版本查规格](docs/README.md#按版本查规格)，核对需求、页面和验收编号。Issue 中的固定提交是历史证据。遇到差异按[维护与追溯](docs/README.md#维护与追溯)核实后续决定。
 - 修改官网、H5、分享图片或后台前先读 [DESIGN.md](DESIGN.md)，再从目标版本的页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收条件归产品规格。私有稿件、玩家素材、凭据和签名地址留在仓库外。
-- 所有界面变更按[界面开发与视觉验收](docs/engineering/visual-verification.md)执行。先从 Stitch 画布实例核对各状态原稿，无法确认时暂停对应界面。独立审查规范、业务和视觉，逐状态交付三图对照，人工确认后再建立回归基线。
+- 所有界面变更按[界面开发与视觉验收](docs/engineering/visual-verification.md)执行。先从 Stitch 画布实例核对各状态原稿，再独立检查[原稿自身的一致性](docs/engineering/visual-verification.md#source-review)。原稿缺失或冲突未决时暂停对应界面。独立审查规范、业务和视觉，逐状态交付三图对照，人工确认后再建立回归基线。
 - 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
 - 提交 PR 前按[验证指南](docs/engineering/pr-verification.md)做基线检查并判断范围。命中 `application` 时，在干净隔离环境执行完整应用检查。核对最新提交的 `verification`，分别报告本地验证、部署与业务验收。
 - 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。
