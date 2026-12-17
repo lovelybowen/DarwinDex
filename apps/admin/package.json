@@ -1,0 +1,17 @@
+{
+  "name": "@darwindex/admin",
+  "private": true,
+  "scripts": {
+    "build": "next build --webpack",
+    "dev": "next dev --webpack",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@darwindex/contracts": "*",
+    "@darwindex/design": "*",
+    "next": "^16",
+    "openapi-fetch": "^0.15",
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

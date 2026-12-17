@@ -1,6 +1,6 @@
 # 本地开发
 
-在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
+在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、3048、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
 
 ## 首次准备
 
@@ -22,7 +22,7 @@ node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API 与 H5 仍使用 56324 和 3000，请先停止这两个应用的开发进程，同一台机器一次执行一组完整检查。
+[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API 与 H5 仍使用 56324、3000 和 3048，请先停止这三个应用的开发进程，同一台机器一次执行一组完整检查。
 
 检查包括兼容迁移、契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 
@@ -60,6 +60,26 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 [本地环境](../../tests/local.sh) 为 API 配置 `PLAYER_SMTP_URL` 和 `PLAYER_MAIL_FROM`，不向外部投递。邮箱每 60 秒限发一次，同一来源每分钟最多 20 次。验证码 10 分钟过期，连续错误五次或重发后失效。测试使用本地共享来源，Vercel 部署按平台转发的客户端地址分组。登录页的两份协议以弹窗展示，摘要下方可查更多说明。暂停注册时仍可用已有邮箱登录。H5 构建环境配置了 `NEXT_PUBLIC_WEBSITE_URL` 才提供返回官网的链接，未配置时可返回登录页。协议为 H5 内的双语评审稿，官网完整文档见 [#46](https://github.com/lovelybowen/DarwinDex/issues/46)。
 
+## 走查管理员登录与撤权
+
+加载上述本地环境并启动 API。另开终端执行以下命令，仅在可丢弃的本地库预授权合成地址。
+
+```bash
+source tests/local.sh
+docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.admin_grants(email) values ('admin@example.test') on conflict do nothing"
+npm run dev -w @darwindex/admin -- --hostname 127.0.0.1 --port 3048
+```
+
+打开[独立管理入口](http://127.0.0.1:3048)，选择语言，向指定邮箱发码，从本机 Mailpit 取码。验证后仅显示管理会话与退出入口。管理端使用独立的 [OpenAPI](../../packages/contracts/admin.json) 和 Cookie。API 的 `ADMIN_ORIGIN` 只允许管理端来源，未配置时不挂载管理入口。`ADMIN_SMTP_URL` 与 `ADMIN_MAIL_FROM` 在本地指向邮件捕获服务。
+
+保留已登录页面，在另一个终端撤权。
+
+```bash
+docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.admin_grants where email='admin@example.test'"
+```
+
+删除授权立即作废全部关联会话和在途验证码。再授权时重新插入，旧凭据不能恢复。前台每两秒检查一次，隐藏时收起工作区，返回时复核。检查失败也收起内容。仅用户操作更新活跃时间，闲置 30 分钟或登录满 12 小时需重新验证。双身份专项由 [#51](https://github.com/lovelybowen/DarwinDex/issues/51) 承接。
+
 ## 走查游客样例
 
 打开 [本地游客回归入口](http://127.0.0.1:3000/guest)。玩家首页不提供游客入口。
@@ -74,10 +94,10 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 界面工作从[原稿定位与视觉验收](visual-verification.md)开始。保留未通过状态的对照，等待人工确认后再更新截图基线。
 
-- **契约和设计**　修改[玩家契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、玩家类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
+- **契约和设计**　修改[玩家或管理契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、两端类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
 - **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，用 `node_modules/.bin/supabase gen types typescript --local --schema public | node_modules/.bin/prettier --no-config --parser typescript > apps/api/src/database.types.ts` 更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
 
-如需快速复验，先安装 Chromium，保留依赖服务并停止 API 和 H5 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
+如需快速复验，先安装 Chromium，保留依赖服务并停止 API、H5 和 Admin 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
 
 ```bash
 source tests/local.sh

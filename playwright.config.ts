@@ -13,5 +13,6 @@ export default defineConfig({
   webServer: [
     { command: 'npm run start -w @darwindex/api', port: 56324, env: { CONTROLLED_DRAW_MS: '2200' } },
     { command: 'npm run start -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000', port: 3000 },
+    { command: 'npm run start -w @darwindex/admin -- --hostname 127.0.0.1 --port 3048', port: 3048 },
   ],
 })

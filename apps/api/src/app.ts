@@ -1,3 +1,4 @@
+import { adminLogin } from './admin.js'
 import { playerLogin } from './login.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { database } from './database.js'
@@ -21,6 +22,7 @@ import type { Database } from './database.types.js'
 
 const settings = z.object({
   H5_ORIGIN: z.url(),
+  ADMIN_ORIGIN: z.url().optional(),
 })
 
 type Row = Database['public']['Tables']['observations']['Row']
@@ -61,6 +63,7 @@ export function createApp(startTask?: (id: string) => Promise<void>, now = Date.
       if (!result.success) return c.json({ code: 'invalid_request' }, 400)
     },
   })
+  if (env.ADMIN_ORIGIN) app.route('/', adminLogin(env.ADMIN_ORIGIN, now))
   app.use(
     '*',
     cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }),

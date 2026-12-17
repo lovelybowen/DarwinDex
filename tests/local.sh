@@ -27,12 +27,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=$(local_value ANON_KEY)
 unset local_status
 export NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL NEXT_PUBLIC_API_URL=http://127.0.0.1:56324
 export H5_ORIGIN=http://127.0.0.1:3000 PORT=56324
+export ADMIN_ORIGIN=http://127.0.0.1:3048
 export R2_BUCKET_URL=http://127.0.0.1:${ports}3/observations
 export R2_ACCESS_KEY_ID=local-only R2_SECRET_ACCESS_KEY=local-only-darwindex
 export NEXT_TELEMETRY_DISABLED=1
 export CONTROLLED_SPECIES='Felis catus'
 export WORKFLOW_LOCAL_BASE_URL=$NEXT_PUBLIC_API_URL NITRO_HOST=127.0.0.1
 export PLAYER_SMTP_URL=smtp://127.0.0.1:${ports}6 PLAYER_MAIL_FROM=login@example.test
+export ADMIN_SMTP_URL=$PLAYER_SMTP_URL ADMIN_MAIL_FROM=admin@example.test
 
 if [[ ${1:-} == --start ]]; then
   bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
