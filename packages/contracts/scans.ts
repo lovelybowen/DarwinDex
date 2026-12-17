@@ -37,6 +37,10 @@ export const ScanReceipt = z
 export const ScannerState = z
   .object({
     allowance: z.number().int().nonnegative(),
+    dailyRemaining: z.number().int().nonnegative(),
+    extraRemaining: z.number().int().nonnegative(),
+    used: z.number().int().nonnegative(),
+    serverTime: z.iso.datetime({ offset: true }),
     resetAt: z.iso.datetime({ offset: true }),
     remaining: z.number().int().nonnegative(),
     restriction: z.enum(['exhausted', 'paused', 'budget']).nullable(),

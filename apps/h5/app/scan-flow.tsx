@@ -97,10 +97,11 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       } else {
         photo = undefined
         waiting = false
-        if (state.restriction === 'exhausted') {
+        // Extra scans expire at the player's midnight even with the camera still open.
+        if (state.resetAt && state.serverTime) {
           timer = window.setTimeout(
             () => void refresh(),
-            Math.max(1000, Date.parse(state.resetAt) - Date.now()),
+            Math.max(1000, Date.parse(state.resetAt) - Date.parse(state.serverTime)),
           )
         }
         show({ kind: 'ready', state, failed })
@@ -147,6 +148,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     capture.current = async (video) => {
       if (running || signal.aborted || !navigator.onLine) return
       running = true
+      clearTimeout(timer)
       try {
         photo = await freeze(video)
         show({ kind: 'waiting', photo, checking: false })

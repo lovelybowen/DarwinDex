@@ -297,6 +297,7 @@ export type Database = {
       };
       player_scans: {
         Row: {
+          allowance_kind: string;
           game_day: string;
           id: string;
           instance_id: string;
@@ -311,6 +312,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          allowance_kind?: string;
           game_day: string;
           id?: string;
           instance_id: string;
@@ -324,6 +326,7 @@ export type Database = {
           upload_sha256: string;
         };
         Update: {
+          allowance_kind?: string;
           game_day?: string;
           id?: string;
           instance_id?: string;
@@ -440,6 +443,39 @@ export type Database = {
           zh?: string;
         };
         Relationships: [];
+      };
+      scan_credits: {
+        Row: {
+          game_day: string;
+          player_id: string;
+          quantity: number;
+          source: string;
+          source_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          game_day: string;
+          player_id: string;
+          quantity: number;
+          source: string;
+          source_id: string;
+        };
+        Update: {
+          game_day?: string;
+          player_id?: string;
+          quantity?: number;
+          source?: string;
+          source_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scan_credits_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       scan_pauses: {
         Row: {

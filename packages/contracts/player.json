@@ -212,6 +212,22 @@
             "type": "integer",
             "minimum": 0
           },
+          "dailyRemaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "extraRemaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
           "resetAt": {
             "type": "string",
             "format": "date-time"
@@ -275,6 +291,10 @@
         },
         "required": [
           "allowance",
+          "dailyRemaining",
+          "extraRemaining",
+          "used",
+          "serverTime",
           "resetAt",
           "remaining",
           "restriction",

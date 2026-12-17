@@ -521,3 +521,98 @@ test('a late identification cannot reveal the previous player’s guide after an
   await page.getByRole('button', { name: 'PROFILE' }).click()
   await expect(page.getByText('two@example.test')).toBeVisible()
 })
+
+test('extra balance shows the total until the registered reset even while framing a shot', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await camera(page, 'live')
+  let reads = 0
+  await page.route('**/v1/player/scanner?*', (r) => {
+    const extra = reads++ === 0
+    return r.fulfill({
+      json: {
+        allowance: 5,
+        dailyRemaining: 5,
+        extraRemaining: extra ? 3 : 0,
+        remaining: extra ? 8 : 5,
+        used: 0,
+        active: null,
+        restriction: null,
+        serverTime: new Date().toISOString(),
+        resetAt: new Date(Date.now() + (extra ? 60000 : 86400000)).toISOString(),
+      },
+    })
+  })
+  await page.goto('/')
+  await expect(page.getByText('8 SCANS', { exact: true })).toBeVisible()
+  await page.clock.fastForward(65000)
+  await expect(page.getByText('5/5')).toBeVisible()
+  await expect(page.locator('video')).toBeVisible()
+  expect(reads).toBe(2)
+})
+
+test('clearing the browser identity does not take over an active scan', async ({ page }) => {
+  await camera(page, 'live')
+  let original: string | undefined
+  let current: string | undefined
+  await page.route('**/v1/player/scanner?*', (r) => {
+    current = new URL(r.request().url()).searchParams.get('instanceId')!
+    original ??= current
+    return r.fulfill({
+      json: {
+        allowance: 5,
+        remaining: 4,
+        active: current === original ? { id: 'active' } : null,
+        restriction: null,
+      },
+    })
+  })
+  await page.route('**/active/photo?*', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
+  await page.goto('/')
+  await expect(page.getByRole('img', { name: 'Frozen photo' })).toBeVisible()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const clear = indexedDB.deleteDatabase('darwindex.browser')
+        clear.onsuccess = () => resolve()
+        clear.onerror = () => reject(clear.error)
+      }),
+  )
+  await page.reload()
+  await expect(page.locator('video')).toBeVisible()
+  await expect(page.getByText('4/5')).toBeVisible()
+  expect(current).not.toBe(original)
+})
+
+for (const [restriction, heading] of [
+  ['exhausted', 'All scans used'],
+  ['paused', 'Scanning paused'],
+  ['budget', 'Daily capacity reached'],
+] as const)
+  test('no camera for ' + restriction + ', with the correct personal balance', async ({ page }) => {
+    await camera(page, 'live')
+    const empty = restriction === 'exhausted'
+    await page.route('**/v1/player/scanner?*', (r) =>
+      r.fulfill({
+        json: {
+          allowance: 5,
+          dailyRemaining: 0,
+          extraRemaining: empty ? 0 : 2,
+          remaining: empty ? 0 : 2,
+          used: empty ? 8 : 6,
+          active: null,
+          restriction,
+          serverTime: new Date().toISOString(),
+          resetAt: new Date(Date.now() + 600000).toISOString(),
+        },
+      }),
+    )
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+    await expect(page.getByText(empty ? '0/5' : '2 SCANS', { exact: true }).first()).toBeVisible()
+    if (empty) await expect(page.getByText('8', { exact: true })).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-request')
+    await expect(page.getByRole('button', { name: 'DEX' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'PROFILE' })).toBeEnabled()
+  })
