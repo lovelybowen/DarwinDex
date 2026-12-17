@@ -1,0 +1,164 @@
+import { HTTPException } from 'hono/http-exception'
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import { OpenAPIHono } from '@hono/zod-openapi'
+import { getCookie } from 'hono/cookie'
+import { Session } from '../../../packages/contracts/login.js'
+import {
+  scanError,
+  scanner,
+  playerUpload,
+  submitScan,
+  submission,
+  activePhoto,
+  ScanReceipt,
+  ScannerState,
+} from '../../../packages/contracts/scans.js'
+import { database } from './database.js'
+import { privatePhotos } from './photos.js'
+
+export function playerScans(digest: (value: string) => string, now: () => number) {
+  const db = database()
+  const photos = privatePhotos()
+  const app = new OpenAPIHono<{
+    Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
+  }>({
+    defaultHook: (result, c) => {
+      if (!result.success) return c.json(scanError('invalid_request'), 400)
+    },
+  })
+  app.onError((error, c) => {
+    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
+      return c.json(scanError('invalid_request'), 400)
+    return c.json(scanError('unavailable', c.get('submissionId')), 503)
+  })
+  app.use('/v1/player/*', async (c, next) => {
+    const token = getCookie(c, 'player')
+    if (!token) return c.json(scanError('unauthorized'), 401)
+    const sessionHash = digest(token)
+    const { data } = await db.rpc('read_player_session', { session_hash: sessionHash }).throwOnError()
+    if (!data) return c.json(scanError('unauthorized'), 401)
+    const { player } = Session.parse(data)
+    if (player.id !== c.req.header('x-player-id')?.toLowerCase())
+      return c.json(scanError('forbidden'), 403)
+    c.set('owner', player.id)
+    c.set('zone', player.timeZone)
+    c.set('sessionHash', sessionHash)
+    await next()
+  })
+  function scans(owner: string) {
+    return db
+      .from('player_scans')
+      .select(
+        'id,submissionId:submission_id,receivedAt:received_at,remaining,instance_id,upload_sha256,upload_bytes',
+      )
+      .eq('player_id', owner)
+  }
+  const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
+  app.openapi(scanner, async (c) => {
+    const owner = c.get('owner')
+    const { data } = await db
+      .rpc('scan_availability', {
+        owner_id: owner,
+        zone: c.get('zone'),
+        decision: new Date(now()).toISOString(),
+      })
+      .throwOnError()
+    const { data: active } = await scans(owner)
+      .eq('instance_id', c.req.valid('query').instanceId)
+      .is('released_at', null)
+      .maybeSingle()
+      .throwOnError()
+    return c.json(
+      ScannerState.parse({
+        ...(typeof data === 'object' ? data : {}),
+        active: active && receipt(active),
+      }),
+      200,
+    )
+  })
+  app.openapi(playerUpload, async (c) => {
+    c.set('submissionId', c.req.valid('json').submissionId)
+    const putUrl = await photos.sign('players/' + c.get('owner'), c.req.valid('json'))
+    return c.json({ putUrl }, 200)
+  })
+  app.openapi(submission, async (c) => {
+    c.set('submissionId', c.req.valid('param').id)
+    const { data } = await scans(c.get('owner'))
+      .eq('submission_id', c.req.valid('param').id)
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
+    return c.json(receipt(data), 200)
+  })
+  app.openapi(submitScan, async (c) => {
+    const owner = c.get('owner')
+    const upload = c.req.valid('json')
+    c.set('submissionId', upload.submissionId)
+    const { data: prior } = await scans(owner)
+      .eq('submission_id', upload.submissionId)
+      .maybeSingle()
+      .throwOnError()
+    if (prior) {
+      if (
+        prior.instance_id !== upload.instanceId ||
+        prior.upload_sha256 !== upload.sha256 ||
+        prior.upload_bytes !== upload.bytes
+      )
+        return c.json(scanError('conflict', upload.submissionId), 409)
+      return c.json(receipt(prior), 200)
+    }
+    // Each attempt owns a separate object. A losing race can only remove its own copy.
+    const key = 'photos/players/' + owner + '/' + randomUUID()
+    if (!(await photos.accept('players/' + owner, upload, key)))
+      return c.json(scanError('invalid_upload', upload.submissionId), 422)
+    const { data, error } = await db.rpc('receive_scan', {
+      owner_id: owner,
+      session_hash: c.get('sessionHash'),
+      browser_id: upload.instanceId,
+      submission: upload.submissionId,
+      digest: upload.sha256,
+      size_bytes: upload.bytes,
+      asset_key: key,
+    })
+    // Never delete on an ambiguous transport failure. The commit may have succeeded.
+    if (error) {
+      if (/^[0-9A-Z]{5}$/.test(error.code)) await photos.discard(key)
+      throw error
+    }
+    const result = z
+      .union([
+        z.object({
+          code: z.enum(['unauthorized', 'conflict', 'occupied', 'paused', 'budget', 'exhausted']),
+        }),
+        z.object({
+          photoKey: z.string(),
+          id: z.uuid(),
+          submissionId: z.uuid(),
+          receivedAt: z.string(),
+          remaining: z.number(),
+        }),
+      ])
+      .parse(data)
+    if ('code' in result || result.photoKey !== key) await photos.discard(key)
+    if ('code' in result) {
+      if (result.code === 'unauthorized') return c.json(scanError('unauthorized'), 401)
+      return c.json(scanError(result.code, upload.submissionId), 409)
+    }
+    return c.json(receipt(result), 200)
+  })
+  app.openapi(activePhoto, async (c) => {
+    const { data } = await db
+      .from('player_scans')
+      .select('photo_key')
+      .eq('id', c.req.valid('param').id)
+      .eq('instance_id', c.req.valid('query').instanceId)
+      .eq('player_id', c.get('owner'))
+      .is('released_at', null)
+      .maybeSingle()
+      .throwOnError()
+    if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
+    return c.body(await photos.read(data.photo_key), 200, { 'Content-Type': 'image/jpeg' })
+  })
+  return app
+}

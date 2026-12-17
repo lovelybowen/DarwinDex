@@ -5,15 +5,27 @@ import { objectPosition, useCamera } from './camera'
 import form from './sign-in.module.css'
 import s from './scanner.module.css'
 
-type Props = {
+export type Props = {
   english: boolean
   returning: boolean
   navigate: (destination: 'dex' | 'profile', live: boolean) => void
 }
 
-export function Scanner({ english, returning, navigate }: Props) {
+export function Scanner({
+  english,
+  returning,
+  navigate,
+  stateInfo,
+  capture,
+  failed,
+}: Props & {
+  stateInfo: import('./scan-client').ScannerState
+  capture: (video: HTMLVideoElement) => void
+  failed: boolean
+}) {
+  const { restriction, remaining, allowance } = stateInfo
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { video, state, controls, actions, retry } = useCamera()
+  const { video, state, controls, actions, retry } = useCamera(!restriction)
   const live = state === 'live'
   const opening = state === 'opening'
   const unsupported = state === 'unsupported'
@@ -69,12 +81,10 @@ export function Scanner({ english, returning, navigate }: Props) {
         {tr('图鉴', 'DEX')}
       </button>
       <div className={s.display} role="status">
-        {live
-          ? online
-            ? tr('仅取景', 'PREVIEW ONLY')
-            : tr('已离线', 'OFFLINE')
-          : tr('剩余次数', 'SCANS LEFT')}
-        <strong>{live ? tr('暂未开放', 'SCAN OFF') : '—'}</strong>
+        {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
+        <strong>
+          {remaining}/{allowance}
+        </strong>
       </div>
       <button type="button" data-key="side" onClick={() => navigate('profile', live)}>
         <svg aria-hidden viewBox="0 0 20 20">
@@ -84,6 +94,71 @@ export function Scanner({ english, returning, navigate }: Props) {
       </button>
     </nav>
   )
+  if (restriction) {
+    const limit = restriction === 'exhausted'
+    const paused = restriction === 'paused'
+    return (
+      <Handheld
+        english={english}
+        blocked={!limit}
+        secondary={navigation}
+        title={limit ? tr('今日扫描', 'TODAY’S SCANS') : tr('取景器', 'SCANNER')}
+        primary={
+          <button data-key="main" type="button" disabled>
+            {limit
+              ? tr('次数已用尽', 'NO SCANS LEFT')
+              : paused
+                ? tr('已暂停', 'PAUSED')
+                : tr('暂不可用', 'UNAVAILABLE')}
+          </button>
+        }
+      >
+        <div className={form.form}>
+          {limit ? (
+            <DailyLimit english={english} resetAt={stateInfo.resetAt} allowance={allowance} />
+          ) : (
+            <div className={form.spot}>
+              <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
+                <path d="M5 1H15V3H17V5H19V15H17V17H15V19H5V17H3V15H1V5H3V3H5ZM9 4V11H15V9H11V4Z" />
+              </svg>
+              <h1>
+                {paused
+                  ? tr('扫描暂停', 'Scanning paused')
+                  : tr('已达平台每日上限', 'Daily capacity reached')}
+              </h1>
+              <p>
+                {paused
+                  ? tr(
+                      '平台暂时停止扫描，请稍后再试。',
+                      'Scanning is temporarily unavailable for everyone. Please try again later.',
+                    )
+                  : tr(
+                      '平台重置后可继续扫描。',
+                      'We’ve reached the platform’s daily limit. Scanning resumes after the platform reset.',
+                    )}
+              </p>
+            </div>
+          )}
+          <div className={s.info}>
+            {limit
+              ? tr(
+                  '重置后再来吧。你仍可查看图鉴和个人资料。',
+                  'Come back after the reset. Your Dex and Profile are always available.',
+                )
+              : paused
+                ? tr(
+                    '剩余次数不变，仍可查看图鉴和个人资料。',
+                    `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
+                  )
+                : tr(
+                    '本次未受理，个人次数不变。',
+                    'Your personal balance has not changed. No new scan was accepted.',
+                  )}
+          </div>
+        </div>
+      </Handheld>
+    )
+  }
   return (
     <Handheld
       english={english}
@@ -94,8 +169,8 @@ export function Scanner({ english, returning, navigate }: Props) {
         <button
           type="button"
           data-key="main"
-          disabled={opening || live}
-          onClick={unsupported ? copyLink : retry}
+          disabled={opening || (live && !online)}
+          onClick={live ? () => video.current && capture(video.current) : unsupported ? copyLink : retry}
         >
           {live ? (
             <>
@@ -151,6 +226,11 @@ export function Scanner({ english, returning, navigate }: Props) {
           </button>
         )}
         <div className={s.notice} tabIndex={details ? 0 : undefined}>
+          {failed && (
+            <p role="alert">
+              {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
+            </p>
+          )}
           {details ? (
             tr(
               '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。',
@@ -237,5 +317,64 @@ export function Scanner({ english, returning, navigate }: Props) {
         </div>
       )}
     </Handheld>
+  )
+}
+
+function DailyLimit({
+  english,
+  resetAt,
+  allowance,
+}: {
+  english: boolean
+  resetAt: string
+  allowance: number
+}) {
+  const tr = (zh: string, en: string) => (english ? en : zh)
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((Date.parse(resetAt) - now) / 1000))
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':')
+  return (
+    <>
+      <section className={form.box}>
+        <h1 className={s.wait}>{tr('今日次数已用尽', 'All scans used')}</h1>
+        <strong className={s.left}>{tr('剩余 0 次', '0 scans left')}</strong>
+        <div className={s.detail}>
+          {tr('每日免费次数', 'Daily scans left')}
+          <span>0/{allowance}</span>
+        </div>
+        <div className={s.detail}>
+          {tr('当日补发次数', 'Extra scans left')}
+          <span>0</span>
+        </div>
+        <div className={s.detail}>
+          {tr('距离重置', 'Daily reset in')}
+          <span>{time}</span>
+        </div>
+      </section>
+      <div className={s.totals}>
+        <div className={form.box}>
+          <strong>{allowance}</strong>
+          {tr('已用次数', 'Scans used')}
+        </div>
+        <div className={form.box}>
+          <strong>—</strong>
+          {tr('已返还', 'Returned')}
+        </div>
+        <div className={form.box}>
+          <strong>—</strong>
+          {tr('获得经验', 'XP earned')}
+        </div>
+      </div>
+      <section className={form.box}>
+        <h2 className={s.wait}>{tr('今日收藏', 'Today’s collection')}</h2>
+        <p>{tr('暂无收藏记录', 'No collections yet.')}</p>
+      </section>
+    </>
   )
 }

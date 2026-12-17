@@ -60,6 +60,14 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 [本地环境](../../tests/local.sh) 为 API 配置 `PLAYER_SMTP_URL` 和 `PLAYER_MAIL_FROM`，不向外部投递。邮箱每 60 秒限发一次，同一来源每分钟最多 20 次。验证码 10 分钟过期，连续错误五次或重发后失效。测试使用本地共享来源，Vercel 部署按平台转发的客户端地址分组。登录页的两份协议以弹窗展示，摘要下方可查更多说明。暂停注册时仍可用已有邮箱登录。H5 构建环境配置了 `NEXT_PUBLIC_WEBSITE_URL` 才提供返回官网的链接，未配置时可返回登录页。协议为 H5 内的双语评审稿，官网完整文档见 [#46](https://github.com/lovelybowen/DarwinDex/issues/46)。
 
+## 走查玩家扫描受理
+
+在已有开发库先应用迁移，再执行一次 `bash tests/local.sh --start`。本地测试桶初始化时启用受控扫描，每 UTC 日使用 100 美元模拟预算，每笔预留 0.06 美元，不连接计费渠道。迁移本身默认停扫、预算为零，正式环境不能套用测试配置。
+
+登录后以合成后摄画面点一次 SCAN。仅取景和临时上传不扣次。H5 用随机浏览器实例标识恢复占用，按账号和实例临时保留已上传文件的提交编号、摘要与长度，不持久化照片或签名地址。玩家 API 用会话认证，`X-Player-Id` 只用于发现切换账号的旧请求。由服务器校验 JPEG，按注册时区预占当天一次，同时按 UTC 日预留预算。重放或丢失回执时查原提交。
+
+[#52](https://github.com/lovelybowen/DarwinDex/issues/52) 到写入待办为止。正常受理停在估算 12%，刷新仍显示原照片。需要重新走查时使用新的合成账号或浏览器上下文。[家猫识别](https://github.com/lovelybowen/DarwinDex/issues/56)、[长等待退出](https://github.com/lovelybowen/DarwinDex/issues/60)、[完整今日总结](https://github.com/lovelybowen/DarwinDex/issues/75)和[私有资产清理](https://github.com/lovelybowen/DarwinDex/issues/83)分别交付。存储写成功但数据库提交结果未知时，保留私有副本供核对，清理前必须排除已受理引用。
+
 ## 走查管理员登录与撤权
 
 加载上述本地环境并启动 API。另开终端执行以下命令，仅在可丢弃的本地库预授权合成地址。

@@ -25,3 +25,10 @@ const sample = await storage.fetch(bucket + '/fixtures/01D.png', {
   headers: { 'Content-Type': 'image/png' },
 })
 if (!sample.ok) throw new Error('Sample unavailable')
+
+// Synthetic budget for the disposable stack only. Production starts paused.
+await admin
+  .from('scan_policy')
+  .update({ enabled: true, daily_limit_micros: 100000000, reserve_micros: 60000 })
+  .eq('singleton', true)
+  .throwOnError()

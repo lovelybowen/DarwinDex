@@ -1,0 +1,271 @@
+import sharp from 'sharp'
+import assert from 'node:assert/strict'
+import { randomUUID, createHmac } from 'node:crypto'
+import { test } from 'node:test'
+import { createApp } from '../apps/api/src/app.js'
+import { localSql, reference, sample } from './fixtures.js'
+
+const app = createApp()
+
+function player() {
+  const token = randomUUID()
+  const id = randomUUID()
+  const instanceId = randomUUID()
+  const email = id + '@example.test'
+  const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
+    .update('player-login:' + token)
+    .digest('hex')
+  localSql(
+    `
+    insert into auth.users(id,email,email_confirmed_at) values (:'id',:'email',now());
+    insert into public.player_admissions values (:'email');
+    insert into public.players(id,identity_id,nickname,time_zone) values (:'id',:'id','Scout','Asia/Tokyo');
+    insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id');
+  `,
+    { id, email, hash },
+  )
+  const request = (path: string, body?: object) =>
+    app.request('/v1/player/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { cookie: 'player=' + token, 'content-type': 'application/json', 'x-player-id': id },
+      body: JSON.stringify(body),
+    })
+  async function put(photo: Buffer, upload = reference(photo)) {
+    const ticket = await request('uploads', upload)
+    assert.equal(ticket.status, 200)
+    const { putUrl } = await ticket.json()
+    assert.equal(new URL(putUrl).searchParams.get('X-Amz-Expires'), '300')
+    const sent = await fetch(putUrl, {
+      method: 'PUT',
+      body: new Uint8Array(photo),
+      headers: { 'content-type': 'image/jpeg' },
+    })
+    assert.ok(sent.ok)
+    return { ...upload, instanceId }
+  }
+  return {
+    id,
+    instanceId,
+    request,
+    put,
+    scanner: async () => (await request('scanner?instanceId=' + instanceId)).json(),
+  }
+}
+
+test('temporary player upload leaves the game-day balance and browser slot untouched', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
+  assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
+})
+
+test('concurrent submissions return one immutable receipt, charge and task', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const send = () => p.request('observations', body)
+  const responses = await Promise.all([send(), send()])
+  const original = await responses[0]!.json()
+  assert.partialDeepStrictEqual(original, {
+    submissionId: body.submissionId,
+    remaining: 4,
+    charged: 1,
+    status: 'queued',
+  })
+  assert.ok(Date.parse(original.receivedAt) <= Date.now() + 1000)
+  assert.deepEqual(await responses[1]!.json(), original)
+  assert.deepEqual(await (await p.request('submissions/' + body.submissionId)).json(), original)
+  assert.partialDeepStrictEqual(await p.scanner(), { active: original, remaining: 4, restriction: null })
+  assert.equal(
+    localSql(
+      `select count(*) from public.scan_tasks t join public.scan_reservations r using(observation_id)
+    where observation_id=:'id' and micros=60000`,
+      { id: original.id },
+    ),
+    '1',
+  )
+  assert.equal((await p.request('observations', { ...body, bytes: 1 })).status, 409)
+  assert.deepEqual(await (await send()).json(), original)
+})
+
+test('rejected JPEG, metadata and foreign upload cannot occupy the scanner', async () => {
+  const p = player()
+  const other = player()
+  const { photo } = await sample()
+  const foreign = await other.put(photo)
+  assert.equal((await p.request('observations', foreign)).status, 422)
+  for (const bad of [
+    photo.subarray(0, -8),
+    Buffer.alloc(48),
+    await sharp(photo)
+      .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '12/1 34/1 56/1' } })
+      .jpeg()
+      .toBuffer(),
+  ]) {
+    const body = await p.put(bad)
+    assert.equal((await p.request('observations', body)).status, 422)
+  }
+  assert.equal(
+    (
+      await p.request(
+        'observations',
+        await p.put(photo, { ...reference(photo), sha256: '0'.repeat(64) }),
+      )
+    ).status,
+    422,
+  )
+  assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
+  assert.equal((await other.request('observations', foreign)).status, 200)
+  assert.equal((await p.request('submissions/' + foreign.submissionId)).status, 404)
+})
+
+test('only the owner in the active browser can restore the frozen photo', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const { id } = await (await p.request('observations', body)).json()
+  const path = 'observations/' + id + '/photo?instanceId='
+  const photo = await p.request(path + p.instanceId)
+  assert.equal(photo.status, 200)
+  assert.match(photo.headers.get('cache-control')!, /no-store/)
+  assert.equal((await sharp(await photo.arrayBuffer()).metadata()).format, 'jpeg')
+  assert.equal((await player().request(path + p.instanceId)).status, 404)
+  assert.equal((await p.request(path + randomUUID())).status, 404)
+  localSql("update public.players set disabled=true where id=:'id'", { id: p.id })
+  assert.equal((await p.request(path + p.instanceId)).status, 401)
+})
+
+test('same-browser competition, policy and budget refusals leave no partial acceptance', async (t) => {
+  const p = player()
+  const { photo } = await sample()
+  const a = await p.put(photo),
+    b = await p.put(photo)
+  const send = (body: object) => p.request('observations', body)
+  const attempts = await Promise.all([send(a), send(b)])
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 409])
+  assert.partialDeepStrictEqual(await attempts.find((r) => !r.ok)!.json(), { code: 'occupied' })
+  const first = await attempts.find((r) => r.ok)!.json()
+  const next = { ...(await p.put(photo)), instanceId: randomUUID() }
+  const restore = localSql(
+    "select format('update public.scan_policy set enabled=%L, daily_limit_micros=%L',enabled,daily_limit_micros) from public.scan_policy",
+  )
+  t.after(() => {
+    localSql(restore)
+  })
+  for (const [policy, code] of [
+    ['enabled=false', 'paused'],
+    ['enabled=true,daily_limit_micros=0', 'budget'],
+  ]) {
+    localSql('update public.scan_policy set ' + policy)
+    assert.deepEqual(await (await send(next)).json(), {
+      code,
+      retryable: false,
+      submissionId: next.submissionId,
+    })
+    assert.equal((await p.request('submissions/' + next.submissionId)).status, 404)
+    assert.partialDeepStrictEqual(await p.scanner(), { remaining: 4, active: first, restriction: code })
+    assert.deepEqual(await (await send(first.submissionId === a.submissionId ? a : b)).json(), first)
+  }
+})
+
+test('unavailable personal allowance stops new scans without hiding the last receipt', async () => {
+  const p = player()
+  const { photo } = await sample()
+  for (let i = 0; i < 5; i++) {
+    const result = await p.request('observations', {
+      ...(await p.put(photo)),
+      instanceId: i === 4 ? p.instanceId : randomUUID(),
+    })
+    assert.partialDeepStrictEqual(await result.json(), { remaining: 4 - i })
+  }
+  assert.partialDeepStrictEqual(
+    await (
+      await p.request('observations', { ...(await p.put(photo)), instanceId: randomUUID() })
+    ).json(),
+    { code: 'exhausted' },
+  )
+  const state = await p.scanner()
+  assert.partialDeepStrictEqual(state, {
+    active: { remaining: 0 },
+    restriction: 'exhausted',
+    remaining: 0,
+  })
+  const midnight = new Date(state.resetAt)
+  assert.equal(midnight.getUTCHours(), 15)
+  assert.ok(midnight.getTime() > Date.now())
+})
+
+test('scan errors state whether to retry and identify the rejected submission', async () => {
+  const p = player()
+  const { upload } = await sample()
+  const response = await p.request('observations', { ...upload, instanceId: p.instanceId })
+  assert.deepEqual(await response.json(), {
+    code: 'invalid_upload',
+    retryable: false,
+    submissionId: upload.submissionId,
+  })
+  const invalid = await p.request('uploads', { ...upload, bytes: 8388609 })
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).retryable, false)
+})
+
+test('a submission cannot be reassigned to another browser, even during concurrent acceptance', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const other = { ...body, instanceId: randomUUID() }
+  const results = await Promise.all([body, other].map((input) => p.request('observations', input)))
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+  const loser = results[0]!.ok ? other : body
+  assert.equal((await p.request('observations', loser)).status, 409)
+  assert.equal((await p.scanner()).remaining, 4)
+})
+
+for (const personal of [true, false]) {
+  test(
+    personal
+      ? 'two instances contest the last personal scan'
+      : 'two players contest the last shared reservation',
+    async (t) => {
+      const a = player(),
+        b = personal ? a : player()
+      const { photo } = await sample()
+      if (personal) {
+        for (let i = 0; i < 4; i++) {
+          const res = await a.request('observations', {
+            ...(await a.put(photo)),
+            instanceId: randomUUID(),
+          })
+          assert.equal(res.status, 200)
+        }
+      } else {
+        const limit = localSql('select daily_limit_micros from public.scan_policy')
+        t.after(() => {
+          localSql("update public.scan_policy set daily_limit_micros=:'limit'", { limit })
+        })
+        localSql(`update public.scan_policy set daily_limit_micros=reserve_micros+
+        (select coalesce(sum(micros),0) from public.scan_reservations where budget_day=(now() at time zone 'UTC')::date)`)
+      }
+      const left = await a.put(photo)
+      const right = { ...(await b.put(photo)), instanceId: randomUUID() }
+      const results = await Promise.all([
+        a.request('observations', left),
+        b.request('observations', right),
+      ])
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+      const denied = await results.find((r) => !r.ok)!.json()
+      assert.equal(denied.code, personal ? 'exhausted' : 'budget')
+      assert.equal(
+        localSql(
+          `select count(*) from public.player_scans s
+      join public.scan_reservations r on r.observation_id=s.id
+      join public.scan_tasks t on t.observation_id=s.id
+      where s.submission_id in (:'a',:'b')`,
+          { a: left.submissionId, b: right.submissionId },
+        ),
+        '1',
+      )
+      assert.equal(
+        (await (results[0]!.ok ? b : a).request('submissions/' + denied.submissionId)).status,
+        404,
+      )
+    },
+  )
+}

@@ -1,3 +1,4 @@
+import { scanner, playerUpload, submitScan, submission, activePhoto } from './scans.js'
 import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
@@ -24,6 +25,11 @@ for (const route of [
   verifyCode,
   getSession,
   endSession,
+  scanner,
+  playerUpload,
+  submitScan,
+  submission,
+  activePhoto,
 ])
   api.openAPIRegistry.registerPath(route)
 

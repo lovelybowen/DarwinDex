@@ -1,10 +1,10 @@
 'use client'
 
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
-import { Scanner } from './scanner'
+import { ScanFlow } from './scan-flow'
 import { Handheld } from './handheld'
 import { Fox, Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
@@ -170,12 +170,19 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       </p>
     )
   )
+  const expireSession = useCallback(() => {
+    setPlayer(undefined)
+    setReturning(false)
+    setScreen('scanner')
+  }, [])
   const signIn = tr('登录', 'SIGN IN')
   const title = challenge ? tr('验证邮箱', 'VERIFY EMAIL') : signIn
   const blocked = ['unavailable', 'forbidden', 'disabled', 'not_admitted'].includes(error)
   if (player && screen === 'scanner')
     return (
-      <Scanner
+      <ScanFlow
+        playerId={player.id}
+        signIn={expireSession}
         english={english}
         returning={returning}
         navigate={(destination, live) => {
