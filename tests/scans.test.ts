@@ -786,3 +786,31 @@ for (const mode of ['free', 'extra', 'carryover'] as const)
       })
     },
   )
+
+test('empty provider replies stay unresolved, invalid external species names never reach the player', async () => {
+  const cat = await controlledIdentification({ photo: Uint8Array.of(1) })
+  for (const reply of [
+    null,
+    {},
+    { error: 'unavailable' },
+    { clear: false, error: 'timeout' },
+    { ...cat, sourceId: 'outside', scientificName: '?' },
+    { ...cat, sourceId: 'outside', scientificName: 'Unknown species' },
+  ]) {
+    const { p, id, check } = await acceptedScan()
+    await identifyScan(id, async () => reply)
+    const result = await p.request('observations/' + id + '/result?instanceId=' + p.instanceId)
+    if (reply && 'scientificName' in reply) {
+      assert.deepEqual(await result.json(), { id, reason: 'unclear', species: null, settlement: 'used' })
+    } else {
+      assert.deepEqual(await (await check()).json(), { id, stage: 'unknown', identification: null })
+      assert.equal(result.status, 404)
+      assert.partialDeepStrictEqual(await p.scanner(), {
+        used: 0,
+        remaining: 4,
+        active: { id },
+        resultId: null,
+      })
+    }
+  }
+})

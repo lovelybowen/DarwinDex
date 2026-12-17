@@ -48,6 +48,16 @@ export async function identifyPhoto(task: string, photo: Uint8Array, identify: I
     model: 'gemini-3.5-flash-lite',
     maxOutputTokens: 2048,
   })
+  // A provider error or an empty body is not a negative identification.
+  if (
+    !output ||
+    typeof output !== 'object' ||
+    'error' in output ||
+    !('clear' in output) ||
+    typeof output.clear !== 'boolean'
+  ) {
+    throw new Error('Identification outcome unknown')
+  }
   const absent = noAnimal.safeParse(output)
   if (absent.success) return absent.data
   const result = candidate.safeParse(output)

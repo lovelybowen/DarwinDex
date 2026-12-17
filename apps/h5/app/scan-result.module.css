@@ -1,6 +1,10 @@
 .spot svg {
   color: var(--info);
 }
+.spot h1:lang(zh) {
+  font: var(--heading-zh);
+  font-weight: bold;
+}
 .name {
   margin: 0 0 10px;
   font: var(--heading-zh);
@@ -38,6 +42,7 @@
   font: var(--caption-en);
 }
 @media (max-width: 360px) {
+  .spot h1:lang(zh),
   .name:lang(zh) {
     font-size: 1.5rem;
   }

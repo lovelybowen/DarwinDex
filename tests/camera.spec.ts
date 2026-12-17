@@ -826,3 +826,31 @@ for (const revoked of [false, true])
       await expect(page.locator('video')).toBeVisible()
     },
   )
+
+test('dismissed scan results stay dismissed across two accounts sharing a browser', async ({ page }) => {
+  await camera(page, 'live')
+  const accounts = [randomUUID(), randomUUID()]
+  const outcomes = [randomUUID(), randomUUID()]
+  let current = 0
+  await page.route('**/v1/player/session', (r) =>
+    r.fulfill({ json: { player: { ...player, id: accounts[current] } } }),
+  )
+  await page.route('**/v1/player/scanner?*', (r) =>
+    r.fulfill({ json: scannerState({ resultId: outcomes[current], dailyRemaining: 4, used: 1 }) }),
+  )
+  await page.route('**/observations/*/result?*', (r) =>
+    r.fulfill({
+      json: { id: outcomes[current], reason: 'no_animal', settlement: 'used', species: null },
+    }),
+  )
+  for (current of [0, 1]) {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'SCAN AGAIN' }).click()
+    await expect(page.locator('video')).toBeVisible()
+  }
+  current = 0
+  await page.reload()
+  await expect(page.locator('video')).toBeVisible()
+  const keys = await page.evaluate(() => Object.keys(localStorage).join(' '))
+  for (const account of accounts) expect(keys).not.toContain(account)
+})

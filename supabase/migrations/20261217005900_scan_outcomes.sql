@@ -95,7 +95,13 @@ begin
         matched := item;
       end if;
     end loop;
-    if matches = 0 then
+    -- With no authoritative directory match, never present a placeholder or
+    -- unstructured model text as a confirmed binomial/trinomial name.
+    if matches = 0 and (candidate->>'scientificName' !~ '^[A-Z][a-z]+ [a-z][a-z-]+( [a-z][a-z-]+)?$'
+        or candidate->>'scientificName' ~* '^(unknown|unidentified) | (sp|spp|unknown)$') then
+      result := 'unconfirmed';
+      reason := 'unclear';
+    elsif matches = 0 then
       result := 'outside';
       names := jsonb_strip_nulls(jsonb_build_object('scientificName',candidate->>'scientificName',
         'commonName',candidate->'commonName'));
