@@ -36,6 +36,9 @@ def scope(raw):
         if ({"test", "tests", "__tests__"}.intersection(parts[3:-1])
                 or {"test", "spec", "config"}.intersection(file.stem.split("."))):
             return ["application"]
+        # Admin imports its fonts from the H5 app directory.
+        if parts[1] == "h5" and file.suffix in {".ttf", ".otf"}:
+            return ["application"]
         apps.add(parts[1])
     return sorted(apps) if len(apps) <= 1 else ["application"]
 

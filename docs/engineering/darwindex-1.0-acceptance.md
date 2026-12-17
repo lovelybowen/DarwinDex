@@ -6,6 +6,7 @@
 
 - L1 单元、L2 契约、L3 集成、L4 浏览器、L5 真实环境、L6 产品体验。一次自动化通过只能证明所执行的范围。真机、实际模型、真实费用和恢复演练分别出具证据。
 - Local 和临时 CI 资源承担集成与兼容迁移验证。按[部署规则](darwindex-1.0-architecture.md#ops)在 Production 受控验证真实邮件、真机和调度，分别记录官网运行提交与业务 Release、各端运行提交。恢复演练使用隔离副本。
+- [CI 双语入口检查](pr-verification.md#读取-ci-证据)为 W101、H101、A101 提供 UAT-01、02、38、39 的部分工程证据。完整视觉、真机和业务验收另行记录。
 - 建立任务时引用 UAT 编号并关联适用界面和预期结果。验收记录包含 Issue、PR、环境与运行提交、设备或服务版本、时间、预期与实得、结论、脱敏证据及未决风险。多人或多批交付时同一编号可对应多条记录。
 - [UAT-01 的八组检查](../product/darwindex-1.0-prd.md#uat01-index)分别执行，汇入同一条结论。后台专项 UAT-39～53 已计入总数。准备两个独立玩家账号、同一账号的两台设备和两名管理员。
 - UAT-04、13 工程附测沿用[易错样本](player-models.md#validation)。分别核对主体、学名、开放状态和双语输出。仅见局部时不得把补画内容写入讲解或特征。仅获准保存发现地点时识别请求中省略地区，另获识别许可并通过核验后，核对地区不会出现在绘图、卡面和分享中。
@@ -131,7 +132,7 @@
 | 跨场景故事 | 关联验收 | 承接任务 |
 | --- | --- | --- |
 | 54 · 离线恢复与核账 | UAT-07、UAT-14、UAT-35 | [D16]、[D19]、[D54]、[D57]、[D58] |
-| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)、[官网发布决定 #124](https://github.com/lovelybowen/DarwinDex/issues/124)、[契约、迁移和合入检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127)、[并行与按范围验证 #129](https://github.com/lovelybowen/DarwinDex/issues/129) |
+| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)、[官网发布决定 #124](https://github.com/lovelybowen/DarwinDex/issues/124)、[契约、迁移和合入检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127)、[并行与按范围验证 #129](https://github.com/lovelybowen/DarwinDex/issues/129)、[自动化证据 #131](https://github.com/lovelybowen/DarwinDex/issues/131) |
 | 56 · 删除、撤权和恢复 | UAT-23、UAT-31、UAT-33、UAT-39 | [D37]、[D57]、[D60] |
 | 57 · 发布决策 | UAT-24、UAT-25、UAT-36、UAT-51 | [D52]、[D55]、[D56]、[D58]、[D59]、[D60] |
 

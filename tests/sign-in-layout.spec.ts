@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { checkEntry } from './entry'
 
 test('handheld sign-in keeps the stage and mail key visible while the form scrolls', async ({
   page,
@@ -183,3 +184,12 @@ test('a delivery failure does not hide the code expiry or prevent a later retry'
   await expect(page.getByText(/Service unavailable/)).toContainText('Code expired.')
   await expect(resend).toBeEnabled()
 })
+
+for (const locale of ['en-US', 'zh-CN']) {
+  test.describe('H101 ' + locale, () => {
+    test.use({ locale, hasTouch: true })
+    test('public entry translation and layout', async ({ page }, info) => {
+      await checkEntry(page, info, 'H101', locale === 'zh-CN')
+    })
+  })
+}

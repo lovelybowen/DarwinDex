@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       scope: ${{ steps.plan.outputs.scope }}
+      tests: ${{ steps.check.outputs.baseline_tests }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -42,10 +43,14 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Head $HEAD_SHA, base $BASE_SHA, merge $GITHUB_SHA, additional checks $scope" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Format, credentials, workflows, design, local links and tests
+        id: check
         run: bash ci/baseline.sh
 
   application:
     needs: baseline
+    outputs:
+      evidence: ${{ steps.suite.outputs.evidence }}
+      artifact: ${{ steps.upload.outputs.artifact-url }}
     if: ${{ !cancelled() && needs.baseline.outputs.scope != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -61,10 +66,21 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci --prefer-offline
       - name: Verify selected applications
+        id: suite
         env:
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
           PROFILE: ${{ fromJSON(needs.baseline.outputs.scope || '["application"]')[0] }}
           INSTALL_CHROMIUM: '1'
         run: bash ci/application.sh "$PROFILE"
+      - name: Retain only the sanitized report and allowlisted screenshots
+        id: upload
+        if: ${{ !cancelled() && steps.suite.outputs.files != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.suite.outputs.files }}
+          retention-days: 7
+          if-no-files-found: error
 
   dependencies:
     runs-on: ubuntu-24.04
@@ -91,5 +107,13 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "Verifying $HEAD_SHA against $BASE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### PR checks · $HEAD_SHA"
+            echo "Base $BASE_SHA · merge $GITHUB_SHA"
+            jq -r '"Scope: " + (.baseline.outputs.scope // "unknown"),
+              "Baseline tests: " + (.baseline.outputs.tests // "not reported"),
+              (.application.outputs.evidence // "Application evidence not produced"),
+              (if .application.outputs.artifact then "[Download report and screenshots](\(.application.outputs.artifact))" else empty end)' <<< "$RESULTS"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
           python3 ci/verify.py report <<< "$RESULTS" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

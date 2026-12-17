@@ -28,6 +28,20 @@ BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 
 检查包括兼容迁移、相对 BASE_SHA 的玩家和管理端 OpenAPI 兼容性、两套契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 
+### 本地报告
+
+在已完成安装的干净检出中，将 `EVIDENCE_DIR` 指向新的空路径。脚本会创建该目录，避免混入旧结果。以下命令执行全量，也可按[检查范围](pr-verification.md#按差异选取应用检查)追加单端参数。
+
+```bash
+export HEAD_SHA=$(git rev-parse HEAD)
+export BASE_SHA=$(git rev-parse origin/master)
+export EVIDENCE_DIR="$(mktemp -d)/evidence"
+bash ci/application.sh
+cat "$EVIDENCE_DIR/report.json"
+```
+
+需要查看交互细节时，在已准备好本地服务和构建的[快速复验环境](#修改与复验)中，用 `npm run e2e -- --trace retain-on-failure` 重现。仅在本机用 `node_modules/.bin/playwright show-trace` 打开失败用例的 trace.zip。Trace 可能含会话和请求数据，禁止上传或提交。
+
 ## 启动两端
 
 保留本地依赖服务，开两个 Bash 终端。每个终端都要加载[本地环境](../../tests/local.sh)。

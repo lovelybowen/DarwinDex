@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { checkEntry } from './entry'
 
 const website = 'http://127.0.0.1:3043/'
 const player = 'https://app.darwindex.app/'
@@ -188,3 +189,12 @@ test('www and H5 share only the language choice, replacing an older app-only val
     }),
   ])
 })
+
+for (const locale of ['en-US', 'zh-CN']) {
+  test.describe('W101 ' + locale, () => {
+    test.use({ locale, hasTouch: true })
+    test('public entry translation and layout', async ({ page }, info) => {
+      await checkEntry(page, info, 'W101', locale === 'zh-CN')
+    })
+  })
+}
