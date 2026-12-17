@@ -124,7 +124,11 @@ function Login({
     ),
     expired_code: t('This code has expired. Request a new code.', '验证码已失效，请重新发送。'),
   }
-  const error = errors[challenge && now >= challenge.expires ? 'expired_code' : message]
+  const expired = challenge && now >= challenge.expires
+  const error =
+    expired && !['forbidden', 'rate_limited', 'unavailable'].includes(message)
+      ? errors.expired_code
+      : errors[message]
   useEffect(() => {
     if (!challenge) return
     const timer = setInterval(() => setNow(Date.now()), 1000)

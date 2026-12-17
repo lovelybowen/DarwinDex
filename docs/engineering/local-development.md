@@ -22,7 +22,7 @@ node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API 与 H5 仍使用 56324、3000 和 3048，请先停止这三个应用的开发进程，同一台机器一次执行一组完整检查。
+[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API、H5 和 Admin 分别使用 56324、3000 和 3048，请先停止这三个应用的开发进程，同一台机器一次执行一组完整检查。
 
 检查包括兼容迁移、契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 

@@ -16,16 +16,39 @@ export function useAdminSession() {
   const [view, setView] = useState<View>('checking')
   const channel = useRef<BroadcastChannel | null>(null)
   const active = typeof view === 'object'
-  const wasActive = useRef(false)
+  const expires = useRef(0)
+  const suspended = useRef(false)
+  const generation = useRef(0)
+  const [revision, setRevision] = useState(0)
+
+  // Invalidate in-flight replies synchronously, even when React batches a hide/show pair.
+  function invalidate() {
+    setRevision(++generation.current)
+  }
+  function recheck() {
+    invalidate()
+    setView(document.hidden || suspended.current ? 'hidden' : 'checking')
+  }
 
   useEffect(() => {
     const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('admin-session') : null
     channel.current = tabs
-    const restore = () => setView(document.hidden ? 'hidden' : 'checking')
-    if (tabs) tabs.onmessage = restore
-    const hide = () =>
+    if (tabs)
+      tabs.onmessage = () => {
+        expires.current = 0
+        recheck()
+      }
+    const hide = () => {
+      suspended.current = true
+      invalidate()
       setView((current) => (typeof current === 'object' || current === 'checking' ? 'hidden' : current))
-    const show = () => setView((current) => (current === 'hidden' ? 'checking' : current))
+    }
+    const show = () => {
+      if (document.hidden) return
+      suspended.current = false
+      setView((current) => (current === 'hidden' ? 'checking' : current))
+    }
+    if (document.hidden) hide()
     const change = () => (document.hidden ? hide() : show())
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', show)
@@ -42,26 +65,28 @@ export function useAdminSession() {
   useEffect(() => {
     if (!checking && !active) return
     let stopped = false
+    const stale = () =>
+      stopped || suspended.current || document.hidden || revision !== generation.current
     let pending = false
     let activity = false
     async function check() {
-      if (pending) return
+      if (pending || stale()) return
       pending = true
       const signal = AbortSignal.timeout(5000)
       try {
         const touch = activity
         activity = false
         const { data, response } = await (touch ? api.POST(path, { signal }) : api.GET(path, { signal }))
-        if (stopped) return
+        if (stale()) return
         if (data) {
-          wasActive.current = true
+          expires.current = Date.parse(data.expiresAt)
           setView(data)
         } else if (response.status === 401 || response.status === 403) {
-          setView(wasActive.current ? 'revoked' : 'login')
-          wasActive.current = false
+          setView(expires.current > Date.now() ? 'revoked' : 'login')
+          expires.current = 0
         } else setView('offline')
       } catch {
-        if (!stopped) setView('offline')
+        if (!stale()) setView('offline')
       } finally {
         pending = false
       }
@@ -71,7 +96,10 @@ export function useAdminSession() {
     const interact = () => {
       activity = true
     }
-    const offline = () => setView('offline')
+    const offline = () => {
+      invalidate()
+      setView('offline')
+    }
     window.addEventListener('keydown', interact)
     window.addEventListener('pointerdown', interact)
     window.addEventListener('offline', offline)
@@ -82,15 +110,17 @@ export function useAdminSession() {
       window.removeEventListener('pointerdown', interact)
       window.removeEventListener('offline', offline)
     }
-  }, [active, checking])
+  }, [active, checking, revision])
   function entered(session: Session) {
-    wasActive.current = true
-    setView(session)
+    // Only a fresh foreground read may render private data, never the login reply.
+    expires.current = Date.parse(session.expiresAt)
+    recheck()
     channel.current?.postMessage('changed')
   }
   async function logout() {
+    invalidate()
     setView('leaving')
-    wasActive.current = false
+    expires.current = 0
     try {
       const { response } = await api.DELETE(path, { signal: AbortSignal.timeout(5000) })
       if (!response.ok) throw new Error()
