@@ -3478,6 +3478,7 @@ export interface components {
             serverTime: string;
             /** Format: date */
             foundOn: string;
+            range?: components["schemas"]["SpeciesRange"];
             discovery?: {
                 latitude: number;
                 longitude: number;
@@ -3494,6 +3495,25 @@ export interface components {
                 en: string;
             };
             stats: number[];
+        };
+        SpeciesRange: {
+            /** @enum {string} */
+            type: "Feature";
+            properties: {
+                source: {
+                    zh: string;
+                    en: string;
+                };
+                precision: {
+                    zh: string;
+                    en: string;
+                };
+            };
+            geometry: {
+                /** @enum {string} */
+                type: "MultiPolygon";
+                coordinates: number[][][][];
+            };
         };
         ScanProgress: {
             /** Format: uuid */
@@ -3616,6 +3636,7 @@ export interface components {
             id: string;
             /** Format: date */
             foundOn: string;
+            range?: components["schemas"]["SpeciesRange"];
             discovery?: {
                 latitude: number;
                 longitude: number;

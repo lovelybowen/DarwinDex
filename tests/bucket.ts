@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
-import { admin, bucket, storage } from './fixtures.js'
+import { admin, bucket, catalogBucket, storage } from './fixtures.js'
 import { readFileSync } from 'node:fs'
 
-const created = await storage.fetch(bucket!, { method: 'PUT' })
-if (!created.ok && created.status !== 409) throw new Error('Local bucket unavailable')
+for (const url of [bucket, catalogBucket]) {
+  const created = await storage.fetch(url!, { method: 'PUT' })
+  if (!created.ok && created.status !== 409) throw new Error('Local bucket unavailable')
+}
 const body = `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
 <CORSRule><AllowedOrigin>http://127.0.0.1:3000</AllowedOrigin><AllowedMethod>PUT</AllowedMethod>
 <AllowedHeader>Content-Type</AllowedHeader></CORSRule></CORSConfiguration>`

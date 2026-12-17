@@ -1,3 +1,4 @@
+import { SpeciesMap } from './species-map'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { useProfile } from './profile-client'
@@ -89,7 +90,13 @@ export function CardIcon({
     bulb: 'M7 2h6v2h2v2h2v5h-2v2h-2v2H7v-2H5v-2H3V6h2V4h2zM7 17h6v2H7zM0 6h2v2H0zM18 6h2v2h-2zM9 0h2v1H9z',
   }
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" shapeRendering="crispEdges">
+    <svg
+      className={s.icon}
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      shapeRendering="crispEdges"
+    >
       <path fillRule="evenodd" d={paths[kind]} />
     </svg>
   )
@@ -124,6 +131,14 @@ export function CardContent({
     month: 'short',
     day: 'numeric',
   })
+  const by = tr('发现者', 'Found by')
+  const nickname = credit?.nickname ?? card.nickname
+  const count = copies
+    ? tr(
+        '已收藏 ' + copies + '\u00a0次',
+        copies === 1 ? 'Collected once' : 'Collected ' + copies + ' times',
+      )
+    : ''
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<'art' | 'photo' | 'guide' | null>(null)
   useEffect(() => {
@@ -169,18 +184,24 @@ export function CardContent({
               {card.fact[lang]}　<u>{tr('请林博士讲解', 'Ask Dr. Lin')}</u>
             </span>
           </button>
+          {(card.range || card.discovery) && (
+            <SpeciesMap
+              key={card.id}
+              english={english}
+              art={art}
+              name={name}
+              scientificName={identification.scientificName}
+              range={card.range}
+              discovery={card.discovery}
+              date={date}
+              credit={[by + ' ' + nickname, date, count].filter(Boolean).join(' · ')}
+            />
+          )}
           <div className={s.credit}>
-            {tr('发现者', 'Found by')} <span>{credit?.nickname ?? card.nickname}</span>
+            {by} <span>{nickname}</span>
             <br />
             {date}
-            {copies && (
-              <span className={s.count}>
-                {tr(
-                  '已收藏 ' + copies + '\u00a0次',
-                  copies === 1 ? 'Collected once' : 'Collected ' + copies + ' times',
-                )}
-              </span>
-            )}
+            {count && <span className={s.count}>{count}</span>}
           </div>
         </article>
         <p id="pending-actions" className={s.note}>
