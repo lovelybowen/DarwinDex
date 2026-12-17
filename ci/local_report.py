@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import sys
 
+from evidence import check_results
+
 
 def matches(raw):
     try:
@@ -14,12 +16,10 @@ def matches(raw):
             and report["profile"] == "application" and report["missing"] == []
             and report["run"] is None and report["merge"] is None
             and report["head"] == os.environ["HEAD_SHA"] and report["base"] == os.environ["BASE_SHA"]
-            and report["node"]["tests"] == report["node"]["pass"] > 0
-            and report["browser"]["expected"] > 0
-            and all(phase["exit_code"] == 0 for phase in report["phases"])
+            and check_results("application", report["node"], report["browser"], report["phases"]) == ([], [])
             and {"Browser tests", "Node tests"} <= {phase["name"] for phase in report["phases"]}
         )
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, AttributeError):
         return False
 
 

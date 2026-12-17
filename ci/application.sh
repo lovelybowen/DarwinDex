@@ -7,6 +7,11 @@ case "$profile" in
   application|www|h5|admin) ;;
   *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
 esac
+# Direct local runs must also retire earlier results, even if startup fails.
+if [[ $profile == application && -z ${GITHUB_ACTIONS:-} ]]; then
+  cache=$(git rev-parse --git-path darwindex-full.json)
+  rm -f -- "$cache"
+fi
 export NEXT_PUBLIC_API_URL=http://127.0.0.1:56324 NEXT_TELEMETRY_DISABLED=1
 workdir=$(mktemp -d -t darwindex-ci-XXXXXXXXXX)
 project=$(basename "$workdir" | tr '[:upper:]' '[:lower:]')

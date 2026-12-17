@@ -122,15 +122,7 @@ def node_counts(path):
         r"^# (tests|pass|fail|skipped) (\d+)$", path.read_text(), re.M)}
 
 
-def collect(work, output, profile, status):
-    output.mkdir()
-    phases = []
-    for line in (work / "phases.tsv").read_text().splitlines():
-        name, seconds, code = line.split("\t")
-        phases.append(dict(name=name, seconds=int(seconds), exit_code=int(code)))
-    node = node_counts(work / "node.tap")
-    path = work / "browser.json"
-    browser = browser_results(json.loads(path.read_text()), profile, output) if path.exists() else None
+def check_results(profile, node, browser, phases):
     missing = []
     if profile != "www" and (not node or not node.get("tests") or node["tests"] != node.get("pass")
                              or node.get("fail") != 0 or node.get("skipped") != 0):
@@ -144,6 +136,19 @@ def collect(work, output, profile, status):
     failed = [row["name"] for row in phases if row["exit_code"]]
     if not any(row["name"] == "Browser tests" for row in phases):
         missing.append("browser phase")
+    return failed, missing
+
+
+def collect(work, output, profile, status):
+    output.mkdir()
+    phases = []
+    for line in (work / "phases.tsv").read_text().splitlines():
+        name, seconds, code = line.split("\t")
+        phases.append(dict(name=name, seconds=int(seconds), exit_code=int(code)))
+    node = node_counts(work / "node.tap")
+    path = work / "browser.json"
+    browser = browser_results(json.loads(path.read_text()), profile, output) if path.exists() else None
+    failed, missing = check_results(profile, node, browser, phases)
     ok = not status and not failed and not missing
     report = dict(profile=profile, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),

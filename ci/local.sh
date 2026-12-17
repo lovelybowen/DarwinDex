@@ -33,7 +33,7 @@ case "$scope" in
       exit 0
     fi
     # Invalidate before starting, so a failed retry cannot resurrect an older pass.
-    rm -f -- "$cache" "${cache%.json}.sha256"
+    rm -f -- "$cache"
     if [[ -z ${EVIDENCE_DIR:-} ]]; then
       scratch=$(mktemp -d)
       trap 'rm -rf -- "$scratch"' EXIT
