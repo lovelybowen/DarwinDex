@@ -2,9 +2,9 @@
 
 [ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) · [验收追踪](darwindex-1.0-acceptance.md#production)
 
-**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。玩家注册仍关闭，管理员单独授权。官网等待独立发布权限。域名可访问、账号准入和完整业务验收分别记录。
+**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次迁移后关闭并回读。管理员单独授权。官网等待独立发布权限。域名可访问、账号准入和完整业务验收分别记录。
 
-API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 `/revision.json` 返回应用名及 `bootstrap: true`，此时根路径仍可返回 404。实际发布版本、运行结果和开关状态以 #122 记录为准。官网继续保留 404，不能用业务令牌启用官网通道。
+API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 `/revision.json` 返回应用名及 `bootstrap: true`，此时根路径仍可返回 404。实际发布版本、运行结果和开关状态以 [#122](https://github.com/lovelybowen/DarwinDex/issues/122) 记录为准。官网继续保留 404，不能用业务令牌启用官网通道。
 
 <a id="resources"></a>
 
@@ -34,15 +34,15 @@ API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 
 | `production-www` | 分支 `master` | `VERCEL_TEAM_ID`、`WWW_PROJECT_ID`、`WWW_HOST` | `VERCEL_TOKEN`、按需 `WWW_BYPASS` |
 | `production` | 标签 `v*` | `VERCEL_TEAM_ID`、`API_PROJECT_ID`、`API_HOST`、`H5_PROJECT_ID`、`H5_HOST`、`ADMIN_PROJECT_ID`、`ADMIN_HOST`、`SUPABASE_PROJECT_REF`、`DB_POOLER` | `VERCEL_TOKEN`、`DB_PASSWORD`、按需 `API_BYPASS`、`H5_BYPASS`、`ADMIN_BYPASS` |
 
-表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，尚未验证连接。
+表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，每次发布前核对连接和迁移计划。
 
 两组长期 `VERCEL_TOKEN` 分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
 
-Vercel Production 已配置下列 API 和 H5 变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
+Vercel Production 已配置下列业务变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
 
 - **API**　`ADMIN_ORIGIN`、`ADMIN_MAIL_FROM`、`ADMIN_SMTP_URL`、`H5_ORIGIN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`R2_BUCKET_URL`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`PLAYER_SMTP_URL`、`PLAYER_MAIL_FROM`。其中服务角色密钥、R2 密钥对和 SMTP 连接串均为敏感变量。核对数据库、存储及正式来源均指向同一环境。禁止启用受控家猫样例。
 - **H5**　`NEXT_PUBLIC_API_URL`、`NEXT_PUBLIC_WEBSITE_URL` 为正式 HTTPS 来源。浏览器不得持有管理密钥。旧游客样例仅在本机运行。
-- **官网与 Admin**　Admin 的 `NEXT_PUBLIC_API_URL` 指向 https://api.darwindex.app。官网静态内容不能依赖业务密钥。
+- **官网与 Admin**　Admin 的 `NEXT_PUBLIC_API_URL` 指向 `https://api.darwindex.app`。官网静态内容不能依赖业务密钥。
 
 <a id="first-deploy"></a>
 
