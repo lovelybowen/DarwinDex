@@ -36,7 +36,7 @@ const failures = {
 }
 const uploadErrors = {
   ...failures,
-  403: error('Guest has no invitation', 'ineligible'),
+  403: error('Guest has no invitation or guest intake is closed', 'ineligible'),
   409: error('Submission already used for another photo', 'conflict'),
 }
 export const authorize = createRoute({

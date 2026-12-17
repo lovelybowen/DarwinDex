@@ -144,3 +144,20 @@ test('invalid wire data is rejected before signing or accepting anything', async
   }
   assert.deepEqual(await (await request(authorization)).json(), { observations: [] })
 })
+
+test('a verified email identity cannot use the guest API even with a stale invitation', async () => {
+  const email = crypto.randomUUID() + '@example.com'
+  const password = crypto.randomUUID()
+  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  assert.ifError(error)
+  const { client } = await visitor(false)
+  const { data, error: loginError } = await client.auth.signInWithPassword({ email, password })
+  assert.ifError(loginError)
+  assert.ok(data.session)
+  const token = 'Bearer ' + data.session.access_token
+  await admin.from('eligible_guests').insert({ owner_id: data.user.id }).throwOnError()
+  const { upload } = await sample()
+  assert.equal((await request(token)).status, 401)
+  assert.equal((await request(token, upload, '/v1/uploads')).status, 401)
+  assert.equal((await request(token, upload)).status, 401)
+})

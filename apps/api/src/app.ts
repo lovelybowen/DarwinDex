@@ -1,3 +1,4 @@
+import { playerLogin } from './login.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { database } from './database.js'
 import { cors } from 'hono/cors'
@@ -27,7 +28,7 @@ function receipt(row: Pick<Row, 'id' | 'status' | 'received_at'>) {
   return { id: row.id, status: row.status, receivedAt: row.received_at }
 }
 
-export function createApp(startTask?: (id: string) => Promise<void>) {
+export function createApp(startTask?: (id: string) => Promise<void>, now = Date.now) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
   const db = database()
@@ -60,13 +61,17 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
       if (!result.success) return c.json({ code: 'invalid_request' }, 400)
     },
   })
-  app.use('*', cors({ origin: env.H5_ORIGIN, allowMethods: ['GET', 'POST'] }))
+  app.use(
+    '*',
+    cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }),
+  )
+  app.route('/', playerLogin(env.H5_ORIGIN, now))
   app.use('/v1/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     const token = c.req.header('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
     if (!token) return c.json({ code: 'unauthorized' }, 401)
     const { data, error } = await db.auth.getUser(token)
-    if (error || !data.user) return c.json({ code: 'unauthorized' }, 401)
+    if (error || !data.user?.is_anonymous) return c.json({ code: 'unauthorized' }, 401)
     c.set('guest', data.user.id)
     await next()
   })
@@ -82,7 +87,14 @@ export function createApp(startTask?: (id: string) => Promise<void>) {
       .eq('owner_id', guest)
       .maybeSingle()
       .throwOnError()
-    return Boolean(data)
+    if (!data) return false
+    const { data: intake } = await db
+      .from('guest_intake')
+      .select('closed_at')
+      .eq('source_version', 'guest-v0')
+      .single()
+      .throwOnError()
+    return intake.closed_at === null
   }
   function history(guest: string) {
     return db

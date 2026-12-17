@@ -9,6 +9,14 @@ colors:
   edge: "#06090e"
   ink: "#ffffff"
   muted: "#c4cedb"
+  panel-highlight: "#526071"
+  field-border: "#66788f"
+  check-border: "#8594a6"
+  check-fill: "#101927"
+  body-copy: "#e1e7ee"
+  policy-link: "#a3c9fb"
+  policy-dot: "#718399"
+  key-disabled-edge: "#182233"
   info: "#86baff"
   gold: "#fbbf24"
   violet: "#c6a1ff"
@@ -58,6 +66,18 @@ typography:
     fontFamily: "Press Start 2P"
     fontSize: 0.8rem
     lineHeight: 1.5
+  stage-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.6875rem
+    lineHeight: 1.55
+  section-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.8125rem
+    lineHeight: 1.55
+  caption-en:
+    fontFamily: VT323
+    fontSize: 1.25rem
+    lineHeight: 1.1
   action-zh:
     fontFamily: FieldPixel
     fontSize: 1.25rem
@@ -73,6 +93,10 @@ spacing:
   section: 24px
   tap-min: 44px
   action-min: 56px
+  console-header: 57px
+  console-footer: 100px
+  console-footer-secondary: 174px
+  indicator: 13px
 components:
   screen:
     backgroundColor: "{colors.canvas}"
@@ -244,6 +268,8 @@ Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel�
 
 - 同组图标与短标签间用 `micro`，相邻控件间用 `gap`，内容边距用 `inset`，段落间用 `section`。
 - 掌机内容最大宽度 452px。宽度不超过 360px 时边距改用 `compact`，中文主标题可缩至 1.5rem。顶部是页面或阶段，中间是视窗或连续滚动区，底部左右放功能键，中央为状态屏，下方放主键。
+- 玩家端复用全高掌机框架。渐变顶栏居中显示阶段，两侧各保留一个带暗边的圆灯。可操作时左灯亮绿（`primary-top`），禁止或中断时右灯亮红（`danger-key`），另一灯熄灭（`canvas`）。以[业务状态](docs/product/darwindex-1.0-prd.md#design)决定灯光，单个按钮禁用不改变整页状态。处理中保留当前状态并提供文字反馈。
+- 中间内容独立滚动，底部操作面板贴住视口下沿，保留分隔线、实体键和扬声器开孔。按状态安排主键和辅助操作，输入时保证当前字段和操作可达。
 - 触控区至少为 `tap-min` 见方，主键至少高 `action-min`。避开安全区与键盘，短横屏将操作移向侧边。放大字号时允许控件增高、整张弹窗滚动。
 - 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台固定左侧导航，右侧按标题与操作、筛选、表格或表单分区。名称和状态靠左，数值按列右对齐，长表保留列头与对象标识。
 
@@ -271,7 +297,7 @@ Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel�
 
 ### 操作层级与防误触
 
-- 同一操作区最多一个绿色主键。常驻功能用蓝色侧键，单独返回用灰键。与主键并列的辅助操作用带下划线的文字按钮，深底用 `info` 或 `ink`，浅色气泡用 `speaker`。
+- 同一操作区最多一个绿色主键。常驻功能用蓝色侧键，独立返回主键用灰键，登录页协议弹窗使用底部带下划线的返回链接。与主键并列的辅助操作用带下划线的文字按钮，深底用 `info` 或 `ink`，浅色气泡用 `speaker`。
 - 丢弃卡片、删除卡片或账号时，优先聚焦上方绿色保留键，下方红色文字按钮与前一步入口错开热区。Safari 移除成员、取消场次及后台最终危险确认用实心红键，保留取消操作。弹窗打开后背景不可点、不可聚焦。
 - 文字按钮保留触控区、按下反馈和键盘焦点。普通说明用无框灰字，错误紧邻输入项，重要风险用均匀细边框。禁用时说明原因。
 

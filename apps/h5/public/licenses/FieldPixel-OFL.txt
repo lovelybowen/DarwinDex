@@ -1,4 +1,4 @@
-FieldPixel is a subset of GNU Unifont 16.0.04, for the DarwinDex H5 capture page.
+FieldPixel is a subset of GNU Unifont 16.0.04, for the DarwinDex H5 login and capture pages.
 Copyright © 1998-2025 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller,
 Johnnie Weaver, David Corbett, Nils Moskopp, Rebecca Bettencourt, Ho-Seok Ee, et al.
 https://unifoundry.com/unifont/

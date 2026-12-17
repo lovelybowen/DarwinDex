@@ -20,13 +20,14 @@ fi
 
 bash tests/storage.sh
 # Do not print local credentials from the CLI.
-supabase start -x realtime,storage-api,imgproxy,inbucket,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
 source tests/local.sh
 node --import tsx tests/bucket.ts
 supabase gen types typescript --local --schema public | prettier --no-config --parser typescript > apps/api/src/database.types.ts
 git diff --exit-code -- packages/contracts packages/design apps/api/src/database.types.ts
 docker exec -i supabase_db_darwindex-t01 psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
 bash tests/upgrade.sh
+node --import tsx tests/guest-api.ts
 npm run lint
 npm run typecheck
 npm test

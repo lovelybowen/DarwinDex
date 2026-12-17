@@ -26,7 +26,7 @@ let upload
 
 async function attempt() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
-  await page.goto(h5)
+  await page.goto(h5 + '/guest')
   await page.locator('input[type=file]').setInputFiles({
     name: 'sample.jpg',
     mimeType: 'image/jpeg',

@@ -1,40 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
-import { Discovery, Ticket } from '../packages/contracts/observations.js'
-import { admin, sample, visitor } from './fixtures.js'
+import { admin, submit, visitor } from './fixtures.js'
 import { jobs } from '../apps/api/src/jobs.js'
 import { controlledModels } from '../packages/ai/controlled.js'
 import { privatePhotos } from '../apps/api/src/photos.js'
 import { readFileSync } from 'node:fs'
-
-async function submit(app: ReturnType<typeof createApp>) {
-  const owner = await visitor()
-  const { photo, upload } = await sample()
-  const post = (path: string) =>
-    app.request(path, {
-      method: 'POST',
-      headers: { authorization: owner.authorization, 'content-type': 'application/json' },
-      body: JSON.stringify(upload),
-    })
-  const { putUrl } = Ticket.parse(await (await post('/v1/uploads')).json())
-  assert.ok(
-    (
-      await fetch(putUrl, {
-        method: 'PUT',
-        body: new Uint8Array(photo),
-        headers: { 'content-type': 'image/jpeg' },
-      })
-    ).ok,
-  )
-  const replay = () => post('/v1/observations')
-  const receipt = await (await replay()).json()
-  const get = (path: string, guest = owner) =>
-    app.request(path, { headers: { authorization: guest.authorization } })
-  const path = '/v1/discoveries/' + receipt.id
-  const read = async () => Discovery.parse(await (await get(path)).json())
-  return { owner, get, read, path, receipt, replay }
-}
 
 test('a saved observation has one private progress record and its old receipt stays readable', async () => {
   const app = createApp()

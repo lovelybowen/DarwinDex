@@ -15,3 +15,11 @@ enable_anonymous_sign_ins = true
 
 [db.seed]
 enabled = false
+
+[auth.email]
+otp_length = 6
+otp_expiry = 600
+
+[local_smtp]
+port = 56325
+smtp_port = 56326
