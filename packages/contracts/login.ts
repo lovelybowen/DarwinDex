@@ -45,6 +45,7 @@ export const Player = z
 export const Session = z
   .object({
     player: Player,
+    sessionTag: z.string().optional().describe('Non-authorizing tag for detecting a changed cookie'),
     expiresAt: z.iso.datetime({ offset: true }),
     absoluteExpiresAt: z.iso.datetime({ offset: true }),
   })
@@ -83,5 +84,10 @@ export const endSession = createRoute({
   method: 'delete',
   path: '/v1/player/session',
   security,
-  responses: { ...errors, 204: { description: 'Signed out on this device' } },
+  request: { headers: z.object({ 'x-player-session': z.string().optional() }) },
+  responses: {
+    ...errors,
+    403: failure('Wrong origin or session changed', 'forbidden'),
+    204: { description: 'Signed out on this device' },
+  },
 })

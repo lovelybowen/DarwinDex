@@ -189,3 +189,65 @@ test('delivery time counts toward the resend and expiry limits', async () => {
   assert.equal(resendAfter, 40)
   assert.equal(expiresIn, 580)
 })
+
+test('two logins share one profile, but a late sign-out cannot revoke the new login', async () => {
+  const { app, send, advance, verify, email } = login()
+  localSql("insert into public.player_admissions(email) values (:'email')", { email })
+  async function device(zone: string) {
+    assert.equal((await send()).status, 200)
+    const response = await verify(await playerCode(email), zone)
+    assert.equal(response.status, 200)
+    const cookie = response.headers.get('set-cookie')!.split(';')[0]!
+    const session = await response.json()
+    const request = (tag?: string) =>
+      app.request('/v1/player/session', {
+        method: tag ? 'DELETE' : 'GET',
+        headers: tag ? { cookie, 'x-player-session': tag } : { cookie },
+      })
+    return { session, request }
+  }
+  const first = await device('Asia/Tokyo')
+  advance(60000)
+  const second = await device('America/Los_Angeles')
+  assert.deepEqual(first.session.player, second.session.player)
+  assert.equal(second.session.player.timeZone, 'Asia/Tokyo')
+  assert.notEqual(first.session.sessionTag, second.session.sessionTag)
+  assert.equal((await second.request(first.session.sessionTag)).status, 403)
+  const ended = await first.request(first.session.sessionTag)
+  assert.equal(ended.status, 204)
+  assert.equal(ended.headers.get('set-cookie'), null)
+  assert.equal((await first.request()).status, 401)
+  const restored = await second.request()
+  assert.match(restored.headers.get('cache-control')!, /no-store/)
+  assert.partialDeepStrictEqual(await restored.json(), {
+    player: first.session.player,
+    sessionTag: second.session.sessionTag,
+    absoluteExpiresAt: second.session.absoluteExpiresAt,
+  })
+})
+
+test('player inactivity slides at 30 days and never extends the 180-day limit', () => {
+  // now() is constant inside a transaction, including read_player_session.
+  const id = randomUUID()
+  const result = localSql(
+    `
+    begin;
+    insert into auth.users(id,email) values (:'id',:'email');
+    insert into public.player_admissions values (:'email');
+    insert into public.players(id,identity_id,nickname,time_zone) values (:'id',:'id','Scout','UTC');
+    insert into public.player_sessions(token_hash,player_id,started_at,active_at)
+      values (:'id',:'id',now()-interval '60 days',now()-interval '30 days'+interval '1 ms');
+    select (read_player_session(:'id')->>'expiresAt')::timestamptz = now()+interval '30 days';
+    update player_sessions set active_at=now()-interval '30 days' where player_id=:'id';
+    select read_player_session(:'id') is null;
+    update player_sessions set active_at=now(),started_at=now()-interval '180 days'+interval '1 ms'
+      where player_id=:'id';
+    select (read_player_session(:'id')->>'expiresAt')::timestamptz = now()+interval '1 ms';
+    update player_sessions set started_at=now()-interval '180 days' where player_id=:'id';
+    select read_player_session(:'id') is null;
+    rollback;
+  `,
+    { id, email: id + '@example.test' },
+  )
+  assert.equal(result, 't\nt\nt\nt')
+})
