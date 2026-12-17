@@ -4,6 +4,7 @@ import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
+import { Scanner } from './scanner'
 import { Handheld } from './handheld'
 import { Fox, Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
@@ -40,6 +41,8 @@ export default function PlayerEntry() {
 function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const [english, setEnglish] = useState(false)
   const [player, setPlayer] = useState<Player>()
+  const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile'>('scanner')
+  const [returning, setReturning] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
@@ -110,6 +113,8 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
         if (!result.response.ok) return setError('logout')
         setError('')
         setPlayer(undefined)
+        setScreen('scanner')
+        setReturning(false)
         notifyTabs()
       } else if (action === 'send' && agreed) {
         const { data, error } = await api.POST('/v1/player/auth/challenges', {
@@ -168,12 +173,41 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const signIn = tr('登录', 'SIGN IN')
   const title = challenge ? tr('验证邮箱', 'VERIFY EMAIL') : signIn
   const blocked = ['unavailable', 'forbidden', 'disabled', 'not_admitted'].includes(error)
+  if (player && screen === 'scanner')
+    return (
+      <Scanner
+        english={english}
+        returning={returning}
+        navigate={(destination, live) => {
+          if (live) setReturning(true)
+          setScreen(destination)
+        }}
+      />
+    )
+  const backToCamera = (
+    <button type="button" disabled={busy} onClick={() => setScreen('scanner')}>
+      {tr('返回取景', 'Back to scanner')}
+    </button>
+  )
+  if (player && screen === 'dex')
+    return (
+      <Handheld english={english} title={tr('图鉴', 'DEX')} primary={backToCamera}>
+        <section className={s.profile}>
+          <h1>{tr('图鉴', 'Dex')}</h1>
+          <p>{tr('图鉴浏览暂未开放。', 'Dex browsing is not available yet.')}</p>
+          <button type="button" onClick={() => setScreen('profile')}>
+            {tr('个人资料', 'Profile')}
+          </button>
+        </section>
+      </Handheld>
+    )
   if (player)
     return (
       <Handheld
         english={english}
         title={tr('个人资料', 'PROFILE')}
         blocked={error === 'logout'}
+        secondary={backToCamera}
         primary={
           <button data-key="neutral" type="button" disabled={busy} onClick={() => submit('logout')}>
             {tr('退出登录', 'Sign out')}
@@ -186,13 +220,6 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
           <p>{player.email}</p>
           <p>
             {tr('游戏时区', 'Game time zone')} · {player.timeZone}
-          </p>
-          <h2>{tr('取景器', 'Scanner')}</h2>
-          <p>
-            {tr(
-              '相机暂未开放。扫描会提交一张照片用于识别与绘图。入鉴后原照保留至删卡或删号。授权管理员可查阅原照，访问会留痕。',
-              'Camera unavailable. Scanning submits one photo for identification and illustration. Saved originals stay until card or account deletion. Authorized administrators can view originals. Access is logged.',
-            )}
           </p>
           <button
             lang={english ? 'zh-CN' : 'en'}
