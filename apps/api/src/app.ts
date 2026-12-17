@@ -30,7 +30,11 @@ function receipt(row: Pick<Row, 'id' | 'status' | 'received_at'>) {
   return { id: row.id, status: row.status, receivedAt: row.received_at }
 }
 
-export function createApp(startTask?: (id: string) => Promise<void>, now = Date.now) {
+export function createApp(
+  startTask?: (id: string) => Promise<void>,
+  now = Date.now,
+  startScan?: (id: string) => Promise<void>,
+) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
   const db = database()
@@ -68,7 +72,7 @@ export function createApp(startTask?: (id: string) => Promise<void>, now = Date.
     '*',
     cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }),
   )
-  app.route('/', playerLogin(env.H5_ORIGIN, now))
+  app.route('/', playerLogin(env.H5_ORIGIN, now, startScan))
   app.use('/v1/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     const token = c.req.header('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]

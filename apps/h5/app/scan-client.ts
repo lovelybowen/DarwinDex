@@ -61,6 +61,15 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     if (error) throw error
     return data
   }
+  async function progress(id: string) {
+    const { data, error } = await api.GET('/v1/player/observations/{id}', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+    })
+    if (error) throw error
+    if (data.id !== id) throw new Error('Unexpected observation')
+    return data
+  }
   async function restore(id: string) {
     const { data, error } = await api.GET('/v1/player/observations/{id}/photo', {
       params: { header, query: { instanceId }, path: { id } },
@@ -113,5 +122,30 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     if (error) throw error
     return data
   }
-  return { current, restore, upload, confirm, hasPending: () => sessionStorage.getItem(key) !== null }
+  return {
+    current,
+    progress,
+    restore,
+    upload,
+    confirm,
+    hasPending: () => sessionStorage.getItem(key) !== null,
+  }
+}
+
+// A single read/write transaction serializes the autoplay decision across tabs.
+// The marker contains no guide, image, credential or other player content.
+export function firstGuide(id: string) {
+  return new Promise<boolean>((resolve) => {
+    const open = indexedDB.open('darwindex.guides', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('shown')
+    open.onerror = () => resolve(false)
+    open.onsuccess = () => {
+      const db = open.result
+      const transaction = db.transaction('shown', 'readwrite')
+      transaction.objectStore('shown').add(true, id)
+      transaction.oncomplete = () => resolve(true)
+      transaction.onabort = () => resolve(false)
+      db.close()
+    }
+  })
 }

@@ -407,6 +407,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      published_scan_species: {
+        Row: {
+          collecting: boolean;
+          en: string;
+          release_id: string;
+          scientific_name: string;
+          source_ids: string[];
+          species_id: string;
+          synonyms: string[];
+          zh: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          collecting: boolean;
+          en: string;
+          release_id: string;
+          scientific_name: string;
+          source_ids: string[];
+          species_id: string;
+          synonyms?: string[];
+          zh: string;
+        };
+        Update: {
+          collecting?: boolean;
+          en?: string;
+          release_id?: string;
+          scientific_name?: string;
+          source_ids?: string[];
+          species_id?: string;
+          synonyms?: string[];
+          zh?: string;
+        };
+        Relationships: [];
+      };
+      scan_pauses: {
+        Row: {
+          paused_at: string;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          paused_at?: string;
+          species_id: string;
+        };
+        Update: {
+          paused_at?: string;
+          species_id?: string;
+        };
+        Relationships: [];
+      };
       scan_policy: {
         Row: {
           daily_limit_micros: number;
@@ -458,19 +508,28 @@ export type Database = {
       };
       scan_tasks: {
         Row: {
+          identification: Json | null;
           next_attempt_at: string;
           observation_id: string;
+          release_id: string | null;
+          species_id: string | null;
           stage: string;
         };
         ComputedFields: never;
         Insert: {
+          identification?: Json | null;
           next_attempt_at?: string;
           observation_id: string;
+          release_id?: string | null;
+          species_id?: string | null;
           stage?: string;
         };
         Update: {
+          identification?: Json | null;
           next_attempt_at?: string;
           observation_id?: string;
+          release_id?: string | null;
+          species_id?: string | null;
           stage?: string;
         };
         Relationships: [
@@ -519,6 +578,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      claim_identification: { Args: { task: string }; Returns: string };
       issue_card: {
         Args: { artwork: string; task: string; version: string };
         Returns: undefined;
@@ -583,6 +643,10 @@ export type Database = {
           submission: string;
         };
         Returns: Json;
+      };
+      record_identification: {
+        Args: { candidate: Json; task: string };
+        Returns: undefined;
       };
       redeem_admin_code: {
         Args: {

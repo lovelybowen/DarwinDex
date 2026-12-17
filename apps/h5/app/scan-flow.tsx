@@ -1,14 +1,16 @@
+import { prefersChinese } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
-import { browserId, freeze, scanClient, type ScannerState } from './scan-client'
+import { Guide, type GuideData } from './guide'
+import { browserId, firstGuide, freeze, scanClient, type ScannerState } from './scan-client'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
 import { objectPosition } from './camera'
 import s from './scanner.module.css'
 
+type Waiting = { kind: 'waiting'; photo?: Blob; checking: boolean; progress?: string; guide?: GuideData }
+
 type View =
-  | { kind: 'loading' | 'unavailable' }
-  | { kind: 'ready'; state: ScannerState; failed: boolean }
-  | { kind: 'waiting'; photo?: Blob; checking: boolean }
+  { kind: 'loading' | 'unavailable' } | { kind: 'ready'; state: ScannerState; failed: boolean } | Waiting
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
   const { playerId, english, signIn } = props
@@ -35,15 +37,48 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       const code = (error as { code?: string })?.code
       if (code === 'unauthorized' || code === 'forbidden') return signIn()
       if (!waiting) return show({ kind: 'unavailable' })
-      show({ kind: 'waiting', photo, checking: true })
+      show({ kind: 'waiting', photo, checking: true, progress })
       timer = window.setTimeout(() => void refresh(), 3000)
+    }
+    let generation = 0
+    let progress: string | undefined
+    async function follow(id: string, version: number) {
+      const stale = () => signal.aborted || concealed || version !== generation
+      if (stale()) return
+      const state = await client.progress(id).catch((error) => {
+        if (!stale()) interrupted(error)
+      })
+      if (!state || stale() || !navigator.onLine) return
+      if (state.stage === 'identified' && state.identification) {
+        const autoplay = await firstGuide(id)
+        if (stale()) return
+        progress = '78%'
+        show({
+          kind: 'waiting',
+          photo,
+          checking: !navigator.onLine,
+          progress,
+          guide: { id, autoplay, identification: state.identification },
+        })
+        return
+      }
+      progress = state.stage === 'queued' ? '12%' : '38%'
+      show({ kind: 'waiting', photo, checking: state.stage === 'unknown', progress })
+      if (state.stage === 'queued' || state.stage === 'identifying')
+        timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
+    }
+    function accepted(id: string) {
+      const version = ++generation
+      show({ kind: 'waiting', photo, checking: !navigator.onLine, progress })
+      if (!signal.aborted && !concealed && navigator.onLine)
+        timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 400)
     }
     async function load(failed = false) {
       const state = await client.current()
       if (state.active) {
         waiting = true
         photo = await client.restore(state.active.id)
-        show({ kind: 'waiting', photo, checking: !navigator.onLine })
+        accepted(state.active.id)
       } else {
         photo = undefined
         waiting = false
@@ -63,7 +98,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         if (receipt) channel?.postMessage('accepted')
         if (receipt && photo) {
           waiting = true
-          show({ kind: 'waiting', photo, checking: !navigator.onLine })
+          accepted(receipt.id)
           return
         }
       } catch (error) {
@@ -128,7 +163,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     document.addEventListener('visibilitychange', visibility)
     const offline = () => {
-      if (waiting) show({ kind: 'waiting', photo, checking: true })
+      if (!waiting) return
+      generation++
+      clearTimeout(timer)
+      show({ kind: 'waiting', photo, checking: true, progress })
     }
     const online = () => {
       if (waiting) void refresh()
@@ -182,8 +220,28 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
   )
 }
 
-function Analyzing({ english, photo, checking }: { english: boolean; photo?: Blob; checking: boolean }) {
-  const estimate = '12%'
+function Analyzing({
+  english: initialEnglish,
+  photo,
+  checking,
+  guide,
+  progress,
+}: Waiting & { english: boolean }) {
+  const [closed, setClosed] = useState<boolean>()
+  const hidden = guide && (closed ?? !guide.autoplay)
+  const estimate = guide && (closed !== undefined || !guide.autoplay) ? '83%' : (progress ?? '12%')
+  const [english, setLanguage] = useState(initialEnglish)
+  useEffect(() => {
+    const sync = () => setLanguage(!prefersChinese())
+    sync()
+    window.addEventListener('focus', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.removeEventListener('focus', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
+
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     if (!photo) return
@@ -201,7 +259,7 @@ function Analyzing({ english, photo, checking }: { english: boolean; photo?: Blo
           <div className={s.display} role="status">
             {english ? 'EST. PROGRESS' : '预计进度'}
             <strong>{estimate}</strong>
-            {!checking && (
+            {!checking && !hidden && (
               <span>
                 <i style={{ width: estimate }} />
               </span>
@@ -225,7 +283,18 @@ function Analyzing({ english, photo, checking }: { english: boolean; photo?: Blo
               : '连接中断。恢复联网后会自动核对本次扫描，请勿重复提交。'}
           </section>
         ) : (
-          <div className={s.sweep} />
+          <>
+            {!hidden && <div className={s.sweep} />}
+            {guide && (
+              <Guide
+                key={guide.id}
+                english={english}
+                guide={guide}
+                closed={!!hidden}
+                toggle={() => setClosed(!hidden)}
+              />
+            )}
+          </>
         )}
       </div>
     </Handheld>

@@ -110,3 +110,43 @@ export const activePhoto = createRoute({
     ...failures,
   },
 })
+
+const localized = z.object({ zh: z.string().min(1), en: z.string().min(1) })
+export const Identification = z
+  .object({
+    scientificName: z.string().min(1),
+    commonName: localized,
+    traits: z.array(localized).min(1).max(2),
+    guide: localized,
+  })
+  .openapi('Identification')
+
+export const ScanStage = z.enum([
+  'queued',
+  'identifying',
+  'identified',
+  'unconfirmed',
+  'outside',
+  'paused',
+  'unknown',
+])
+export const scanProgress = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: reply(
+      'Confirmed details only for an open species in this active scan',
+      z
+        .object({
+          id: z.uuid(),
+          stage: ScanStage,
+          identification: Identification.nullable(),
+        })
+        .openapi('ScanProgress'),
+    ),
+    404: error('No active scan here', 'not_found'),
+    ...failures,
+  },
+})
