@@ -1951,3 +1951,19 @@ test('pending map keeps the marker usable near the projection edge without a pla
   await pin.click()
   await expect(panel.locator('section:focus')).toContainText('Place name unavailable')
 })
+
+test('pending map returns focus to the visible card map after rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await pendingCard(page, false, undefined, { range })
+  const open = page.getByRole('button', { name: 'Enlarge map' })
+  await open.evaluate((el) => {
+    document.documentElement.style.fontSize = '125%'
+    el.scrollIntoView({ block: 'center' })
+  })
+  await open.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'MAP' })).toBeVisible()
+  await page.setViewportSize({ width: 640, height: 320 })
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await expect(open).toBeInViewport({ ratio: 1 })
+})

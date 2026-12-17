@@ -139,6 +139,7 @@ export const SpeciesMap = memo(function SpeciesMap({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const openedAt = useRef({ width: 0, height: 0 })
   const place = useRef<HTMLElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [zoom, setZoom] = useState(false)
@@ -171,6 +172,7 @@ export const SpeciesMap = memo(function SpeciesMap({
         aria-label={tr('放大地图', 'Enlarge map')}
         aria-haspopup="dialog"
         onClick={() => {
+          openedAt.current = { width: window.innerWidth, height: window.innerHeight }
           setExpanded(true)
           dialog.current?.showModal()
         }}
@@ -185,6 +187,11 @@ export const SpeciesMap = memo(function SpeciesMap({
         aria-label={title}
         onClose={() => {
           opener.current?.focus({ preventScroll: true })
+          // Keep the exact reading offset unless the viewport changed under the dialog.
+          const { width, height } = openedAt.current
+          if (width !== window.innerWidth || height !== window.innerHeight) {
+            opener.current?.scrollIntoView({ block: 'nearest' })
+          }
           setExpanded(false)
           setZoom(false)
         }}
