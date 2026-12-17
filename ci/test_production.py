@@ -93,7 +93,7 @@ class ReleaseTests(unittest.TestCase):
                 raise RuntimeError("smoke failed")
 
         for name, action in dict(check_source=None, already_published=lambda *_: False,
-                                 preflight=None, probe=None, live=self.active.get, latest_core=lambda: "ok",
+                                 preflight=None, probe=None, live=self.active.get, latest_core=lambda read: "ok",
                                  probe_root=None, migrate=lambda first: self.events.append("migrate"),
                                  stage=stage, promote=promote, report=None,
                                  host=lambda app: app + ".example.test").items():
@@ -162,6 +162,14 @@ class ReleaseTests(unittest.TestCase):
 
 
 class SafetyTests(unittest.TestCase):
+    def test_production_github_reads_exclude_cloud_secrets(self):
+        with patch.dict(os.environ, VERCEL_TOKEN="cloud", DB_PASSWORD="db", GH_TOKEN="github"), \
+                patch.object(prod.subprocess, "check_output", return_value="{}") as proc:
+            prod.github("actions/runs/1/jobs")
+            self.assertEqual(proc.call_args.kwargs["env"], {**prod.BASE_ENV, "GH_TOKEN": "github"})
+            self.assertNotIn("VERCEL_TOKEN", proc.call_args.kwargs["env"])
+            self.assertNotIn("DB_PASSWORD", proc.call_args.kwargs["env"])
+
     def test_missing_workspace_cannot_reach_cloud(self):
         # Keep this test valid after www and admin are added.
         cfg = {"ADMIN_PROJECT_ID": "prj_test", "ADMIN_HOST": "admin.example.test"}

@@ -318,7 +318,7 @@ def publish(sha, tag):
         return
     if tag:
         # A failed publish job can be retried without rerunning validate.
-        report(latest_core())
+        report(latest_core(lambda path: json.loads(github(path))))
         migrate(all(not old.sha for old in previous.values()))
     builds = {app: stage(app, sha, tag) for app in plan}
     attempted = []

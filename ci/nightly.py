@@ -7,15 +7,15 @@ from acceptance import REPO, URL, api, gh, pages, require
 WORKFLOW = "actions/workflows/nightly.yml/runs?branch=master"
 
 
-def latest_completed():
-    runs = api(WORKFLOW + "&status=completed&per_page=1")["workflow_runs"]
+def latest_completed(read):
+    runs = read(WORKFLOW + "&status=completed&per_page=1")["workflow_runs"]
     return runs[0] if runs else None
 
 
-def latest_core():
-    run = latest_completed()
+def latest_core(read):
+    run = latest_completed(read)
     require(run, "Run nightly verification on master before a business release")
-    jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
+    jobs = read(f"actions/runs/{run['id']}/jobs")["jobs"]
     require([job["conclusion"] for job in jobs if job["name"] == "regression"
              and job["head_sha"] == run["head_sha"]] == ["success"],
             "Latest completed nightly core must pass. Verify master again after repair.")
@@ -49,7 +49,7 @@ def main():
     # Concurrent runs are serialized. A newer queued run may be cancelled
     # before we finish, so only a retry can supersede a recorded outcome.
     attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
-    previous = latest_completed() if attempt > 1 else None
+    previous = latest_completed(api) if attempt > 1 else None
     if previous and previous["run_number"] > int(os.environ["GITHUB_RUN_NUMBER"]):
         print("Superseded nightly run")
         return

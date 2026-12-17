@@ -2,7 +2,7 @@
 import os
 import sys
 
-from acceptance import REPO, pages, require, verification
+from acceptance import REPO, api, pages, require, verification
 from nightly import latest_core
 from production import report
 
@@ -18,7 +18,7 @@ def check(sha, *, business):
                             expected_repo=pr["head"]["repo"]["full_name"])
         report(f"Verified PR #{pr['number']} for {sha}: {link}")
     if business:
-        report(latest_core())
+        report(latest_core(api))
 
 
 if __name__ == "__main__":
