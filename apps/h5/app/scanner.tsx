@@ -142,11 +142,13 @@ export function Scanner({
         title={limit ? tr('今日扫描', 'TODAY’S SCANS') : tr('取景器', 'SCANNER')}
         primary={
           <button data-key="main" type="button" disabled>
-            {limit
-              ? tr('次数已用尽', 'NO SCANS LEFT')
-              : paused
-                ? tr('已暂停', 'PAUSED')
-                : tr('暂不可用', 'UNAVAILABLE')}
+            {limit ? (
+              tr('次数已用尽', 'NO SCANS LEFT')
+            ) : paused ? (
+              tr('已暂停', 'PAUSED')
+            ) : (
+              <span className={s.unavailable}>{tr('暂不可用', 'UNAVAILABLE')}</span>
+            )}
           </button>
         }
       >
@@ -191,7 +193,7 @@ export function Scanner({
                       : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
                   )
                 : tr(
-                    '本次未受理，个人次数不变。',
+                    '新的扫描暂不受理，个人次数不变。',
                     'Your personal balance has not changed. No new scan was accepted.',
                   )}
           </div>

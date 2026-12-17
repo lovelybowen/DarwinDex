@@ -371,3 +371,10 @@
   display: block;
   color: var(--primary-top);
 }
+
+@media (max-height: 500px) and (min-width: 540px) {
+  .unavailable:lang(en) {
+    font-size: min(1em, 13px);
+    white-space: nowrap;
+  }
+}

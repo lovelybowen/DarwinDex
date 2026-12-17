@@ -10,6 +10,8 @@ create table public.scan_catalog_history (
   species_id text not null,
   effective_at timestamptz not null,
   revision bigint generated always as identity primary key,
+  batch text not null default pg_current_xact_id()::text,
+  unique(batch,species_id),
   category_id text,
   available boolean not null
 );
@@ -29,6 +31,7 @@ declare
   species text:=coalesce(new.species_id,old.species_id);
   category text;
   open_now boolean;
+  published_at timestamptz;
 begin
   select s.category_id,s.collecting and not exists (
     select from public.scan_pauses p where p.species_id=species
@@ -37,15 +40,20 @@ begin
     select category_id into category from public.scan_catalog_history
       where species_id=species order by effective_at desc,revision desc limit 1;
   end if;
+  -- Deferred row triggers see the complete publication. Record one boundary
+  -- for all species changed by this transaction, never an intermediate state.
+  select effective_at into published_at from public.scan_catalog_history
+    where batch=pg_current_xact_id()::text limit 1;
   insert into public.scan_catalog_history(species_id,effective_at,category_id,available)
-    values(species,clock_timestamp(),category,coalesce(open_now,false));
+    values(species,coalesce(published_at,clock_timestamp()),category,coalesce(open_now,false))
+    on conflict(batch,species_id) do update set category_id=excluded.category_id,available=excluded.available;
   return null;
 end $$;
 revoke execute on function public.record_scan_catalog_state from public,anon,authenticated;
-create trigger record_publication after insert or delete or update of category_id,collecting
-  on public.published_scan_species for each row execute function public.record_scan_catalog_state();
-create trigger record_pause after insert or delete
-  on public.scan_pauses for each row execute function public.record_scan_catalog_state();
+create constraint trigger record_publication after insert or delete or update of category_id,collecting
+  on public.published_scan_species deferrable initially deferred for each row execute function public.record_scan_catalog_state();
+create constraint trigger record_pause after insert or delete
+  on public.scan_pauses deferrable initially deferred for each row execute function public.record_scan_catalog_state();
 
 create table public.card_collections (
   card_id uuid primary key references public.player_cards,

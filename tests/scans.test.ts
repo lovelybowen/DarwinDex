@@ -1432,9 +1432,14 @@ test('exactly at the deadline automatic settlement wins, and delayed processing 
     )
   })
   localSql(
-    `update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id';
+    `begin;
     update public.published_scan_species set category_id='changed' where species_id=:'species';
-    insert into public.scan_pauses(species_id) values(:'species')`,
+    -- The deadline falls between the two writes of one unpublished revision.
+    with cutoff as (select clock_timestamp() as instant)
+    update public.player_cards set created_at=instant-interval '30 minutes',expires_at=instant
+      from cutoff where id=:'id';
+    insert into public.scan_pauses(species_id) values(:'species');
+    commit`,
     vars,
   )
   const { receipt } = await (await save()).json()

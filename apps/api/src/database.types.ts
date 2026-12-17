@@ -826,6 +826,7 @@ export type Database = {
       scan_catalog_history: {
         Row: {
           available: boolean;
+          batch: string;
           category_id: string | null;
           effective_at: string;
           revision: number;
@@ -834,6 +835,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           available: boolean;
+          batch?: string;
           category_id?: string | null;
           effective_at: string;
           revision?: never;
@@ -841,6 +843,7 @@ export type Database = {
         };
         Update: {
           available?: boolean;
+          batch?: string;
           category_id?: string | null;
           effective_at?: string;
           revision?: never;
