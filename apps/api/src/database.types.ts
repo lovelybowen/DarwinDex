@@ -146,6 +146,73 @@ export type Database = {
           },
         ];
       };
+      card_discards: {
+        Row: {
+          card_id: string;
+          cleaned_at: string | null;
+          cleanup_at: string;
+          discarded_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          card_id: string;
+          cleaned_at?: string | null;
+          cleanup_at?: string;
+          discarded_at: string;
+        };
+        Update: {
+          card_id?: string;
+          cleaned_at?: string | null;
+          cleanup_at?: string;
+          discarded_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_discards_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      card_operations: {
+        Row: {
+          action: string;
+          card_id: string;
+          player_id: string;
+          request_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          card_id: string;
+          player_id: string;
+          request_id: string;
+        };
+        Update: {
+          action?: string;
+          card_id?: string;
+          player_id?: string;
+          request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_operations_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "card_operations_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cards: {
         Row: {
           artwork_key: string;
@@ -1139,6 +1206,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      claim_discard_cleanup: {
+        Args: { target?: string };
+        Returns: {
+          art: string;
+          card: string;
+          final_pass: boolean;
+          incoming: string;
+          observation: string;
+          photo: string;
+        }[];
+      };
       claim_identification: { Args: { task: string }; Returns: string };
       collect_due: { Args: { owner_id?: string }; Returns: Json };
       collect_player_cards: {
@@ -1187,6 +1265,17 @@ export type Database = {
         Returns: Json;
       };
       next_collection_check: { Args: { owner_id: string }; Returns: string };
+      pending_decision: {
+        Args: {
+          action: string;
+          browser_id: string;
+          operation: string;
+          owner_id: string;
+          session_hash: string;
+          target: string;
+        };
+        Returns: Json;
+      };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;

@@ -1,3 +1,4 @@
+import { cleanDiscards } from './discard-cleanup.js'
 import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { randomUUID } from 'node:crypto'
@@ -24,6 +25,7 @@ import {
   CardDecision,
   cardDecision,
   saveCard,
+  discardCard,
   collectedIllustration,
   ScanStage,
   Identification,
@@ -136,6 +138,11 @@ export function playerScans(
   })
   app.openapi(playerUpload, async (c) => {
     c.set('submissionId', c.req.valid('json').submissionId)
+    const { data: existing } = await scans(c.get('owner'))
+      .eq('submission_id', c.req.valid('json').submissionId)
+      .maybeSingle()
+      .throwOnError()
+    if (existing) return c.json(scanError('conflict', existing.submissionId), 409)
     const putUrl = await photos.sign('players/' + c.get('owner'), c.req.valid('json'))
     return c.json({ putUrl }, 200)
   })
@@ -309,6 +316,13 @@ export function playerScans(
 
     return c.json(card, 200)
   })
+  async function readActive(owner: string, id: string, instance: string, key: string) {
+    const bytes = await photos.find(key)
+    if (!bytes) return null
+    // Storage may have been slow enough for a disposition to commit.
+    const { data } = await activeScan(owner, id, instance, 'id')
+    return data ? bytes : null
+  }
   app.openapi(activeIllustration, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
@@ -317,7 +331,14 @@ export function playerScans(
       'player_cards!inner(illustration_key)',
     )
     if (!data?.player_cards) return c.json(scanError('not_found'), 404)
-    return c.body(await photos.read(data.player_cards.illustration_key), 200, {
+    const bytes = await readActive(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      data.player_cards.illustration_key,
+    )
+    if (!bytes) return c.json(scanError('not_found'), 404)
+    return c.body(bytes, 200, {
       'Content-Type': 'image/png',
     })
   })
@@ -329,25 +350,30 @@ export function playerScans(
       'photo_key',
     )
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
-    return c.body(await photos.read(data.photo_key), 200, { 'Content-Type': 'image/jpeg' })
+    const bytes = await readActive(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      data.photo_key,
+    )
+    if (!bytes) return c.json(scanError('not_found'), 404)
+    return c.body(bytes, 200, { 'Content-Type': 'image/jpeg' })
   })
   async function decide(
     c: Context<PlayerEnv>,
     id: string,
     key: { instanceId: string; requestId: string },
-    save: boolean,
+    action: 'save' | 'discard' | 'check',
   ) {
-    if (!save) await catchUp(c.get('owner'))
-    const { data } = await db
-      .rpc('card_decision', {
-        owner_id: c.get('owner'),
-        session_hash: c.get('sessionHash'),
-        browser_id: key.instanceId,
-        target: id,
-        operation: key.requestId,
-        save,
-      })
-      .throwOnError()
+    if (action === 'check') await catchUp(c.get('owner'))
+    const params = {
+      owner_id: c.get('owner'),
+      session_hash: c.get('sessionHash'),
+      browser_id: key.instanceId,
+      target: id,
+      operation: key.requestId,
+    }
+    const { data } = await db.rpc('pending_decision', { ...params, action }).throwOnError()
     const value = z
       .union([z.object({ code: z.enum(['unauthorized', 'not_found', 'conflict']) }), CardDecision])
       .parse(data)
@@ -356,10 +382,13 @@ export function playerScans(
         scanError(value.code),
         value.code === 'not_found' ? 404 : value.code === 'conflict' ? 409 : 401,
       )
+    if (action === 'discard' && value.status === 'discarded')
+      await cleanDiscards(id).catch(() => console.warn('Discard cleanup queued', id))
     return c.json(value, 200)
   }
-  app.openapi(saveCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), true))
-  app.openapi(cardDecision, (c) => decide(c, c.req.valid('param').id, c.req.valid('query'), false))
+  app.openapi(discardCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'discard'))
+  app.openapi(saveCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'save'))
+  app.openapi(cardDecision, (c) => decide(c, c.req.valid('param').id, c.req.valid('query'), 'check'))
   app.openapi(collectedIllustration, async (c) => {
     const { data } = await db
       .from('card_collections')

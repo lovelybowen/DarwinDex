@@ -11,7 +11,7 @@ import {
   type ScannerState,
 } from './scan-client'
 import { CollectionSaved } from './collection-saved'
-import type { Decision, Receipt } from './collection-client'
+import type { CardAction, Decision, Receipt } from './collection-client'
 import { PendingCard, type PendingView } from './pending-card'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
@@ -34,7 +34,10 @@ type View =
   | { kind: 'loading' | 'unavailable' }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
-  | (PendingView & { save: () => Promise<number | void>; check: () => Promise<number | null> })
+  | (PendingView & {
+      decide: (action: CardAction) => Promise<number | void>
+      check: () => Promise<number | null>
+    })
   | { kind: 'celebrate'; receipt: Receipt; art: Blob }
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
@@ -107,7 +110,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     let generation = 0
     let presented = false
-    let saving = false
+    let submitting = false
     let celebrating = false
     async function collected(decision: Decision, illustration?: Blob) {
       if (!decision.receipt || signal.aborted || concealed) return false
@@ -131,30 +134,60 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       client.collection.clear(id)
       return false
     }
-    async function saveCard(id: string, art: Blob) {
-      if (saving || signal.aborted || concealed) return
-      saving = true
+    let displayedCard: string | undefined
+    function announceDiscard(id: string, phase: 'pending' | 'check') {
+      const message = ['discard', phase, id, submissionId].join('.')
+      if (channel && !signal.aborted) channel.postMessage(message)
+      else {
+        try {
+          localStorage.setItem('scan-change', message)
+          localStorage.removeItem('scan-change')
+        } catch {
+          /* Foreground restoration always checks the server. */
+        }
+      }
+    }
+    function leaveDiscarded(id: string) {
+      client.collection.clear(id)
+      announceDiscard(id, 'check')
+      show({ kind: 'loading' })
+      retry((n) => n + 1)
+    }
+    async function decideCard(id: string, art: Blob, action: CardAction) {
+      if (submitting || signal.aborted || concealed) return
+      submitting = true
+      if (action === 'discard') announceDiscard(id, 'pending')
       try {
-        const decision = await client.collection.save(id)
+        const decision = await client.collection.decide(id, action)
+        if (action === 'discard' && (signal.aborted || concealed || decision.status !== 'discarded'))
+          announceDiscard(id, 'check')
         if (signal.aborted || concealed) return
-        if (decision.receipt?.method === 'automatic') {
+        if (decision.status === 'discarded') return leaveDiscarded(id)
+        if (!decision.receipt) throw new Error('Missing collection receipt')
+        if (action === 'discard' || decision.receipt.method === 'automatic') {
           client.collection.clear(id)
           return decision.currentCopies ?? decision.receipt.copies
         }
         channel?.postMessage('collected')
         if (!(await collected(decision, art))) retry((n) => n + 1)
       } catch (error) {
+        if (action === 'discard' && !signal.aborted) announceDiscard(id, 'check')
         const code = (error as { code?: string })?.code
         if (code === 'forbidden' || code === 'unauthorized') return signIn()
         throw error
       } finally {
-        saving = false
+        submitting = false
       }
     }
     async function checkCard(id: string, art: Blob) {
       try {
         const decision = await client.collection.atDeadline(id)
-        if (signal.aborted || concealed || !decision.receipt) return null
+        if (signal.aborted || concealed) return null
+        if (decision.status === 'discarded') {
+          leaveDiscarded(id)
+          return null
+        }
+        if (!decision.receipt) return null
         if (decision.original && (await collected(decision, art))) return null
         return decision.currentCopies ?? decision.receipt.copies
       } catch (error) {
@@ -185,6 +218,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       }
       if (state.stage === 'identified' && state.identification) {
         if (state.drawing === 'ready' && state.cardId && photo && (!fresh || guideShown)) {
+          displayedCard = state.cardId
           const fetchedAt = performance.now()
           const result = await Promise.all([
             client.pendingCard(id, state.cardId),
@@ -196,7 +230,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           forgetWait(client.waitKey(submissionId))
           show({
             kind: 'pending',
-            save: () => saveCard(card.id, art),
+            decide: (action) => decideCard(card.id, art, action),
             check: () => checkCard(card.id, art),
             id,
             art,
@@ -338,6 +372,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         retryOnConnect = false
         client ??= await scanClient(playerId, await browserId(), signal)
         const decision = await client.collection.recover()
+        if (decision?.status === 'discarded') {
+          client.collection.clear(decision.id)
+          announceDiscard(decision.id, 'check')
+        }
         if (decision?.receipt && (await collected(decision))) return
         const pending = client.pendingId()
         if (pending) {
@@ -389,18 +427,48 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     document.addEventListener('visibilitychange', visibility)
     const offline = () => {
-      if (!waiting || presented) return
+      if (!waiting || presented || concealed) return
       generation++
       clearTimeout(timer)
       showWait({ checking: true })
     }
     const online = () => {
+      // A hidden photo must be restored through a fresh session and slot read.
+      if (concealed) return visibility()
       if ((waiting || retryOnConnect) && !presented) void refresh()
     }
+    // Hide matching private content as soon as confirmation is sent. The
+    // initiating tab can disappear without delivering its final message.
+    function otherDiscard(message: unknown) {
+      if (celebrating || typeof message !== 'string' || !message.startsWith('discard.')) return false
+      const [, phase, id, submission] = message.split('.')
+      // A recovering tab can already have the photo but not yet the card ID.
+      if (!id || (id !== displayedCard && (!submissionId || submissionId !== submission))) return true
+      generation++
+      photo = undefined
+      concealed = true
+      setView({ kind: 'loading' })
+      clearTimeout(timer)
+      const pending = phase === 'pending'
+      if (pending)
+        timer = window.setTimeout(async () => {
+          // If the sender closed, check once for an already committed result.
+          // Keep the card hidden for the write timeout if still undecided.
+          timer = window.setTimeout(() => retry((n) => n + 1), 20000)
+          const decision = await client.collection.atDeadline(id).catch(() => undefined)
+          if (!signal.aborted && decision && decision.status !== 'pending') retry((n) => n + 1)
+        }, 1000)
+      else retry((n) => n + 1)
+      return true
+    }
+    const discardedElsewhere = (event: StorageEvent) => {
+      if (event.key === 'scan-change') otherDiscard(event.newValue)
+    }
+    window.addEventListener('storage', discardedElsewhere)
     if (channel)
       channel.onmessage = (event) => {
-        if (celebrating) return
-        if (event.data === 'collected' && presented && !saving && waiting) {
+        if (celebrating || otherDiscard(event.data)) return
+        if (event.data === 'collected' && presented && !submitting && waiting) {
           retry((n) => n + 1)
           return
         }
@@ -415,6 +483,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       document.removeEventListener('visibilitychange', visibility)
       controller.abort()
       channel?.close()
+      window.removeEventListener('storage', discardedElsewhere)
       clearTimeout(timer)
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', online)
@@ -435,7 +504,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         key={view.id}
         english={english}
         view={view}
-        save={view.save}
+        decide={view.decide}
         check={view.check}
         dex={() => props.navigate('dex', true)}
         scan={() => retry((n) => n + 1)}

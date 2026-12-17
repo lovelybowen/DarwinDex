@@ -69,6 +69,7 @@ export const playerUpload = createRoute({
   request: { headers, body: { required: true, content: json(Upload) } },
   responses: {
     200: reply('PUT the exact location-free JPEG within five minutes. No scan charged.', Ticket),
+    409: error('Already accepted. Read the original submission instead.', 'conflict'),
     ...failures,
   },
 })
@@ -253,7 +254,8 @@ export const CollectionReceipt = z
 export const CardDecision = z
   .object({
     id: z.uuid(),
-    status: z.enum(['pending', 'collected']),
+    status: z.enum(['pending', 'collected', 'discarded']),
+    discardedAt: z.iso.datetime({ offset: true }).optional(),
     expiresAt: z.iso.datetime({ offset: true }),
     original: z
       .boolean()
@@ -265,7 +267,7 @@ export const CardDecision = z
 const decisionResponses = {
   200: reply('Current collection state and original settlement, if any', CardDecision),
   404: error('Card unavailable in this browser', 'not_found'),
-  409: error('Request ID already used for another card', 'conflict'),
+  409: error('Request ID already used for another card or action', 'conflict'),
   ...failures,
 }
 export const saveCard = createRoute({
@@ -273,6 +275,17 @@ export const saveCard = createRoute({
   path: '/v1/player/cards/{id}/save',
   security,
   request: { headers, params: cardId, body: { required: true, content: json(saveKey) } },
+  responses: decisionResponses,
+})
+export const discardCard = createRoute({
+  method: 'post',
+  path: '/v1/player/cards/{id}/discard',
+  security,
+  request: {
+    headers,
+    params: cardId,
+    body: { required: true, content: json(saveKey.extend({ confirmed: z.literal(true) })) },
+  },
   responses: decisionResponses,
 })
 export const cardDecision = createRoute({
