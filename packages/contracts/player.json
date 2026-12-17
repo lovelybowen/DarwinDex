@@ -1748,11 +1748,23 @@
                       "enum": [
                         "invalid_request"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1769,11 +1781,23 @@
                       "enum": [
                         "unauthorized"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1790,11 +1814,23 @@
                       "enum": [
                         "forbidden"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1811,11 +1847,23 @@
                       "enum": [
                         "unavailable"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
                 }
               }
             }
@@ -1883,11 +1931,23 @@
                       "enum": [
                         "invalid_request"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1904,11 +1964,23 @@
                       "enum": [
                         "unauthorized"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1925,11 +1997,23 @@
                       "enum": [
                         "forbidden"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -1946,11 +2030,23 @@
                       "enum": [
                         "unavailable"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
                 }
               }
             }
@@ -2026,11 +2122,23 @@
                       "enum": [
                         "invalid_request"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2047,11 +2155,23 @@
                       "enum": [
                         "unauthorized"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2068,11 +2188,23 @@
                       "enum": [
                         "forbidden"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2093,11 +2225,23 @@
                         "paused",
                         "budget"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "conflict",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2114,11 +2258,23 @@
                       "enum": [
                         "invalid_upload"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_upload",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2135,11 +2291,23 @@
                       "enum": [
                         "unavailable"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
                 }
               }
             }
@@ -2197,11 +2365,23 @@
                       "enum": [
                         "invalid_request"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2218,11 +2398,23 @@
                       "enum": [
                         "unauthorized"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2239,11 +2431,23 @@
                       "enum": [
                         "forbidden"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2260,11 +2464,23 @@
                       "enum": [
                         "not_found"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "not_found",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2281,11 +2497,23 @@
                       "enum": [
                         "unavailable"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
                 }
               }
             }
@@ -2353,11 +2581,23 @@
                       "enum": [
                         "invalid_request"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2374,11 +2614,23 @@
                       "enum": [
                         "unauthorized"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2395,11 +2647,23 @@
                       "enum": [
                         "forbidden"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2416,11 +2680,23 @@
                       "enum": [
                         "not_found"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "not_found",
+                    "retryable": false
+                  }
                 }
               }
             }
@@ -2437,11 +2713,23 @@
                       "enum": [
                         "unavailable"
                       ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "required": [
-                    "code"
-                  ]
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
                 }
               }
             }

@@ -6,8 +6,16 @@ const reply = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
   content: json(schema),
 })
-const error = (description: string, code: string) =>
-  reply(description, z.object({ code: z.literal(code) }))
+export function scanError<T extends string>(code: T, submissionId?: string) {
+  return { code, retryable: code === 'unavailable', submissionId }
+}
+const error = (description: string, ...codes: [string, ...string[]]) =>
+  reply(
+    description,
+    z
+      .object({ code: z.enum(codes), retryable: z.boolean(), submissionId: z.uuid().optional() })
+      .openapi({ example: scanError(codes[0]) }),
+  )
 const security = [{ player: [] }]
 const headers = z.object({ 'x-player-id': z.uuid().toLowerCase() })
 const failures = {
@@ -75,9 +83,13 @@ export const submitScan = createRoute({
   },
   responses: {
     200: reply('Accepted once or replayed with original balance', ScanReceipt),
-    409: reply(
+    409: error(
       'Changed content, busy browser or intake refused',
-      z.object({ code: z.enum(['conflict', 'occupied', 'exhausted', 'paused', 'budget']) }),
+      'conflict',
+      'occupied',
+      'exhausted',
+      'paused',
+      'budget',
     ),
     422: error('Missing, corrupt or unsafe JPEG', 'invalid_upload'),
     ...failures,

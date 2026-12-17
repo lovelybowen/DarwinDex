@@ -1,9 +1,11 @@
+import { HTTPException } from 'hono/http-exception'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { OpenAPIHono } from '@hono/zod-openapi'
 import { getCookie } from 'hono/cookie'
 import { Session } from '../../../packages/contracts/login.js'
 import {
+  scanError,
   scanner,
   playerUpload,
   submitScan,
@@ -18,20 +20,27 @@ import { privatePhotos } from './photos.js'
 export function playerScans(digest: (value: string) => string, now: () => number) {
   const db = database()
   const photos = privatePhotos()
-  const app = new OpenAPIHono<{ Variables: { owner: string; zone: string; sessionHash: string } }>({
+  const app = new OpenAPIHono<{
+    Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
+  }>({
     defaultHook: (result, c) => {
-      if (!result.success) return c.json({ code: 'invalid_request' }, 400)
+      if (!result.success) return c.json(scanError('invalid_request'), 400)
     },
+  })
+  app.onError((error, c) => {
+    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
+      return c.json(scanError('invalid_request'), 400)
+    return c.json(scanError('unavailable', c.get('submissionId')), 503)
   })
   app.use('/v1/player/*', async (c, next) => {
     const token = getCookie(c, 'player')
-    if (!token) return c.json({ code: 'unauthorized' }, 401)
+    if (!token) return c.json(scanError('unauthorized'), 401)
     const sessionHash = digest(token)
     const { data } = await db.rpc('read_player_session', { session_hash: sessionHash }).throwOnError()
-    if (!data) return c.json({ code: 'unauthorized' }, 401)
+    if (!data) return c.json(scanError('unauthorized'), 401)
     const { player } = Session.parse(data)
     if (player.id !== c.req.header('x-player-id')?.toLowerCase())
-      return c.json({ code: 'forbidden' }, 403)
+      return c.json(scanError('forbidden'), 403)
     c.set('owner', player.id)
     c.set('zone', player.timeZone)
     c.set('sessionHash', sessionHash)
@@ -69,33 +78,36 @@ export function playerScans(digest: (value: string) => string, now: () => number
     )
   })
   app.openapi(playerUpload, async (c) => {
+    c.set('submissionId', c.req.valid('json').submissionId)
     const putUrl = await photos.sign('players/' + c.get('owner'), c.req.valid('json'))
     return c.json({ putUrl }, 200)
   })
   app.openapi(submission, async (c) => {
+    c.set('submissionId', c.req.valid('param').id)
     const { data } = await scans(c.get('owner'))
       .eq('submission_id', c.req.valid('param').id)
       .maybeSingle()
       .throwOnError()
-    if (!data) return c.json({ code: 'not_found' }, 404)
+    if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
     return c.json(receipt(data), 200)
   })
   app.openapi(submitScan, async (c) => {
     const owner = c.get('owner')
     const upload = c.req.valid('json')
+    c.set('submissionId', upload.submissionId)
     const { data: prior } = await scans(owner)
       .eq('submission_id', upload.submissionId)
       .maybeSingle()
       .throwOnError()
     if (prior) {
       if (prior.upload_sha256 !== upload.sha256 || prior.upload_bytes !== upload.bytes)
-        return c.json({ code: 'conflict' } as const, 409)
+        return c.json(scanError('conflict', upload.submissionId), 409)
       return c.json(receipt(prior), 200)
     }
     // Each attempt owns a separate object. A losing race can only remove its own copy.
     const key = 'photos/players/' + owner + '/' + randomUUID()
     if (!(await photos.accept('players/' + owner, upload, key)))
-      return c.json({ code: 'invalid_upload' }, 422)
+      return c.json(scanError('invalid_upload', upload.submissionId), 422)
     const { data, error } = await db.rpc('receive_scan', {
       owner_id: owner,
       session_hash: c.get('sessionHash'),
@@ -126,8 +138,8 @@ export function playerScans(digest: (value: string) => string, now: () => number
       .parse(data)
     if ('code' in result || result.photoKey !== key) await photos.discard(key)
     if ('code' in result) {
-      if (result.code === 'unauthorized') return c.json({ code: 'unauthorized' }, 401)
-      return c.json({ code: result.code }, 409)
+      if (result.code === 'unauthorized') return c.json(scanError('unauthorized'), 401)
+      return c.json(scanError(result.code, upload.submissionId), 409)
     }
     return c.json(receipt(result), 200)
   })
@@ -141,7 +153,7 @@ export function playerScans(digest: (value: string) => string, now: () => number
       .is('released_at', null)
       .maybeSingle()
       .throwOnError()
-    if (!data) return c.json({ code: 'not_found' }, 404)
+    if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
     return c.body(await photos.read(data.photo_key), 200, { 'Content-Type': 'image/jpeg' })
   })
   return app

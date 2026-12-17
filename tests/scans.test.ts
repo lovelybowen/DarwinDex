@@ -141,7 +141,7 @@ test('same-browser competition, policy and budget refusals leave no partial acce
   const send = (body: object) => p.request('observations', body)
   const attempts = await Promise.all([send(a), send(b)])
   assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 409])
-  assert.deepEqual(await attempts.find((r) => !r.ok)!.json(), { code: 'occupied' })
+  assert.partialDeepStrictEqual(await attempts.find((r) => !r.ok)!.json(), { code: 'occupied' })
   const first = await attempts.find((r) => r.ok)!.json()
   const next = { ...(await p.put(photo)), instanceId: randomUUID() }
   const restore = localSql(
@@ -155,7 +155,11 @@ test('same-browser competition, policy and budget refusals leave no partial acce
     ['enabled=true,daily_limit_micros=0', 'budget'],
   ]) {
     localSql('update public.scan_policy set ' + policy)
-    assert.deepEqual(await (await send(next)).json(), { code })
+    assert.deepEqual(await (await send(next)).json(), {
+      code,
+      retryable: false,
+      submissionId: next.submissionId,
+    })
     assert.equal((await p.request('submissions/' + next.submissionId)).status, 404)
     assert.partialDeepStrictEqual(await p.scanner(), { remaining: 4, active: first, restriction: code })
     assert.deepEqual(await (await send(first.submissionId === a.submissionId ? a : b)).json(), first)
@@ -172,7 +176,7 @@ test('unavailable personal allowance stops new scans without hiding the last rec
     })
     assert.partialDeepStrictEqual(await result.json(), { remaining: 4 - i })
   }
-  assert.deepEqual(
+  assert.partialDeepStrictEqual(
     await (
       await p.request('observations', { ...(await p.put(photo)), instanceId: randomUUID() })
     ).json(),
@@ -187,4 +191,18 @@ test('unavailable personal allowance stops new scans without hiding the last rec
   const midnight = new Date(state.resetAt)
   assert.equal(midnight.getUTCHours(), 15)
   assert.ok(midnight.getTime() > Date.now())
+})
+
+test('scan errors state whether to retry and identify the rejected submission', async () => {
+  const p = player()
+  const { upload } = await sample()
+  const response = await p.request('observations', { ...upload, instanceId: p.instanceId })
+  assert.deepEqual(await response.json(), {
+    code: 'invalid_upload',
+    retryable: false,
+    submissionId: upload.submissionId,
+  })
+  const invalid = await p.request('uploads', { ...upload, bytes: 8388609 })
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).retryable, false)
 })

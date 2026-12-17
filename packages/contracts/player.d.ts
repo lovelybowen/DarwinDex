@@ -928,6 +928,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -940,6 +943,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -952,6 +958,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -964,6 +973,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1022,6 +1034,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1034,6 +1049,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1046,6 +1064,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1058,6 +1079,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1114,6 +1138,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1126,6 +1153,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1138,6 +1168,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1150,6 +1183,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "conflict" | "occupied" | "exhausted" | "paused" | "budget";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1162,6 +1198,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_upload";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1174,6 +1213,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1223,6 +1265,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1235,6 +1280,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1247,6 +1295,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1259,6 +1310,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1271,6 +1325,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1324,6 +1381,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1336,6 +1396,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1348,6 +1411,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1360,6 +1426,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
@@ -1372,6 +1441,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
                         };
                     };
                 };
