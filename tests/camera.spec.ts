@@ -464,3 +464,60 @@ test('the guide waits for confirmation, switches languages, closes and reopens w
   await expect(speech).toHaveCount(0)
   expect(writes).toEqual([])
 })
+
+test('a late identification cannot reveal the previous player’s guide after an account switch', async ({
+  page,
+}) => {
+  await camera(page, 'live')
+  const id = randomUUID()
+  const path = '**/observations/' + id + '?*'
+  await page.route('**/v1/player/scanner?*', (r) =>
+    r.fulfill({
+      json: {
+        active: r.request().headers()['x-player-id'] === player.id ? { id } : null,
+        remaining: 4,
+        allowance: 5,
+        restriction: null,
+      },
+    }),
+  )
+  await page.route('**/' + id + '/photo?*', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let delivered!: () => void
+  const finished = new Promise<void>((resolve) => {
+    delivered = resolve
+  })
+  await page.route(path, async (r) => {
+    await pending
+    await r.fulfill({
+      json: {
+        id,
+        stage: 'identified',
+        identification: {
+          scientificName: 'Felis catus',
+          commonName: { zh: '家猫', en: 'Domestic cat' },
+          traits: [{ zh: '白胸毛', en: 'White bib' }],
+          guide: { zh: '白胸毛', en: 'White bib' },
+        },
+      },
+    })
+    delivered()
+  })
+  const reading = page.waitForRequest(path)
+  await page.goto('/')
+  expect((await reading).headers()['x-player-id']).toBe(player.id)
+  await page.route('**/v1/player/session', (r) =>
+    r.fulfill({ json: { player: { ...player, id: 'two', email: 'two@example.test' } } }),
+  )
+  await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
+  await expect(page.locator('video')).toBeVisible()
+  release()
+  await finished
+  await expect(page.getByText('Felis catus')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Frozen photo' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'PROFILE' }).click()
+  await expect(page.getByText('two@example.test')).toBeVisible()
+})
