@@ -5,6 +5,10 @@ import sys
 
 REQUIRED = {"baseline", "dependencies"}
 FRONTENDS = {"www", "h5", "admin"}
+FOCUSED_FILES = {
+    "app": {".ts", ".tsx", ".css", ".otf", ".ttf"},
+    "public": {".png", ".svg", ".webp", ".txt"},
+}
 
 
 def scope(raw):
@@ -16,7 +20,8 @@ def scope(raw):
     for path in paths:
         if path.startswith("poc/"):
             continue
-        name = PurePosixPath(path).name
+        file = PurePosixPath(path)
+        name = file.name
         if name.endswith((".lock", ".lockb")) or name in {
             "package.json", "package-lock.json", "npm-shrinkwrap.json",
             "pnpm-lock.yaml", "DESIGN.md",
@@ -26,7 +31,10 @@ def scope(raw):
             continue
         parts = path.split("/")
         if (len(parts) < 4 or parts[0] != "apps" or parts[1] not in FRONTENDS
-                or parts[2] not in {"app", "public"} or not all(parts)):
+                or file.suffix not in FOCUSED_FILES.get(parts[2], ()) or not all(parts)):
+            return ["application"]
+        if ({"test", "tests", "__tests__"}.intersection(parts[3:-1])
+                or {"test", "spec", "config"}.intersection(file.stem.split("."))):
             return ["application"]
         apps.add(parts[1])
     return sorted(apps) if len(apps) <= 1 else ["application"]
