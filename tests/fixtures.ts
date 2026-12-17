@@ -22,6 +22,13 @@ if (
 ) {
   throw new Error('Tests require the disposable local services')
 }
+// Matches the disposable RustFS bootstrap identity in storage.sh. Never exported to the app.
+export const seedStorage = new AwsClient({
+  service: 's3',
+  region: 'us-east-1',
+  accessKeyId: 'local-only',
+  secretAccessKey: 'local-only-darwindex',
+})
 export const storage = new AwsClient({
   service: 's3',
   region: 'auto',

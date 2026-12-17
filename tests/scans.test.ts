@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { randomUUID, createHmac, createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
-import { admin, localSql, reference, sample, storage, bucket, catalogBucket } from './fixtures.js'
+import { admin, localSql, reference, sample, storage, seedStorage, bucket, catalogBucket } from './fixtures.js'
 
 const app = createApp()
 
@@ -2689,10 +2689,10 @@ test('pending and collected maps use only the published range revision and degra
     const digest = createHash('sha256').update(body).digest('hex')
     const key = '/ranges/' + digest + '.geojson'
     const url = catalogBucket + key
-    const upload = await storage.fetch(url, { method: 'PUT', body: corrupt ? '{}' : body })
+    const upload = await seedStorage.fetch(url, { method: 'PUT', body: corrupt ? '{}' : body })
     assert.ok(upload.ok)
     t.after(async () => {
-      await storage.fetch(url, { method: 'DELETE' })
+      await seedStorage.fetch(url, { method: 'DELETE' })
     })
     publish(JSON.stringify({ ...JSON.parse(profile), rangeDigest: digest }))
     return key
@@ -2732,7 +2732,7 @@ test('pending and collected maps use only the published range revision and degra
   const collected = 'dex/' + dex.entries[0].key + '/cards?cardId=' + id
   assert.deepEqual(await read(collected), area)
   assert.equal((await player().request(collected)).status, 404)
-  assert.ok((await storage.fetch(catalogBucket + key, { method: 'DELETE' })).ok)
+  assert.ok((await seedStorage.fetch(catalogBucket + key, { method: 'DELETE' })).ok)
   assert.equal(await read(collected), undefined)
   for (const malformed of [
     { ...area, properties: { ...area.properties, source: { en: ' ', zh: '测试' } } },
