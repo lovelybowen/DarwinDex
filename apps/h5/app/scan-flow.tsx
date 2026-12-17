@@ -34,7 +34,7 @@ type View =
   | { kind: 'loading' | 'unavailable' }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
-  | (PendingView & { save: () => Promise<void>; check: () => Promise<Receipt | null> })
+  | (PendingView & { save: () => Promise<number | void>; check: () => Promise<number | null> })
   | { kind: 'celebrate'; receipt: Receipt; art: Blob }
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
@@ -137,6 +137,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       try {
         const decision = await client.collection.save(id)
         if (signal.aborted || concealed) return
+        if (decision.receipt?.method === 'automatic') {
+          client.collection.clear(id)
+          return decision.currentCopies ?? decision.receipt.copies
+        }
         channel?.postMessage('collected')
         if (!(await collected(decision, art))) retry((n) => n + 1)
       } catch (error) {
@@ -152,7 +156,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         const decision = await client.collection.atDeadline(id)
         if (signal.aborted || concealed || !decision.receipt) return null
         if (decision.original && (await collected(decision, art))) return null
-        return decision.receipt
+        return decision.currentCopies ?? decision.receipt.copies
       } catch (error) {
         const code = (error as { code?: string })?.code
         if (code === 'forbidden' || code === 'unauthorized') signIn()

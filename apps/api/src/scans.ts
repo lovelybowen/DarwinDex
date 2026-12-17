@@ -105,7 +105,11 @@ export function playerScans(
     const owner = c.get('owner')
     await catchUp(owner)
     const { data } = await db
-      .rpc('dex_page', { owner_id: owner, after_key: c.req.valid('query').after })
+      .rpc('dex_page', {
+        owner_id: owner,
+        after_key: c.req.valid('query').after,
+        section: c.req.valid('query').section,
+      })
       .throwOnError()
     return c.json(DexPage.parse(data), 200)
   })

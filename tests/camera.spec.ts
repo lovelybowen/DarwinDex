@@ -1041,111 +1041,132 @@ test('waiting from the tap includes upload time and exits only at 60 seconds wit
   expect(writes).toEqual(['POST', 'PUT', 'POST'])
 })
 
-test('last scan becomes a pending card while away and keeps the original 29th minute deadline', async ({
-  page,
-  context,
-}) => {
-  await page.clock.install()
-  await camera(page, 'live')
-  const id = randomUUID()
-  const cardId = randomUUID()
-  const receivedAt = '2026-12-15T12:00:00Z'
-  const receipt = {
-    id,
-    submissionId: randomUUID(),
-    receivedAt,
-    status: 'queued' as const,
-    remaining: 0,
-    charged: 1 as const,
-  }
-  const writes: string[] = []
-  page.on('request', (r) => {
-    if (r.method() !== 'GET' && r.method() !== 'OPTIONS') writes.push(r.url())
-  })
-  await page.route('**/v1/player/scanner?*', (r) =>
-    r.fulfill({
-      json: scannerState({
-        active: receipt,
-        dailyRemaining: 0,
-        restriction: 'exhausted',
-        serverTime: '2026-12-15T12:01:00Z',
-      }),
-    }),
-  )
-  await page.route('**/' + id + '/photo?*', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
-  let ready = false
-  const identification = {
-    scientificName: 'Felis catus',
-    commonName: { zh: '家猫', en: 'Domestic Cat' },
-    traits: [{ zh: '白胸毛', en: 'White bib' }],
-    guide: { zh: '白胸毛', en: 'White bib' },
-  }
-  await page.route('**/observations/' + id + '?*', (r) =>
-    r.fulfill({
-      json: ready
-        ? { id, stage: 'identified', identification, cardId, drawing: 'ready' }
-        : { id, stage: 'identifying', identification: null },
-    }),
-  )
-  await page.route('**/' + id + '/card?*', (r) =>
-    r.fulfill({
-      json: {
-        id: cardId,
-        nickname: 'Scout',
-        rarity: 'common',
-        foundOn: '2026-12-15',
-        createdAt: '2026-12-15T12:02:00Z',
-        expiresAt: '2026-12-15T12:32:00Z',
-        serverTime: '2026-12-15T12:31:05Z',
-        stats: [58, 62, 44, 86, 65, 70],
-        introduction: { zh: '家猫', en: 'Domestic Cat' },
-        fact: { zh: '胡须', en: 'Whiskers' },
-      },
-    }),
-  )
-  await page.route('**/' + id + '/illustration?*', (r) =>
-    r.fulfill({ body: art, contentType: 'image/png' }),
-  )
-  const art = await sharp('tests/fixtures/01D.png').resize(1024, 1024).png().toBuffer()
-  await page.goto('/')
-  await expect(page.getByText('38%')).toBeVisible()
-  await context.setOffline(true)
-  await expect(page.getByText(/Connection lost/)).toBeVisible()
-  await expect(page.getByText('38%')).toBeVisible()
-  await page.getByText('Dex', { exact: true }).click()
-  ready = true
-  await context.setOffline(false)
-  await expect(page.locator('header')).toHaveText('MY DEX')
-  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
-  await expect(page.getByText('100%')).toBeVisible()
-  await expect(page.getByText(/Auto-save to Dex in 00:5[0-5]/)).toBeVisible()
-  await expect(page.getByText('All scans used')).toHaveCount(0)
-  await expect(page.getByText('DR. LIN', { exact: true })).toHaveCount(0)
-  let checked = false
-  await page.route('**/v1/player/cards/' + cardId + '?*', (r) => {
-    checked = true
-    return r.fulfill({
-      json: {
+for (const late of [false, true])
+  test(
+    late
+      ? 'a delayed save with an automatic receipt keeps the current card open'
+      : 'last scan becomes a pending card while away and keeps the original 29th minute deadline',
+    async ({ page, context }) => {
+      await page.clock.install()
+      await camera(page, 'live')
+      const id = randomUUID()
+      const cardId = randomUUID()
+      const receivedAt = '2026-12-15T12:00:00Z'
+      const receipt = {
+        id,
+        submissionId: randomUUID(),
+        receivedAt,
+        status: 'queued' as const,
+        remaining: 0,
+        charged: 1 as const,
+      }
+      const writes: string[] = []
+      page.on('request', (r) => {
+        if (r.method() !== 'GET' && r.method() !== 'OPTIONS') writes.push(r.url())
+      })
+      await page.route('**/v1/player/scanner?*', (r) =>
+        r.fulfill({
+          json: scannerState({
+            active: receipt,
+            dailyRemaining: 0,
+            restriction: 'exhausted',
+            serverTime: '2026-12-15T12:01:00Z',
+          }),
+        }),
+      )
+      await page.route('**/' + id + '/photo?*', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
+      let ready = false
+      const identification = {
+        scientificName: 'Felis catus',
+        commonName: { zh: '家猫', en: 'Domestic Cat' },
+        traits: [{ zh: '白胸毛', en: 'White bib' }],
+        guide: { zh: '白胸毛', en: 'White bib' },
+      }
+      await page.route('**/observations/' + id + '?*', (r) =>
+        r.fulfill({
+          json: ready
+            ? { id, stage: 'identified', identification, cardId, drawing: 'ready' }
+            : { id, stage: 'identifying', identification: null },
+        }),
+      )
+      await page.route('**/' + id + '/card?*', (r) =>
+        r.fulfill({
+          json: {
+            id: cardId,
+            nickname: 'Scout',
+            rarity: 'common',
+            foundOn: '2026-12-15',
+            createdAt: '2026-12-15T12:02:00Z',
+            expiresAt: '2026-12-15T12:32:00Z',
+            serverTime: '2026-12-15T12:31:05Z',
+            stats: [58, 62, 44, 86, 65, 70],
+            introduction: { zh: '家猫', en: 'Domestic Cat' },
+            fact: { zh: '胡须', en: 'Whiskers' },
+          },
+        }),
+      )
+      await page.route('**/' + id + '/illustration?*', (r) =>
+        r.fulfill({ body: art, contentType: 'image/png' }),
+      )
+      const art = await sharp('tests/fixtures/01D.png').resize(1024, 1024).png().toBuffer()
+      await page.goto('/')
+      await expect(page.getByText('38%')).toBeVisible()
+      await context.setOffline(true)
+      await expect(page.getByText(/Connection lost/)).toBeVisible()
+      await expect(page.getByText('38%')).toBeVisible()
+      await page.getByText('Dex', { exact: true }).click()
+      ready = true
+      await context.setOffline(false)
+      await expect(page.locator('header')).toHaveText('MY DEX')
+      await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+      await expect(page.getByText('100%')).toBeVisible()
+      await expect(page.getByText(/Auto-save to Dex in 00:5[0-5]/)).toBeVisible()
+      await expect(page.getByText('All scans used')).toHaveCount(0)
+      await expect(page.getByText('DR. LIN', { exact: true })).toHaveCount(0)
+      let checked = false
+      const decision = {
         id: cardId,
         original: false,
         status: 'collected',
+        currentCopies: 2,
         receipt: { copies: 1, firstXp: 50, method: 'automatic' },
-      },
-    })
-  })
-  await page.getByText('View original photo').click()
-  const viewer = page.getByRole('dialog')
-  await expect(viewer.getByText('2/2')).toBeVisible()
-  await page.clock.fastForward(56000)
-  await expect.poll(() => checked).toBe(true)
-  await expect(viewer.getByText('2/2')).toBeVisible()
-  await viewer.getByText('BACK TO CARD').click()
-  await expect(page.getByText('MY CARD')).toBeVisible()
-  await expect(page.getByText('SAVE TO DEX')).toHaveCount(0)
-  await expect(page.getByText('SHARE')).toBeDisabled()
-  await expect(page.getByText('NEW SPECIES!')).toHaveCount(0)
-  expect(writes).toEqual([])
-})
+      }
+      if (late) {
+        await page.clock.fastForward(52000)
+        const post = page.waitForRequest('**/v1/player/cards/' + cardId + '/save')
+        let reply!: () => void
+        const committed = new Promise<void>((resolve) => {
+          reply = resolve
+        })
+        await page.route('**/v1/player/cards/' + cardId + '/save', async (route) => {
+          await committed
+          await route.fulfill({ json: decision })
+        })
+        await page.getByRole('button', { name: 'SAVE TO DEX', exact: true }).click()
+        await post
+        await page.clock.fastForward(4000)
+        reply()
+      } else {
+        await page.route('**/v1/player/cards/' + cardId + '?*', (r) => {
+          checked = true
+          return r.fulfill({ json: decision })
+        })
+        await page.getByText('View original photo').click()
+        const viewer = page.getByRole('dialog')
+        await expect(viewer.getByText('2/2')).toBeVisible()
+        await page.clock.fastForward(56000)
+        await expect.poll(() => checked).toBe(true)
+        await expect(viewer.getByText('2/2')).toBeVisible()
+        await viewer.getByText('BACK TO CARD').click()
+      }
+      await expect(page.getByText('2 CARDS')).toBeVisible()
+      await expect(page.getByText('MY CARD')).toBeVisible()
+      await expect(page.getByText('SAVE TO DEX')).toHaveCount(0)
+      await expect(page.getByText('SHARE')).toBeDisabled()
+      await expect(page.getByText('NEW SPECIES!')).toHaveCount(0)
+      expect(writes).toHaveLength(late ? 1 : 0)
+    },
+  )
 
 test('unconfirmed receipt stays pending while away and is looked up before any retry', async ({
   page,

@@ -1451,7 +1451,7 @@ test('exactly at the deadline automatic settlement wins, and delayed processing 
   assert.partialDeepStrictEqual(await p.scanner(), { returning: true, collectedToday: 1, unread: true })
 })
 
-async function offlineTick() {
+async function offlineTick(expected = 200) {
   const token = randomUUID()
   const previous = process.env.SCAN_RECOVERY_SECRET
   process.env.SCAN_RECOVERY_SECRET = token
@@ -1463,7 +1463,7 @@ async function offlineTick() {
   try {
     assert.equal((await tick(randomUUID())).status, 404)
     const result = await tick(token)
-    assert.equal(result.status, 200)
+    assert.equal(result.status, expected)
     return await result.json()
   } finally {
     if (previous === undefined) delete process.env.SCAN_RECOVERY_SECRET
@@ -1579,6 +1579,7 @@ test('automatic tick racing a manual save never doubles a same-species first rew
   })
   assert.partialDeepStrictEqual(await (await a.save()).json(), {
     original: false,
+    currentCopies: 2,
     receipt: { method: 'automatic', dailyXp: 10, firstXp: 50, copies: 1 },
   })
   assert.equal(
@@ -1612,7 +1613,7 @@ test('returning to the scanner or Dex catches up an overdue card even before a m
   }
   assert.equal(
     localSql(`select not has_function_privilege('anon','public.collect_due(uuid)','execute')
-    and not has_function_privilege('authenticated','public.dex_page(uuid,uuid)','execute')`),
+    and not has_function_privilege('authenticated','public.dex_page(uuid,text,text)','execute')`),
     't',
   )
 })
@@ -1621,12 +1622,7 @@ test('an invalid reward snapshot defers only its owner and can be retried withou
   const a = await readyCard()
   const b = await readyCard()
   const vars = { a: a.id, b: b.id }
-  const secret = randomUUID()
-  const before = process.env.SCAN_RECOVERY_SECRET
-  process.env.SCAN_RECOVERY_SECRET = secret
   t.after(() => {
-    if (before) process.env.SCAN_RECOVERY_SECRET = before
-    else delete process.env.SCAN_RECOVERY_SECRET
     localSql("update public.player_cards set reward_version='xp-v1' where id=:'a'", vars)
   })
   localSql(
@@ -1635,14 +1631,8 @@ test('an invalid reward snapshot defers only its owner and can be retried withou
      update public.player_cards set reward_version='invalid' where id=:'a'`,
     vars,
   )
-  const tick = () =>
-    app.request('/internal/scan-recovery', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + secret },
-    })
-  const first = await tick()
-  assert.equal(first.status, 503)
-  assert.equal((await first.json()).errors, 1)
+  const first = await offlineTick(503)
+  assert.equal(first.errors, 1)
   assert.equal(
     localSql("select card_id=:'b' from public.card_collections where card_id in (:'a',:'b')", vars),
     't',
@@ -1655,9 +1645,58 @@ test('an invalid reward snapshot defers only its owner and can be retried withou
     "update public.player_cards set reward_version='xp-v1',retry_collection_at=now() where id=:'a'",
     vars,
   )
-  assert.equal((await tick()).status, 200)
+  await offlineTick()
   assert.equal(
     localSql(`select count(*),sum(xp) from public.xp_events where card_id in (:'a',:'b')`, vars),
     '4|120',
   )
+})
+
+test('Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change', async (t) => {
+  const { p, id } = await readyCard()
+  const prefix = randomUUID()
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const vars = { id, prefix, species }
+  t.after(() => {
+    localSql(
+      `delete from public.scan_pauses where species_id=:'species';
+      delete from public.published_scan_species where species_id like :'prefix'||'%'`,
+      vars,
+    )
+  })
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity)
+    select :'prefix'||n,gen_random_uuid(),array[:'prefix'||n], 'Fixture '||n,'匿名','Private',true,'rare'
+    from generate_series(1,35)n`,
+    vars,
+  )
+  const first = await (await p.request('dex')).json()
+  assert.equal(first.entries.length, 30)
+  assert.ok(first.next)
+  const next = () => p.request('dex?after=' + first.next)
+  const second = await (await next()).json()
+  assert.equal(second.restart, false)
+  assert.equal(second.entries.length, 6)
+  assert.ok(!JSON.stringify(first).includes('Private'))
+  localSql(
+    "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+    vars,
+  )
+  const updated = await (await next()).json()
+  assert.equal(updated.restart, true)
+  assert.partialDeepStrictEqual(updated.entries[0], { coverId: id, unread: true })
+  localSql("insert into public.scan_pauses(species_id) values (:'species')", vars)
+  const open = await (await p.request('dex?after=' + updated.next)).json()
+  assert.partialDeepStrictEqual(open, {
+    section: 'open',
+    order: 'recent',
+    restart: true,
+    collectedSpecies: 0,
+    pausedSpecies: 1,
+    openSpecies: 35,
+  })
+  assert.ok(!JSON.stringify(open.entries).includes(id))
+  const paused = await (await p.request('dex?section=paused')).json()
+  assert.equal(paused.entries.length, 1)
+  assert.partialDeepStrictEqual(paused.entries[0], { coverId: id, unread: true, available: false })
 })

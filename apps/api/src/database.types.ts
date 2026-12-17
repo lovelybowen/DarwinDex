@@ -1146,7 +1146,7 @@ export type Database = {
         Returns: undefined;
       };
       dex_page: {
-        Args: { after_key?: string; owner_id: string };
+        Args: { after_key?: string; owner_id: string; section?: string };
         Returns: Json;
       };
       due_scan_fees: {
@@ -1186,6 +1186,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      next_collection_check: { Args: { owner_id: string }; Returns: string };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;

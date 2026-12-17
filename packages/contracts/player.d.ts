@@ -2318,6 +2318,7 @@ export interface paths {
             parameters: {
                 query?: {
                     after?: string;
+                    section?: "open" | "paused";
                 };
                 header: {
                     "x-player-id": string;
@@ -2586,6 +2587,7 @@ export interface components {
             /** @description This request performed the manual save. Deduplicate playback by card ID. */
             original: boolean;
             receipt: components["schemas"]["CollectionReceipt"];
+            currentCopies?: number | null;
         };
         CollectionReceipt: {
             /** @enum {string} */
@@ -2619,8 +2621,13 @@ export interface components {
             unread: boolean;
             openSpecies: number;
             collectedSpecies: number;
-            /** Format: uuid */
             next: string | null;
+            /** @enum {string} */
+            section: "open" | "paused";
+            /** @enum {string} */
+            order: "recent";
+            pausedSpecies: number;
+            restart: boolean;
             entries: {
                 /** Format: uuid */
                 key: string;

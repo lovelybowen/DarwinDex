@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import type { Receipt } from './collection-client'
 import { Icon as KeyIcon } from './viewfinder'
 import { Guide, type GuideData } from './guide'
 import { Handheld } from './handheld'
@@ -141,23 +140,23 @@ export function PendingCard({
 }: {
   view: PendingView
   english: boolean
-  save: () => Promise<void>
-  check: () => Promise<Receipt | null>
+  save: () => Promise<number | void>
+  check: () => Promise<number | null>
   dex: () => void
   scan: () => void
 }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const left = useCountdown(view)
-  const [receipt, setReceipt] = useState<Receipt>()
+  const [copies, setCopies] = useState<number>()
   useEffect(() => {
-    if (left || saving || receipt) return
+    if (left || saving || copies) return
     let closed = false
     let timer: number | undefined
     async function verify() {
       const result = await check()
       if (closed) return
-      if (result) setReceipt(result)
+      if (result) setCopies(result)
       else timer = window.setTimeout(verify, 3000)
     }
     void verify()
@@ -165,13 +164,14 @@ export function PendingCard({
       closed = true
       clearTimeout(timer)
     }
-  }, [left, saving, receipt, check])
+  }, [left, saving, copies, check])
   async function submit() {
     if (saving || !left) return
     setSaving(true)
     setFailed(false)
     try {
-      await save()
+      const result = await save()
+      if (result) setCopies(result)
     } catch {
       setFailed(true)
     } finally {
@@ -198,7 +198,7 @@ export function PendingCard({
   }, [panel])
   const close = () => dialog.current?.close()
   const original = panel === 'photo'
-  const title = receipt ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
+  const title = copies ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
   const picture = tr('像素插画', 'PIXEL ART')
   const source = tr('原照', 'ORIGINAL')
   return (
@@ -206,7 +206,7 @@ export function PendingCard({
       english={english}
       title={title}
       secondary={
-        receipt ? (
+        copies ? (
           <nav className={scanner.nav}>
             <button data-key="side" onClick={dex} className={scanner.unread}>
               <KeyIcon name="grid" />
@@ -214,12 +214,7 @@ export function PendingCard({
             </button>
             <div className={scanner.display}>
               {name}
-              <strong>
-                {tr(
-                  receipt.copies + ' 张卡',
-                  receipt.copies + (receipt.copies === 1 ? ' CARD' : ' CARDS'),
-                )}
-              </strong>
+              <strong>{tr(copies + '\u00a0张卡', copies + (copies === 1 ? ' CARD' : ' CARDS'))}</strong>
             </div>
             <button data-key="side" disabled aria-describedby="pending-actions">
               <KeyIcon name="share" />
@@ -253,7 +248,7 @@ export function PendingCard({
         )
       }
       primary={
-        receipt ? (
+        copies ? (
           <button data-key="main" onClick={scan}>
             <KeyIcon name="camera" />
             {tr('再次扫描', 'SCAN AGAIN')}
@@ -308,18 +303,18 @@ export function PendingCard({
             {tr('发现者', 'Found by')} <span>{card.nickname}</span>
             <br />
             {date}
-            {receipt && (
+            {copies && (
               <span className={s.count}>
                 {tr(
-                  '已收藏 ' + receipt.copies + ' 次',
-                  receipt.copies === 1 ? 'Collected once' : 'Collected ' + receipt.copies + ' times',
+                  '已收藏 ' + copies + '\u00a0次',
+                  copies === 1 ? 'Collected once' : 'Collected ' + copies + ' times',
                 )}
               </span>
             )}
           </div>
         </article>
         <p id="pending-actions" className={s.note}>
-          {receipt
+          {copies
             ? tr('分享暂不可用。', 'Sharing is unavailable.')
             : tr('卡面预览和丢弃暂不可用。', 'Card preview and discard are unavailable.')}
         </p>

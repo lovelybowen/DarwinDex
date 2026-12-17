@@ -70,6 +70,12 @@ export function Dex({
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [page, setPage] = useState<Page>()
   const [failed, setFailed] = useState(false)
+  const [paused, setPaused] = useState(false)
+  function switchSection() {
+    setPage(undefined)
+    setAfter(undefined)
+    setPaused((v) => !v)
+  }
   const [after, setAfter] = useState<string>()
   const [revision, refresh] = useState(0)
   const reload = () => {
@@ -79,29 +85,26 @@ export function Dex({
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    let timer: number | undefined
     async function read() {
       setFailed(false)
       const { data, error } = await api.GET('/v1/player/dex', {
-        params: { header: { 'x-player-id': playerId }, query: { after } },
+        params: {
+          header: { 'x-player-id': playerId },
+          query: { after, section: paused ? 'paused' : 'open' },
+        },
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
       })
       if (signal.aborted) return
       if (error?.code === 'unauthorized' || error?.code === 'forbidden') return signIn()
       if (!data) throw new Error('Dex unavailable')
       setPage((prev) => {
-        if (!after || !prev) return data
+        if (!after || !prev || data.restart) return data
         const existing = new Set(prev.entries.map((entry) => entry.key))
         return {
           ...data,
           entries: [...prev.entries, ...data.entries.filter((entry) => !existing.has(entry.key))],
         }
       })
-      if (data.nextDeadline)
-        timer = window.setTimeout(
-          reload,
-          Math.max(1000, Date.parse(data.nextDeadline) - Date.parse(data.serverTime)),
-        )
     }
     void read().catch(() => {
       if (!signal.aborted) setFailed(true)
@@ -111,45 +114,61 @@ export function Dex({
     window.addEventListener('online', reload)
     return () => {
       controller.abort()
-      clearTimeout(timer)
       channel?.close()
       window.removeEventListener('online', reload)
     }
-  }, [playerId, after, revision, signIn])
+  }, [playerId, after, revision, signIn, paused])
+  // A slow page fetch cannot cancel the refresh for a card coming due.
+  useEffect(() => {
+    if (!page?.nextDeadline) return
+    const timer = window.setTimeout(
+      reload,
+      Math.max(1000, Date.parse(page.nextDeadline) - Date.parse(page.serverTime)),
+    )
+    return () => clearTimeout(timer)
+  }, [page])
   return (
     <Handheld
       english={english}
       title={tr('我的图鉴', 'MY DEX')}
       secondary={
-        <nav className={scanner.nav + ' ' + s.nav}>
-          <button
-            type="button"
-            data-key="side"
-            className={page?.unread ? scanner.unread : undefined}
-            aria-current="page"
-            onClick={reload}
-          >
-            <Icon name="grid" />
-            {tr('图鉴', 'DEX')}
-          </button>
-          <div className={scanner.display}>
-            {tr('物种', 'SPECIES')}
-            <strong>
-              <Icon name="paw" />
-              {page?.openSpecies ? page.collectedSpecies + '/' + page.openSpecies : '—'}
-            </strong>
-          </div>
-          <button type="button" data-key="side" onClick={profile}>
-            <Icon name="profile" />
-            {tr('个人资料', 'PROFILE')}
-          </button>
-        </nav>
+        !paused && (
+          <nav className={scanner.nav + ' ' + s.nav}>
+            <button
+              type="button"
+              data-key="side"
+              className={page?.unread ? scanner.unread : undefined}
+              aria-current="page"
+              onClick={reload}
+            >
+              <Icon name="grid" />
+              {tr('图鉴', 'DEX')}
+            </button>
+            <div className={scanner.display}>
+              {tr('物种', 'SPECIES')}
+              <strong>
+                <Icon name="paw" />
+                {page?.openSpecies ? page.collectedSpecies + '/' + page.openSpecies : '—'}
+              </strong>
+            </div>
+            <button type="button" data-key="side" onClick={profile}>
+              <Icon name="profile" />
+              {tr('个人资料', 'PROFILE')}
+            </button>
+          </nav>
+        )
       }
       primary={
-        <button type="button" data-key="main" onClick={scan}>
-          <Icon name="camera" />
-          {tr('扫描', 'SCAN')}
-        </button>
+        paused ? (
+          <button type="button" data-key="neutral" onClick={switchSection}>
+            {tr('返回图鉴', 'BACK TO DEX')}
+          </button>
+        ) : (
+          <button type="button" data-key="main" onClick={scan}>
+            <Icon name="camera" />
+            {tr('扫描', 'SCAN')}
+          </button>
+        )
       }
     >
       <section className={s.page}>
@@ -162,46 +181,113 @@ export function Dex({
         )}
         {page && (
           <>
-            <div className={s.tools}>
-              <button disabled>
-                <Icon name="filter" />
-                {tr('全部物种', 'All species')}
-              </button>
-              <button disabled>{tr('最近发现', 'Recent')} ↓</button>
-            </div>
-            {!page.entries.some((e) => e.coverId) && (
-              <p>{tr('扫描动物，点亮图鉴。', 'Scan an animal to light up its spot.')}</p>
+            {paused ? (
+              <>
+                <h1>{tr('暂停收集的物种', 'Paused species')}</h1>
+                <p>
+                  {tr(
+                    '这些卡片仍属于你。暂停期间不计入开放图鉴进度。',
+                    'These cards are still yours. They don’t count toward the open Dex while collection is paused.',
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className={s.tools}>
+                  <button disabled aria-describedby="dex-tools">
+                    <Icon name="filter" />
+                    {tr('全部物种', 'All species')}
+                  </button>
+                  <button disabled aria-describedby="dex-tools">
+                    {tr('最近发现', 'Recent')} ↓
+                  </button>
+                </div>
+                {!page.entries.some((e) => e.coverId) && (
+                  <p>{tr('扫描动物，点亮图鉴。', 'Scan an animal to light up its spot.')}</p>
+                )}
+                {page.pausedSpecies > 0 && (
+                  <button type="button" className={s.more} onClick={switchSection}>
+                    {tr('暂停收集的物种', 'Paused species')} · {page.pausedSpecies}
+                  </button>
+                )}
+              </>
             )}
-            <div className={s.grid}>
+            <div className={paused ? s.paused : s.grid}>
               {page.entries.map((entry) => {
                 const tier = tiers[entry.rarity]
                 return (
                   <article key={entry.key}>
-                    <div className={s.image}>
-                      {entry.coverId ? (
-                        <Cover key={entry.coverId} playerId={playerId} id={entry.coverId} />
-                      ) : (
-                        <svg viewBox="0 0 100 100" aria-hidden>
-                          <path fillRule="evenodd" fill="currentColor" d={shapes[entry.silhouette]} />
-                        </svg>
-                      )}
-                      {entry.unread && <b>NEW</b>}
-                      {entry.copies > 0 && <span>×{entry.copies}</span>}
-                    </div>
-                    <div className={s.name}>{entry.commonName?.[english ? 'en' : 'zh'] ?? '???'}</div>
-                    <span className={s.badge} style={{ backgroundColor: 'var(--' + tier[2] + ')' }}>
-                      {tier[english ? 1 : 0]}
-                    </span>
-                    {!entry.available && <div>{tr('已暂停', 'Paused')}</div>}
+                    {paused && entry.coverId ? (
+                      <>
+                        <div className={s.image}>
+                          <Cover id={entry.coverId} playerId={playerId} />
+                          {entry.unread && <b>NEW</b>}
+                        </div>
+                        <div>
+                          <div className={s.name}>{entry.commonName?.[english ? 'en' : 'zh']}</div>
+                          <span>
+                            {tr(
+                              entry.copies + '\u00a0张卡 · 已暂停收集',
+                              entry.copies +
+                                (entry.copies === 1 ? ' card' : ' cards') +
+                                ' · Collection paused',
+                            )}
+                          </span>
+                        </div>
+                        <button disabled aria-describedby="dex-tools">
+                          {tr('查看卡片', 'View cards')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className={s.image}>
+                          {entry.coverId ? (
+                            <Cover key={entry.coverId} playerId={playerId} id={entry.coverId} />
+                          ) : (
+                            <svg viewBox="0 0 100 100" aria-hidden>
+                              <path
+                                fillRule="evenodd"
+                                fill="currentColor"
+                                d={shapes[entry.silhouette]}
+                              />
+                            </svg>
+                          )}
+                          {entry.unread && <b>NEW</b>}
+                          {entry.copies > 0 && <span>×{entry.copies}</span>}
+                        </div>
+                        <div className={s.name}>
+                          {entry.commonName?.[english ? 'en' : 'zh'] ?? '???'}
+                        </div>
+                        <span className={s.badge} style={{ backgroundColor: 'var(--' + tier[2] + ')' }}>
+                          {tier[english ? 1 : 0]}
+                        </span>
+                      </>
+                    )}
                   </article>
                 )
               })}
             </div>
+            {paused && (
+              <p>
+                {tr(
+                  '恢复收集后，这些卡片会回到图鉴中。',
+                  'You’ll see them back in your Dex when collection resumes.',
+                )}
+              </p>
+            )}
             {page.next && (
               <button type="button" className={s.more} onClick={() => setAfter(page.next!)}>
                 {tr('加载更多', 'Load more')}
               </button>
             )}
+            <p id="dex-tools" className={s.note}>
+              {paused
+                ? tr('卡片详情暂未开放。', 'Card details are not available yet.')
+                : tr(
+                    '筛选、排序与卡片详情暂未开放。',
+                    'Filters, sorting and card details are not available yet.',
+                  )}
+            </p>
           </>
         )}
       </section>

@@ -656,6 +656,12 @@
           },
           "receipt": {
             "$ref": "#/components/schemas/CollectionReceipt"
+          },
+          "currentCopies": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "exclusiveMinimum": true
           }
         },
         "required": [
@@ -799,7 +805,27 @@
           "next": {
             "type": "string",
             "nullable": true,
-            "format": "uuid"
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paused"
+            ]
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "recent"
+            ]
+          },
+          "pausedSpecies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "restart": {
+            "type": "boolean"
           },
           "entries": {
             "type": "array",
@@ -887,6 +913,10 @@
           "openSpecies",
           "collectedSpecies",
           "next",
+          "section",
+          "order",
+          "pausedSpecies",
+          "restart",
           "entries"
         ]
       }
@@ -4924,10 +4954,22 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "pattern": "^[a-f0-9]{32}$"
             },
             "required": false,
             "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "paused"
+              ]
+            },
+            "required": false,
+            "name": "section",
             "in": "query"
           },
           {

@@ -259,6 +259,7 @@ export const CardDecision = z
       .boolean()
       .describe('This request performed the manual save. Deduplicate playback by card ID.'),
     receipt: CollectionReceipt.nullable(),
+    currentCopies: z.number().int().positive().nullable().optional(),
   })
   .openapi('CardDecision')
 const decisionResponses = {
@@ -296,6 +297,7 @@ export const collectedIllustration = createRoute({
   },
 })
 
+const dexCursor = z.string().regex(/^[a-f0-9]{32}$/)
 export const DexPage = z
   .object({
     serverTime: z.iso.datetime({ offset: true }),
@@ -303,7 +305,11 @@ export const DexPage = z
     unread: z.boolean(),
     openSpecies: z.number().int().nonnegative(),
     collectedSpecies: z.number().int().nonnegative(),
-    next: z.uuid().nullable(),
+    next: dexCursor.nullable(),
+    section: z.enum(['open', 'paused']),
+    order: z.literal('recent'),
+    pausedSpecies: z.number().int().nonnegative(),
+    restart: z.boolean(),
     entries: z.array(
       z.object({
         key: z.uuid(),
@@ -331,7 +337,10 @@ export const dexPage = createRoute({
   method: 'get',
   path: '/v1/player/dex',
   security,
-  request: { headers, query: z.object({ after: z.uuid().optional() }) },
+  request: {
+    headers,
+    query: z.object({ after: dexCursor.optional(), section: z.enum(['open', 'paused']).optional() }),
+  },
   responses: {
     200: reply(
       'Latest owned covers and anonymous open slots. Viewing the grid does not mark cards read.',
