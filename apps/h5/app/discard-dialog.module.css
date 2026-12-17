@@ -30,14 +30,14 @@
 .summary {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--gap);
   align-items: center;
 }
 .summary img {
   width: 56px;
   aspect-ratio: 1;
   border: var(--outline);
-  border-radius: 6px;
+  border-radius: var(--key);
 }
 .summary b,
 .sheet h2 {
@@ -68,22 +68,28 @@
   font-size: 0.875rem;
 }
 .sheet p {
-  margin: 10px 0;
+  margin: var(--gap) 0;
 }
 .sheet p:lang(en) {
   line-height: 1.1;
 }
 .sheet .warning {
+  color: var(--gold);
+  border: 1px solid var(--field-border);
+  border-radius: var(--key);
+  padding: var(--micro) var(--gap);
+}
+.sheet .failure {
   color: var(--danger);
 }
 .sheet p + div {
-  margin-top: 10px;
+  margin-top: var(--gap);
 }
 .sheet button.keep {
   display: block;
   width: 100%;
   min-height: var(--action-min);
-  margin: 30px auto 0;
+  margin: var(--section) auto 0;
   border: var(--outline);
   border-radius: var(--key);
   padding: var(--micro) var(--gap);
@@ -100,7 +106,7 @@
 }
 .sheet button.confirm {
   display: block;
-  margin: 16px auto 0;
+  margin: var(--gap) auto 0;
   color: var(--danger);
   text-decoration: underline;
   text-underline-offset: var(--micro);
@@ -111,6 +117,7 @@
   color: var(--muted);
   background: var(--raised);
   box-shadow: none;
+  text-decoration: none;
 }
 @media (max-height: 760px) {
   .sheet {
@@ -118,7 +125,7 @@
   }
   .sheet button.keep,
   .sheet button.confirm {
-    margin-top: 12px;
+    margin-top: var(--gap);
   }
 }
 @media (max-height: 500px) and (min-width: 540px) {

@@ -1752,7 +1752,7 @@ test('discard revokes all access, removes stored content once and preserves quot
   for (const asset of ['card', 'photo', 'illustration'])
     assert.equal((await p.request(path + asset + query)).status, 404)
   assert.equal((await p.request('cards/' + id + '/illustration')).status, 404)
-  assert.equal((await p.request('cards/' + id + '/save', key)).status, 404)
+  assert.equal((await p.request('cards/' + id + '/save', key)).status, 409)
   await assert.rejects(saveIllustration(observation, oldBytes), /Discarded scan/)
   await reportCall(observation, observation + '/illustration', 'saved')
   await recovery.resume(observation)
@@ -1769,7 +1769,7 @@ test('discard revokes all access, removes stored content once and preserves quot
     localSql(
       `select stage,identification is null,micros,reconciled_at is not null,
       (select count(*) from public.player_growth where player_id=:'owner'),
-      (select count(*) from public.discard_requests where card_id=:'card')
+      (select count(*) from public.card_operations where card_id=:'card')
     from public.scan_tasks join public.scan_reservations using(observation_id) where observation_id=:'id'`,
       { owner: p.id, id: observation, card: id },
     ),
@@ -1838,7 +1838,8 @@ test('a manual save racing discard leaves one durable disposition', async () => 
   const result = await d.json()
   assert.ok(['collected', 'discarded'].includes(result.status))
   const collected = result.status === 'collected'
-  assert.equal(s.status, collected ? 200 : 404)
+  assert.equal(s.status, 200)
+  if (!collected) assert.deepEqual(await s.json(), result)
   assert.deepEqual(await (await discard()).json(), result)
   assert.equal(
     localSql(
@@ -1856,8 +1857,26 @@ test('a manual save racing discard leaves one durable disposition', async () => 
   })
   assert.equal(
     localSql(`select not has_table_privilege('authenticated','public.card_discards','select')
-    and not has_function_privilege('anon','public.discard_decision(uuid,text,uuid,uuid,uuid,boolean)','execute')
+    and not has_function_privilege('anon','public.pending_decision(uuid,text,uuid,uuid,uuid,text)','execute')
     and not has_function_privilege('authenticated','public.claim_discard_cleanup(uuid)','execute')`),
     't',
   )
+})
+
+test('save and discard cannot reuse a request ID for a different card in either direction', async () => {
+  const a = await readyCard()
+  const saved = await (await a.save()).json()
+  assert.equal((await a.discard()).status, 409)
+  const b = await readyCard(a.p)
+  assert.equal((await b.discard(a.key.requestId)).status, 409)
+  assert.deepEqual(await (await a.decision()).json(), saved)
+  assert.equal((await (await b.decision()).json()).status, 'pending')
+  const discarded = await (await b.discard()).json()
+  const lateSave = randomUUID()
+  assert.deepEqual(await (await b.save(lateSave)).json(), discarded)
+  const c = await readyCard(a.p)
+  assert.equal((await c.save(lateSave)).status, 409)
+  assert.equal((await c.save(b.key.requestId)).status, 409)
+  assert.deepEqual(await (await b.decision()).json(), discarded)
+  assert.equal((await (await c.decision()).json()).status, 'pending')
 })

@@ -1,6 +1,7 @@
 import type createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
+export type CardAction = 'save' | 'discard'
 export type Decision = components['schemas']['CardDecision']
 export type Receipt = NonNullable<components['schemas']['CollectionReceipt']>
 
@@ -14,7 +15,7 @@ export function collectionClient(
   signal: () => AbortSignal,
 ) {
   const key = 'pending-save.' + scope
-  type Attempt = { id: string; requestId: string; action?: 'save' | 'discard' }
+  type Attempt = { id: string; requestId: string; action?: CardAction }
   let latest: Attempt | undefined
   function pending(): Attempt | undefined {
     if (latest) return latest
@@ -50,7 +51,7 @@ export function collectionClient(
     const attempt = pending()
     if (attempt) return check(attempt)
   }
-  async function decide(id: string, action: 'save' | 'discard') {
+  async function decide(id: string, action: CardAction) {
     const previous = pending()
     if (previous?.id === id) {
       const state = await check(previous)

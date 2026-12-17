@@ -1,3 +1,4 @@
+import type { CardAction } from './collection-client'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Icon as KeyIcon } from './viewfinder'
@@ -141,18 +142,18 @@ export function PendingCard({
 }: {
   view: PendingView
   english: boolean
-  decide: (action: 'save' | 'discard') => Promise<number | void>
+  decide: (action: CardAction) => Promise<number | void>
   check: () => Promise<number | null>
   dex: () => void
   scan: () => void
 }) {
-  const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState<'save' | 'discard'>()
+  const [submitting, setSubmitting] = useState(false)
+  const [failed, setFailed] = useState<CardAction>()
   const [confirming, setConfirming] = useState(false)
   const left = useCountdown(view)
   const [copies, setCopies] = useState<number>()
   useEffect(() => {
-    if ((left && failed !== 'discard') || saving || copies) return
+    if ((left && failed !== 'discard') || submitting || copies) return
     let closed = false
     let timer: number | undefined
     async function verify() {
@@ -167,10 +168,10 @@ export function PendingCard({
       closed = true
       clearTimeout(timer)
     }
-  }, [left === 0, saving, copies, check, failed])
-  async function submit(action: 'save' | 'discard') {
-    if (saving || !left) return
-    setSaving(true)
+  }, [left === 0, submitting, copies, check, failed])
+  async function submit(action: CardAction) {
+    if (submitting || !left) return
+    setSubmitting(true)
     setFailed(undefined)
     try {
       const result = await decide(action)
@@ -178,7 +179,7 @@ export function PendingCard({
     } catch {
       setFailed(action)
     } finally {
-      setSaving(false)
+      setSubmitting(false)
     }
   }
   const { card, identification } = view
@@ -244,7 +245,7 @@ export function PendingCard({
               <button
                 type="button"
                 className={s.discard}
-                disabled={saving || !left}
+                disabled={submitting || !left}
                 onClick={() => setConfirming(true)}
                 aria-haspopup="dialog"
               >
@@ -263,9 +264,9 @@ export function PendingCard({
             {tr('再次扫描', 'SCAN AGAIN')}
           </button>
         ) : (
-          <button data-key="main" disabled={saving || !left} onClick={() => void submit('save')}>
+          <button data-key="main" disabled={submitting || !left} onClick={() => void submit('save')}>
             <Icon kind="save" />
-            {saving && !confirming
+            {submitting && !confirming
               ? tr('正在保存…', 'SAVING…')
               : failed === 'save'
                 ? tr('重试保存', 'RETRY SAVE')
@@ -334,7 +335,7 @@ export function PendingCard({
           name={name}
           scientificName={identification.scientificName}
           art={art}
-          pending={saving}
+          pending={submitting}
           failed={failed === 'discard'}
           expired={!left}
           cancel={() => setConfirming(false)}

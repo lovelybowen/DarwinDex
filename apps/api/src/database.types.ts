@@ -176,6 +176,43 @@ export type Database = {
           },
         ];
       };
+      card_operations: {
+        Row: {
+          action: string;
+          card_id: string;
+          player_id: string;
+          request_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          card_id: string;
+          player_id: string;
+          request_id: string;
+        };
+        Update: {
+          action?: string;
+          card_id?: string;
+          player_id?: string;
+          request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_operations_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "card_operations_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cards: {
         Row: {
           artwork_key: string;
@@ -269,40 +306,6 @@ export type Database = {
           },
           {
             foreignKeyName: "dex_entries_player_id_fkey";
-            columns: ["player_id"];
-            isOneToOne: false;
-            referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      discard_requests: {
-        Row: {
-          card_id: string;
-          player_id: string;
-          request_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          card_id: string;
-          player_id: string;
-          request_id: string;
-        };
-        Update: {
-          card_id?: string;
-          player_id?: string;
-          request_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "discard_requests_card_id_fkey";
-            columns: ["card_id"];
-            isOneToOne: false;
-            referencedRelation: "player_cards";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "discard_requests_player_id_fkey";
             columns: ["player_id"];
             isOneToOne: false;
             referencedRelation: "players";
@@ -1224,17 +1227,6 @@ export type Database = {
         Args: { after_key?: string; owner_id: string; section?: string };
         Returns: Json;
       };
-      discard_decision: {
-        Args: {
-          browser_id: string;
-          confirm: boolean;
-          operation: string;
-          owner_id: string;
-          session_hash: string;
-          target: string;
-        };
-        Returns: Json;
-      };
       due_scan_fees: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1273,6 +1265,17 @@ export type Database = {
         Returns: Json;
       };
       next_collection_check: { Args: { owner_id: string }; Returns: string };
+      pending_decision: {
+        Args: {
+          action: string;
+          browser_id: string;
+          operation: string;
+          owner_id: string;
+          session_hash: string;
+          target: string;
+        };
+        Returns: Json;
+      };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;

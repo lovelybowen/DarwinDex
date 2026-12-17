@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
+import type { Decision } from '../apps/h5/app/collection-client'
 import type { ScannerState } from '../apps/h5/app/scan-client'
 import { localSql } from './fixtures'
 import { playerCode } from './mail'
@@ -1475,6 +1476,12 @@ for (const english of [true, false])
         await keep.click()
         await expect(sheet).toHaveCount(0)
         await expect(entry).toBeEnabled()
+        await expect(entry).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(keep).toBeFocused()
+        await expect(keep).toBeInViewport({ ratio: 1 })
+        await page.keyboard.press('Escape')
+        await expect(entry).toBeFocused()
       }
       await entry.click()
       await page.clock.fastForward(10000)
@@ -1506,7 +1513,16 @@ test('discard waits for explicit confirmation, recovers a lost reply and returns
   })
   await page.route(path + '?*', (r) => {
     expect(new URL(r.request().url()).searchParams.get('requestId')).toBe(requestId)
-    return r.fulfill({ json: { id: cardId, status: 'discarded', receipt: null, original: false } })
+    return r.fulfill({
+      json: {
+        id: cardId,
+        status: 'discarded',
+        receipt: null,
+        original: false,
+        discardedAt: '2026-12-15T12:29:10Z',
+        expiresAt: '2026-12-15T12:30:00Z',
+      } satisfies Decision,
+    })
   })
   await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
   const sheet = page.getByRole('dialog')
@@ -1531,8 +1547,25 @@ test('collection at expiry closes a stale discard prompt without deleting the ca
         id: cardId,
         status: 'collected',
         original: false,
-        receipt: { copies: 1, method: 'automatic' },
-      },
+        expiresAt: '2026-12-15T12:30:00Z',
+        receipt: {
+          copies: 1,
+          method: 'automatic',
+          collectedAt: '2026-12-15T12:30:00Z',
+          gameDay: '2026-12-15',
+          commonName: { zh: '家猫', en: 'Domestic Cat' },
+          rarity: 'common',
+          dailyXp: 10,
+          firstXp: 50,
+          level: 1,
+          levelUp: false,
+          progress: 60,
+          nextLevelXp: 100,
+          totalXp: 60,
+          collectedSpecies: 1,
+          openSpecies: 1,
+        },
+      } satisfies Decision,
     }),
   )
   await page.getByRole('button', { name: 'DISCARD', exact: true }).click()

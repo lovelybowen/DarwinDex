@@ -35,9 +35,15 @@ export function DiscardDialog({
     const element = dialog.current!
     element.showModal()
     keep.current?.focus({ preventScroll: true })
-    element.scrollTop = 0
+    if (keep.current?.matches(':focus-visible')) keep.current.scrollIntoView({ block: 'nearest' })
+    else element.scrollTop = 0
     return () => element.close()
   }, [])
+  function back() {
+    if (pending) return
+    dialog.current?.close()
+    cancel()
+  }
   return (
     <dialog
       ref={dialog}
@@ -46,7 +52,7 @@ export function DiscardDialog({
       aria-describedby="consequences no-return"
       onCancel={(event) => {
         event.preventDefault()
-        if (!pending) cancel()
+        back()
       }}
     >
       <div className={s.summary}>
@@ -68,11 +74,11 @@ export function DiscardDialog({
       </p>
       {children}
       {failed && !expired && (
-        <p ref={error} className={s.warning} role="alert">
+        <p ref={error} className={s.failure} role="alert">
           {tr('丢弃未确认，请联网后重试。', 'Discard not confirmed. Reconnect and retry.')}
         </p>
       )}
-      <button ref={keep} type="button" className={s.keep} disabled={pending} onClick={cancel}>
+      <button ref={keep} type="button" className={s.keep} disabled={pending} onClick={back}>
         {tr('返回卡片', 'BACK TO CARD')}
       </button>
       <button type="button" className={s.confirm} disabled={pending || expired} onClick={confirm}>

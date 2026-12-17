@@ -316,6 +316,13 @@ export function playerScans(
 
     return c.json(card, 200)
   })
+  async function readActive(owner: string, id: string, instance: string, key: string) {
+    const bytes = await photos.find(key)
+    if (!bytes) return null
+    // Storage may have been slow enough for a disposition to commit.
+    const { data } = await activeScan(owner, id, instance, 'id')
+    return data ? bytes : null
+  }
   app.openapi(activeIllustration, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
@@ -324,13 +331,13 @@ export function playerScans(
       'player_cards!inner(illustration_key)',
     )
     if (!data?.player_cards) return c.json(scanError('not_found'), 404)
-    const bytes = await photos.find(data.player_cards.illustration_key)
-    if (
-      !bytes ||
-      !(await activeScan(c.get('owner'), c.req.valid('param').id, c.req.valid('query').instanceId, 'id'))
-        .data
+    const bytes = await readActive(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      data.player_cards.illustration_key,
     )
-      return c.json(scanError('not_found'), 404)
+    if (!bytes) return c.json(scanError('not_found'), 404)
     return c.body(bytes, 200, {
       'Content-Type': 'image/png',
     })
@@ -343,13 +350,13 @@ export function playerScans(
       'photo_key',
     )
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
-    const bytes = await photos.find(data.photo_key)
-    if (
-      !bytes ||
-      !(await activeScan(c.get('owner'), c.req.valid('param').id, c.req.valid('query').instanceId, 'id'))
-        .data
+    const bytes = await readActive(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      data.photo_key,
     )
-      return c.json(scanError('not_found'), 404)
+    if (!bytes) return c.json(scanError('not_found'), 404)
     return c.body(bytes, 200, { 'Content-Type': 'image/jpeg' })
   })
   async function decide(
@@ -366,10 +373,7 @@ export function playerScans(
       target: id,
       operation: key.requestId,
     }
-    const { data } =
-      action === 'save'
-        ? await db.rpc('card_decision', { ...params, save: true }).throwOnError()
-        : await db.rpc('discard_decision', { ...params, confirm: action === 'discard' }).throwOnError()
+    const { data } = await db.rpc('pending_decision', { ...params, action }).throwOnError()
     const value = z
       .union([z.object({ code: z.enum(['unauthorized', 'not_found', 'conflict']) }), CardDecision])
       .parse(data)
