@@ -13,6 +13,8 @@ bash tests/local.sh --start
 
 [启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
 
+RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用仅取得 observations 对象读写删除和 catalog 对象只读两套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/storage.test.ts` 复验权限。
+
 ## 隔离复验 PR
 
 只复验 PR 时，在干净检出安装依赖后直接执行以下命令，无需先启动开发服务。
