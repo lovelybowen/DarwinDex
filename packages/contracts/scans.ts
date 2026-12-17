@@ -106,16 +106,26 @@ export const submitScan = createRoute({
     ...failures,
   },
 })
+const verifyPhoto = z
+  .literal('1')
+  .optional()
+  .describe('Check access to an already visible original without fetching bytes or renewing the session')
+const accessOnly = { description: 'Still authorized to display this photo' }
 export const activePhoto = createRoute({
   method: 'get',
   path: '/v1/player/observations/{id}/photo',
   security,
-  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  request: {
+    headers,
+    params: z.object({ id: z.uuid() }),
+    query: z.object({ instanceId: z.uuid(), verify: verifyPhoto }),
+  },
   responses: {
     200: {
       description: 'Private active scan for this browser',
       content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
     },
+    204: accessOnly,
     404: error('No active scan here', 'not_found'),
     ...failures,
   },
@@ -314,12 +324,13 @@ export const collectedOriginal = createRoute({
   method: 'get',
   path: '/v1/player/cards/{id}/original',
   security,
-  request: { headers, params: cardId },
+  request: { headers, params: cardId, query: z.object({ verify: verifyPhoto }) },
   responses: {
     200: {
       description: 'Original photo belonging to the player',
       content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
     },
+    204: accessOnly,
     404: error('No collected card', 'not_found'),
     ...failures,
   },

@@ -3563,6 +3563,19 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "1"
+              ],
+              "description": "Check access to an already visible original without fetching bytes or renewing the session"
+            },
+            "required": false,
+            "description": "Check access to an already visible original without fetching bytes or renewing the session",
+            "name": "verify",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "required": true,
@@ -3581,6 +3594,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "Still authorized to display this photo"
           },
           "400": {
             "description": "Invalid request",
@@ -6308,6 +6324,19 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "1"
+              ],
+              "description": "Check access to an already visible original without fetching bytes or renewing the session"
+            },
+            "required": false,
+            "description": "Check access to an already visible original without fetching bytes or renewing the session",
+            "name": "verify",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "required": true,
@@ -6326,6 +6355,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "Still authorized to display this photo"
           },
           "400": {
             "description": "Invalid request",

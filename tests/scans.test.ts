@@ -2217,8 +2217,32 @@ test('card detail binds private assets to the session, current card and browser 
       404,
     )
   }
+  const activeCheck = before + '/photo' + query + '&verify=1'
+  const savedCheck = stored + '/original?verify=1'
+  async function passiveAccess(url: string) {
+    localSql(
+      "update public.player_sessions set active_at=now()-interval '1 day' where player_id=:'id'",
+      { id: p.id },
+    )
+    const check = await p.request(url)
+    assert.equal(check.status, 204)
+    assert.equal(await check.text(), '')
+    assert.equal(check.headers.get('cache-control'), 'private, no-store')
+    assert.equal((await other.request(url)).status, 404)
+    assert.equal(
+      localSql(
+        "select active_at<now()-interval '23 hours' from public.player_sessions where player_id=:'id'",
+        { id: p.id },
+      ),
+      't',
+    )
+  }
+  await passiveAccess(activeCheck)
+  assert.equal((await p.request(savedCheck)).status, 404)
   const identity = (await (await p.request(before + query)).json()).identification
   await save()
+  await passiveAccess(savedCheck)
+  assert.equal((await p.request(activeCheck)).status, 404)
   const grid = await (await p.request('dex')).json()
   const slot = 'dex/' + grid.entries[0].key + '/cards'
   for (let i = 0; i < 2; i++) {
@@ -2238,7 +2262,7 @@ test('card detail binds private assets to the session, current card and browser 
   }
   assert.equal((await other.request(slot)).status, 404)
   localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })
-  for (const path of [slot, stored + '/original', stored + '/illustration'])
+  for (const path of [slot, stored + '/original', stored + '/illustration', activeCheck, savedCheck])
     assert.equal((await p.request(path)).status, 401)
   assert.equal(calls(), 'identification,illustration')
 })

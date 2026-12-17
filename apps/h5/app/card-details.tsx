@@ -7,7 +7,7 @@ import scanner from './scanner.module.css'
 import s from './pending-card.module.css'
 
 type Card = components['schemas']['PendingCard']
-type PendingSlot = { id: string; instanceId: string }
+export type PendingSlot = { id: string; instanceId: string }
 type PhotoAccess = { playerId: string; signIn: () => void; pending?: PendingSlot }
 export const tiers = {
   common: ['普通', 'COMMON', 'muted'],
@@ -274,39 +274,73 @@ function Original({
   useEffect(() => {
     const controller = new AbortController()
     let url: string | undefined
-    async function load() {
+    let timer: number | undefined
+    function release() {
+      controller.abort()
+      clearTimeout(timer)
+      if (url) URL.revokeObjectURL(url)
+    }
+    function unavailable() {
+      release()
+      setSrc(undefined)
+      setFailed(true)
+    }
+    async function read(verify?: '1') {
       const header = { 'x-player-id': playerId }
       const options = {
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(verify ? 5000 : 20000)]),
         parseAs: 'blob' as const,
       }
       const active =
         pending &&
         (await api.GET('/v1/player/observations/{id}/photo', {
           ...options,
-          params: { header, path: { id: pending.id }, query: { instanceId: pending.instanceId } },
+          params: {
+            header,
+            path: { id: pending.id },
+            query: { instanceId: pending.instanceId, verify },
+          },
         }))
-      // A pending slot can be released while the viewer stays open. Only
-      // fall back to the same owned card, never to another active scan.
-      const { data, error } =
+      // Only the same card can replace a released pending observation.
+      const result =
         active && active.error?.code !== 'not_found'
           ? active
           : await api.GET('/v1/player/cards/{id}/original', {
               ...options,
-              params: { header, path: { id: cardId } },
+              params: { header, path: { id: cardId }, query: { verify } },
             })
       if (controller.signal.aborted) return
-      if (error?.code === 'forbidden' || error?.code === 'unauthorized') return signIn()
-      if (!data) throw new Error('Original unavailable')
-      url = URL.createObjectURL(data)
-      setSrc(url)
+      if (result.error?.code === 'forbidden' || result.error?.code === 'unauthorized') {
+        release()
+        setSrc(undefined)
+        return signIn()
+      }
+      if (!result.response.ok) return unavailable()
+      if (!verify) {
+        if (!result.data) return unavailable()
+        url = URL.createObjectURL(result.data)
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        if (controller.signal.aborted) return
+        setSrc(url)
+      }
+      // A foreground tab can outlive a card or session. Keep the image only
+      // while checks succeed. The permission check returns no image bytes.
+      timer = window.setTimeout(() => void check('1'), 10000)
     }
-    void load().catch(() => {
-      if (!controller.signal.aborted) setFailed(true)
-    })
+    async function check(verify?: '1') {
+      try {
+        await read(verify)
+      } catch {
+        if (!controller.signal.aborted) unavailable()
+      }
+    }
+    void check()
+    window.addEventListener('offline', unavailable)
     return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
+      window.removeEventListener('offline', unavailable)
+      release()
     }
   }, [playerId, cardId, revision, signIn, pending])
   if (src) return <img src={src} alt={name} />

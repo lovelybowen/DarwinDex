@@ -232,7 +232,6 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
             kind: 'pending',
             decide: (action) => decideCard(card.id, art, action),
             check: () => checkCard(card.id, art),
-            id,
             art,
             slot: { id, instanceId: client.instanceId },
             card,
@@ -503,7 +502,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       <PendingCard
         playerId={playerId}
         signIn={signIn}
-        key={view.id}
+        key={view.slot.id}
         english={english}
         view={view}
         decide={view.decide}

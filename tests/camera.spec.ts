@@ -1769,3 +1769,35 @@ test('card details can only reopen the same original after an automatic save rel
   expect(attempts).toEqual(Array(2).fill('/v1/player/cards/' + cardId + '/original'))
   expect(writes).toEqual([])
 })
+
+test('card details release the visible original when a foreground permission check fails', async ({
+  page,
+}) => {
+  const { id } = await pendingCard(page)
+  const original = page.getByText('View original photo')
+  await expect(original).toBeVisible()
+  await original.click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.locator('img')).toBeVisible()
+  const old = await viewer.locator('img').getAttribute('src')
+  expect(old).toMatch(/^blob:/)
+  await page.route('**/observations/' + id + '/photo?*', (r) => {
+    expect(new URL(r.request().url()).searchParams.get('verify')).toBe('1')
+    return r.fulfill({ status: 401, json: { code: 'unauthorized', retryable: false } })
+  })
+  await page.clock.fastForward(11000)
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(viewer).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (url) =>
+          fetch(url).then(
+            () => true,
+            () => false,
+          ),
+        old!,
+      ),
+    )
+    .toBe(false)
+})

@@ -291,3 +291,32 @@ test('Dex browser does not reuse a private photo after access is revoked', async
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Short legs')).toHaveCount(0)
 })
+
+test('card details release a held original when the owned card is removed', async ({ page }) => {
+  await page.clock.install()
+  const { latest } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.getByText('View original photo').click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 71)
+  await page.route('**/cards/' + latest + '/original?verify=1', (r) =>
+    r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
+  )
+  await page.clock.fastForward(11000)
+  await expect(panel.getByText('Original unavailable. Retry')).toBeVisible()
+  await expect(panel.locator('img')).toHaveCount(0)
+})
+
+test('card details replace a corrupt original with a working retry', async ({ page }) => {
+  const { latest } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.route(
+    '**/cards/' + latest + '/original',
+    (r) => r.fulfill({ contentType: 'image/jpeg', body: 'unreadable' }),
+    { times: 1 },
+  )
+  await page.getByText('View original photo').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+  await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
+})

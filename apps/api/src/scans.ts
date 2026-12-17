@@ -69,7 +69,9 @@ export function playerScans(
     const sessionRead =
       c.req.path === growthSummary.path ||
       c.req.path === dexPage.path ||
-      c.req.path.endsWith('/illustration')
+      c.req.path.endsWith('/illustration') ||
+      (c.req.query('verify') === '1' &&
+        (c.req.path.endsWith('/photo') || c.req.path.endsWith('/original')))
         ? 'peek_player_session'
         : 'read_player_session'
     const { data } = await db.rpc(sessionRead, { session_hash: sessionHash }).throwOnError()
@@ -375,6 +377,7 @@ export function playerScans(
       'photo_key',
     )
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
+    if (c.req.valid('query').verify) return c.body(null, 204)
     const bytes = await readActive(
       c.get('owner'),
       c.req.valid('param').id,
@@ -435,24 +438,30 @@ export function playerScans(
     if (!data) return c.json(scanError('not_found'), 404)
     return c.json(ReadMarker.parse(data), 200)
   })
+  function ownedCard(c: Context<PlayerEnv>, id: string) {
+    return db
+      .from('card_collections')
+      .select('player_cards!inner(illustration_key,player_scans!inner(photo_key))')
+      .eq('card_id', id)
+      .eq('player_id', c.get('owner'))
+      .maybeSingle()
+      .throwOnError()
+  }
   async function collectedImage(c: Context<PlayerEnv>, id: string, original: boolean) {
-    const owned = () =>
-      db
-        .from('card_collections')
-        .select('player_cards!inner(illustration_key,player_scans!inner(photo_key))')
-        .eq('card_id', id)
-        .eq('player_id', c.get('owner'))
-        .maybeSingle()
-        .throwOnError()
-    const { data } = await owned()
+    const { data } = await ownedCard(c, id)
     if (!data) return c.json(scanError('not_found'), 404)
     const card = data.player_cards
     const bytes = await photos.find(original ? card.player_scans.photo_key : card.illustration_key)
-    if (!bytes || !(await owned()).data) return c.json(scanError('not_found'), 404)
+    if (!bytes || !(await ownedCard(c, id)).data) return c.json(scanError('not_found'), 404)
     if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': original ? 'image/jpeg' : 'image/png' })
   }
   app.openapi(collectedIllustration, (c) => collectedImage(c, c.req.valid('param').id, false))
-  app.openapi(collectedOriginal, (c) => collectedImage(c, c.req.valid('param').id, true))
+  app.openapi(collectedOriginal, async (c) => {
+    const id = c.req.valid('param').id
+    if (!c.req.valid('query').verify) return collectedImage(c, id, true)
+    if (!(await ownedCard(c, id)).data) return c.json(scanError('not_found'), 404)
+    return c.body(null, 204)
+  })
   return app
 }

@@ -2,7 +2,7 @@ import type { CardAction } from './collection-client'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Icon as KeyIcon } from './viewfinder'
-import { CardContent, CardIcon as Icon, useAsset } from './card-details'
+import { type PendingSlot, CardContent, CardIcon as Icon, useAsset } from './card-details'
 import type { GuideData } from './guide'
 import { DiscardDialog } from './discard-dialog'
 import { Handheld } from './handheld'
@@ -12,11 +12,10 @@ import s from './pending-card.module.css'
 type Card = components['schemas']['PendingCard']
 export type PendingView = {
   kind: 'pending'
-  id: string
   card: Card
   identification: GuideData['identification']
   art: Blob
-  slot: { id: string; instanceId: string }
+  slot: PendingSlot
   fetchedAt: number
 }
 
