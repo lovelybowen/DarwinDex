@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GuideData } from './guide'
 import { Analyzing } from './analyzing'
-import { recallWait, rememberWait, forgetWait } from './scan-wait'
+import { estimate, recallWait, rememberWait, forgetWait } from './scan-wait'
 import {
   browserId,
   firstGuide,
@@ -54,7 +54,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     let startedAt = Date.now()
     let submissionId = ''
     let confirmed = false
-    let progress = 12
+    let retryOnConnect = false
+    let progress: number = estimate.queued
     function showWait(details: Omit<Waiting, 'startedAt' | 'accepted' | 'kind' | 'progress' | 'photo'>) {
       if (signal.aborted || concealed) return
       show({
@@ -67,8 +68,11 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       })
     }
     function restoreWait(id: string, fallback: number) {
-      const prior = recallWait(client.waitKey(id), fallback)
-      if (submissionId !== id) progress = 12
+      const prior = recallWait(
+        client.waitKey(id),
+        submissionId === id ? Math.min(startedAt, fallback) : fallback,
+      )
+      if (submissionId !== id) progress = estimate.queued
       submissionId = id
       startedAt = prior.startedAt
       progress = Math.max(progress, prior.progress)
@@ -85,7 +89,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (signal.aborted) return
       const code = (error as { code?: string })?.code
       if (code === 'unauthorized' || code === 'forbidden') return signIn()
-      if (!waiting) return show({ kind: 'unavailable' })
+      if (!waiting) {
+        retryOnConnect = true
+        return show({ kind: 'unavailable' })
+      }
       showWait({ checking: true })
       timer = window.setTimeout(() => void refresh(), 3000)
     }
@@ -141,12 +148,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         const autoplay = await firstGuide(id)
         if (stale()) return
         guideShown = true
-        advance(autoplay ? 78 : 83)
+        advance(autoplay ? estimate.guide : estimate.closed)
         showWait({
           checking: !navigator.onLine,
           guide: { id, closed: !autoplay, identification: state.identification },
           toggle() {
-            advance(83)
+            advance(estimate.closed)
             setView((current) =>
               current.kind === 'waiting' && current.guide?.id === id
                 ? {
@@ -162,7 +169,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         return
       }
       const unresolved = state.stage === 'unknown'
-      if (state.stage === 'identifying') advance(38)
+      if (state.stage === 'identifying') advance(estimate.identifying)
       showWait({ checking: unresolved, unresolved })
       timer = window.setTimeout(
         () => void follow(id, version).catch(interrupted),
@@ -255,6 +262,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       running = true
       clearTimeout(timer)
       try {
+        retryOnConnect = false
         client ??= await scanClient(playerId, await browserId(), signal)
         const pending = client.pendingId()
         if (pending) {
@@ -274,15 +282,15 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       clearTimeout(timer)
       try {
         startedAt = Date.now()
-        progress = 12
+        progress = estimate.queued
         photo = await freeze(video)
-        showWait({ checking: false })
-        submissionId = await client.upload(photo, startedAt)
         waiting = true
+        showWait({ checking: !navigator.onLine })
+        submissionId = await client.upload(photo, startedAt)
         await receive(false)
       } catch (error) {
-        if (!waiting && !signal.aborted) {
-          photo = undefined
+        if (!submissionId && !signal.aborted && navigator.onLine) {
+          // No submission exists yet. Recheck the slot, never re-upload a frame.
           try {
             await load(true)
           } catch (e) {
@@ -311,7 +319,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       showWait({ checking: true })
     }
     const online = () => {
-      if (waiting && !presented) void refresh()
+      if ((waiting || retryOnConnect) && !presented) void refresh()
     }
     if (channel)
       channel.onmessage = () => {

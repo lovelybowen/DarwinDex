@@ -36,8 +36,8 @@ export function Analyzing({
 }: Waiting & Pick<Props, 'english' | 'navigate'>) {
   const elapsed = useWaitStage(startedAt)
   const canLeave = elapsed >= 60000
-  const [keepWaiting, setKeepWaiting] = useState(false)
-  const options = canLeave && !keepWaiting
+  const [mode, setMode] = useState<'auto' | 'continue' | 'options'>('auto')
+  const options = canLeave && (mode === 'options' || (mode === 'auto' && (!guide || guide.closed)))
   const hidden = guide?.closed
   const estimate = progress ?? '12%'
   const [english, setLanguage] = useState(initialEnglish)
@@ -110,17 +110,25 @@ export function Analyzing({
     >
       <div className={canLeave && !options ? s.frozen + ' ' + w.resuming : s.frozen}>
         {url && <img src={url} style={{ objectPosition }} alt={english ? 'Frozen photo' : '定格照片'} />}
+        {!checking && !hidden && !options && <div className={s.sweep} />}
+        {guide && toggle && (
+          <div hidden={options}>
+            <Guide key={guide.id} english={english} guide={guide} toggle={toggle} />
+          </div>
+        )}
         {options ? (
-          <section role={checking ? 'alert' : 'status'} className={s.checking} tabIndex={0}>
-            {checking && (
-              <>
-                <h1>{title}</h1>
-                <p className={w.detail}>{detail}</p>
-              </>
-            )}
-            <h1>{tr('分析时间较长', 'Taking a little longer')}</h1>
-            {leaving}
-            <button type="button" className={w.keep} onClick={() => setKeepWaiting(true)}>
+          <section className={s.checking + ' ' + w.panel}>
+            <div className={w.description} role={checking ? 'alert' : 'status'} tabIndex={0}>
+              {checking && (
+                <>
+                  <h1>{title}</h1>
+                  <p className={w.detail}>{detail}</p>
+                </>
+              )}
+              <h1>{tr('分析时间较长', 'Taking a little longer')}</h1>
+              {leaving}
+            </div>
+            <button type="button" className={w.keep} onClick={() => setMode('continue')}>
               {tr('继续等待', 'KEEP WAITING')}
             </button>
             <div className={w.exits}>
@@ -134,21 +142,18 @@ export function Analyzing({
           </section>
         ) : (
           <>
-            {checking ? (
+            {checking && (
               <section role="alert" className={s.checking} tabIndex={0}>
                 <h1>{title}</h1>
                 {detail}
               </section>
-            ) : (
-              <>
-                {!hidden && <div className={s.sweep} />}
-                {guide && toggle && (
-                  <Guide key={guide.id} english={english} guide={guide} toggle={toggle} />
-                )}
-              </>
             )}
             {canLeave ? (
-              <button type="button" className={w.options} onClick={() => setKeepWaiting(false)}>
+              <button
+                type="button"
+                className={w.options}
+                onClick={() => setMode(guide && !guide.closed ? 'options' : 'auto')}
+              >
                 {tr('等待选项', 'Wait options')}
               </button>
             ) : (

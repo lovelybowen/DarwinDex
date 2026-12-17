@@ -1,4 +1,4 @@
-import { forgetWait, rememberWait } from './scan-wait'
+import { estimate, forgetWait, rememberWait } from './scan-wait'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
@@ -61,7 +61,8 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
   const key = 'submission.' + playerId + '.' + instanceId
 
   const scope = await digestHex(new TextEncoder().encode(key).buffer)
-  const waitKey = (submissionId: string) => (submissionId ? scope + '.' + submissionId : '')
+  const waitKey = (submissionId: string) =>
+    submissionId ? 'scan-wait.' + scope + '.' + submissionId : ''
   async function current() {
     const { data, error } = await api.GET('/v1/player/scanner', {
       params: { header, query: { instanceId } },
@@ -157,7 +158,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     lifetime.throwIfAborted()
     // Persist only the reference to an already uploaded object, never an offline photo.
     sessionStorage.setItem(key, JSON.stringify({ ...body, instanceId }))
-    rememberWait(waitKey(body.submissionId), { startedAt, progress: 12 })
+    rememberWait(waitKey(body.submissionId), { startedAt, progress: estimate.queued })
     return body.submissionId
   }
 

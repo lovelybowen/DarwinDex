@@ -1,3 +1,15 @@
+.panel {
+  display: grid;
+  grid-template-rows: minmax(0, auto) auto auto;
+}
+.description {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: var(--tap-min);
+}
+.description:focus-visible {
+  outline: 2px solid var(--gold);
+}
 .detail {
   margin: 0 0 18px;
 }
@@ -25,7 +37,7 @@ button.keep[type]:lang(en) {
   margin-top: 8px;
 }
 .exits button[type] {
-  color: var(--body-copy);
+  color: var(--ink);
   text-decoration: underline;
   min-width: var(--tap-min);
 }
@@ -53,6 +65,9 @@ button.options[type]:lang(en) {
   font: var(--caption-en);
 }
 @media (max-height: 500px) {
+  section.panel {
+    padding: 8px 12px;
+  }
   .hint,
   button.options[type] {
     top: 5px;
@@ -60,9 +75,9 @@ button.options[type]:lang(en) {
   }
 }
 /* Reserve space above the scrollable detail for the wait-options button. */
-.resuming > section {
+.resuming section {
   max-height: calc(100% - 90px);
 }
-.resuming > section:has(img) {
+.resuming section:has(img) {
   max-height: calc(100% - 126px);
 }

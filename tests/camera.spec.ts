@@ -1047,6 +1047,13 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
 }) => {
   await page.clock.install()
   await camera(page, 'live')
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage) throw new DOMException('Full', 'QuotaExceededError')
+      return setItem.call(this, key, value)
+    }
+  })
   let attempts = 0
   let checks = 0
   let submissionId = ''
@@ -1081,8 +1088,16 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   await page.goto('/')
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByText(/Connection lost/)).toBeVisible()
-  await page.clock.fastForward(60500)
+  await page.clock.fastForward(30000)
+  await expect.poll(() => checks).toBeGreaterThan(0)
+  await page.reload()
+  await expect(page.getByText(/Connection lost/)).toBeVisible()
+  await page.clock.fastForward(30500)
   await expect(page.getByText(/Receipt not confirmed/)).toBeVisible()
+  await page.setViewportSize({ width: 640, height: 320 })
+  await page.addStyleTag({ content: 'html{font-size:125%}' })
+  for (const name of ['KEEP WAITING', 'Dex', 'Profile'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
   await page.getByText('Profile', { exact: true }).click()
   await expect(page.getByText(player.email)).toBeVisible()
   recovered = true
@@ -1154,7 +1169,13 @@ test('signing back in on the same browser restores the long wait without replayi
     }),
   )
   await page.goto('/')
+  // The first guide arrives after the timed options. It stays mounted while
+  // the player checks the exits, and a closed guide never starts over.
+  await expect(page.getByText('Felis catus')).toBeVisible()
+  await page.getByText('Show all').click()
+  await page.getByText('Wait options').click()
   await page.getByText('KEEP WAITING').click()
+  await expect(page.getByText('Felis catus')).toBeVisible()
   await page.getByText('Close', { exact: true }).click()
   await expect(page.getByText('83%')).toBeVisible()
   await page.getByText('Wait options').click()
@@ -1170,4 +1191,44 @@ test('signing back in on the same browser restores the long wait without replayi
   await expect(page.getByText('ASK DR. LIN')).toBeVisible()
   await expect(page.getByText('DR. LIN', { exact: true })).toHaveCount(0)
   expect([...instances]).toEqual([expect.stringMatching(/^[a-f0-9-]{36}$/)])
+})
+
+test('disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install()
+  await camera(page, 'live')
+  let writes = 0
+  let uploads = 0
+  let offline = false
+  await page.route('**/v1/player/scanner?*', (r) =>
+    offline ? r.abort() : r.fulfill({ json: scannerState({}) }),
+  )
+  await page.route('**/v1/player/uploads', (r) =>
+    r.fulfill({ json: { putUrl: 'http://127.0.0.1:3000/photo' } }),
+  )
+  await page.route('**/photo', async (r) => {
+    uploads++
+    offline = true
+    await context.setOffline(true)
+    await r.abort()
+  })
+  page.on('request', (r) => {
+    if (r.url().endsWith('/observations')) writes++
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+  await expect(page.getByText(/Connection lost/)).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Frozen photo' })).toBeVisible()
+  await page.clock.fastForward(61000)
+  await expect(page.getByText('12%')).toBeVisible()
+  await page.getByText('Dex', { exact: true }).click()
+  await page.getByText('Back to scanner').click()
+  await expect(page.getByRole('button', { name: 'TRY AGAIN' })).toBeVisible()
+  offline = false
+  await context.setOffline(false)
+  await expect(page.locator('video')).toBeVisible()
+  expect(uploads).toBe(1)
+  expect(writes).toBe(0)
 })
