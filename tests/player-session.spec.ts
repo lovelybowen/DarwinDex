@@ -1,3 +1,4 @@
+import { summary } from './growth'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { localSql } from './fixtures'
@@ -18,6 +19,7 @@ function gate() {
 
 async function profile(page: Page) {
   await page.route(session, (route) => route.fulfill({ json: { player: first } }))
+  await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await page.route('**/v1/player/scanner?*', (route) =>
     route.fulfill({ json: { allowance: 5, remaining: 5, restriction: null, active: null } }),
   )
@@ -153,6 +155,7 @@ test('two tabs cannot race to set the shared sign-in cookie', async ({ page, con
   const release = gate()
   let attempts = 0
   let signedIn = false
+  await context.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await context.route(session, (route) =>
     route.fulfill(
       signedIn ? { json: { player: first } } : { status: 401, json: { code: 'unauthorized' } },

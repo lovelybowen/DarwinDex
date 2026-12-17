@@ -22,6 +22,8 @@ import {
   ScanOutcome,
   DexPage,
   dexPage,
+  growthSummary,
+  GrowthSummary,
   CardDecision,
   cardDecision,
   saveCard,
@@ -59,7 +61,8 @@ export function playerScans(
     const token = getCookie(c, 'player')
     if (!token) return c.json(scanError('unauthorized'), 401)
     const sessionHash = digest(token)
-    const { data } = await db.rpc('read_player_session', { session_hash: sessionHash }).throwOnError()
+    const sessionRead = c.req.path === growthSummary.path ? 'peek_player_session' : 'read_player_session'
+    const { data } = await db.rpc(sessionRead, { session_hash: sessionHash }).throwOnError()
     if (!data) return c.json(scanError('unauthorized'), 401)
     const { player } = Session.parse(data)
     if (player.id !== c.req.header('x-player-id')?.toLowerCase())
@@ -103,6 +106,15 @@ export function playerScans(
     const { data } = await db.rpc('collect_due', { owner_id: owner }).throwOnError()
     return z.object({ nextDeadline: z.string().nullable() }).parse(data).nextDeadline
   }
+  app.openapi(growthSummary, async (c) => {
+    const owner = c.get('owner')
+    await catchUp(owner)
+    const { data } = await db
+      .rpc('growth_summary', { owner_id: owner, decision: new Date(now()).toISOString() })
+      .throwOnError()
+    if (!data) return c.json(scanError('unauthorized'), 401)
+    return c.json(GrowthSummary.parse(data), 200)
+  })
   app.openapi(dexPage, async (c) => {
     const owner = c.get('owner')
     await catchUp(owner)

@@ -1241,6 +1241,10 @@ export type Database = {
           workflow: string;
         }[];
       };
+      growth_summary: {
+        Args: { decision: string; owner_id: string };
+        Returns: Json;
+      };
       issue_card: {
         Args: { artwork: string; task: string; version: string };
         Returns: undefined;
@@ -1265,6 +1269,7 @@ export type Database = {
         Returns: Json;
       };
       next_collection_check: { Args: { owner_id: string }; Returns: string };
+      peek_player_session: { Args: { session_hash: string }; Returns: Json };
       pending_decision: {
         Args: {
           action: string;

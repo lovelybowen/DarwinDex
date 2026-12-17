@@ -924,6 +924,159 @@
           "restart",
           "entries"
         ]
+      },
+      "GrowthSummary": {
+        "type": "object",
+        "properties": {
+          "joinedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextDeadline": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "resetAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allowance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dailyRemaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "extraRemaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "species": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rare": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cards": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unread": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "totalXp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nextLevelXp": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "common": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "uncommon": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rare": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "epic": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "legendary": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "first": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "common",
+              "uncommon",
+              "rare",
+              "epic",
+              "legendary",
+              "first"
+            ]
+          },
+          "streak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "longest": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "explored": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "date",
+                "explored"
+              ]
+            },
+            "description": "Oldest first, ending with today in the account time zone"
+          }
+        },
+        "required": [
+          "joinedOn",
+          "serverTime",
+          "nextDeadline",
+          "resetAt",
+          "allowance",
+          "dailyRemaining",
+          "extraRemaining",
+          "species",
+          "rare",
+          "cards",
+          "unread",
+          "level",
+          "totalXp",
+          "progress",
+          "nextLevelXp",
+          "rewards",
+          "streak",
+          "longest",
+          "days"
+        ]
       }
     },
     "parameters": {}
@@ -5298,6 +5451,170 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DexPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired player session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong origin or player changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Check the original submission before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/player/growth": {
+      "get": {
+        "security": [
+          {
+            "player": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "x-player-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current XP, level, holdings and seven account days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthSummary"
                 }
               }
             }

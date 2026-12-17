@@ -1,12 +1,10 @@
-.form,
-.profile {
+.form {
   padding: var(--pad);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.form p,
-.profile p {
+.form p {
   margin: 8px 0;
   color: var(--body-copy);
 }
@@ -157,18 +155,8 @@
   height: 4px;
   background: var(--policy-dot);
 }
-.form [role='alert'],
-.profile [role='alert'] {
+.form [role='alert'] {
   color: var(--danger);
-}
-.profile h1 {
-  font: var(--heading-zh);
-}
-.profile h1:lang(en) {
-  font: var(--heading-en);
-}
-.profile h2:lang(en) {
-  font: var(--section-en);
 }
 @media (max-height: 760px) {
   .art {

@@ -2562,6 +2562,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/player/growth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "x-player-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current XP, level, holdings and seven account days */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GrowthSummary"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2801,6 +2898,43 @@ export interface components {
                     en: string;
                 } | null;
                 unread: boolean;
+            }[];
+        };
+        GrowthSummary: {
+            /** Format: date */
+            joinedOn: string;
+            /** Format: date-time */
+            serverTime: string;
+            /** Format: date-time */
+            nextDeadline: string | null;
+            /** Format: date-time */
+            resetAt: string;
+            allowance: number;
+            dailyRemaining: number;
+            extraRemaining: number;
+            species: number;
+            rare: number;
+            cards: number;
+            unread: boolean;
+            level: number;
+            totalXp: number;
+            progress: number;
+            nextLevelXp: number;
+            rewards: {
+                common: number;
+                uncommon: number;
+                rare: number;
+                epic: number;
+                legendary: number;
+                first: number;
+            };
+            streak: number;
+            longest: number;
+            /** @description Oldest first, ending with today in the account time zone */
+            days: {
+                /** Format: date */
+                date: string;
+                explored: boolean;
             }[];
         };
     };
