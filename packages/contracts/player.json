@@ -643,8 +643,13 @@
             "type": "string",
             "enum": [
               "pending",
-              "collected"
+              "collected",
+              "discarded"
             ]
+          },
+          "discardedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "expiresAt": {
             "type": "string",
@@ -2635,6 +2640,39 @@
               }
             }
           },
+          "409": {
+            "description": "Already accepted. Read the original submission instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "conflict"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "conflict",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
           "503": {
             "description": "Check the original submission before retrying",
             "content": {
@@ -4261,6 +4299,277 @@
                 "required": [
                   "instanceId",
                   "requestId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current collection state and original settlement, if any",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired player session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong origin or player changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Card unavailable in this browser",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "not_found",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Request ID already used for another card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "conflict"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "conflict",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Check the original submission before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/player/cards/{id}/discard": {
+      "post": {
+        "security": [
+          {
+            "player": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "x-player-id",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "instanceId",
+                  "requestId",
+                  "confirmed"
                 ],
                 "additionalProperties": false
               }

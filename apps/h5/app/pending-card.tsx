@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Icon as KeyIcon } from './viewfinder'
 import { Guide, type GuideData } from './guide'
+import { DiscardDialog } from './discard-dialog'
 import { Handheld } from './handheld'
 import scanner from './scanner.module.css'
 import s from './pending-card.module.css'
@@ -133,24 +134,25 @@ function Icon({ kind }: { kind: 'art' | 'camera' | 'save' | 'back' | 'card' | 'd
 export function PendingCard({
   view,
   english,
-  save,
+  decide,
   check,
   dex,
   scan,
 }: {
   view: PendingView
   english: boolean
-  save: () => Promise<number | void>
+  decide: (action: 'save' | 'discard') => Promise<number | void>
   check: () => Promise<number | null>
   dex: () => void
   scan: () => void
 }) {
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'save' | 'discard'>()
+  const [confirming, setConfirming] = useState(false)
   const left = useCountdown(view)
   const [copies, setCopies] = useState<number>()
   useEffect(() => {
-    if (left || saving || copies) return
+    if ((left && failed !== 'discard') || saving || copies) return
     let closed = false
     let timer: number | undefined
     async function verify() {
@@ -159,21 +161,22 @@ export function PendingCard({
       if (result) setCopies(result)
       else timer = window.setTimeout(verify, 3000)
     }
-    void verify()
+    if (!left) void verify()
+    else timer = window.setTimeout(verify, 3000)
     return () => {
       closed = true
       clearTimeout(timer)
     }
-  }, [left, saving, copies, check])
-  async function submit() {
+  }, [left === 0, saving, copies, check, failed])
+  async function submit(action: 'save' | 'discard') {
     if (saving || !left) return
     setSaving(true)
-    setFailed(false)
+    setFailed(undefined)
     try {
-      const result = await save()
+      const result = await decide(action)
       if (result) setCopies(result)
     } catch {
-      setFailed(true)
+      setFailed(action)
     } finally {
       setSaving(false)
     }
@@ -229,7 +232,7 @@ export function PendingCard({
                 {tr('卡面', 'CARD')}
               </button>
               <div className={scanner.display} role="status">
-                {failed ? (
+                {failed === 'save' ? (
                   <span className={s.failure} role="alert">
                     {tr('保存未确认', 'UNCONFIRMED')}
                   </span>
@@ -238,7 +241,13 @@ export function PendingCard({
                 )}
                 <strong>100%</strong>
               </div>
-              <button className={s.discard} disabled aria-describedby="pending-actions">
+              <button
+                type="button"
+                className={s.discard}
+                disabled={saving || !left}
+                onClick={() => setConfirming(true)}
+                aria-haspopup="dialog"
+              >
                 <Icon kind="discard" />
                 {tr('丢弃', 'DISCARD')}
               </button>
@@ -254,11 +263,11 @@ export function PendingCard({
             {tr('再次扫描', 'SCAN AGAIN')}
           </button>
         ) : (
-          <button data-key="main" disabled={saving || !left} onClick={submit}>
+          <button data-key="main" disabled={saving || !left} onClick={() => void submit('save')}>
             <Icon kind="save" />
-            {saving
+            {saving && !confirming
               ? tr('正在保存…', 'SAVING…')
-              : failed
+              : failed === 'save'
                 ? tr('重试保存', 'RETRY SAVE')
                 : tr('保存到图鉴', 'SAVE TO DEX')}
           </button>
@@ -316,9 +325,24 @@ export function PendingCard({
         <p id="pending-actions" className={s.note}>
           {copies
             ? tr('分享暂不可用。', 'Sharing is unavailable.')
-            : tr('卡面预览和丢弃暂不可用。', 'Card preview and discard are unavailable.')}
+            : tr('卡面预览暂不可用。', 'Card preview is unavailable.')}
         </p>
       </div>
+      {confirming && !copies && (
+        <DiscardDialog
+          english={english}
+          name={name}
+          scientificName={identification.scientificName}
+          art={art}
+          pending={saving}
+          failed={failed === 'discard'}
+          expired={!left}
+          cancel={() => setConfirming(false)}
+          confirm={() => void submit('discard')}
+        >
+          <Countdown left={left} english={english} />
+        </DiscardDialog>
+      )}
       <dialog
         className={panel === 'guide' ? s.modal : s.viewer}
         ref={dialog}

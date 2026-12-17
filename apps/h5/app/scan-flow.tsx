@@ -34,7 +34,10 @@ type View =
   | { kind: 'loading' | 'unavailable' }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
-  | (PendingView & { save: () => Promise<number | void>; check: () => Promise<number | null> })
+  | (PendingView & {
+      decide: (action: 'save' | 'discard') => Promise<number | void>
+      check: () => Promise<number | null>
+    })
   | { kind: 'celebrate'; receipt: Receipt; art: Blob }
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
@@ -131,13 +134,28 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       client.collection.clear(id)
       return false
     }
-    async function saveCard(id: string, art: Blob) {
+    function leaveDiscarded(id: string) {
+      client.collection.clear(id)
+      channel?.postMessage('discarded')
+      if (!channel) {
+        try {
+          localStorage.setItem('scan-discarded', crypto.randomUUID())
+        } catch {
+          /* Visibility and session restoration also revalidate the slot. */
+        }
+      }
+      show({ kind: 'loading' })
+      retry((n) => n + 1)
+    }
+    async function decideCard(id: string, art: Blob, action: 'save' | 'discard') {
       if (saving || signal.aborted || concealed) return
       saving = true
       try {
-        const decision = await client.collection.save(id)
+        const decision = await client.collection.decide(id, action)
         if (signal.aborted || concealed) return
-        if (decision.receipt?.method === 'automatic') {
+        if (decision.status === 'discarded') return leaveDiscarded(id)
+        if (!decision.receipt) throw new Error('Missing collection receipt')
+        if (action === 'discard' || decision.receipt.method === 'automatic') {
           client.collection.clear(id)
           return decision.currentCopies ?? decision.receipt.copies
         }
@@ -154,7 +172,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     async function checkCard(id: string, art: Blob) {
       try {
         const decision = await client.collection.atDeadline(id)
-        if (signal.aborted || concealed || !decision.receipt) return null
+        if (signal.aborted || concealed) return null
+        if (decision.status === 'discarded') {
+          leaveDiscarded(id)
+          return null
+        }
+        if (!decision.receipt) return null
         if (decision.original && (await collected(decision, art))) return null
         return decision.currentCopies ?? decision.receipt.copies
       } catch (error) {
@@ -196,7 +219,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           forgetWait(client.waitKey(submissionId))
           show({
             kind: 'pending',
-            save: () => saveCard(card.id, art),
+            decide: (action) => decideCard(card.id, art, action),
             check: () => checkCard(card.id, art),
             id,
             art,
@@ -338,6 +361,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         retryOnConnect = false
         client ??= await scanClient(playerId, await browserId(), signal)
         const decision = await client.collection.recover()
+        if (decision?.status === 'discarded') client.collection.clear(decision.id)
         if (decision?.receipt && (await collected(decision))) return
         const pending = client.pendingId()
         if (pending) {
@@ -397,9 +421,21 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     const online = () => {
       if ((waiting || retryOnConnect) && !presented) void refresh()
     }
+    const discardedElsewhere = (event: StorageEvent) => {
+      if (event.key === 'scan-discarded' && waiting && !celebrating) {
+        show({ kind: 'loading' })
+        retry((n) => n + 1)
+      }
+    }
+    if (!channel) window.addEventListener('storage', discardedElsewhere)
     if (channel)
       channel.onmessage = (event) => {
         if (celebrating) return
+        if (event.data === 'discarded' && waiting) {
+          show({ kind: 'loading' })
+          retry((n) => n + 1)
+          return
+        }
         if (event.data === 'collected' && presented && !saving && waiting) {
           retry((n) => n + 1)
           return
@@ -415,6 +451,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       document.removeEventListener('visibilitychange', visibility)
       controller.abort()
       channel?.close()
+      window.removeEventListener('storage', discardedElsewhere)
       clearTimeout(timer)
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', online)
@@ -435,7 +472,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         key={view.id}
         english={english}
         view={view}
-        save={view.save}
+        decide={view.decide}
         check={view.check}
         dex={() => props.navigate('dex', true)}
         scan={() => retry((n) => n + 1)}

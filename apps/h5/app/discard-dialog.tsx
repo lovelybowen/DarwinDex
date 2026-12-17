@@ -1,0 +1,83 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import s from './discard-dialog.module.css'
+
+export function DiscardDialog({
+  english,
+  name,
+  scientificName,
+  art,
+  children,
+  pending,
+  expired,
+  failed,
+  cancel,
+  confirm,
+}: {
+  english: boolean
+  name: string
+  scientificName: string
+  art?: string
+  children: ReactNode
+  pending: boolean
+  expired: boolean
+  failed: boolean
+  cancel: () => void
+  confirm: () => void
+}) {
+  const tr = (zh: string, en: string) => (english ? en : zh)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const keep = useRef<HTMLButtonElement>(null)
+  const error = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (failed) error.current?.scrollIntoView({ block: 'nearest' })
+  }, [failed])
+  useEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    keep.current?.focus({ preventScroll: true })
+    element.scrollTop = 0
+    return () => element.close()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className={s.sheet}
+      aria-labelledby="discard-title"
+      aria-describedby="consequences no-return"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!pending) cancel()
+      }}
+    >
+      <div className={s.summary}>
+        <img src={art} alt="" />
+        <div>
+          <b>{name}</b>
+          <i>{scientificName}</i>
+        </div>
+      </div>
+      <h2 id="discard-title">{tr('丢弃这张卡片？', 'Discard this card?')}</h2>
+      <p id="consequences">
+        {tr(
+          '本次观察、卡片、原照和已保存的发现地点都将永久删除。',
+          'You’ll permanently lose this observation, card, original photo and any saved location.',
+        )}
+      </p>
+      <p id="no-return" className={s.warning}>
+        {tr('本次扫描不返还次数。', 'This scan won’t be refunded.')}
+      </p>
+      {children}
+      {failed && !expired && (
+        <p ref={error} className={s.warning} role="alert">
+          {tr('丢弃未确认，请联网后重试。', 'Discard not confirmed. Reconnect and retry.')}
+        </p>
+      )}
+      <button ref={keep} type="button" className={s.keep} disabled={pending} onClick={cancel}>
+        {tr('返回卡片', 'BACK TO CARD')}
+      </button>
+      <button type="button" className={s.confirm} disabled={pending || expired} onClick={confirm}>
+        {pending ? tr('正在核对…', 'Checking…') : tr('丢弃卡片', 'Discard card')}
+      </button>
+    </dialog>
+  )
+}

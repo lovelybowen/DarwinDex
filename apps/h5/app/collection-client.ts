@@ -5,7 +5,7 @@ export type Decision = components['schemas']['CardDecision']
 export type Receipt = NonNullable<components['schemas']['CollectionReceipt']>
 
 // The tab stores only operation and card ids until the server confirms a result.
-// A refresh can read the receipt but cannot initiate a save.
+// A refresh can read the receipt but cannot initiate a save or discard.
 export function collectionClient(
   api: ReturnType<typeof createFetch<paths>>,
   header: { 'x-player-id': string },
@@ -14,7 +14,7 @@ export function collectionClient(
   signal: () => AbortSignal,
 ) {
   const key = 'pending-save.' + scope
-  type Attempt = { id: string; requestId: string }
+  type Attempt = { id: string; requestId: string; action?: 'save' | 'discard' }
   let latest: Attempt | undefined
   function pending(): Attempt | undefined {
     if (latest) return latest
@@ -50,32 +50,39 @@ export function collectionClient(
     const attempt = pending()
     if (attempt) return check(attempt)
   }
-  async function save(id: string) {
+  async function decide(id: string, action: 'save' | 'discard') {
     const previous = pending()
     if (previous?.id === id) {
       const state = await check(previous)
-      if (state.receipt) return state
+      if (state.status !== 'pending') return state
     }
-    const requestId = previous?.id === id ? previous.requestId : crypto.randomUUID()
-    latest = { id, requestId }
+    const requestId =
+      previous?.id === id && (previous.action ?? 'save') === action
+        ? previous.requestId
+        : crypto.randomUUID()
+    latest = { id, requestId, action }
     try {
       sessionStorage.setItem(key, JSON.stringify(latest))
     } catch {
       // A full tab store still allows confirmation and retry in the current view.
     }
     try {
-      const { data, error } = await api.POST('/v1/player/cards/{id}/save', {
-        params: { header, path: { id } },
-        body: { instanceId, requestId },
-        signal: signal(),
-      })
+      const options = { params: { header, path: { id } }, signal: signal() }
+      const body = { instanceId, requestId }
+      const { data, error } =
+        action === 'save'
+          ? await api.POST('/v1/player/cards/{id}/save', { ...options, body })
+          : await api.POST('/v1/player/cards/{id}/discard', {
+              ...options,
+              body: { ...body, confirmed: true },
+            })
       if (error) throw error
-      if (data.id !== id || !data.receipt) throw new Error('Unexpected save result')
+      if (data.id !== id || data.status === 'pending') throw new Error('Unexpected card decision')
       return data
     } catch (error) {
       if (['unauthorized', 'forbidden'].includes((error as { code?: string })?.code ?? '')) throw error
       const state = await check({ id, requestId })
-      if (!state.receipt) throw error
+      if (state.status === 'pending') throw error
       return state
     }
   }
@@ -92,5 +99,5 @@ export function collectionClient(
     const prior = pending()
     return check(prior?.id === id ? prior : { id, requestId: crypto.randomUUID() })
   }
-  return { save, recover, clear, art, atDeadline }
+  return { decide, recover, clear, art, atDeadline }
 }

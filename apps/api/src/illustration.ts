@@ -1,3 +1,4 @@
+import { database } from './database.js'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { illustrationPrompt, type Illustrate } from '../../../packages/jobs/illustration.js'
@@ -34,11 +35,26 @@ async function validate(bytes: Uint8Array) {
   return image.png().toBuffer()
 }
 
+async function discarded(task: string) {
+  const { data } = await database()
+    .from('scan_tasks')
+    .select('stage')
+    .eq('observation_id', task)
+    .single()
+    .throwOnError()
+  return data.stage === 'discarded'
+}
+
 export async function saveIllustration(task: string, bytes: Uint8Array) {
   const assets = privatePhotos()
   const key = 'illustrations/players/' + task
+  if (await discarded(task)) throw new Error('Discarded scan')
   const clean = await validate(bytes)
   await assets.save(key, clean, true)
+  if (await discarded(task)) {
+    await assets.discard(key)
+    throw new Error('Discarded scan')
+  }
   if (!clean.equals(await assets.read(key))) throw new Error('Illustration readback failed')
 }
 
