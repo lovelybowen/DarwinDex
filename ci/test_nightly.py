@@ -41,10 +41,23 @@ class Incidents(unittest.TestCase):
 
     def test_old_run_or_non_master_cannot_close_a_new_incident(self):
         with patch.dict(os.environ, GITHUB_REPOSITORY=REPO, GITHUB_REF="refs/heads/master",
-                        GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ID="5"), \
-                patch.object(nightly, "api", return_value={"workflow_runs": [{"id": 6}]}):
+                        GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ID="5", GITHUB_RUN_NUMBER="5"), \
+                patch.object(nightly, "api", return_value={"workflow_runs": [{"run_number": 6}]}):
             nightly.main()
             os.environ["GITHUB_REF"] = "refs/heads/other"
             with self.assertRaises(RuntimeError):
                 nightly.main()
         self.gh.assert_not_called()
+
+    def test_queued_successor_does_not_suppress_failure(self):
+        def runs(path):
+            return {"workflow_runs": [{"run_number": 4 if "status=completed" in path else 6}]}
+
+        with patch.dict(os.environ, GITHUB_REPOSITORY=REPO, GITHUB_REF="refs/heads/master",
+                        GITHUB_EVENT_NAME="schedule", GITHUB_RUN_ID="5", GITHUB_RUN_NUMBER="5",
+                        GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=SHA,
+                        RESULTS='{"regression":{"result":"failure"},"browsers":{"result":"success"}}'), \
+                patch.object(nightly, "api", side_effect=runs), patch.object(nightly, "pages", return_value=[]):
+            nightly.main()
+        self.gh.assert_called_once()
+        self.assertEqual(self.gh.call_args.args[1], "create")

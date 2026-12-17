@@ -15,7 +15,7 @@ class ReleaseEvidence(unittest.TestCase):
                        merged_at="2026-12-17", merge_commit_sha=SHA)
         self.pulls = self.enterContext(patch.object(gate, "pages", return_value=[self.pr]))
         self.check = self.enterContext(patch.object(gate, "verification", return_value="link"))
-        self.api = self.enterContext(patch.object(gate, "api"))
+        self.api = self.enterContext(patch("nightly.api"))
 
     def test_website_verifies_both_checks_without_business_gate(self):
         gate.check(SHA, business=False)

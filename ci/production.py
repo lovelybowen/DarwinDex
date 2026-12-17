@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
+from nightly import latest_core
+
 REPO = "lovelybowen/DarwinDex"
 BUSINESS = ("api", "h5", "admin")
 VERSION = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
@@ -315,6 +317,8 @@ def publish(sha, tag):
         report("Requested version is already live")
         return
     if tag:
+        # A failed publish job can be retried without rerunning validate.
+        report(latest_core())
         migrate(all(not old.sha for old in previous.values()))
     builds = {app: stage(app, sha, tag) for app in plan}
     attempted = []

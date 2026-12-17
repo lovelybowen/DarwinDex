@@ -7,6 +7,21 @@ from acceptance import REPO, URL, api, gh, pages, require
 WORKFLOW = "actions/workflows/nightly.yml/runs?branch=master"
 
 
+def latest_completed():
+    runs = api(WORKFLOW + "&status=completed&per_page=1")["workflow_runs"]
+    return runs[0] if runs else None
+
+
+def latest_core():
+    run = latest_completed()
+    require(run, "Run nightly verification on master before a business release")
+    jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
+    require([job["conclusion"] for job in jobs if job["name"] == "regression"
+             and job["head_sha"] == run["head_sha"]] == ["success"],
+            "Latest completed nightly core must pass. Verify master again after repair.")
+    return f"Nightly core passed for {run['head_sha']}: {URL}/actions/runs/{run['id']}"
+
+
 def track(job, result, run_id, attempt, sha, issues):
     marker = f"<!-- darwindex-nightly:{job} -->"
     matches = [item for item in issues if item["user"]["login"] == "github-actions[bot]"
@@ -31,7 +46,9 @@ def main():
     require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/master"
             and os.environ["GITHUB_EVENT_NAME"] in {"schedule", "workflow_dispatch"}, "Unexpected event")
     run_id = int(os.environ["GITHUB_RUN_ID"])
-    if api(WORKFLOW + "&per_page=1")["workflow_runs"][0]["id"] != run_id:
+    # A queued successor has no outcome yet and cannot supersede this incident.
+    previous = latest_completed()
+    if previous and previous["run_number"] > int(os.environ["GITHUB_RUN_NUMBER"]):
         print("Superseded nightly run")
         return
     issues = pages("issues?state=open&creator=github-actions%5Bbot%5D&per_page=100")

@@ -93,7 +93,7 @@ class ReleaseTests(unittest.TestCase):
                 raise RuntimeError("smoke failed")
 
         for name, action in dict(check_source=None, already_published=lambda *_: False,
-                                 preflight=None, probe=None, live=self.active.get,
+                                 preflight=None, probe=None, live=self.active.get, latest_core=lambda: "ok",
                                  probe_root=None, migrate=lambda first: self.events.append("migrate"),
                                  stage=stage, promote=promote, report=None,
                                  host=lambda app: app + ".example.test").items():
@@ -105,6 +105,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(self.events)
             prod.publish(SHA, "")
             self.assertEqual(self.events, ["build-www", "new-www"])
+
+    def test_publish_retry_must_recheck_core_before_migration(self):
+        prod.latest_core.side_effect = RuntimeError("nightly failure after validation")
+        with self.assertRaisesRegex(RuntimeError, "nightly failure"):
+            prod.publish(SHA, TAG)
+        self.assertFalse(self.events)
 
     def test_bootstrap_only_when_all_business_targets_are_unversioned(self):
         for app in prod.BUSINESS:
