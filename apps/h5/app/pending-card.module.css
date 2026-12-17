@@ -311,3 +311,14 @@ nav button.discard:disabled:lang(en) {
 nav div:has(> .failure) {
   background: var(--canvas);
 }
+
+.credit .count {
+  float: right;
+  color: var(--muted);
+}
+
+@media (max-height: 500px) and (min-width: 540px) {
+  .countdown:lang(zh) {
+    font-size: min(0.875rem, 14px);
+  }
+}

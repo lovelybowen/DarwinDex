@@ -70,7 +70,7 @@ export function createApp(
     },
   })
   app.post('/internal/scan-recovery', async (c) => {
-    if (!recovery || !authorizedTick(c.req.header('Authorization'))) return c.notFound()
+    if (!authorizedTick(c.req.header('Authorization'))) return c.notFound()
     const result = await recoveryTick(recovery)
     return c.json(result, result.errors ? 503 : 200)
   })

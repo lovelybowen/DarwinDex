@@ -2307,6 +2307,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/player/dex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    after?: string;
+                };
+                header: {
+                    "x-player-id": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest owned covers and anonymous open slots. Viewing the grid does not mark cards read. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DexPage"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2395,6 +2494,8 @@ export interface components {
             resultId?: string | null;
             unread?: boolean;
             returning?: boolean;
+            /** Format: date-time */
+            nextDeadline?: string | null;
             collectedToday?: number;
         };
         ScanReceipt: {
@@ -2510,6 +2611,34 @@ export interface components {
             collectedSpecies: number;
             openSpecies: number;
         } | null;
+        DexPage: {
+            /** Format: date-time */
+            serverTime: string;
+            /** Format: date-time */
+            nextDeadline: string | null;
+            unread: boolean;
+            openSpecies: number;
+            collectedSpecies: number;
+            /** Format: uuid */
+            next: string | null;
+            entries: {
+                /** Format: uuid */
+                key: string;
+                available: boolean;
+                /** @enum {string} */
+                silhouette: "fish" | "bird" | "butterfly" | "spider" | "turtle" | "frog" | "quadruped" | "animal";
+                /** @enum {string} */
+                rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+                /** Format: uuid */
+                coverId: string | null;
+                copies: number;
+                commonName: {
+                    zh: string;
+                    en: string;
+                } | null;
+                unread: boolean;
+            }[];
+        };
     };
     responses: never;
     parameters: never;

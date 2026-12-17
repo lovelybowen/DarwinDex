@@ -48,6 +48,7 @@ export const ScannerState = z
     resultId: z.uuid().nullable().optional(),
     unread: z.boolean().optional(),
     returning: z.boolean().optional(),
+    nextDeadline: z.iso.datetime({ offset: true }).nullable().optional(),
     collectedToday: z.number().int().nonnegative().optional(),
   })
   .openapi('ScannerState')
@@ -291,6 +292,51 @@ export const collectedIllustration = createRoute({
       content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
     },
     404: error('No collected card', 'not_found'),
+    ...failures,
+  },
+})
+
+export const DexPage = z
+  .object({
+    serverTime: z.iso.datetime({ offset: true }),
+    nextDeadline: z.iso.datetime({ offset: true }).nullable(),
+    unread: z.boolean(),
+    openSpecies: z.number().int().nonnegative(),
+    collectedSpecies: z.number().int().nonnegative(),
+    next: z.uuid().nullable(),
+    entries: z.array(
+      z.object({
+        key: z.uuid(),
+        available: z.boolean(),
+        silhouette: z.enum([
+          'fish',
+          'bird',
+          'butterfly',
+          'spider',
+          'turtle',
+          'frog',
+          'quadruped',
+          'animal',
+        ]),
+        rarity: PendingCard.shape.rarity,
+        coverId: z.uuid().nullable(),
+        copies: z.number().int().nonnegative(),
+        commonName: localized.nullable(),
+        unread: z.boolean(),
+      }),
+    ),
+  })
+  .openapi('DexPage')
+export const dexPage = createRoute({
+  method: 'get',
+  path: '/v1/player/dex',
+  security,
+  request: { headers, query: z.object({ after: z.uuid().optional() }) },
+  responses: {
+    200: reply(
+      'Latest owned covers and anonymous open slots. Viewing the grid does not mark cards read.',
+      DexPage,
+    ),
     ...failures,
   },
 })

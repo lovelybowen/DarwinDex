@@ -3,6 +3,7 @@
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useState, useCallback } from 'react'
 import { api, usePlayerSession, usePlayerTabs } from './player-session'
+import { Dex } from './dex'
 import { ScanFlow } from './scan-flow'
 import { Handheld } from './handheld'
 import { Fox, Policy, Mail, Lock } from './sign-in-content'
@@ -179,26 +180,19 @@ function SignIn({
       />
     )
   const backToCamera = (
-    <button
-      type="button"
-      data-key={screen === 'dex' ? 'neutral' : undefined}
-      disabled={busy}
-      onClick={() => setScreen('scanner')}
-    >
+    <button type="button" disabled={busy} onClick={() => setScreen('scanner')}>
       {tr('返回取景', 'Back to scanner')}
     </button>
   )
   if (player && screen === 'dex')
     return (
-      <Handheld english={english} title={tr('图鉴', 'DEX')} primary={backToCamera}>
-        <section className={s.profile}>
-          <h1>{tr('图鉴', 'Dex')}</h1>
-          <p>{tr('图鉴浏览暂未开放。', 'Dex browsing is not available yet.')}</p>
-          <button type="button" onClick={() => setScreen('profile')}>
-            {tr('个人资料', 'Profile')}
-          </button>
-        </section>
-      </Handheld>
+      <Dex
+        playerId={player.id}
+        english={english}
+        scan={() => setScreen('scanner')}
+        profile={() => setScreen('profile')}
+        signIn={expireSession}
+      />
     )
   if (player)
     return (

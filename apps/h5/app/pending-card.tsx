@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
+import type { Receipt } from './collection-client'
+import { Icon as KeyIcon } from './viewfinder'
 import { Guide, type GuideData } from './guide'
 import { Handheld } from './handheld'
 import scanner from './scanner.module.css'
@@ -70,7 +72,7 @@ function Radar({ stats }: { stats: number[] }) {
   )
 }
 
-function Countdown({ view, english }: { view: PendingView; english: boolean }) {
+function useCountdown(view: PendingView) {
   const { expiresAt, serverTime } = view.card
   const seconds = () =>
     Math.max(
@@ -84,16 +86,20 @@ function Countdown({ view, english }: { view: PendingView; english: boolean }) {
     const timer = setInterval(() => setLeft(seconds()), 500)
     return () => clearInterval(timer)
   }, [view])
+  return left
+}
+
+function Countdown({ left, english }: { left: number; english: boolean }) {
   const clock = [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':')
   return (
     <div className={s.countdown}>
       {left
         ? english
-          ? 'Time to collect ' + clock
-          : '待收藏剩余 ' + clock
+          ? 'Auto-save to Dex in ' + clock
+          : '自动入鉴倒计时 ' + clock
         : english
-          ? 'Collection deadline reached'
-          : '已到收藏期限'}
+          ? 'Checking collection…'
+          : '正在核对入鉴结果…'}
     </div>
   )
 }
@@ -129,15 +135,39 @@ export function PendingCard({
   view,
   english,
   save,
+  check,
+  dex,
+  scan,
 }: {
   view: PendingView
   english: boolean
   save: () => Promise<void>
+  check: () => Promise<Receipt | null>
+  dex: () => void
+  scan: () => void
 }) {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const left = useCountdown(view)
+  const [receipt, setReceipt] = useState<Receipt>()
+  useEffect(() => {
+    if (left || saving || receipt) return
+    let closed = false
+    let timer: number | undefined
+    async function verify() {
+      const result = await check()
+      if (closed) return
+      if (result) setReceipt(result)
+      else timer = window.setTimeout(verify, 3000)
+    }
+    void verify()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+    }
+  }, [left, saving, receipt, check])
   async function submit() {
-    if (saving) return
+    if (saving || !left) return
     setSaving(true)
     setFailed(false)
     try {
@@ -168,7 +198,7 @@ export function PendingCard({
   }, [panel])
   const close = () => dialog.current?.close()
   const original = panel === 'photo'
-  const title = tr('卡片已生成', 'CARD READY')
+  const title = receipt ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
   const picture = tr('像素插画', 'PIXEL ART')
   const source = tr('原照', 'ORIGINAL')
   return (
@@ -176,39 +206,68 @@ export function PendingCard({
       english={english}
       title={title}
       secondary={
-        <>
+        receipt ? (
           <nav className={scanner.nav}>
-            <button data-key="side" disabled aria-describedby="pending-actions">
-              <Icon kind="card" />
-              {tr('卡面', 'CARD')}
+            <button data-key="side" onClick={dex} className={scanner.unread}>
+              <KeyIcon name="grid" />
+              {tr('图鉴', 'DEX')}
             </button>
-            <div className={scanner.display} role="status">
-              {failed ? (
-                <span className={s.failure} role="alert">
-                  {tr('保存未确认', 'UNCONFIRMED')}
-                </span>
-              ) : (
-                title
-              )}
-              <strong>100%</strong>
+            <div className={scanner.display}>
+              {name}
+              <strong>
+                {tr(
+                  receipt.copies + ' 张卡',
+                  receipt.copies + (receipt.copies === 1 ? ' CARD' : ' CARDS'),
+                )}
+              </strong>
             </div>
-            <button className={s.discard} disabled aria-describedby="pending-actions">
-              <Icon kind="discard" />
-              {tr('丢弃', 'DISCARD')}
+            <button data-key="side" disabled aria-describedby="pending-actions">
+              <KeyIcon name="share" />
+              {tr('分享', 'SHARE')}
             </button>
           </nav>
-          <Countdown view={view} english={english} />
-        </>
+        ) : (
+          <>
+            <nav className={scanner.nav}>
+              <button data-key="side" disabled aria-describedby="pending-actions">
+                <Icon kind="card" />
+                {tr('卡面', 'CARD')}
+              </button>
+              <div className={scanner.display} role="status">
+                {failed ? (
+                  <span className={s.failure} role="alert">
+                    {tr('保存未确认', 'UNCONFIRMED')}
+                  </span>
+                ) : (
+                  title
+                )}
+                <strong>100%</strong>
+              </div>
+              <button className={s.discard} disabled aria-describedby="pending-actions">
+                <Icon kind="discard" />
+                {tr('丢弃', 'DISCARD')}
+              </button>
+            </nav>
+            <Countdown left={left} english={english} />
+          </>
+        )
       }
       primary={
-        <button data-key="main" disabled={saving} onClick={submit}>
-          <Icon kind="save" />
-          {saving
-            ? tr('正在保存…', 'SAVING…')
-            : failed
-              ? tr('重试保存', 'RETRY SAVE')
-              : tr('保存到图鉴', 'SAVE TO DEX')}
-        </button>
+        receipt ? (
+          <button data-key="main" onClick={scan}>
+            <KeyIcon name="camera" />
+            {tr('再次扫描', 'SCAN AGAIN')}
+          </button>
+        ) : (
+          <button data-key="main" disabled={saving || !left} onClick={submit}>
+            <Icon kind="save" />
+            {saving
+              ? tr('正在保存…', 'SAVING…')
+              : failed
+                ? tr('重试保存', 'RETRY SAVE')
+                : tr('保存到图鉴', 'SAVE TO DEX')}
+          </button>
+        )
       }
     >
       <div className={s.page}>
@@ -249,10 +308,20 @@ export function PendingCard({
             {tr('发现者', 'Found by')} <span>{card.nickname}</span>
             <br />
             {date}
+            {receipt && (
+              <span className={s.count}>
+                {tr(
+                  '已收藏 ' + receipt.copies + ' 次',
+                  receipt.copies === 1 ? 'Collected once' : 'Collected ' + receipt.copies + ' times',
+                )}
+              </span>
+            )}
           </div>
         </article>
         <p id="pending-actions" className={s.note}>
-          {tr('卡面预览和丢弃暂不可用。', 'Card preview and discard are unavailable.')}
+          {receipt
+            ? tr('分享暂不可用。', 'Sharing is unavailable.')
+            : tr('卡面预览和丢弃暂不可用。', 'Card preview and discard are unavailable.')}
         </p>
       </div>
       <dialog

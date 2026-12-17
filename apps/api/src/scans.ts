@@ -19,6 +19,8 @@ import {
   scanProgress,
   scanOutcome,
   ScanOutcome,
+  DexPage,
+  dexPage,
   CardDecision,
   cardDecision,
   saveCard,
@@ -95,8 +97,21 @@ export function playerScans(
     }
   }
   const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
+  async function catchUp(owner: string) {
+    const { data } = await db.rpc('collect_due', { owner_id: owner }).throwOnError()
+    return z.object({ nextDeadline: z.string().nullable() }).parse(data).nextDeadline
+  }
+  app.openapi(dexPage, async (c) => {
+    const owner = c.get('owner')
+    await catchUp(owner)
+    const { data } = await db
+      .rpc('dex_page', { owner_id: owner, after_key: c.req.valid('query').after })
+      .throwOnError()
+    return c.json(DexPage.parse(data), 200)
+  })
   app.openapi(scanner, async (c) => {
     const owner = c.get('owner')
+    const nextDeadline = await catchUp(owner)
     const serverTime = new Date(now()).toISOString()
     const { data } = await db
       .rpc('scanner_state', {
@@ -110,6 +125,7 @@ export function playerScans(
       ScannerState.parse({
         ...(typeof data === 'object' ? data : {}),
         serverTime,
+        nextDeadline,
       }),
       200,
     )
@@ -146,6 +162,7 @@ export function playerScans(
       await dispatch(prior.id, true)
       return c.json(receipt(prior), 200)
     }
+    await catchUp(owner)
     // Each attempt owns a separate object. A losing race can only remove its own copy.
     const key = 'photos/players/' + owner + '/' + randomUUID()
     if (!(await photos.accept('players/' + owner, upload, key)))
@@ -316,6 +333,7 @@ export function playerScans(
     key: { instanceId: string; requestId: string },
     save: boolean,
   ) {
+    if (!save) await catchUp(c.get('owner'))
     const { data } = await db
       .rpc('card_decision', {
         owner_id: c.get('owner'),
