@@ -1,0 +1,121 @@
+"""Accept only the single task explicitly attested in a merged project PR."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+REPO = "lovelybowen/DarwinDex"
+URL = f"https://github.com/{REPO}"
+START = "<!-- darwindex-accept"
+END = "<!-- /darwindex-accept -->"
+FIELDS = ("环境与输入", "预期与实得", "本地验证", "独立评审", "待验范围")
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def gh(*args, body=None):
+    return subprocess.check_output(["gh", *args], text=True, input=body)
+
+
+def api(path, *options):
+    return json.loads(gh("api", f"repos/{REPO}/{path}", *options))
+
+
+def pages(path):
+    return [item for page in api(path, "--paginate", "--slurp") for item in page]
+
+
+def evidence(pr):
+    body = pr["body"].replace("\r\n", "\n")
+    require(body.count(START) == body.count(END) == 1, "Expected a single acceptance block")
+    match = re.search(r"^<!-- darwindex-accept #([1-9][0-9]*) ([a-f0-9]{40}) -->\n"
+                      r"(.+?)\n<!-- /darwindex-accept -->$", body, re.M | re.S)
+    require(match, "Invalid acceptance block")
+    issue, sha, summary = match.groups()
+    require(sha == pr["head"]["sha"], "Review does not match the merged PR head")
+    require(re.search(rf"#{issue}(?![0-9])", pr["title"]), "Task must also be in the PR title")
+    lines = summary.splitlines()
+    require(len(lines) == len(FIELDS), "Incomplete acceptance summary")
+    for name, line in zip(FIELDS, lines):
+        prefix = f"- {name}："
+        if name in ("本地验证", "独立评审"):
+            prefix += "通过，"
+        require(line.startswith(prefix) and line[len(prefix):].strip(), f"Missing evidence for {name}")
+    return issue, summary
+
+
+def verification(head):
+    sha = head["sha"]
+    runs = api(f"actions/workflows/verification.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
+    run = runs["workflow_runs"][0]
+    require(run["head_sha"] == sha and run["head_branch"] == head["ref"]
+            and run["conclusion"] == "success", "Latest PR checks did not pass for this head")
+    jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
+    require([j["conclusion"] for j in jobs if j["name"] == "verification"
+             and j["head_sha"] == sha] == ["success"], "Required verification missing or unsuccessful")
+    return f"{URL}/actions/runs/{run['id']}"
+
+
+def eligible(issue):
+    item = api(f"issues/{issue}")
+    require("pull_request" not in item and item["sub_issues_summary"]["total"] == 0,
+            "Cannot close a PR or parent issue")
+    if item["state"] == "closed":
+        return False
+    require(item["state"] == "open" and item["state_reason"] != "reopened"
+            and item["issue_dependencies_summary"]["blocked_by"] == 0
+            and not {"needs-info", "needs-triage", "ready-for-human", "wontfix"}.intersection(
+                label["name"] for label in item["labels"]), "Issue requires further review")
+    return True
+
+
+def comments(issue):
+    return [c["body"].replace("\r\n", "\n").strip() for c in pages(f"issues/{issue}/comments")
+            if c["user"]["login"] == "github-actions[bot]"]
+
+
+def accept(pr):
+    if not pr["merged"] or START not in (pr["body"] or ""):
+        return
+    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
+            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
+    issue, summary = evidence(pr)
+    number = pr["number"]
+    current = api(f"pulls/{number}")
+    require(current["merged"] and current["merge_commit_sha"] == pr["merge_commit_sha"]
+            and current["head"]["sha"] == pr["head"]["sha"] and evidence(current) == (issue, summary),
+            "PR or acceptance evidence changed after merge")
+    if not eligible(issue):
+        print(f"#{issue} already closed")
+        return
+    checks = verification(pr["head"])
+    marker = f"<!-- darwindex-accepted pr={number} -->"
+    comment = (f"## 交付验收通过\n\n[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
+               f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
+               f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 通过。"
+               f"\n\n{summary}\n\n{marker}")
+    previous = [c for c in comments(issue) if marker in c]
+    if not previous:
+        gh("issue", "comment", issue, "--repo", REPO, "--body-file", "-", body=comment)
+        previous = [c for c in comments(issue) if marker in c]
+    require(previous == [comment], "Acceptance comment missing, duplicated or changed")
+    if eligible(issue):
+        gh("issue", "close", issue, "--repo", REPO, "--reason", "completed")
+    result = api(f"issues/{issue}")
+    require((result["state"], result["state_reason"]) == ("closed", "completed"),
+            "Failed to confirm completion")
+    print(f"Completed #{issue} for PR #{number}")
+    for task in pages(f"issues/{issue}/dependencies/blocking"):
+        if task["state"] == "open":
+            print(f"#{task['number']} remaining blockers: {task['issue_dependencies_summary']['blocked_by']}")
+
+
+if __name__ == "__main__":
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    require(event["action"] == "closed" and event["repository"]["full_name"] == REPO,
+            "Expected a closed PR in DarwinDex")
+    accept(event["pull_request"])

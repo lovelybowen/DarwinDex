@@ -1,0 +1,34 @@
+name: Issue acceptance
+on:
+  pull_request:
+    branches: [master]
+    types: [closed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: acceptance-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  accept:
+    if: >-
+      github.repository == 'lovelybowen/DarwinDex' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.body, '<!-- darwindex-accept')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - name: Verify delivery, record evidence and close the task
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/acceptance.py
