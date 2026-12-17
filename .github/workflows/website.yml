@@ -1,0 +1,33 @@
+name: Production website
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-www
+  cancel-in-progress: false
+
+jobs:
+  website:
+    if: github.repository == 'lovelybowen/DarwinDex' && vars.WWW_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: production-www
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npm ci --prefix ci/tools --ignore-scripts --no-audit --no-fund
+      - name: Compare with the live website and promote only changed inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          WWW_PROJECT_ID: ${{ vars.WWW_PROJECT_ID }}
+          WWW_HOST: ${{ vars.WWW_HOST }}
+          WWW_BYPASS: ${{ secrets.WWW_BYPASS }}
+        run: python3 -u ci/production.py website
