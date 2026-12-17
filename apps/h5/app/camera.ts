@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
+// Match the crop when mapping a tap to the sensor.
+const crop = { x: 0.5, y: 0.48 }
+export const objectPosition = `${crop.x * 100}% ${crop.y * 100}%`
+
 // Image Capture extends the DOM track types in supporting browsers.
 type CameraSettings = {
   focusMode?: string
@@ -58,7 +62,10 @@ function controlsFor(track: MediaStreamTrack, update: (controls: Controls) => vo
         const actual: CameraSettings = track.getSettings()
         applied = options
         if (next.zoom !== undefined) controls.zoom = actual.zoom
-        if (next.torch !== undefined) controls.torch = actual.torch
+        if (next.torch !== undefined) {
+          controls.torch = actual.torch === next.torch ? actual.torch : undefined
+          if (controls.torch === undefined) delete applied.torch
+        }
       } catch {
         if (next.zoom !== undefined) controls.zoom = undefined
         if (next.torch !== undefined) controls.torch = undefined
@@ -85,8 +92,8 @@ function controlsFor(track: MediaStreamTrack, update: (controls: Controls) => vo
       const scale = Math.max(rect.width / video.videoWidth, rect.height / video.videoHeight)
       const width = video.videoWidth * scale
       const height = video.videoHeight * scale
-      const x = (clientX - rect.left + (width - rect.width) * 0.5) / width
-      const y = (clientY - rect.top + (height - rect.height) * 0.48) / height
+      const x = (clientX - rect.left + (width - rect.width) * crop.x) / width
+      const y = (clientY - rect.top + (height - rect.height) * crop.y) / height
       void apply({ focusMode: automatic ? 'continuous' : 'single-shot', pointsOfInterest: [{ x, y }] })
     },
   }
@@ -113,7 +120,11 @@ export function useCamera() {
       setState('opening')
       setControls({})
       if (document.hidden) return
-      if (!navigator.mediaDevices?.getUserMedia) return setState('unsupported')
+      if (
+        !navigator.mediaDevices?.getUserMedia ||
+        navigator.mediaDevices.getSupportedConstraints?.().facingMode === false
+      )
+        return setState('unsupported')
       const current = generation
       function fail(reason: CameraState) {
         if (generation !== current) return
@@ -126,13 +137,12 @@ export function useCamera() {
           audio: false,
         })
         if (current !== generation) return stop(stream)
+        element.srcObject = stream
         const [track] = stream.getVideoTracks()
-        if (!track || track.readyState !== 'live' || track.getSettings().facingMode === 'user') {
-          stop(stream)
+        if (!track || track.readyState !== 'live' || track.getSettings().facingMode !== 'environment') {
           return fail('unsupported')
         }
         track.onended = () => fail('interrupted')
-        element.srcObject = stream
         await element.play()
         if (current !== generation) return
         setState('live')

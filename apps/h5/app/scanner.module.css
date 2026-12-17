@@ -2,7 +2,7 @@
   width: 100%;
   display: grid;
   grid-template-columns: minmax(80px, auto) minmax(0, 1fr) minmax(80px, auto);
-  gap: 12px;
+  gap: var(--gap);
   align-items: center;
   margin-bottom: 6px;
 }
@@ -60,7 +60,6 @@
   height: 100%;
   width: 100%;
   object-fit: cover;
-  object-position: 50% 48%;
 }
 .frame,
 .frame::before,
@@ -152,6 +151,9 @@
 .notice:lang(en) {
   font: var(--caption-en);
 }
+.notice button:focus-visible {
+  outline-offset: -3px;
+}
 .notice:has(button) {
   width: max-content;
   max-width: calc(100% - 2 * var(--pad));
@@ -160,7 +162,7 @@
 }
 @media (max-width: 360px) {
   .nav {
-    gap: var(--micro);
+    gap: var(--gap);
     grid-template-columns: 1fr 1.3fr 1fr;
   }
   .display:lang(en) {

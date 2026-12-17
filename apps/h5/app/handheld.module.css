@@ -150,7 +150,7 @@
 }
 .footer button[data-key='main']:lang(en) {
   font-size: 0.8125rem;
-  gap: 12px;
+  gap: var(--micro);
   letter-spacing: 1px;
 }
 .footer svg {

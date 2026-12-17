@@ -8,7 +8,10 @@ const player = {
   timeZone: 'UTC',
 }
 
-async function camera(page: Page, mode: 'denied' | 'live' | 'missing' | 'late' | 'basic') {
+async function camera(
+  page: Page,
+  mode: 'denied' | 'live' | 'missing' | 'late' | 'basic' | 'unknown' | 'front',
+) {
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
   await page.addInitScript((mode) => {
     const record = (key: string, value: unknown) => {
@@ -37,7 +40,10 @@ async function camera(page: Page, mode: 'denied' | 'live' | 'missing' | 'late' |
       }
       if (mode === 'late')
         await new Promise((resolve) => window.addEventListener('grant', resolve, { once: true }))
-      if (mode !== 'basic') {
+      track.getSettings = () => ({
+        facingMode: mode === 'front' ? 'user' : mode === 'unknown' ? undefined : 'environment',
+      })
+      if (mode === 'live') {
         track.getCapabilities = () => ({
           facingMode: ['environment'],
           focusMode: ['continuous'],
@@ -73,6 +79,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await page.goto('/')
   const html = page.locator('html')
   await expect(page.getByRole('heading', { name: 'Allow camera access' })).toBeVisible()
+  await expect(page.getByText(/Safari or Chrome/)).toBeVisible()
   await expect(page.getByRole('img', { name: 'Interrupted' })).toBeVisible()
   await expect(page.locator('input[type=file]')).toHaveCount(0)
   await page.getByRole('button', { name: 'DEX' }).click()
@@ -98,6 +105,9 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await expect(flash).toHaveAttribute('aria-pressed', 'true')
   await page.locator('video').click()
   await expect(html).toHaveAttribute('data-settings', /pointsOfInterest/)
+  const [point] = JSON.parse((await html.getAttribute('data-settings'))!).pointsOfInterest
+  expect(point.x).toBeCloseTo(0.5, 2)
+  expect(point.y).toBeCloseTo(0.5, 2)
   await page.locator('video').evaluate((video) => {
     for (const [type, distance] of [
       ['touchstart', 50],
@@ -146,6 +156,33 @@ test('unsupported browser copies only the landing URL and offers manual copy', a
   await copy.click()
   await expect(page.getByText(/manually/)).not.toContainText('hidden')
   await expect(page.locator('input[type=file]')).toHaveCount(0)
+})
+
+for (const mode of ['front', 'unknown'] as const)
+  test('rejects a ' + mode + ' camera even when the browser ignores constraints', async ({ page }) => {
+    await camera(page, mode)
+    await page.goto('/')
+    await expect(page.getByText(/Safari or Chrome/)).toBeVisible()
+    await expect(page.locator('video')).toBeHidden()
+    await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
+  })
+
+test('backgrounding releases the stream and a fresh view resets the torch', async ({ page }) => {
+  await camera(page, 'live')
+  await page.goto('/')
+  const flash = page.getByRole('button', { name: 'Flash' })
+  await flash.click()
+  await expect(flash).toHaveAttribute('aria-pressed', 'true')
+  const visibility = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  await visibility(true)
+  await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
+  await expect(page.locator('video')).toBeHidden()
+  await visibility(false)
+  await expect(flash).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('session change discards a late permission grant', async ({ page }) => {

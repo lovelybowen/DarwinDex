@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Handheld } from './handheld'
 import { Icon } from './viewfinder'
-import { useCamera } from './camera'
+import { objectPosition, useCamera } from './camera'
 import form from './sign-in.module.css'
 import s from './scanner.module.css'
 
@@ -113,7 +113,7 @@ export function Scanner({ english, returning, navigate }: Props) {
           muted
           playsInline
           aria-label={tr('后置相机实时画面', 'Live rear camera')}
-          style={{ touchAction: controls.zoom !== undefined ? 'none' : 'auto' }}
+          style={{ objectPosition, touchAction: controls.zoom !== undefined ? 'none' : 'auto' }}
           onClick={(e) => actions.current?.focus(e.currentTarget, e.clientX, e.clientY)}
           onTouchStart={zoom}
           onTouchMove={zoom}
@@ -145,11 +145,11 @@ export function Scanner({ english, returning, navigate }: Props) {
             </svg>
           </button>
         )}
-        <div className={s.notice} tabIndex={0}>
+        <div className={s.notice} tabIndex={details ? 0 : undefined}>
           {details ? (
             tr(
-              '扫描会拍摄并提交一张照片用于识别和绘图。入鉴后原照保留至删卡或删号。授权管理员可查看原照，访问会留痕。',
-              'SCAN sends one photo for identification and illustration. We keep saved originals until card or account deletion. Authorized admins can view them. Access is logged.',
+              '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。',
+              'SCAN sends one photo for identification and illustration. We delete originals on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged.',
             )
           ) : (
             <button type="button" onClick={() => setDetails(true)}>
@@ -179,8 +179,8 @@ export function Scanner({ english, returning, navigate }: Props) {
                 <h1>{tr('请允许使用相机', 'Allow camera access')}</h1>
                 <p>
                   {tr(
-                    '请在浏览器的网站设置中允许使用相机，然后重试。',
-                    'Open your browser’s site settings and allow camera access, then try again.',
+                    '请在网站设置中允许使用相机后重试，也可用系统浏览器打开此页。',
+                    'Allow camera access in site settings and retry, or open this page in Safari or Chrome.',
                   )}
                 </p>
               </>

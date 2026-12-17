@@ -185,7 +185,12 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       />
     )
   const backToCamera = (
-    <button type="button" disabled={busy} onClick={() => setScreen('scanner')}>
+    <button
+      type="button"
+      data-key={screen === 'dex' ? 'neutral' : undefined}
+      disabled={busy}
+      onClick={() => setScreen('scanner')}
+    >
       {tr('返回取景', 'Back to scanner')}
     </button>
   )
