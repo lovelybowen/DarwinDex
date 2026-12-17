@@ -60,6 +60,8 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 ## 修改与复验
 
+界面工作从[原稿定位与视觉验收](visual-verification.md)开始。保留未通过状态的对照，等待人工确认后再更新截图基线。
+
 - **契约和设计**　修改[玩家契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、玩家类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
 - **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，按[应用检查中的生成命令](../../ci/application.sh)单独更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
 
