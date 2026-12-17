@@ -175,7 +175,12 @@ export const activeIllustration = createRoute({
 })
 
 // Published, antimeridian-split GeoJSON. Even single polygons use MultiPolygon.
-const position = z.array(z.number().min(-180).max(180)).length(2)
+const position = z
+  .array(z.number().min(-180).max(180))
+  .min(2)
+  .max(2)
+  .refine((pair) => Math.abs(pair[1]!) <= 90)
+  .describe('GeoJSON [longitude, latitude] in degrees, latitude from -90 to 90')
 export const SpeciesRange = z
   .object({
     type: z.literal('Feature'),

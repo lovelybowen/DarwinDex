@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 import { randomUUID, createHmac, createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
-import { admin, localSql, reference, sample, storage, bucket } from './fixtures.js'
+import { admin, localSql, reference, sample, storage, bucket, catalogBucket } from './fixtures.js'
 
 const app = createApp()
 
@@ -2689,13 +2689,15 @@ test('pending and collected maps use only the published range revision and degra
   async function revision(feature: unknown, corrupt = false) {
     const body = JSON.stringify(feature)
     const digest = createHash('sha256').update(body).digest('hex')
-    const url = bucket + '/ranges/' + digest + '.geojson'
+    const key = '/ranges/' + digest + '.geojson'
+    const url = catalogBucket + key
     const upload = await storage.fetch(url, { method: 'PUT', body: corrupt ? '{}' : body })
     assert.ok(upload.ok)
     t.after(async () => {
       await storage.fetch(url, { method: 'DELETE' })
     })
     publish(JSON.stringify({ ...JSON.parse(profile), rangeDigest: digest }))
+    return key
   }
   const path = 'observations/' + observation + '/card?instanceId=' + p.instanceId
   const read = async (url: string) => {
@@ -2707,13 +2709,33 @@ test('pending and collected maps use only the published range revision and degra
     assert.equal(card.rangeDigest, undefined)
     return card.range
   }
-  await revision(area)
+  const key = await revision(area)
   assert.deepEqual(await read(path), area)
+  const privateCopy = bucket + key
+  assert.ok((await storage.fetch(privateCopy, { method: 'PUT', body: JSON.stringify(area) })).ok)
+  t.after(async () => {
+    await storage.fetch(privateCopy, { method: 'DELETE' })
+  })
+  const secret = process.env.CATALOG_R2_SECRET_ACCESS_KEY!
+  try {
+    delete process.env.CATALOG_R2_SECRET_ACCESS_KEY
+    assert.equal(await read(path), undefined)
+    process.env.CATALOG_R2_SECRET_ACCESS_KEY = 'invalid-local-signature'
+    assert.equal(await read(path), undefined)
+    process.env.CATALOG_R2_SECRET_ACCESS_KEY = secret
+    process.env.CATALOG_R2_BUCKET_URL = bucket!
+    assert.equal(await read(path), undefined)
+  } finally {
+    process.env.CATALOG_R2_SECRET_ACCESS_KEY = secret
+    process.env.CATALOG_R2_BUCKET_URL = catalogBucket!
+  }
   assert.equal((await save()).status, 200)
   const dex = await (await p.request('dex')).json()
   const collected = 'dex/' + dex.entries[0].key + '/cards?cardId=' + id
   assert.deepEqual(await read(collected), area)
   assert.equal((await player().request(collected)).status, 404)
+  assert.ok((await storage.fetch(catalogBucket + key, { method: 'DELETE' })).ok)
+  assert.equal(await read(collected), undefined)
   for (const malformed of [
     { ...area, properties: { ...area.properties, source: { en: ' ', zh: '测试' } } },
     { ...area, geometry: triangle([0, 0], [10, 0], [0, 10], [2, 2]) },

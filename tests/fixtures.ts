@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import type { Database } from '../apps/api/src/database.types.js'
 
 const url = process.env.SUPABASE_URL
+export const catalogBucket = process.env.CATALOG_R2_BUCKET_URL
 export const bucket = process.env.R2_BUCKET_URL
 const project = process.env.DARWINDEX_TEST_PROJECT
 const isolated = /^darwindex-ci-[a-z0-9]{10}$/.test(project ?? '')
@@ -16,6 +17,7 @@ const ports = isolated ? '5642' : '5632'
 if (
   (!isolated && project !== 'darwindex-t01') ||
   url !== `http://127.0.0.1:${ports}1` ||
+  catalogBucket !== `http://127.0.0.1:${ports}3/catalog` ||
   bucket !== `http://127.0.0.1:${ports}3/observations`
 ) {
   throw new Error('Tests require the disposable local services')

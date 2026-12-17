@@ -572,7 +572,10 @@
                         "type": "number",
                         "minimum": -180,
                         "maximum": 180
-                      }
+                      },
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "description": "GeoJSON [longitude, latitude] in degrees, latitude from -90 to 90"
                     },
                     "minItems": 4
                   },

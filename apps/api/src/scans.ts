@@ -45,6 +45,7 @@ import {
   ScannerState,
 } from '../../../packages/contracts/scans.js'
 import { database } from './database.js'
+import { publishedRange } from './species-range.js'
 import { privatePhotos } from './photos.js'
 
 export function playerScans(
@@ -361,7 +362,7 @@ export function playerScans(
   })
   async function withRange(data: unknown) {
     const fields = data && typeof data === 'object' ? data : {}
-    const range = 'rangeDigest' in fields ? await photos.range(fields.rangeDigest) : undefined
+    const range = 'rangeDigest' in fields ? await publishedRange(fields.rangeDigest) : undefined
     return { ...fields, range }
   }
   app.openapi(pendingCard, async (c) => {

@@ -30,6 +30,9 @@ export H5_ORIGIN=http://127.0.0.1:3000 PORT=56324
 export ADMIN_ORIGIN=http://127.0.0.1:3048
 export R2_BUCKET_URL=http://127.0.0.1:${ports}3/observations
 export R2_ACCESS_KEY_ID=local-only R2_SECRET_ACCESS_KEY=local-only-darwindex
+# Disposable RustFS has a single local principal, with distinct buckets.
+export CATALOG_R2_BUCKET_URL=http://127.0.0.1:${ports}3/catalog
+export CATALOG_R2_ACCESS_KEY_ID=local-only CATALOG_R2_SECRET_ACCESS_KEY=local-only-darwindex
 export NEXT_TELEMETRY_DISABLED=1
 export CONTROLLED_SPECIES='Felis catus'
 export WORKFLOW_LOCAL_BASE_URL=$NEXT_PUBLIC_API_URL NITRO_HOST=127.0.0.1
