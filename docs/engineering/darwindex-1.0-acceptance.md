@@ -115,6 +115,8 @@
 
 ## 生产配置与后续验收
 
+故事 55 的[串行调度附测 #154](https://github.com/lovelybowen/DarwinDex/issues/154)核验逐票分派、暂停、恢复和合并后交接。UAT-02、30、31 仍按专项验收。
+
 [第五阶段记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)覆盖[基础资源配置](production.md#resources)。[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)承接 UAT-01、02、04、20 的首批生产验证。官网与业务应用按 [ADR 0014](../adr/0014-shared-vercel-team.md) 共用团队并分别发布。配置记录不计入 UAT 通过数。
 
 | 承接任务 | 已核对 | 仍需提交的证据 |
