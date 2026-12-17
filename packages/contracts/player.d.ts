@@ -1130,9 +1130,14 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["Upload"] & {
+                    "application/json": {
+                        /** Format: uuid */
+                        submissionId: string;
+                        sha256: string;
+                        bytes: number;
                         /** Format: uuid */
                         instanceId: string;
+                        discovery?: components["schemas"]["DiscoveryPoint"];
                     };
                 };
             };
@@ -3457,6 +3462,11 @@ export interface components {
             /** @enum {number} */
             charged: 1;
         };
+        /** @description This capture only. Save privately for the owner. No identification consent. */
+        DiscoveryPoint: {
+            latitude: number;
+            longitude: number;
+        };
         PendingCard: {
             /** Format: uuid */
             id: string;
@@ -3468,6 +3478,10 @@ export interface components {
             serverTime: string;
             /** Format: date */
             foundOn: string;
+            discovery?: {
+                latitude: number;
+                longitude: number;
+            } | null;
             nickname: string;
             /** @enum {string} */
             rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
@@ -3602,6 +3616,10 @@ export interface components {
             id: string;
             /** Format: date */
             foundOn: string;
+            discovery?: {
+                latitude: number;
+                longitude: number;
+            } | null;
             nickname: string;
             /** @enum {string} */
             rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";

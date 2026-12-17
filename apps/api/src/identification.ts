@@ -1,8 +1,11 @@
+import { regionalComparison, type RegionalApproval } from './region.js'
 import { identifyPhoto, type Identify } from '../../../packages/jobs/identification.js'
 import { runScanCall } from './scan-calls.js'
 
-export async function identifyScan(task: string, identify: Identify) {
-  return runScanCall(task, 'identification', (ref, photo) => identifyPhoto(task, photo, identify, ref))
+export async function identifyScan(task: string, identify: Identify, approval?: RegionalApproval) {
+  return runScanCall(task, 'identification', async (ref, photo) =>
+    identifyPhoto(task, photo, identify, ref, await regionalComparison(task, approval)),
+  )
 }
 
 export function controlledScansEnabled() {

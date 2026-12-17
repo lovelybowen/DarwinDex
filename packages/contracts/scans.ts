@@ -84,13 +84,31 @@ export const submission = createRoute({
     ...failures,
   },
 })
+export const DiscoveryPoint = z
+  .strictObject({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  })
+  .openapi('DiscoveryPoint')
+
 export const submitScan = createRoute({
   method: 'post',
   path: '/v1/player/observations',
   security,
   request: {
     headers,
-    body: { required: true, content: json(Upload.extend({ instanceId: z.uuid().toLowerCase() })) },
+    body: {
+      required: true,
+      content: json(
+        z.strictObject({
+          ...Upload.shape,
+          instanceId: z.uuid().toLowerCase(),
+          discovery: DiscoveryPoint.optional().describe(
+            'This capture only. Save privately for the owner. No identification consent.',
+          ),
+        }),
+      ),
+    },
   },
   responses: {
     200: reply('Accepted once or replayed with original balance', ScanReceipt),
@@ -163,6 +181,7 @@ export const PendingCard = z
     expiresAt: z.iso.datetime({ offset: true }),
     serverTime: z.iso.datetime({ offset: true }),
     foundOn: z.iso.date(),
+    discovery: z.strictObject(DiscoveryPoint.shape).nullish(),
     nickname: z.string(),
     rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']),
     introduction: localized,

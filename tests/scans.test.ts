@@ -1,3 +1,4 @@
+import { regionalComparison } from '../apps/api/src/region.js'
 import { recoverScan, reconcileFee, type Recovery } from '../apps/api/src/recovery.js'
 import { RejectedUnbilled, PermanentScanFailure, reportCall } from '../apps/api/src/scan-calls.js'
 import {
@@ -2373,4 +2374,189 @@ test('profile rare list uses the acquired tier of each individual even for a pau
     copies: 4,
   })
   assert.equal((await (await player().request('profile?section=rare')).json()).total, 0)
+})
+
+const discovery = { latitude: 43.12345, longitude: -122.0321 }
+const pointCount = (id: string) =>
+  localSql("select count(*) from public.discovery_locations where observation_id=:'id'", { id })
+
+test('discovery point is private, immutable on replay and retained only for the collected individual', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  for (const extra of [
+    { discovery: { ...discovery, latitude: 91 } },
+    { discovery: { ...discovery, longitude: -181 } },
+    { discovery: { ...discovery, address: 'no' } },
+    { discovery, region: 'California' },
+    { discovery, consented: true },
+  ]) {
+    const bad = await p.request('observations', { ...body, ...extra })
+    assert.equal(bad.status, 400)
+    assert.doesNotMatch(await bad.text(), /43.12345|California/)
+  }
+  const accepted = await (await p.request('observations', { ...body, discovery })).json()
+  const { id } = accepted
+  assert.ok(id)
+  assert.equal(accepted.discovery, undefined)
+  assert.deepEqual(
+    await (
+      await p.request('observations', { ...body, discovery: { latitude: 0, longitude: 0 } })
+    ).json(),
+    accepted,
+  )
+  assert.doesNotMatch(JSON.stringify(await p.scanner()), /43.12345|discovery/)
+  await identifyScan(id, async (input) => {
+    assert.deepEqual(Object.keys(input).sort(), ['callId', 'maxOutputTokens', 'model', 'photo'])
+    return controlledIdentification(input)
+  })
+  await illustrateScan(id, controlledIllustration(privatePhotos().read))
+  const path = 'observations/' + id + '/card?instanceId='
+  const detail = await p.request(path + p.instanceId)
+  const card = await detail.json()
+  assert.deepEqual(card.discovery, discovery)
+  assert.match(detail.headers.get('Cache-Control')!, /no-store/)
+  assert.equal((await p.request(path + randomUUID())).status, 404)
+  assert.equal((await player().request(path + p.instanceId)).status, 404)
+  const save = await p.request('cards/' + card.id + '/save', {
+    instanceId: p.instanceId,
+    requestId: randomUUID(),
+  })
+  assert.equal(save.status, 200)
+  assert.doesNotMatch(await save.text(), /43.12345|discovery/)
+  const dex = await (await p.request('dex')).json()
+  assert.doesNotMatch(JSON.stringify(dex), /43.12345|discovery/)
+  const collected = 'dex/' + dex.entries[0].key + '/cards?cardId=' + card.id
+  assert.deepEqual((await (await p.request(collected)).json()).discovery, discovery)
+  assert.equal((await player().request(collected)).status, 404)
+  const next = await p.put((await sample()).photo)
+  const { id: second } = await (await p.request('observations', next)).json()
+  assert.ok(second)
+  await p.request('observations', { ...next, discovery })
+  assert.equal(pointCount(second), '0')
+  assert.equal(
+    localSql(`select not has_table_privilege('anon','public.discovery_locations','select')
+    and not has_table_privilege('authenticated','public.discovery_locations','select')
+    and not has_function_privilege('authenticated','public.receive_located_scan(uuid,text,uuid,uuid,text,integer,text,double precision,double precision)','execute')`),
+    't',
+  )
+})
+
+test('regional assistance checks separate authorization, scope, boundary, subject and visual support', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const { id } = await (await p.request('observations', { ...body, discovery })).json()
+  assert.ok(id)
+  let conversions = 0
+  const grant = {
+    observationId: id,
+    informed: true,
+    consented: true,
+    verified: true,
+    areas: (fix: typeof discovery) => {
+      conversions++
+      assert.deepEqual(fix, discovery)
+      return ['US-OR']
+    },
+  }
+  for (const missing of [
+    { informed: false },
+    { consented: false },
+    { verified: false },
+    { observationId: randomUUID() },
+  ])
+    assert.equal(await regionalComparison(id, { ...grant, ...missing }), undefined)
+  assert.equal(conversions, 0)
+  for (const codes of [[], ['US', 'CA'], ['CA-BC', 'US-OR'], ['US-CA', 'unknown'], ['street']])
+    assert.equal(await regionalComparison(id, { ...grant, areas: () => codes }), undefined)
+  assert.equal(
+    await regionalComparison(id, {
+      ...grant,
+      areas: () => {
+        throw Error('unavailable')
+      },
+    }),
+    undefined,
+  )
+  const a = { range: ['California'], visualSupport: 1, evidence: 'black chin' }
+  const b = { range: ['Oregon'], visualSupport: 1, evidence: 'white wing stripe' }
+  const country = await regionalComparison(id, { ...grant, areas: () => ['US-CA', 'US-OR'] })
+  assert.ok(country)
+  assert.equal(country('wild', [a, b]), undefined)
+  assert.equal(country('wild', [{ ...a, range: ['United States'] }, b]), 0)
+  const swapped = await regionalComparison(id, { ...grant, areas: () => ['US-CA'] })
+  assert.equal(swapped?.('wild', [a, b]), 0)
+  let checked = false
+  await identifyScan(
+    id,
+    async (input) => {
+      const compare = input.compareRanges
+      assert.ok(compare)
+      assert.equal(compare('wild', [a, b]), 1)
+      assert.equal(compare('wild', [{ ...a, visualSupport: 2 }, b]), undefined)
+      assert.equal(compare('wild', [a, { ...b, evidence: ' ' }]), undefined)
+      assert.equal(compare('wild', [b, b]), undefined)
+      for (const subject of ['pet', 'held', 'captive', 'transported', 'packaged', 'unknown'] as const)
+        assert.equal(compare(subject, [a, b]), undefined)
+      checked = true
+      return controlledIdentification(input)
+    },
+    grant,
+  )
+  assert.ok(checked)
+  let prompt = ''
+  await illustrateScan(id, async (input) => {
+    prompt = input.prompt
+    assert.deepEqual(Object.keys(input).sort(), ['callId', 'model', 'photo', 'prompt', 'size'])
+    return controlledIllustration(privatePhotos().read)(input)
+  })
+  assert.ok(prompt)
+  const status = await (await p.request('observations/' + id + '?instanceId=' + p.instanceId)).json()
+  assert.equal(status.identification.scientificName, 'Felis catus')
+  assert.doesNotMatch(prompt + JSON.stringify(status), /43\.12345|Oregon|US-OR|region|discovery/i)
+  const result = await p.request('cards/' + status.cardId + '/discard', {
+    confirmed: true,
+    instanceId: p.instanceId,
+    requestId: randomUUID(),
+  })
+  assert.equal(result.status, 200)
+  assert.equal(pointCount(id), '0')
+  assert.equal(await regionalComparison(id, grant), undefined)
+})
+
+test('terminal rejection clears the discovery point while keeping the original receipt', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const receipt = await (await p.request('observations', { ...body, discovery })).json()
+  assert.equal(pointCount(receipt.id), '1')
+  await identifyScan(receipt.id, async () => ({ clear: false, reason: 'no_animal' }))
+  assert.equal(pointCount(receipt.id), '0')
+  assert.deepEqual(await (await p.request('observations', { ...body, discovery })).json(), receipt)
+  assert.equal(pointCount(receipt.id), '0')
+})
+
+test('concurrent discovery points cannot mix or overwrite coordinates on the winning submission', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const other = { latitude: 0, longitude: 180 }
+  const [a, b] = await Promise.all(
+    [discovery, other].map(async (fix) =>
+      (await p.request('observations', { ...body, discovery: fix })).json(),
+    ),
+  )
+  assert.ok(a.id)
+  assert.deepEqual(a, b)
+  const point = async () =>
+    (
+      await admin
+        .from('discovery_locations')
+        .select('latitude,longitude')
+        .eq('observation_id', a.id)
+        .single()
+        .throwOnError()
+    ).data
+  const saved = await point()
+  assert.deepEqual(saved, saved.latitude === 0 ? other : discovery)
+  await p.request('observations', { ...body, discovery: { latitude: 0, longitude: 0 } })
+  assert.deepEqual(await point(), saved)
+  assert.equal((await p.scanner()).remaining, 4)
 })

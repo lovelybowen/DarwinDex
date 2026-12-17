@@ -1,8 +1,14 @@
 import { z } from 'zod'
 
+export type CompareRanges = (
+  context: 'wild' | 'pet' | 'captive' | 'transported' | 'held' | 'packaged' | 'unknown',
+  candidates: readonly { visualSupport: number; evidence: string; range: readonly string[] }[],
+) => number | undefined
+
 export type Identify = (request: {
   callId: string
   photo: Uint8Array
+  compareRanges?: CompareRanges
   model: 'gemini-3.5-flash-lite'
   maxOutputTokens: 2048
 }) => Promise<unknown>
@@ -46,12 +52,14 @@ export async function identifyPhoto(
   photo: Uint8Array,
   identify: Identify,
   callId = task + '/identification',
+  compareRanges?: CompareRanges,
 ) {
   const output = await identify({
     callId,
     photo,
     model: 'gemini-3.5-flash-lite',
     maxOutputTokens: 2048,
+    ...(compareRanges ? { compareRanges } : {}),
   })
   return parseIdentification(output)
 }

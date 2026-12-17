@@ -298,14 +298,32 @@ for (const lost of [false, true])
       await page.getByLabel('Email code').fill(await playerCode(email))
       await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
       await expect(page.getByText('5/5')).toBeVisible()
+      const discovery = { latitude: 43.12345, longitude: -122.0321 }
+      if (lost)
+        await page.evaluate((coords) => {
+          navigator.geolocation.getCurrentPosition = (success, _, options) => {
+            document.documentElement.dataset.locationRequested = JSON.stringify(options)
+            success({
+              coords: { ...coords, accuracy: 2, altitude: 52 },
+              timestamp: Date.now(),
+            } as GeolocationPosition)
+          }
+        }, discovery)
       let uploads = 0
       page.on('request', (r) => {
         if (r.method() === 'PUT') uploads++
+        if (r.url().endsWith('/uploads')) expect(r.postDataJSON()).not.toHaveProperty('discovery')
+        expect(r.url()).not.toContain('43.12345')
       })
-      let accepted
+      let accepted: { id: string } | undefined
       await page.route('**/v1/player/observations', async (route) => {
         const response = await route.fetch()
+        expect(route.request().postDataJSON().discovery).toEqual(lost ? discovery : undefined)
         accepted = await response.json()
+        expect(accepted).not.toHaveProperty('discovery')
+        expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+          '43.12345',
+        )
         if (lost) await route.abort()
         else {
           // A slow receipt can arrive after the worker has already completed.
@@ -328,6 +346,15 @@ for (const lost of [false, true])
       if (lookup) expect(await (await lookup).json()).toEqual(accepted)
       await expect(page.getByText('Felis catus')).toBeVisible({ timeout: 15000 })
       expect(accepted).toMatchObject({ charged: 1, remaining: 4 })
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-location-requested',
+        lost ? /maximumAge":0/ : /true/,
+      )
+      const point = localSql(
+        "select count(*) from public.discovery_locations where observation_id=:'id' and latitude=43.12345 and longitude=-122.0321",
+        { id: accepted!.id },
+      )
+      expect(point).toBe(lost ? '1' : '0')
       if (!lost) {
         await expect(page.getByText('78%')).toBeVisible()
         await expect(page.getByText(/Can you spot the M/)).toBeVisible()
@@ -1818,3 +1845,39 @@ test('card details release the visible original when a foreground permission che
     )
     .toBe(false)
 })
+
+for (const mode of ['unavailable', 'timeout', 'stale', 'late'] as const)
+  test('optional discovery fix never blocks SCAN when ' + mode, async ({ page }) => {
+    await camera(page, 'live')
+    await page.addInitScript((mode) => {
+      if (mode === 'unavailable') Object.defineProperty(navigator, 'geolocation', { value: undefined })
+      else
+        navigator.geolocation.getCurrentPosition = (success, error) => {
+          const coords = { latitude: 37.1, longitude: -120.1 }
+          if (mode === 'timeout') error?.({ code: 3 } as GeolocationPositionError)
+          else if (mode === 'stale')
+            success({ coords, timestamp: Date.now() - 10000 } as GeolocationPosition)
+          else
+            window.addEventListener('late', () =>
+              success({ coords, timestamp: Date.now() } as GeolocationPosition),
+            )
+        }
+    }, mode)
+    await page.route('**/v1/player/uploads', (r) =>
+      r.fulfill({ json: { putUrl: new URL('/fixture-upload', page.url()).href } }),
+    )
+    await page.route('**/fixture-upload', (r) => r.fulfill({ status: 200 }))
+    await page.route('**/v1/player/observations', (r) =>
+      r.fulfill({ status: 422, json: { code: 'invalid_upload', retryable: false } }),
+    )
+    await page.goto('/')
+    await expect(page.getByText(/Location is optional/)).toBeVisible()
+    const request = page.waitForRequest('**/v1/player/observations')
+    await page.getByRole('button', { name: 'SCAN', exact: true }).click()
+    expect((await request).postDataJSON()).not.toHaveProperty('discovery')
+    await page.evaluate(() => window.dispatchEvent(new Event('late')))
+    await expect(page.getByText(/Photo not submitted/)).toBeVisible()
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+      '37.1',
+    )
+  })

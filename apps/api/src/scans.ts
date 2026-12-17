@@ -222,7 +222,7 @@ export function playerScans(
   })
   app.openapi(submitScan, async (c) => {
     const owner = c.get('owner')
-    const upload = c.req.valid('json')
+    const { discovery, ...upload } = c.req.valid('json')
     c.set('submissionId', upload.submissionId)
     const { data: prior } = await scans(owner)
       .eq('submission_id', upload.submissionId)
@@ -243,7 +243,7 @@ export function playerScans(
     const key = 'photos/players/' + owner + '/' + randomUUID()
     if (!(await photos.accept('players/' + owner, upload, key)))
       return c.json(scanError('invalid_upload', upload.submissionId), 422)
-    const { data, error } = await db.rpc('receive_scan', {
+    const intake = {
       owner_id: owner,
       session_hash: c.get('sessionHash'),
       browser_id: upload.instanceId,
@@ -251,7 +251,14 @@ export function playerScans(
       digest: upload.sha256,
       size_bytes: upload.bytes,
       asset_key: key,
-    })
+    }
+    const { data, error } = discovery
+      ? await db.rpc('receive_located_scan', {
+          ...intake,
+          lat: discovery.latitude,
+          lon: discovery.longitude,
+        })
+      : await db.rpc('receive_scan', intake)
     // Never delete on an ambiguous transport failure. The commit may have succeeded.
     if (error) {
       if (/^[0-9A-Z]{5}$/.test(error.code)) await photos.discard(key)
@@ -357,7 +364,7 @@ export function playerScans(
       c.get('owner'),
       c.req.valid('param').id,
       c.req.valid('query').instanceId,
-      'game_day,players!inner(nickname),player_cards!inner(id,created_at,expires_at,species_id,rarity)',
+      'game_day,discovery_locations(latitude,longitude),players!inner(nickname),player_cards!inner(id,created_at,expires_at,species_id,rarity)',
     )
     if (!data?.player_cards) return c.json(scanError('not_found'), 404)
     const pending = data.player_cards
@@ -375,6 +382,7 @@ export function playerScans(
       expiresAt: pending.expires_at,
       serverTime: new Date(now()).toISOString(),
       foundOn: data.game_day,
+      discovery: data.discovery_locations,
       nickname: data.players.nickname,
       rarity: pending.rarity,
     })
