@@ -109,7 +109,7 @@
 | 模型流程 | 识别 P95 参考 8 秒，完整成卡 P95 参考 30 秒 | 同批样本记录完整接收到名称、名称到可读卡以及总耗时，另报失败与费用 |
 | 自动入鉴 | 正常调度延迟目标 60 秒内 | 记录实际处理时间与到期时间之差。仍按成卡满 30 分钟时结算 |
 
-上述速度指标须经实测校准。UAT-27 的等待退出和 UAT-29 的到期行为依产品时间规则验收。
+[主干夜间检查](pr-verification.md#夜间检查)取 W101、H101 本机交互各三次的中位数检查网页指标，另用 Firefox 和 WebKit 走查双语入口。API、模型、容量、真实设备和全流程体验仍须专项测量。上述速度指标须经实测校准。UAT-27 的等待退出和 UAT-29 的到期行为依产品时间规则验收。
 
 <a id="production"></a>
 
@@ -132,7 +132,7 @@
 | 跨场景故事 | 关联验收 | 承接任务 |
 | --- | --- | --- |
 | 54 · 离线恢复与核账 | UAT-07、UAT-14、UAT-35 | [D16]、[D19]、[D54]、[D57]、[D58] |
-| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)、[官网发布决定 #124](https://github.com/lovelybowen/DarwinDex/issues/124)、[契约、迁移和合入检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127)、[并行与按范围验证 #129](https://github.com/lovelybowen/DarwinDex/issues/129)、[自动化证据 #131](https://github.com/lovelybowen/DarwinDex/issues/131) |
+| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)、[官网发布决定 #124](https://github.com/lovelybowen/DarwinDex/issues/124)、[契约、迁移和合入检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127)、[并行与按范围验证 #129](https://github.com/lovelybowen/DarwinDex/issues/129)、[自动化证据 #131](https://github.com/lovelybowen/DarwinDex/issues/131)、[夜间回归和发布核验 #133](https://github.com/lovelybowen/DarwinDex/issues/133) |
 | 56 · 删除、撤权和恢复 | UAT-23、UAT-31、UAT-33、UAT-39 | [D37]、[D57]、[D60] |
 | 57 · 发布决策 | UAT-24、UAT-25、UAT-36、UAT-51 | [D52]、[D55]、[D56]、[D58]、[D59]、[D60] |
 

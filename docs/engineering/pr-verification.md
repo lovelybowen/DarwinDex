@@ -10,18 +10,23 @@
 
 ## 本地复验
 
-在干净的 Linux x64 检出中准备 Git、Bash、Python 3.12+、pip、Node.js 22.22+、curl 和 tar。以下命令检查已提交的改动。
+在干净的 Linux x64 检出中准备 Git、Bash、Python 3.12+、pip、Node.js 22.22+、curl 和 tar。检查已提交的改动。应用检查先按[本地开发](local-development.md#隔离复验-pr)安装依赖，全量检查还需 Docker、Chromium 和空闲端口。
 
 ```bash
-target=master
-git fetch origin "$target"
-export BASE_SHA=$(git rev-parse "origin/$target")
-export HEAD_SHA=$(git rev-parse HEAD)
-git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" | python3 ci/verify.py scope
-bash ci/baseline.sh
+git fetch origin master
+bash ci/local.sh
 ```
 
-[基线检查](../../ci/baseline.sh)每次执行，联网下载并校验工具，检查差异格式、敏感信息、工作流、设计规范、文档相对路径和 CI 脚本。页内锚点和外部链接需另行核对。
+[本地脚本](../../ci/local.sh)按完整差异判断范围，始终执行[基线](../../ci/baseline.sh)。基线联网下载并校验工具，检查差异格式、敏感信息、工作流、设计规范、文档相对路径和 CI 脚本。页内锚点和外部链接需另行核对。
+
+| 风险与范围 | 推送前本地检查 | PR |
+| --- | --- | --- |
+| 文档或实验 | 基线，核对变更条款和引用 | 基线、增量依赖和信息预检 |
+| 普通单端 `www`、`h5`、`admin` | 基线、设计、Lint、类型，另行验证受影响入口和异常路径，界面变更保留完整视觉评审 | 按下表执行完整适用套件 |
+| `application`、未知范围 | 自动执行基线和隔离全量，再做专项 | 全量 |
+| 权限、身份、隐私、费用、数据写入等高风险语义 | 即使只改单端文件也用 `bash ci/local.sh --full` 并复验专项 | 仍按完整差异选取 |
+
+[ADR 0015](../adr/0015-nightly-verification.md) 要求独立评审复核风险分级。路径不能判定全部业务风险。PR 正文分别记录实际本地命令、专项结论和 CI 负责的范围。检查报错时先读摘要、失败阶段和单个用例，保留需要复现的上下文。未涉及的成功步骤无需代理逐行复述。
 
 ### 按差异选取应用检查
 
@@ -35,13 +40,31 @@ bash ci/baseline.sh
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
-非空范围都要求 application 成功。按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint 和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。`poc/` 不做实验专属语法、测试或链接检查，仓库级敏感路径和凭据扫描照常执行。
+非空范围都要求远端 application 成功。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint 和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。`poc/` 不做实验专属语法、测试或链接检查，仓库级敏感路径和凭据扫描照常执行。
 
 ### 并行准备与缓存
 
 [应用脚本](../../ci/application.sh)在安装 Chromium 的同时检查契约，随后让隔离环境启动与静态检查、独立构建并行。H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
 
 主干的根锁文件或[缓存工作流](../../.github/workflows/npm-cache.yml)变更时预热 npm 下载缓存。PR 按根锁文件恢复，始终执行 `npm ci --prefer-offline`。未命中时正常下载。缓存不包含 node_modules、测试数据或服务凭据。
+
+## 夜间检查
+
+[夜间工作流](../../.github/workflows/nightly.yml)仅在本仓库 master 执行。计划时间为每天 UTC 19:23（北京时间次日 03:23）。手动复验使用 `gh workflow run nightly.yml --ref master`，在 Actions 的 Nightly verification 里查看这次提交和分项结果。两项检查并行，均不等待生产资源或使用生产凭据。
+
+- **regression**　对比上次成功的主干夜间提交，首次或无新提交时对比当前提交的第一父提交。每次跑基线和完整 application，不依赖 PR 裁剪，保留 7 天脱敏报告与截图。PR 的增量依赖审查与单独 CodeQL 扫描继续执行。
+- **browsers**　独立构建三端，使用未登录响应。Firefox、WebKit 复验 W101、H101、A101 的双语布局。Chromium 以英文 390 × 884、减少动效、本机回环网络，在三个新会话中分别打开官网菜单或勾选登录协议。用 web-vitals 记录 LCP、INP 和 CLS，按各项中位数与[预算](darwindex-1.0-acceptance.md#verification)比较。缺值或超限失败。实测只覆盖这些交互，不能推断线上分位数、相机或真机表现。
+- **track**　仅此作业可写 Issue。按失败任务建立一张机器人故障单，后续失败追加运行链接。该项恢复后先评论再关闭。取消不记为恢复，旧运行重试不覆盖更新的结果。检查异常先看对应提交的摘要和阶段日志，修复通过 PR 合入后在 master 手动重验。核心失败还影响[业务发布](production.md)。
+
+本地重现扩展检查时，先按本地开发指南构建三端并释放服务端口。也可用下列命令独立复验。浏览器依赖安装可能需要主机管理员权限。
+
+```bash
+npm ci --prefer-offline
+npm ci --prefix ci/metrics --ignore-scripts --no-audit --no-fund
+node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
+NEXT_PUBLIC_API_URL=http://127.0.0.1:56324 npm run build -w @darwindex/www -w @darwindex/h5 -w @darwindex/admin
+node_modules/.bin/playwright test -c ci/metrics/playwright.config.ts
+```
 
 ## 读取 CI 证据
 
