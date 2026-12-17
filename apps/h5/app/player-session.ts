@@ -28,8 +28,10 @@ function discardSubmissions(keep?: string) {
 
 export function usePlayerTabs() {
   const events = useRef<BroadcastChannel | null>(null)
+  const mutation = useRef<AbortController | null>(null)
   const [revision, refresh] = useState(0)
   const reset = useCallback(() => {
+    mutation.current?.abort()
     discardSubmissions()
     refresh((n) => n + 1)
   }, [])
@@ -42,18 +44,25 @@ export function usePlayerTabs() {
     }
     window.addEventListener('storage', storage)
     return () => {
+      mutation.current?.abort()
       events.current = null
       channel?.close()
       window.removeEventListener('storage', storage)
     }
   }, [reset])
 
+  function beginMutation() {
+    mutation.current?.abort()
+    mutation.current = new AbortController()
+    return mutation.current.signal
+  }
+
   function changed() {
     reset()
     if (events.current) events.current.postMessage('changed')
     else localStorage.setItem(eventName, crypto.randomUUID())
   }
-  return { revision, changed }
+  return { revision, beginMutation, changed }
 }
 
 export function usePlayerSession() {
@@ -97,10 +106,7 @@ export function usePlayerSession() {
       const remaining = at - Date.now()
       // Both player lifetimes exceed the largest browser timer. Never poll to renew idle tabs.
       if (remaining > 0) timer = window.setTimeout(() => deadline(at), Math.min(remaining, 2147483647))
-      else {
-        hide()
-        resume()
-      }
+      else expire()
     }
     async function check() {
       controller = new AbortController()

@@ -13,11 +13,17 @@ type Challenge = { id: string; resendAt: number; expiresAt: number }
 // Remount on a shared-cookie change so an old tab cannot retain private state
 // or display a late reply from the previous session.
 export default function PlayerEntry() {
-  const { revision, changed } = usePlayerTabs()
-  return <SignIn key={revision} notifyTabs={changed} />
+  const { revision, beginMutation, changed } = usePlayerTabs()
+  return <SignIn key={revision} beginMutation={beginMutation} notifyTabs={changed} />
 }
 
-function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
+function SignIn({
+  beginMutation,
+  notifyTabs,
+}: {
+  beginMutation: () => AbortSignal
+  notifyTabs: () => void
+}) {
   const [english, setEnglish] = useState(false)
   const { session, checking, unavailable, expire } = usePlayerSession()
   const player = session?.player
@@ -75,17 +81,20 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   async function submit(action: 'send' | 'verify' | 'logout') {
     if (busy) return
     setBusy(true)
+    const signal = beginMutation()
     try {
       if (action === 'logout') {
         const { response } = await api.DELETE('/v1/player/session', {
           params: { header: { 'x-player-session': session?.sessionTag } },
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
         })
+        if (signal.aborted) return
         if (response.status === 403) return expireSession()
         if (!response.ok) return setError('logout')
         notifyTabs()
       } else if (action === 'send' && agreed) {
         const { data, error } = await api.POST('/v1/player/auth/challenges', {
+          signal,
           body: { email, language: english ? 'en' : 'zh', agreed },
         })
         if (error) return setError(error.code)
@@ -99,15 +108,26 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
         })
         setCode('')
       } else if (action === 'verify' && challenge && agreed) {
-        const { error, response } = await api.POST('/v1/player/auth/sessions', {
-          body: {
-            email,
-            challengeId: challenge.id,
-            code,
-            agreed,
-            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          },
-        })
+        // Only one response may set the shared HttpOnly cookie. Never queue a stale verification.
+        const verify = () =>
+          api.POST('/v1/player/auth/sessions', {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+            body: {
+              email,
+              challengeId: challenge.id,
+              code,
+              agreed,
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            },
+          })
+        const result = navigator.locks
+          ? await navigator.locks.request('player-sign-in', { ifAvailable: true }, (lock) =>
+              lock ? verify() : undefined,
+            )
+          : await verify()
+        if (signal.aborted) return
+        if (!result) return setError('unavailable')
+        const { error, response } = result
         if (error) {
           if (error.code === 'expired_code') setChallenge({ ...challenge, expiresAt: 0 })
           if (response.status === 403) resetChallenge()
