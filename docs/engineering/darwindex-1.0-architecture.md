@@ -11,7 +11,7 @@
 | 谁可以读写哪些数据 | [应用边界](#apps) · [身份与归属](#identity) | [ADR 0005](../adr/0005-application-boundaries-and-recovery.md) · [ADR 0006](../adr/0006-identity-and-sessions.md) |
 | 一次扫描何时扣次、成卡、发奖 | [观察与入鉴](#scan) · [故障与对账](#recovery) | [ADR 0007](../adr/0007-collection-history-and-assets.md) · [ADR 0008](../adr/0008-scan-recovery-and-settlement.md) |
 | 资料更新怎样影响收藏 | [物种与历史](#catalog) · [界面与导出](#client) | [ADR 0009](../adr/0009-catalog-publication.md) · [设计规范](../../DESIGN.md) |
-| 服务如何运行和交付 | [成本与容量](#cost) · [部署与恢复](#ops) · [验收与开放](#release) | [模型与费用](player-models.md) · [ADR 0010](../adr/0010-environment-recovery.md) · [ADR 0011](../adr/0011-master-and-releases.md) · [ADR 0012](../adr/0012-agent-auto-merge.md) · [ADR 0013](../adr/0013-issue-acceptance.md) |
+| 服务如何运行和交付 | [成本与容量](#cost) · [部署与恢复](#ops) · [验收与开放](#release) | [模型与费用](player-models.md) · [ADR 0010](../adr/0010-environment-recovery.md) · [ADR 0011](../adr/0011-master-and-releases.md) · [ADR 0012](../adr/0012-agent-auto-merge.md) · [ADR 0013](../adr/0013-issue-acceptance.md) · [ADR 0014](../adr/0014-shared-vercel-team.md) |
 
 <a id="apps"></a>
 
@@ -198,7 +198,7 @@ stateDiagram-v2
 
 按 [ADR 0011](../adr/0011-master-and-releases.md) 只维护 Local 与 Production。当前已接入 [PR 验证](pr-verification.md)。旧测试部署已停用，[云资源清点](develop-preview.md)另行留证。[生产接入与发布](production.md)记录两条工作流、配置及启用条件。实际升级与回退待 [#89](https://github.com/lovelybowen/DarwinDex/issues/89) 验证。
 
-Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 使用独立的认证、数据库、存储桶与凭据，调度和预算按生产环境单独核验。官网发布权限与业务发布权限分开。旧开发资源清点、备份并处理异常后下线。API 与 Supabase 数据库均配置在东京，R2 使用亚太区私有桶，静态内容按全球分发设计。工作流尽量靠近业务服务。各服务实际数据处理、保留和删除范围按 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 逐项核实。
+Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 使用独立的认证、数据库、存储桶与凭据，调度和预算按生产环境单独核验。官网和业务应用分别使用两个 GitHub 发布环境，[共用一个 Vercel 团队](../adr/0014-shared-vercel-team.md)。团队令牌可能访问同团队其他项目。旧开发资源清点、备份并处理异常后下线。API 与 Supabase 数据库均配置在东京，R2 使用亚太区私有桶，静态内容按全球分发设计。工作流尽量靠近业务服务。各服务实际数据处理、保留和删除范围按 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 逐项核实。
 
 1. **验证。** 从最新 `origin/master` 建短期分支，本地验证和评审后提交 PR。基线始终执行，按完整差异选择检查，基础配置或范围不明时全量验证。PR 不发起付费调用。只用 Squash Merge。项目代理提交的 PR 通过独立评审、分支跟上主干且最新提交的 `verification` 通过后[自动合并](pr-verification.md#auto-merge)。其他 PR 仍由维护者确认。代理完成本项验收后随 PR 提交脱敏证据。合并后由[验收工作流](../agents/issue-tracker.md#acceptance)核验、评论并关闭对应任务。
 2. **官网。** 合入 `master` 后比较官网实际运行提交和目标提交，官网或共享依赖有变化即自动发布，其他改动跳过。入口须兼容当前线上业务版本。官网发布不执行数据库迁移，Tag 和 Release 均不触发官网发布。
