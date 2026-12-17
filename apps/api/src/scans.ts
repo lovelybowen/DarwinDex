@@ -334,6 +334,12 @@ export function playerScans(
 
     return c.json(card, 200)
   })
+  async function authorized(c: Context<PlayerEnv>) {
+    const { data } = await db
+      .rpc('peek_player_session', { session_hash: c.get('sessionHash') })
+      .throwOnError()
+    return data && Session.parse(data).player.id === c.get('owner')
+  }
   async function readActive(owner: string, id: string, instance: string, key: string) {
     const bytes = await photos.find(key)
     if (!bytes) return null
@@ -356,6 +362,7 @@ export function playerScans(
       data.player_cards.illustration_key,
     )
     if (!bytes) return c.json(scanError('not_found'), 404)
+    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, {
       'Content-Type': 'image/png',
     })
@@ -375,6 +382,7 @@ export function playerScans(
       data.photo_key,
     )
     if (!bytes) return c.json(scanError('not_found'), 404)
+    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': 'image/jpeg' })
   })
   async function decide(
@@ -441,11 +449,7 @@ export function playerScans(
     const card = data.player_cards
     const bytes = await photos.find(original ? card.player_scans.photo_key : card.illustration_key)
     if (!bytes || !(await owned()).data) return c.json(scanError('not_found'), 404)
-    const { data: session } = await db
-      .rpc('peek_player_session', { session_hash: c.get('sessionHash') })
-      .throwOnError()
-    if (!session || Session.parse(session).player.id !== c.get('owner'))
-      return c.json(scanError('unauthorized'), 401)
+    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': original ? 'image/jpeg' : 'image/png' })
   }
   app.openapi(collectedIllustration, (c) => collectedImage(c, c.req.valid('param').id, false))

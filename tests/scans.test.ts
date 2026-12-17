@@ -2192,3 +2192,53 @@ test('Dex anonymous search never locates a silhouette by name or leaks an unsafe
   }
   assert.equal((await p.request('dex/' + result.entries[0].key + '/cards')).status, 404)
 })
+
+test('card detail binds private assets to the session, current card and browser without new calls', async () => {
+  const { p, id, observation, save } = await readyCard()
+  const other = player()
+  const before = 'observations/' + observation
+  const query = '?instanceId=' + p.instanceId
+  const stored = 'cards/' + id
+  const calls = () =>
+    localSql(
+      "select string_agg(step,',' order by step) from public.scan_calls where observation_id=:'id'",
+      { id: observation },
+    )
+  assert.equal(calls(), 'identification,illustration')
+  for (const source of ['photo', 'illustration']) {
+    const path = before + '/' + source
+    assert.equal((await other.request(path + query)).status, 404)
+    assert.equal((await p.request(path + '?instanceId=' + randomUUID())).status, 404)
+    const asset = await p.request(path + query)
+    assert.equal(asset.status, 200)
+    assert.equal(asset.headers.get('cache-control'), 'private, no-store')
+    assert.equal(
+      (await p.request(stored + '/' + (source === 'photo' ? 'original' : source))).status,
+      404,
+    )
+  }
+  const identity = (await (await p.request(before + query)).json()).identification
+  await save()
+  const grid = await (await p.request('dex')).json()
+  const slot = 'dex/' + grid.entries[0].key + '/cards'
+  for (let i = 0; i < 2; i++) {
+    const detail = await (await p.request(slot)).json()
+    assert.equal(detail.id, id)
+    assert.deepEqual(detail.identification.guide, identity.guide)
+    assert.deepEqual(detail.identification.traits, identity.traits)
+    assert.deepEqual(detail.stats, [58, 62, 44, 86, 65, 70])
+    const original = await p.request(stored + '/original')
+    assert.equal(original.status, 200)
+    assert.equal(original.headers.get('cache-control'), 'private, no-store')
+    assert.equal(original.headers.get('content-type'), 'image/jpeg')
+    assert.equal((await p.request(stored + '/illustration')).status, 200)
+  }
+  for (const source of ['photo', 'illustration', 'card']) {
+    assert.equal((await p.request(before + '/' + source + query)).status, 404)
+  }
+  assert.equal((await other.request(slot)).status, 404)
+  localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })
+  for (const path of [slot, stored + '/original', stored + '/illustration'])
+    assert.equal((await p.request(path)).status, 401)
+  assert.equal(calls(), 'identification,illustration')
+})

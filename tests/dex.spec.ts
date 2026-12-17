@@ -80,7 +80,7 @@ async function openDex(page: Page, paused = false) {
         position: newest ? 1 : 2,
         previous: newest ? older : latest,
         next: newest ? older : latest,
-        stats: [40, 41, 45, 50, 50, 50],
+        stats: [58, 62, 44, 86, 65, 72],
         introduction: commonName,
         fact: { en: 'Look closer.', zh: '仔细看。' },
         identification: {
@@ -163,6 +163,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await page.locator('article button').first().click()
   await expect(page.getByText('1/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Short legs')).toBeVisible()
+  await expect(page.getByText('OVR 65')).toBeVisible()
   await expect.poll(() => reads).toEqual([latest])
   await dex.click()
   await expect(page.getByText('NEW')).toBeVisible()
@@ -185,6 +186,10 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   })
   await expect(page.getByText('2/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Golden coat')).toBeVisible()
+  await expect(page.getByText('OVR 65')).toBeVisible()
+  await expect(
+    page.getByRole('img', { name: 'HP 58, PWR 62, DEF 44, MOB 86, INT 65, STL 72' }),
+  ).toBeVisible()
   await expect(page.getByText('Dec 15, 2026', { exact: false })).toBeVisible()
   await expect.poll(() => reads).toEqual([latest, latest, older])
   await expect(img.locator('img')).toHaveJSProperty('naturalWidth', 128)

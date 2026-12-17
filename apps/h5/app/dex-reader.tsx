@@ -3,7 +3,7 @@ import type { components } from '@darwindex/contracts/player'
 import { api } from './player-session'
 import { Handheld } from './handheld'
 import { Icon } from './viewfinder'
-import { CardContent, useAsset } from './pending-card'
+import { CardContent, useAsset } from './card-details'
 import scanner from './scanner.module.css'
 import s from './dex.module.css'
 
@@ -226,71 +226,12 @@ function Opened({
           card={card}
           identification={card.identification}
           art={art}
-          originalPhoto={
-            <Original
-              playerId={playerId}
-              cardId={card.id}
-              name={name}
-              signIn={signIn}
-              english={english}
-            />
-          }
+          playerId={playerId}
+          signIn={signIn}
           copies={card.copies}
           onIllustrated={() => setDisplayed(true)}
         />
       </div>
     </Handheld>
   )
-}
-
-// Mount only inside the original-photo slide. Every revisit must recheck
-// access, including when switching directly from a previously viewed image.
-function Original({
-  playerId,
-  cardId,
-  name,
-  signIn,
-  english,
-}: Pick<Options, 'playerId' | 'signIn' | 'english'> & { cardId: string; name: string }) {
-  const [src, setSrc] = useState<string>()
-  const [failed, setFailed] = useState(false)
-  const [revision, retry] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    let url: string | undefined
-    async function load() {
-      const { data, error } = await api.GET('/v1/player/cards/{id}/original', {
-        params: { header: { 'x-player-id': playerId }, path: { id: cardId } },
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-        parseAs: 'blob',
-      })
-      if (controller.signal.aborted) return
-      if (error?.code === 'forbidden' || error?.code === 'unauthorized') return signIn()
-      if (!data) throw new Error('Original unavailable')
-      url = URL.createObjectURL(data)
-      setSrc(url)
-    }
-    void load().catch(() => {
-      if (!controller.signal.aborted) setFailed(true)
-    })
-    return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [playerId, cardId, revision, signIn])
-  if (src) return <img src={src} alt={name} />
-  if (failed)
-    return (
-      <button
-        type="button"
-        className={s.more}
-        onClick={() => {
-          setFailed(false)
-          retry((n) => n + 1)
-        }}
-      >
-        {english ? 'Original unavailable. Retry' : '无法读取原照，点此重试'}
-      </button>
-    )
-  return <p role="status">{english ? 'Loading original…' : '正在读取原照…'}</p>
 }

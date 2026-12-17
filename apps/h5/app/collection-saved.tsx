@@ -1,6 +1,6 @@
 import type { Receipt } from './collection-client'
 import { Handheld } from './handheld'
-import { tiers, useAsset } from './pending-card'
+import { tiers, useAsset } from './card-details'
 import { Icon } from './viewfinder'
 import scanner from './scanner.module.css'
 import s from './collection-saved.module.css'

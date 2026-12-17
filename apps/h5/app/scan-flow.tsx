@@ -234,7 +234,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
             check: () => checkCard(card.id, art),
             id,
             art,
-            photo,
+            slot: { id, instanceId: client.instanceId },
             card,
             identification: state.identification,
             fetchedAt,
@@ -501,6 +501,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
   if (view.kind === 'pending')
     return (
       <PendingCard
+        playerId={playerId}
+        signIn={signIn}
         key={view.id}
         english={english}
         view={view}

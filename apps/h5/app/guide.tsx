@@ -11,10 +11,12 @@ export type GuideData = {
 export function Guide({
   english,
   guide,
+  introduction = true,
   toggle,
 }: {
   english: boolean
   guide: GuideData
+  introduction?: boolean
   toggle: () => void
 }) {
   const { closed } = guide
@@ -49,7 +51,7 @@ export function Guide({
         <b>{english ? 'DR. LIN' : '林博士'}</b>
         <Speech
           english={english}
-          data={guide.identification}
+          data={introduction ? guide.identification : { guide: guide.identification.guide }}
           close={
             <button type="button" ref={button} onClick={switchGuide}>
               {english ? 'Close' : '关闭'}
