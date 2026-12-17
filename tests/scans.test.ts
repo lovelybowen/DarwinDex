@@ -1,3 +1,4 @@
+import { beforeReply } from './concurrency.js'
 import { regionalSelection } from '../apps/api/src/region.js'
 import { recoverScan, reconcileFee, type Recovery } from '../apps/api/src/recovery.js'
 import { RejectedUnbilled, PermanentScanFailure, reportCall } from '../apps/api/src/scan-calls.js'
@@ -2616,46 +2617,43 @@ test('concurrent discovery points cannot mix or overwrite coordinates on the win
 
 test('discovery point reads recheck disposition and session after intervening requests', async () => {
   const p = player()
-  let interrupt: (() => Promise<void>) | undefined
-  const fetch = globalThis.fetch
-  globalThis.fetch = async (...args) => {
-    const response = await fetch(...args)
-    if (interrupt && /\/(published_scan_species|rpc\/dex_card)(\?|$)/.test(response.url)) {
-      const run = interrupt
-      interrupt = undefined
-      await run()
-    }
-    return response
-  }
-  try {
-    for (const action of ['discard', 'signout']) {
-      const { id } = await (
-        await p.request('observations', { ...(await p.put((await sample()).photo)), discovery })
-      ).json()
-      await identifyScan(id, controlledIdentification)
-      await illustrateScan(id, controlledIllustration(privatePhotos().read))
-      const detail = 'observations/' + id + '/card?instanceId=' + p.instanceId
-      const card = await (await p.request(detail)).json()
-      assert.deepEqual(card.discovery, discovery)
-      const key = { requestId: randomUUID(), instanceId: p.instanceId }
-      const path = 'cards/' + card.id
-      if (action === 'discard') {
-        interrupt = async () => {
-          assert.equal((await p.request(path + '/discard', { ...key, confirmed: true })).status, 200)
-        }
-        assert.equal((await p.request(detail)).status, 404)
-      } else {
-        assert.equal((await p.request(path + '/save', key)).status, 200)
-        const dex = await (await p.request('dex')).json()
-        interrupt = async () => {
+  for (const action of ['discard', 'signout']) {
+    const { id } = await (
+      await p.request('observations', { ...(await p.put((await sample()).photo)), discovery })
+    ).json()
+    await identifyScan(id, controlledIdentification)
+    await illustrateScan(id, controlledIllustration(privatePhotos().read))
+    const detail = 'observations/' + id + '/card?instanceId=' + p.instanceId
+    const card = await (await p.request(detail)).json()
+    assert.deepEqual(card.discovery, discovery)
+    const key = { requestId: randomUUID(), instanceId: p.instanceId }
+    const path = 'cards/' + card.id
+    if (action === 'discard') {
+      const response = await beforeReply(
+        '/rest/v1/published_scan_species',
+        async () => p.request(detail),
+        async () => {
+          const discard = () => p.request(path + '/discard', { ...key, confirmed: true })
+          const first = await discard()
+          assert.equal(first.status, 200)
+          const replay = await discard()
+          assert.equal(replay.status, 200)
+          assert.deepEqual(await replay.json(), await first.json())
+        },
+      )
+      assert.equal(response.status, 404)
+    } else {
+      assert.equal((await p.request(path + '/save', key)).status, 200)
+      const dex = await (await p.request('dex')).json()
+      const response = await beforeReply(
+        '/rest/v1/rpc/dex_card',
+        async () => p.request('dex/' + dex.entries[0].key + '/cards'),
+        async () => {
           localSql("delete from public.player_sessions where player_id=:'id'", { id: p.id })
-        }
-        assert.equal((await p.request('dex/' + dex.entries[0].key + '/cards')).status, 401)
-      }
-      assert.equal(interrupt, undefined)
+        },
+      )
+      assert.equal(response.status, 401)
     }
-  } finally {
-    globalThis.fetch = fetch
   }
 })
 
