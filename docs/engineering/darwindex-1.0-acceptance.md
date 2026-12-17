@@ -5,6 +5,7 @@
 [工程技术方案](darwindex-1.0-architecture.md) · [设备和测量目标](#verification) · [发布规则](darwindex-1.0-architecture.md#release) · [画布索引](../product/screen-map.md#v1-canvas)
 
 - L1 单元、L2 契约、L3 集成、L4 浏览器、L5 真实环境、L6 产品体验。一次自动化通过只能证明所执行的范围。真机、实际模型、真实费用和恢复演练分别出具证据。
+- [工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 覆盖 L2 双端契约比较、L3 空库及旧库演练和[合入前检查](pr-verification.md#合入前的两项检查)，不替代分场景 UAT。
 - Local 和临时 CI 资源承担集成与兼容迁移验证。按[部署规则](darwindex-1.0-architecture.md#ops)在 Production 受控验证真实邮件、真机和调度，分别记录官网运行提交与业务 Release、各端运行提交。恢复演练使用隔离副本。
 - 建立任务时引用 UAT 编号并关联适用界面和预期结果。验收记录包含 Issue、PR、环境与运行提交、设备或服务版本、时间、预期与实得、结论、脱敏证据及未决风险。多人或多批交付时同一编号可对应多条记录。
 - [UAT-01 的八组检查](../product/darwindex-1.0-prd.md#uat01-index)分别执行，汇入同一条结论。后台专项 UAT-39～53 已计入总数。准备两个独立玩家账号、同一账号的两台设备和两名管理员。
