@@ -495,6 +495,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      scan_calls: {
+        Row: {
+          actual_micros: number | null;
+          attempt: number;
+          call_id: string;
+          channel: string;
+          config_version: string;
+          created_at: string;
+          model: string;
+          next_fee_check: string;
+          observation_id: string;
+          provider_id: string | null;
+          reported_at: string | null;
+          sent_at: string | null;
+          status: string;
+          step: string;
+          usage_units: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_micros?: number | null;
+          attempt: number;
+          call_id: string;
+          channel: string;
+          config_version: string;
+          created_at?: string;
+          model: string;
+          next_fee_check?: string;
+          observation_id: string;
+          provider_id?: string | null;
+          reported_at?: string | null;
+          sent_at?: string | null;
+          status: string;
+          step: string;
+          usage_units?: Json | null;
+        };
+        Update: {
+          actual_micros?: number | null;
+          attempt?: number;
+          call_id?: string;
+          channel?: string;
+          config_version?: string;
+          created_at?: string;
+          model?: string;
+          next_fee_check?: string;
+          observation_id?: string;
+          provider_id?: string | null;
+          reported_at?: string | null;
+          sent_at?: string | null;
+          status?: string;
+          step?: string;
+          usage_units?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scan_calls_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: false;
+            referencedRelation: "scan_tasks";
+            referencedColumns: ["observation_id"];
+          },
+        ];
+      };
       scan_credits: {
         Row: {
           game_day: string;
@@ -574,17 +637,23 @@ export type Database = {
           budget_day: string;
           micros: number;
           observation_id: string;
+          original_micros: number | null;
+          reconciled_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           budget_day: string;
           micros: number;
           observation_id: string;
+          original_micros?: number | null;
+          reconciled_at?: string | null;
         };
         Update: {
           budget_day?: string;
           micros?: number;
           observation_id?: string;
+          original_micros?: number | null;
+          reconciled_at?: string | null;
         };
         Relationships: [
           {
@@ -598,6 +667,7 @@ export type Database = {
       };
       scan_tasks: {
         Row: {
+          alerted_at: string | null;
           drawing: string | null;
           drawing_model: string;
           drawing_price: string;
@@ -605,6 +675,7 @@ export type Database = {
           identification: Json | null;
           next_attempt_at: string;
           observation_id: string;
+          recovery_at: string;
           release_id: string | null;
           result_reason: string | null;
           result_species: Json | null;
@@ -612,9 +683,11 @@ export type Database = {
           settlement: string | null;
           species_id: string | null;
           stage: string;
+          workflow_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          alerted_at?: string | null;
           drawing?: string | null;
           drawing_model?: string;
           drawing_price?: string;
@@ -622,6 +695,7 @@ export type Database = {
           identification?: Json | null;
           next_attempt_at?: string;
           observation_id: string;
+          recovery_at?: string;
           release_id?: string | null;
           result_reason?: string | null;
           result_species?: Json | null;
@@ -629,8 +703,10 @@ export type Database = {
           settlement?: string | null;
           species_id?: string | null;
           stage?: string;
+          workflow_id?: string | null;
         };
         Update: {
+          alerted_at?: string | null;
           drawing?: string | null;
           drawing_model?: string;
           drawing_price?: string;
@@ -638,6 +714,7 @@ export type Database = {
           identification?: Json | null;
           next_attempt_at?: string;
           observation_id?: string;
+          recovery_at?: string;
           release_id?: string | null;
           result_reason?: string | null;
           result_species?: Json | null;
@@ -645,6 +722,7 @@ export type Database = {
           settlement?: string | null;
           species_id?: string | null;
           stage?: string;
+          workflow_id?: string | null;
         };
         Relationships: [
           {
@@ -697,6 +775,20 @@ export type Database = {
         Returns: Json;
       };
       claim_identification: { Args: { task: string }; Returns: string };
+      due_scan_fees: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ref: string;
+          task: string;
+        }[];
+      };
+      due_scan_tasks: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          task: string;
+          workflow: string;
+        }[];
+      };
       issue_card: {
         Args: { artwork: string; task: string; version: string };
         Returns: undefined;
@@ -718,6 +810,10 @@ export type Database = {
           verified_id: string;
           zone: string;
         };
+        Returns: Json;
+      };
+      prepare_scan_call: {
+        Args: { phase: string; task: string };
         Returns: Json;
       };
       read_admin_session: {
@@ -762,8 +858,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      reconcile_scan_budget: { Args: { task: string }; Returns: undefined };
       record_identification: {
         Args: { candidate: Json; task: string };
+        Returns: undefined;
+      };
+      record_scan_invoice: {
+        Args: {
+          amount: number;
+          provider: string;
+          ref: string;
+          task: string;
+          units: Json;
+        };
         Returns: undefined;
       };
       redeem_admin_code: {
@@ -784,12 +891,21 @@ export type Database = {
         };
         Returns: string;
       };
+      report_scan_call: {
+        Args: { candidate?: Json; outcome: string; ref: string; task: string };
+        Returns: number;
+      };
       reserve_admin_code: {
         Args: { at_time: string; mailbox: string; origin_key: string };
         Returns: string;
       };
       reserve_player_code: {
         Args: { address_key: string; at_time: string; origin_key: string };
+        Returns: string;
+      };
+      review_drawing: { Args: { task: string }; Returns: boolean };
+      review_scan_failure: {
+        Args: { checked: boolean; task: string };
         Returns: string;
       };
       scan_availability: {
@@ -805,6 +921,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      send_scan_call: { Args: { ref: string; task: string }; Returns: boolean };
       valid_card_profile: { Args: { profile: Json }; Returns: boolean };
     };
     Enums: {

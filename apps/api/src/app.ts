@@ -1,3 +1,4 @@
+import { authorizedTick, recoveryTick, type Recovery } from './recovery.js'
 import { adminLogin } from './admin.js'
 import { playerLogin } from './login.js'
 import { OpenAPIHono, z } from '@hono/zod-openapi'
@@ -34,6 +35,7 @@ export function createApp(
   startTask?: (id: string) => Promise<void>,
   now = Date.now,
   startScan?: (id: string) => Promise<void>,
+  recovery?: Recovery,
 ) {
   const env = settings.parse(process.env)
   const photos = privatePhotos()
@@ -66,6 +68,11 @@ export function createApp(
     defaultHook: (result, c) => {
       if (!result.success) return c.json({ code: 'invalid_request' }, 400)
     },
+  })
+  app.post('/internal/scan-recovery', async (c) => {
+    if (!recovery || !authorizedTick(c.req.header('Authorization'))) return c.notFound()
+    const result = await recoveryTick(recovery)
+    return c.json(result, result.errors ? 503 : 200)
   })
   if (env.ADMIN_ORIGIN) app.route('/', adminLogin(env.ADMIN_ORIGIN, now))
   app.use(

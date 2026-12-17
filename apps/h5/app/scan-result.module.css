@@ -1,6 +1,9 @@
 .spot svg {
   color: var(--info);
 }
+.spot[data-reason='failed'] svg {
+  color: var(--danger);
+}
 .spot p:lang(zh) {
   text-wrap: balance;
 }

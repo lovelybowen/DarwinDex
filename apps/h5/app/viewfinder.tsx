@@ -1,4 +1,5 @@
 const paths = {
+  warning: 'M8 1h4v3h2v3h2v4h2v3h2v4H0v-4h2v-3h2V7h2V4h2zM9 6h2v6H9zM9 14h2v2H9z',
   paw: 'M1 7h3v5H1zM5 2h4v6H5zM11 2h4v6h-4zM16 7h3v5h-3zM7 10h6v2h2v2h2v4h-4v-1H7v1H3v-4h2v-2h2z',
   camera: 'M1 5h5V3h8v2h5v12H1zM4 8v6h12V8zM8 9h4v4H8z',
   book: 'M3 2h14v16H3zM6 4v12h9V4zM8 7h5v2H8z',

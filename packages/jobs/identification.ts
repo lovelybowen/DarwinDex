@@ -41,13 +41,22 @@ const candidate = z.strictObject({
   guide: pair(80, 180),
 })
 
-export async function identifyPhoto(task: string, photo: Uint8Array, identify: Identify) {
+export async function identifyPhoto(
+  task: string,
+  photo: Uint8Array,
+  identify: Identify,
+  callId = task + '/identification',
+) {
   const output = await identify({
-    callId: task + '/identification',
+    callId,
     photo,
     model: 'gemini-3.5-flash-lite',
     maxOutputTokens: 2048,
   })
+  return parseIdentification(output)
+}
+
+export function parseIdentification(output: unknown) {
   // A provider error or an empty body is not a negative identification.
   if (
     !output ||

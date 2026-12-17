@@ -33,6 +33,19 @@ function message(outcome: ScanOutcome, english: boolean) {
             )
           : tr('图鉴暂未收录这个物种。', 'This species isn’t available to collect yet.'),
       ]
+    case 'failed':
+      return [
+        tr('未能生成卡片', 'Card creation failed'),
+        outcome.settlement === 'carryover'
+          ? tr(
+              '本次扫描未能完成，已在确认当天补发一次。',
+              'We couldn’t finish this scan. We added one scan to your balance on the day we confirmed the failure.',
+            )
+          : tr(
+              '本次扫描未能完成，已返还一次扫描机会。',
+              'We couldn’t finish this scan. The scan has been returned to your balance.',
+            ),
+      ]
     case 'paused':
       return [
         tr('收集已暂停', 'Collection paused'),
@@ -74,8 +87,8 @@ export function ScanResult({
       }
     >
       <div className={form.form}>
-        <div className={form.spot + ' ' + s.spot}>
-          <Icon name="camera" />
+        <div className={form.spot + ' ' + s.spot} data-reason={outcome.reason}>
+          <Icon name={outcome.reason === 'failed' ? 'warning' : 'camera'} />
           <h1>{heading}</h1>
           <p>{description}</p>
         </div>

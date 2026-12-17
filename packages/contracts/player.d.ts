@@ -2051,7 +2051,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            stage: "queued" | "identifying" | "identified" | "unconfirmed" | "outside" | "paused" | "unknown";
+            stage: "queued" | "identifying" | "identified" | "unconfirmed" | "outside" | "paused" | "failed" | "unknown";
             identification: components["schemas"]["Identification"];
             /** @enum {string} */
             drawing?: "drawing" | "unknown" | "ready";
@@ -2077,7 +2077,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            reason: "no_animal" | "unclear" | "ambiguous" | "outside" | "paused";
+            reason: "no_animal" | "unclear" | "ambiguous" | "outside" | "paused" | "failed";
             /** @enum {string} */
             settlement: "used" | "returned" | "carryover";
             species: {

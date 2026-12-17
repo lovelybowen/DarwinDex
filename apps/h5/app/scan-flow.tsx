@@ -107,7 +107,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         if (!stale()) interrupted(error)
       })
       if (!state || stale() || !navigator.onLine) return
-      if (state.stage === 'outside' || state.stage === 'paused' || state.stage === 'unconfirmed') {
+      if (['outside', 'paused', 'unconfirmed', 'failed'].includes(state.stage)) {
         await refresh()
         return
       }

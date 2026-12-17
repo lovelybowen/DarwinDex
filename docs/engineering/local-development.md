@@ -88,6 +88,17 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 [#52](https://github.com/lovelybowen/DarwinDex/issues/52) 到写入待办为止。正常受理停在估算 12%，刷新仍显示原照片。需要重新走查时使用新的合成账号或浏览器上下文。[家猫识别](https://github.com/lovelybowen/DarwinDex/issues/56)、[长等待退出](https://github.com/lovelybowen/DarwinDex/issues/60)、[完整今日总结](https://github.com/lovelybowen/DarwinDex/issues/75)和[私有资产清理](https://github.com/lovelybowen/DarwinDex/issues/83)分别交付。存储写成功但数据库提交结果未知时，保留私有副本供核对，清理前必须排除已受理引用。
 
+### 离线恢复与核账
+
+[#61](https://github.com/lovelybowen/DarwinDex/issues/61) 的[调度入口](../../apps/api/src/recovery.ts)仅接入本地受控模型。启动 API 前为当前进程配置独立的随机 `SCAN_RECOVERY_SECRET`，至少 32 个字符。用同一临时密钥向本地 API 的 `POST /internal/scan-recovery` 发送 Bearer 请求。未配置、鉴权失败或未接入受控服务时返回 404。不要用玩家、管理员或数据库密钥代替。入口不接收指定观察、费用或结果，按数据库记录处理到期任务。生产定时触发、实际供应商查询与账单另验。
+
+在可丢弃的隔离库中模拟每分钟触发，断开玩家浏览器。首五分钟内保留仍在执行的原调用，满五分钟主动核对其回执。明确未发出或未受理且未计费时，约两秒、五秒后只重试失败步骤。满十五分钟后仍未核清的观察保留占用并告警，只有证据充分的最终失败才释放并返还。每五分钟独立核对未结账单。模拟识别和插画的费用分别为 1,000 和 50,000 微美元，未知账单保持空值。可运行以下[扫描集成测试](../../tests/scans.test.ts)复验。
+
+```bash
+source tests/local.sh
+CONTROLLED_DRAW_MS=1 node --import tsx --test tests/scans.test.ts
+```
+
 ## 走查管理员登录与撤权
 
 加载上述本地环境并启动 API。另开终端执行以下命令，仅在可丢弃的本地库预授权合成地址。

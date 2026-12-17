@@ -23,21 +23,36 @@ export function privatePhotos() {
     return owner + '/' + upload.submissionId + '/' + upload.sha256
   }
   const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/incoming/' + path(owner, upload)
+  async function find(key: string) {
+    const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
+    if (res.status === 404) return null
+    if (!res.ok) throw new Error('Private asset lookup unavailable')
+    return new Uint8Array(await res.arrayBuffer())
+  }
   return {
+    find,
     async read(key: string) {
-      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
-      if (!res.ok) throw new Error('Private asset unavailable')
-      return new Uint8Array(await res.arrayBuffer())
+      const bytes = await find(key)
+      if (!bytes) throw new Error('Private asset unavailable')
+      return bytes
     },
-    async save(key: string, bytes: Uint8Array) {
+    async saveFixtureReceipt(ref: string, body: Uint8Array) {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/fixtures/receipts/' + ref, {
+        method: 'PUT',
+        headers: { 'If-None-Match': '*' },
+        body: new Uint8Array(body),
+      })
+      if (!res.ok) throw new Error('Controlled receipt unavailable')
+    },
+    async save(key: string, bytes: Uint8Array, createOnly = false) {
       const png = await sharp(bytes).metadata()
       if (png.format !== 'png' || png.width !== png.height) throw new Error('Invalid sample')
       const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key, {
         method: 'PUT',
-        headers: { 'Content-Type': 'image/png' },
+        headers: { 'Content-Type': 'image/png', ...(createOnly ? { 'If-None-Match': '*' } : {}) },
         body: new Uint8Array(bytes),
       })
-      if (!res.ok) throw new Error('Private storage unavailable')
+      if (!res.ok && !(createOnly && res.status === 412)) throw new Error('Private storage unavailable')
     },
     async sign(owner: string, upload: Upload) {
       const signed = await s3.sign(temp(owner, upload) + '?X-Amz-Expires=300', {

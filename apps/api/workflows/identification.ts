@@ -1,23 +1,30 @@
-import { controlledIllustration } from '../../../packages/ai/controlled-illustration.js'
+import { sleep } from 'workflow'
+import { identifyFixture, illustrateFixture } from '../src/controlled-scans.js'
 import { illustrateScan } from '../src/illustration.js'
-import { privatePhotos } from '../src/photos.js'
-import { controlledIdentification } from '../../../packages/ai/controlled-identification.js'
 import { identifyScan, controlledScansEnabled } from '../src/identification.js'
 
 async function identify(id: string) {
   'use step'
   if (!controlledScansEnabled()) throw new Error('Controlled model disabled')
-  await identifyScan(id, controlledIdentification)
+  return identifyScan(id, identifyFixture)
 }
 
 async function illustrate(id: string) {
   'use step'
   if (!controlledScansEnabled()) throw new Error('Controlled model disabled')
-  await illustrateScan(id, controlledIllustration(privatePhotos().read))
+  return illustrateScan(id, illustrateFixture)
 }
 
 export async function identifyPlayerScan(id: string) {
   'use workflow'
-  await identify(id)
-  await illustrate(id)
+  let delay = await identify(id)
+  while (delay > 0) {
+    await sleep(delay)
+    delay = await identify(id)
+  }
+  delay = await illustrate(id)
+  while (delay > 0) {
+    await sleep(delay)
+    delay = await illustrate(id)
+  }
 }
