@@ -120,7 +120,7 @@ async function openDex(page: Page, paused = false) {
   await page.goto('/')
   await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
   await expect(page.locator('article').first()).toBeVisible()
-  return { older, latest, reads, requests }
+  return { older, latest, reads, requests, pending }
 }
 
 test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
@@ -208,7 +208,8 @@ test('Dex browser keeps failed opens unread and returns a paused card to the pau
 }) => {
   const { latest, reads } = await openDex(page, true)
   await page.getByRole('button', { name: /Paused species/ }).click()
-  await page.route('**/cards/' + latest + '/original', (r) => r.abort(), { times: 1 })
+  await page.locator('article img').waitFor()
+  await page.route('**/cards/' + latest + '/illustration', (r) => r.abort(), { times: 1 })
   await page.getByRole('button', { name: /View cards/ }).click()
   await expect(page.getByText('Could not load this card.')).toBeVisible()
   expect(reads).toHaveLength(0)
@@ -248,3 +249,40 @@ for (const english of [true, false])
       }
     },
   )
+
+test('Dex browser follows read changes on another device while the same detail stays open', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const { pending, older, reads } = await openDex(page)
+  await page.locator('article button').first().click()
+  const dex = page.getByRole('button', { name: 'DEX', exact: true })
+  await expect(page.getByText('1/2', { exact: true })).toBeVisible()
+  await expect.poll(() => reads.length).toBe(1)
+  await expect(dex).toHaveAttribute('aria-description', 'New collection')
+  pending.clear()
+  await page.clock.fastForward(61000)
+  await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
+  pending.add(older)
+  await page.clock.fastForward(61000)
+  await expect(dex).toHaveAttribute('aria-description', 'New collection')
+  expect(reads).toHaveLength(1)
+})
+
+test('Dex browser does not reuse a private photo after access is revoked', async ({ page }) => {
+  const { latest } = await openDex(page)
+  const original = page.getByText('View original photo')
+  await page.locator('article button').first().click()
+  await original.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
+  await dialog.getByRole('button', { name: 'PIXEL ART' }).click()
+  await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 129)
+  await page.route('**/cards/' + latest + '/original', (r) =>
+    r.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } }),
+  )
+  await dialog.getByRole('button', { name: 'ORIGINAL' }).click()
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Short legs')).toHaveCount(0)
+})

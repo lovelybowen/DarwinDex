@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { api } from './player-session'
 import { Handheld } from './handheld'
@@ -196,18 +196,23 @@ export function Dex({
     filters.rarity ||
     (filters.collection && filters.collection !== 'all')
   )
-  function apply(next: Filters) {
-    edit(false)
-    setFilters(next)
+  const updateUnread = useCallback(
+    (unread: boolean) => setPage((current) => current && { ...current, unread }),
+    [],
+  )
+  function resetPages() {
     depth.current = 1
     setPage(undefined)
     setAfter(undefined)
   }
+  function apply(next: Filters) {
+    edit(false)
+    setFilters(next)
+    resetPages()
+  }
   const [paused, setPaused] = useState(false)
   function switchSection() {
-    depth.current = 1
-    setPage(undefined)
-    setAfter(undefined)
+    resetPages()
     setPaused((v) => !v)
   }
   const [after, setAfter] = useState<string>()
@@ -298,6 +303,7 @@ export function Dex({
           reload()
         }}
         unread={page?.unread ?? false}
+        updateUnread={updateUnread}
       />
     )
   return (

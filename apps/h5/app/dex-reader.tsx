@@ -8,12 +8,13 @@ import scanner from './scanner.module.css'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']
-type Item = { card: Card; art: Blob; photo: Blob }
+type Item = { card: Card; art: Blob }
 type Options = {
   playerId: string
   slot: string
   english: boolean
   unread: boolean
+  updateUnread: (value: boolean) => void
   back: () => void
   scan: () => void
   signIn: () => void
@@ -42,12 +43,13 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       if (!card) throw error
       if (selected && card.id !== selected) throw new Error('Unexpected card')
       const params = { header, path: { id: card.id } }
-      const [art, photo] = await Promise.all([
-        api.GET('/v1/player/cards/{id}/illustration', { params, signal, parseAs: 'blob' }),
-        api.GET('/v1/player/cards/{id}/original', { params, signal, parseAs: 'blob' }),
-      ])
-      if (!art.data || !photo.data) throw art.error ?? photo.error
-      if (!signal.aborted) setItem({ card, art: art.data, photo: photo.data })
+      const art = await api.GET('/v1/player/cards/{id}/illustration', {
+        params,
+        signal,
+        parseAs: 'blob',
+      })
+      if (!art.data) throw art.error
+      if (!signal.aborted) setItem({ card, art: art.data })
     }
     void read().catch((error) => {
       if (controller.signal.aborted) return
@@ -95,6 +97,7 @@ function Opened({
   english,
   playerId,
   unread,
+  updateUnread,
   back,
   scan,
   select,
@@ -103,7 +106,6 @@ function Opened({
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { card } = item
   const art = useAsset(item.art)
-  const [marker, setMarker] = useState(unread)
   const [failed, setFailed] = useState(false)
   const start = useRef<{ x: number; y: number } | undefined>(undefined)
   const [displayed, setDisplayed] = useState(false)
@@ -117,7 +119,7 @@ function Opened({
         signal: AbortSignal.timeout(20000),
       })
       if (!data) throw error
-      if (live) setMarker(data.unread)
+      if (live) updateUnread(data.unread)
       if ('BroadcastChannel' in window) {
         const channel = new BroadcastChannel('scan.' + playerId)
         channel.postMessage('read')
@@ -132,7 +134,7 @@ function Opened({
     return () => {
       live = false
     }
-  }, [displayed, revision, playerId, card.id, signIn])
+  }, [displayed, revision, playerId, card.id, signIn, updateUnread])
   const name = card.identification.commonName[english ? 'en' : 'zh']
   return (
     <Handheld
@@ -144,8 +146,8 @@ function Opened({
             data-key="side"
             type="button"
             onClick={back}
-            className={marker ? scanner.unread : undefined}
-            aria-description={marker ? tr('有新收藏', 'New collection') : undefined}
+            className={unread ? scanner.unread : undefined}
+            aria-description={unread ? tr('有新收藏', 'New collection') : undefined}
           >
             <Icon name="grid" />
             {tr('图鉴', 'DEX')}
@@ -224,11 +226,71 @@ function Opened({
           card={card}
           identification={card.identification}
           art={art}
-          originalPhoto={item.photo}
+          originalPhoto={
+            <Original
+              playerId={playerId}
+              cardId={card.id}
+              name={name}
+              signIn={signIn}
+              english={english}
+            />
+          }
           copies={card.copies}
           onIllustrated={() => setDisplayed(true)}
         />
       </div>
     </Handheld>
   )
+}
+
+// Mount only inside the original-photo slide. Every revisit must recheck
+// access, including when switching directly from a previously viewed image.
+function Original({
+  playerId,
+  cardId,
+  name,
+  signIn,
+  english,
+}: Pick<Options, 'playerId' | 'signIn' | 'english'> & { cardId: string; name: string }) {
+  const [src, setSrc] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  const [revision, retry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    let url: string | undefined
+    async function load() {
+      const { data, error } = await api.GET('/v1/player/cards/{id}/original', {
+        params: { header: { 'x-player-id': playerId }, path: { id: cardId } },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        parseAs: 'blob',
+      })
+      if (controller.signal.aborted) return
+      if (error?.code === 'forbidden' || error?.code === 'unauthorized') return signIn()
+      if (!data) throw new Error('Original unavailable')
+      url = URL.createObjectURL(data)
+      setSrc(url)
+    }
+    void load().catch(() => {
+      if (!controller.signal.aborted) setFailed(true)
+    })
+    return () => {
+      controller.abort()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [playerId, cardId, revision, signIn])
+  if (src) return <img src={src} alt={name} />
+  if (failed)
+    return (
+      <button
+        type="button"
+        className={s.more}
+        onClick={() => {
+          setFailed(false)
+          retry((n) => n + 1)
+        }}
+      >
+        {english ? 'Original unavailable. Retry' : '无法读取原照，点此重试'}
+      </button>
+    )
+  return <p role="status">{english ? 'Loading original…' : '正在读取原照…'}</p>
 }

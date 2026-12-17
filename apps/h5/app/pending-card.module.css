@@ -132,7 +132,8 @@
   text-underline-offset: 3px;
 }
 .credit {
-  margin-top: 16px;
+  display: flow-root;
+  margin-top: var(--inset);
   border-top: 1px solid var(--raised);
   padding-top: 12px;
   line-height: 1.4;

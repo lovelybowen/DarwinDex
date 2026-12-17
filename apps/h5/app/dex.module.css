@@ -307,7 +307,7 @@
   display: block;
   margin: var(--inset) auto 0;
   text-decoration: underline;
-  color: var(--body-copy);
+  color: var(--info);
 }
 .none {
   text-align: center;
@@ -386,5 +386,22 @@ nav .position strong:lang(en) {
 @media (max-height: 500px) and (min-width: 540px) {
   nav .position > span {
     display: none;
+  }
+}
+
+@media (max-height: 660px) {
+  .clue .hint img {
+    width: 54px;
+    height: 54px;
+    top: -28px;
+  }
+}
+@media (max-width: 360px) {
+  .choices button:lang(en) {
+    font-size: 1.0625rem;
+  }
+  .dialog input:lang(en) {
+    font: var(--caption-en);
+    font-size: 1.0625rem;
   }
 }

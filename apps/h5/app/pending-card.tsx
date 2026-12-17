@@ -186,6 +186,7 @@ export function PendingCard({
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const art = useAsset(view.art)
+  const photo = useAsset(view.photo)
   const name = identification.commonName[lang]
   const title = copies ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
   return (
@@ -263,7 +264,7 @@ export function PendingCard({
         card={card}
         identification={identification}
         art={art}
-        originalPhoto={view.photo}
+        originalPhoto={<img src={photo} alt={name} />}
         copies={copies}
       />
       {confirming && !copies && (
@@ -298,14 +299,13 @@ export function CardContent({
   english: boolean
   identification: GuideData['identification']
   art: string | undefined
-  originalPhoto: Blob
+  originalPhoto: React.ReactNode
   copies?: number
   onIllustrated?: () => void
 }) {
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const name = identification.commonName[lang]
-  const photo = useAsset(originalPhoto)
   const traits = identification.traits.map((label) => label[lang]).join(tr('、', ', '))
   const date = new Date(card.foundOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
     timeZone: 'UTC',
@@ -426,7 +426,7 @@ export function CardContent({
                   <b>{name}</b>
                   <span>{date}</span>
                 </div>
-                <img src={original ? photo : art} alt={name} />
+                {original ? originalPhoto : <img src={art} alt={name} />}
                 <p>{traits}</p>
               </div>
             </Handheld>
