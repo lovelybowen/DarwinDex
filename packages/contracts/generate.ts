@@ -1,3 +1,4 @@
+import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
 import { OpenAPIHono } from '@hono/zod-openapi'
@@ -25,14 +26,29 @@ for (const route of [
   endSession,
 ])
   api.openAPIRegistry.registerPath(route)
-const doc = api.getOpenAPIDocument({
-  openapi: '3.0.3',
-  info: { title: 'DarwinDex player', version: '1.0.0' },
+
+const admin = new OpenAPIHono()
+admin.openAPIRegistry.registerComponent('securitySchemes', 'admin', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: 'admin',
 })
-const file = 'packages/contracts/player.json'
-await writeFile(file, JSON.stringify(doc, null, 2) + '\n')
-await SwaggerParser.validate(file)
-await writeFile(
-  'packages/contracts/player.d.ts',
-  astToString(await openapiTS(new URL('player.json', import.meta.url))),
-)
+for (const route of [requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin])
+  admin.openAPIRegistry.registerPath(route)
+
+for (const [name, app] of [
+  ['player', api],
+  ['admin', admin],
+] as const) {
+  const doc = app.getOpenAPIDocument({
+    openapi: '3.0.3',
+    info: { title: 'DarwinDex ' + name, version: '1.0.0' },
+  })
+  const file = 'packages/contracts/' + name + '.json'
+  await writeFile(file, JSON.stringify(doc, null, 2) + '\n')
+  await SwaggerParser.validate(file)
+  await writeFile(
+    'packages/contracts/' + name + '.d.ts',
+    astToString(await openapiTS(new URL(name + '.json', import.meta.url))),
+  )
+}

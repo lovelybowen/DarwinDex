@@ -9,6 +9,91 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_codes: {
+        Row: {
+          challenge_id: string;
+          failures: number;
+          grant_id: string;
+          issued_at: string;
+          proof: string | null;
+          source_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id?: string;
+          failures?: number;
+          grant_id: string;
+          issued_at: string;
+          proof?: string | null;
+          source_key: string;
+        };
+        Update: {
+          challenge_id?: string;
+          failures?: number;
+          grant_id?: string;
+          issued_at?: string;
+          proof?: string | null;
+          source_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_codes_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_grants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      admin_grants: {
+        Row: {
+          email: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          id?: string;
+        };
+        Update: {
+          email?: string;
+          id?: string;
+        };
+        Relationships: [];
+      };
+      admin_sessions: {
+        Row: {
+          active_at: string;
+          grant_id: string;
+          identity_id: string;
+          started_at: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active_at?: string;
+          grant_id: string;
+          identity_id: string;
+          started_at?: string;
+          token_hash: string;
+        };
+        Update: {
+          active_at?: string;
+          grant_id?: string;
+          identity_id?: string;
+          started_at?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_sessions_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_grants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cards: {
         Row: {
           artwork_key: string;
@@ -311,6 +396,15 @@ export type Database = {
         Args: { artwork: string; task: string; version: string };
         Returns: undefined;
       };
+      login_admin: {
+        Args: {
+          authorized_id: string;
+          mailbox: string;
+          session_hash: string;
+          verified_id: string;
+        };
+        Returns: Json;
+      };
       login_player: {
         Args: {
           initial_name: string;
@@ -319,6 +413,10 @@ export type Database = {
           verified_id: string;
           zone: string;
         };
+        Returns: Json;
+      };
+      read_admin_session: {
+        Args: { session_hash: string; touch: boolean };
         Returns: Json;
       };
       read_player_session: { Args: { session_hash: string }; Returns: Json };
@@ -347,6 +445,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      redeem_admin_code: {
+        Args: {
+          answer: string;
+          at_time: string;
+          mailbox: string;
+          requested_id: string;
+        };
+        Returns: string;
+      };
       redeem_player_code: {
         Args: {
           address_key: string;
@@ -354,6 +461,10 @@ export type Database = {
           at_time: string;
           requested_id: string;
         };
+        Returns: string;
+      };
+      reserve_admin_code: {
+        Args: { at_time: string; mailbox: string; origin_key: string };
         Returns: string;
       };
       reserve_player_code: {

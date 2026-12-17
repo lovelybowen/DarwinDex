@@ -1,0 +1,125 @@
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
+const email = 'admin@example.test'
+const challenge = { challengeId: 'test', resendAfter: 0, expiresIn: 600 }
+
+function gate() {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { pending, release }
+}
+
+async function visibility(page: Page, hidden: boolean) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+}
+
+test('a late sign-in while hidden cannot expose the workspace before a fresh check', async ({
+  page,
+}) => {
+  const login = gate()
+  const check = gate()
+  const started = gate()
+  await page.route('**/v1/admin/session', (route) =>
+    route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  await page.route('**/auth/challenges', (route) => route.fulfill({ json: challenge }))
+  await page.route('**/auth/sessions', async (route) => {
+    await login.pending
+    await route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
+  })
+  await page.goto('/')
+  await page.getByLabel('Administrator email').fill(email)
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Email code').fill('123456')
+  await page.getByRole('button', { name: 'Verify and sign in' }).click()
+  await page.route('**/v1/admin/session', async (route) => {
+    started.release()
+    await check.pending
+    await route.fulfill({ status: 401, json: { code: 'unauthorized' } })
+  })
+  await visibility(page, true)
+  login.release()
+  try {
+    await expect(page.getByLabel('Email code')).toHaveCount(0)
+    await expect(page.getByText(email)).toHaveCount(0)
+    await visibility(page, false)
+    await started.pending
+    await expect(page.getByText(email)).toHaveCount(0)
+  } finally {
+    check.release()
+  }
+  await expect(page.getByRole('heading', { name: 'Access no longer available' })).toBeVisible()
+  await expect(page.getByText(email)).toHaveCount(0)
+})
+
+test('failed resend after expiry shows the latest reason until a new code is sent', async ({ page }) => {
+  await page.route('**/v1/admin/session', (route) =>
+    route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  await page.route('**/auth/challenges', (route) =>
+    route.fulfill({ json: { ...challenge, expiresIn: 0 } }),
+  )
+  await page.goto('/')
+  await page.getByLabel('Administrator email').fill(email)
+  await page.getByRole('button', { name: 'Send code' }).click()
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toContainText('expired')
+  const resend = page.getByRole('button', { name: 'Send new code' })
+  for (const [status, code, text] of [
+    [503, 'unavailable', 'Service unavailable'],
+    [429, 'rate_limited', 'Please wait'],
+    [403, 'forbidden', 'not authorized'],
+  ] as const) {
+    await page.route('**/auth/challenges', (route) => route.fulfill({ status, json: { code } }), {
+      times: 1,
+    })
+    await resend.click()
+    await expect(alert).toContainText(text)
+  }
+  await page.route('**/auth/challenges', (route) =>
+    route.fulfill({ json: { ...challenge, challengeId: 'fresh' } }),
+  )
+  await resend.click()
+  await expect(page.getByText(/A new code was sent/)).toBeVisible()
+  await expect(alert).toHaveCount(0)
+})
+
+test('a session past its stated deadline returns to sign-in without claiming revocation', async ({
+  page,
+}) => {
+  await page.route('**/v1/admin/session', (route) =>
+    route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  await page.route(
+    '**/v1/admin/session',
+    (route) => route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 1000).toISOString() } }),
+    { times: 1 },
+  )
+  await page.goto('/')
+  await expect(page.getByText(email)).toBeVisible()
+  await expect(page.getByLabel('Administrator email')).toBeVisible()
+  await expect(page.getByText(email)).toHaveCount(0)
+})
+
+test('opening a hidden page defers the first session read until it is visible', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true }),
+  )
+  let reads = 0
+  await page.route('**/v1/admin/session', (route) => {
+    reads++
+    return route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
+  })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page.getByText(email)).toHaveCount(0)
+  await visibility(page, false)
+  await expect(page.getByText(email)).toBeVisible()
+  expect(reads).toBe(1)
+})
