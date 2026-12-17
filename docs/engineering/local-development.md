@@ -1,6 +1,6 @@
 # 本地开发
 
-在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、3048、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
+在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、3043、3048、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
 
 ## 首次准备
 
@@ -22,7 +22,7 @@ node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API、H5 和 Admin 分别使用 56324、3000 和 3048，请先停止这三个应用的开发进程，同一台机器一次执行一组完整检查。
+[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API、H5、官网和 Admin 分别使用 56324、3000、3043 和 3048，请先停止这四个应用的开发进程，同一台机器一次执行一组完整检查。
 
 检查包括兼容迁移、契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 
@@ -97,7 +97,7 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.ad
 - **契约和设计**　修改[玩家或管理契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、两端类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
 - **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，用 `node_modules/.bin/supabase gen types typescript --local --schema public | node_modules/.bin/prettier --no-config --parser typescript > apps/api/src/database.types.ts` 更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
 
-如需快速复验，先安装 Chromium，保留依赖服务并停止 API、H5 和 Admin 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
+如需快速复验，先安装 Chromium，保留依赖服务并停止 API、H5、官网和 Admin 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
 
 ```bash
 source tests/local.sh

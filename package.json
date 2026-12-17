@@ -14,7 +14,7 @@
     "typecheck": "next typegen apps/h5 --webpack && next typegen apps/admin --webpack && tsc --noEmit",
     "lint": "eslint apps packages tests",
     "test": "node --import tsx --test tests/*.test.ts",
-    "build": "npm run build -w @darwindex/api && npm run build -w @darwindex/h5 && npm run build -w @darwindex/admin",
+    "build": "npm run build -w @darwindex/api && npm run build -w @darwindex/h5 && npm run build -w @darwindex/www && npm run build -w @darwindex/admin",
     "e2e": "playwright test"
   },
   "devDependencies": {
