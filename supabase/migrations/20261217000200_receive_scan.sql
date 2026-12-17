@@ -17,7 +17,8 @@ begin
   select * into observation from public.player_scans
     where player_id = owner_id and submission_id = submission;
   if found then
-    if observation.upload_sha256 <> digest or observation.upload_bytes <> size_bytes then
+    if observation.instance_id <> browser_id or observation.upload_sha256 <> digest
+       or observation.upload_bytes <> size_bytes then
       return '{"code":"conflict"}';
     end if;
   else

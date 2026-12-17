@@ -1515,6 +1515,7 @@ export interface components {
             email: string;
         };
         ScannerState: {
+            allowance: number;
             /** Format: date-time */
             resetAt: string;
             remaining: number;

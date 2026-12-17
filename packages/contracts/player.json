@@ -204,6 +204,10 @@
       "ScannerState": {
         "type": "object",
         "properties": {
+          "allowance": {
+            "type": "integer",
+            "minimum": 0
+          },
           "resetAt": {
             "type": "string",
             "format": "date-time"
@@ -266,6 +270,7 @@
           }
         },
         "required": [
+          "allowance",
           "resetAt",
           "remaining",
           "restriction",

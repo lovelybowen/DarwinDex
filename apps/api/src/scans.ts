@@ -50,7 +50,7 @@ export function playerScans(digest: (value: string) => string, now: () => number
     return db
       .from('player_scans')
       .select(
-        'id,submissionId:submission_id,receivedAt:received_at,remaining,upload_sha256,upload_bytes',
+        'id,submissionId:submission_id,receivedAt:received_at,remaining,instance_id,upload_sha256,upload_bytes',
       )
       .eq('player_id', owner)
   }
@@ -100,7 +100,11 @@ export function playerScans(digest: (value: string) => string, now: () => number
       .maybeSingle()
       .throwOnError()
     if (prior) {
-      if (prior.upload_sha256 !== upload.sha256 || prior.upload_bytes !== upload.bytes)
+      if (
+        prior.instance_id !== upload.instanceId ||
+        prior.upload_sha256 !== upload.sha256 ||
+        prior.upload_bytes !== upload.bytes
+      )
         return c.json(scanError('conflict', upload.submissionId), 409)
       return c.json(receipt(prior), 200)
     }

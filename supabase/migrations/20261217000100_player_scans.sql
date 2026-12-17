@@ -49,19 +49,19 @@ revoke all on public.scan_policy, public.player_scans, public.scan_reservations,
 -- One accepted observation currently represents one free scan held on the player's game day.
 create function public.scan_availability(owner_id uuid, zone text, decision timestamptz)
 returns jsonb language sql stable set search_path = '' as $$
-  with balance as (
-    select greatest(0,5-count(*)) as remaining from public.player_scans
+  with usage as (
+    select 5 as allowance, count(*) as used from public.player_scans
     where player_id = owner_id and game_day = (decision at time zone zone)::date
   )
-  select jsonb_build_object('remaining',remaining,
+  select jsonb_build_object('remaining',greatest(0,allowance-used), 'allowance',allowance,
     'resetAt', ((decision at time zone zone)::date + 1)::timestamp at time zone zone,
     'restriction',
-    case when remaining = 0 then 'exhausted'
+    case when used >= allowance then 'exhausted'
          when not enabled then 'paused'
          when reserve_micros + (select coalesce(sum(micros),0) from public.scan_reservations
               where budget_day = (decision at time zone 'UTC')::date) > daily_limit_micros
            then 'budget' end)
-  from balance cross join public.scan_policy
+  from usage cross join public.scan_policy
 $$;
 revoke execute on function public.scan_availability from public, anon, authenticated;
 grant execute on function public.scan_availability to service_role;

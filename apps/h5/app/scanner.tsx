@@ -23,7 +23,7 @@ export function Scanner({
   capture: (video: HTMLVideoElement) => void
   failed: boolean
 }) {
-  const { restriction, remaining } = stateInfo
+  const { restriction, remaining, allowance } = stateInfo
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { video, state, controls, actions, retry } = useCamera(!restriction)
   const live = state === 'live'
@@ -82,7 +82,9 @@ export function Scanner({
       </button>
       <div className={s.display} role="status">
         {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
-        <strong>{remaining}/5</strong>
+        <strong>
+          {remaining}/{allowance}
+        </strong>
       </div>
       <button type="button" data-key="side" onClick={() => navigate('profile', live)}>
         <svg aria-hidden viewBox="0 0 20 20">
@@ -113,7 +115,7 @@ export function Scanner({
       >
         <div className={form.form}>
           {limit ? (
-            <DailyLimit english={english} resetAt={stateInfo.resetAt} />
+            <DailyLimit english={english} resetAt={stateInfo.resetAt} allowance={allowance} />
           ) : (
             <div className={form.spot}>
               <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
@@ -131,7 +133,7 @@ export function Scanner({
                       'Scanning is temporarily unavailable for everyone. Please try again later.',
                     )
                   : tr(
-                      '已达平台每日上限，平台重置后可继续扫描。',
+                      '平台重置后可继续扫描。',
                       'We’ve reached the platform’s daily limit. Scanning resumes after the platform reset.',
                     )}
               </p>
@@ -318,7 +320,15 @@ export function Scanner({
   )
 }
 
-function DailyLimit({ english, resetAt }: { english: boolean; resetAt: string }) {
+function DailyLimit({
+  english,
+  resetAt,
+  allowance,
+}: {
+  english: boolean
+  resetAt: string
+  allowance: number
+}) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -336,7 +346,7 @@ function DailyLimit({ english, resetAt }: { english: boolean; resetAt: string })
         <strong className={s.left}>{tr('剩余 0 次', '0 scans left')}</strong>
         <div className={s.detail}>
           {tr('每日免费次数', 'Daily scans left')}
-          <span>0/5</span>
+          <span>0/{allowance}</span>
         </div>
         <div className={s.detail}>
           {tr('当日补发次数', 'Extra scans left')}
@@ -349,7 +359,7 @@ function DailyLimit({ english, resetAt }: { english: boolean; resetAt: string })
       </section>
       <div className={s.totals}>
         <div className={form.box}>
-          <strong>5</strong>
+          <strong>{allowance}</strong>
           {tr('已用次数', 'Scans used')}
         </div>
         <div className={form.box}>

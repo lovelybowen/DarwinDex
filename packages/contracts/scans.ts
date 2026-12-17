@@ -36,6 +36,7 @@ export const ScanReceipt = z
   .openapi('ScanReceipt')
 export const ScannerState = z
   .object({
+    allowance: z.number().int().nonnegative(),
     resetAt: z.iso.datetime({ offset: true }),
     remaining: z.number().int().nonnegative(),
     restriction: z.enum(['exhausted', 'paused', 'budget']).nullable(),

@@ -26,8 +26,9 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     let timer: number | undefined
     let waiting = false
     let dirty = false
+    let concealed = document.hidden
     function show(next: View) {
-      if (!signal.aborted) setView(next)
+      if (!signal.aborted && !concealed) setView(next)
     }
     function interrupted(error: unknown) {
       if (signal.aborted) return
@@ -115,6 +116,17 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         finish()
       }
     }
+    // Keep in-flight receipt handling, but never redisplay a cached photo on return.
+    // The fresh effect checks the session and current slot before restoring anything.
+    const visibility = () => {
+      if (document.hidden) {
+        concealed = true
+        setView({ kind: 'loading' })
+      } else if (concealed) {
+        retry((n) => n + 1)
+      }
+    }
+    document.addEventListener('visibilitychange', visibility)
     const offline = () => {
       if (waiting) show({ kind: 'waiting', photo, checking: true })
     }
@@ -131,6 +143,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     window.addEventListener('offline', offline)
     window.addEventListener('online', online)
     return () => {
+      document.removeEventListener('visibilitychange', visibility)
       controller.abort()
       channel?.close()
       clearTimeout(timer)
@@ -170,6 +183,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
 }
 
 function Analyzing({ english, photo, checking }: { english: boolean; photo?: Blob; checking: boolean }) {
+  const estimate = '12%'
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     if (!photo) return
@@ -186,8 +200,12 @@ function Analyzing({ english, photo, checking }: { english: boolean; photo?: Blo
         <nav className={s.progress}>
           <div className={s.display} role="status">
             {english ? 'EST. PROGRESS' : '预计进度'}
-            <strong>12%</strong>
-            {!checking && <span />}
+            <strong>{estimate}</strong>
+            {!checking && (
+              <span>
+                <i style={{ width: estimate }} />
+              </span>
+            )}
           </div>
         </nav>
       }

@@ -206,3 +206,66 @@ test('scan errors state whether to retry and identify the rejected submission', 
   assert.equal(invalid.status, 400)
   assert.equal((await invalid.json()).retryable, false)
 })
+
+test('a submission cannot be reassigned to another browser, even during concurrent acceptance', async () => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const other = { ...body, instanceId: randomUUID() }
+  const results = await Promise.all([body, other].map((input) => p.request('observations', input)))
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+  const loser = results[0]!.ok ? other : body
+  assert.equal((await p.request('observations', loser)).status, 409)
+  assert.equal((await p.scanner()).remaining, 4)
+})
+
+for (const personal of [true, false]) {
+  test(
+    personal
+      ? 'two instances contest the last personal scan'
+      : 'two players contest the last shared reservation',
+    async (t) => {
+      const a = player(),
+        b = personal ? a : player()
+      const { photo } = await sample()
+      if (personal) {
+        for (let i = 0; i < 4; i++) {
+          const res = await a.request('observations', {
+            ...(await a.put(photo)),
+            instanceId: randomUUID(),
+          })
+          assert.equal(res.status, 200)
+        }
+      } else {
+        const limit = localSql('select daily_limit_micros from public.scan_policy')
+        t.after(() => {
+          localSql("update public.scan_policy set daily_limit_micros=:'limit'", { limit })
+        })
+        localSql(`update public.scan_policy set daily_limit_micros=reserve_micros+
+        (select coalesce(sum(micros),0) from public.scan_reservations where budget_day=(now() at time zone 'UTC')::date)`)
+      }
+      const left = await a.put(photo)
+      const right = { ...(await b.put(photo)), instanceId: randomUUID() }
+      const results = await Promise.all([
+        a.request('observations', left),
+        b.request('observations', right),
+      ])
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+      const denied = await results.find((r) => !r.ok)!.json()
+      assert.equal(denied.code, personal ? 'exhausted' : 'budget')
+      assert.equal(
+        localSql(
+          `select count(*) from public.player_scans s
+      join public.scan_reservations r on r.observation_id=s.id
+      join public.scan_tasks t on t.observation_id=s.id
+      where s.submission_id in (:'a',:'b')`,
+          { a: left.submissionId, b: right.submissionId },
+        ),
+        '1',
+      )
+      assert.equal(
+        (await (results[0]!.ok ? b : a).request('submissions/' + denied.submissionId)).status,
+        404,
+      )
+    },
+  )
+}

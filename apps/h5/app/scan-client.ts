@@ -4,16 +4,23 @@ import type { components, paths } from '@darwindex/contracts/player'
 export type ScannerState = components['schemas']['ScannerState']
 type Submission = components['schemas']['Upload'] & { instanceId: string }
 
+// IndexedDB serializes the initial upgrade across tabs, including browsers without Web Locks.
+// Only this random identifier is shared. No session, image or signed URL is stored here.
 export function browserId() {
-  function identify() {
-    const key = 'darwindex.browser'
-    const saved = localStorage.getItem(key)
-    if (saved) return saved
-    const id = crypto.randomUUID()
-    localStorage.setItem(key, id)
-    return id
-  }
-  return navigator.locks ? navigator.locks.request('darwindex.browser', identify) : identify()
+  return new Promise<string>((resolve, reject) => {
+    const open = indexedDB.open('darwindex.browser', 1)
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore('instance').add(crypto.randomUUID(), 'id')
+    }
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const read = db.transaction('instance').objectStore('instance').get('id')
+      read.onsuccess = () => resolve(read.result)
+      read.onerror = () => reject(read.error)
+      db.close()
+    }
+  })
 }
 
 export function freeze(video: HTMLVideoElement) {
@@ -96,12 +103,12 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
       }
       if (error.code !== 'not_found') throw error
     }
-    const { data, error } = await api.POST('/v1/player/observations', {
+    const { data, error, response } = await api.POST('/v1/player/observations', {
       params: { header },
       body,
       signal: signal(),
     })
-    if (error && ['unavailable', 'unauthorized', 'forbidden'].includes(error.code)) throw error
+    if (error && ![400, 409, 422].includes(response.status)) throw error
     sessionStorage.removeItem(key)
     if (error) throw error
     return data

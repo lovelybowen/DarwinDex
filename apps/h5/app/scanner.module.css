@@ -251,8 +251,13 @@
   gap: 2px;
 }
 .progress span {
-  background: linear-gradient(90deg, var(--gold) 12%, var(--raised) 12%);
+  background: var(--raised);
   height: 5px;
+}
+.progress span i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
 }
 .checking {
   position: absolute;
