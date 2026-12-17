@@ -1450,3 +1450,253 @@ test('exactly at the deadline automatic settlement wins, and delayed processing 
   )
   assert.partialDeepStrictEqual(await p.scanner(), { returning: true, collectedToday: 1, unread: true })
 })
+
+async function offlineTick(expected = 200) {
+  const token = randomUUID()
+  const previous = process.env.SCAN_RECOVERY_SECRET
+  process.env.SCAN_RECOVERY_SECRET = token
+  const tick = (secret: string) =>
+    app.request('/internal/scan-recovery', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + secret },
+    })
+  try {
+    assert.equal((await tick(randomUUID())).status, 404)
+    const result = await tick(token)
+    assert.equal(result.status, expected)
+    return await result.json()
+  } finally {
+    if (previous === undefined) delete process.env.SCAN_RECOVERY_SECRET
+    else process.env.SCAN_RECOVERY_SECRET = previous
+  }
+}
+
+test('a missed collection tick settles in deadline order across Tokyo midnight without a session or visit', async () => {
+  const p = player()
+  const older = await readyCard(p)
+  const later = await readyCard(player(p.id))
+  const vars = { owner: p.id, older: older.id, later: later.id }
+  // Monday 23:29 -> Monday 23:59. Monday 23:50 -> Tuesday 00:20.
+  localSql(
+    `begin;
+    update public.player_cards set created_at=case when id=:'older'
+      then '2026-12-14 23:29+09'::timestamptz else '2026-12-14 23:50+09' end,
+      expires_at=case when id=:'older' then '2026-12-14 23:59+09'::timestamptz
+      else '2026-12-15 00:20+09' end where id in (:'older',:'later');
+    update public.player_scans s set received_at=c.created_at-interval '5 minutes',
+      game_day='2026-12-14' from public.player_cards c where c.observation_id=s.id and s.player_id=:'owner';
+    delete from public.player_sessions where player_id=:'owner';
+    commit;`,
+    vars,
+  )
+  await offlineTick()
+  await offlineTick()
+  assert.equal(
+    localSql(
+      `select s.game_day,c.game_day,c.method,c.collected_at=p.expires_at,c.processed_at>p.expires_at,
+      c.receipt->>'dailyXp',c.receipt->>'firstXp',c.read_at is null
+    from public.card_collections c join public.player_cards p on c.card_id=p.id
+    join public.player_scans s on s.id=p.observation_id
+    where s.player_id=:'owner' and s.released_at is not null order by c.collected_at`,
+      vars,
+    ),
+    '2026-12-14|2026-12-14|automatic|t|t|10|50|t\n2026-12-14|2026-12-15|automatic|t|t|10|0|t',
+  )
+  assert.equal(
+    localSql(
+      `select total_xp,streak,longest,card_count,unread_count,cover_id=:'later',
+    (select count(*) from public.player_sessions where player_id=:'owner')
+    from public.player_growth join public.dex_entries using(player_id) where player_id=:'owner'`,
+      vars,
+    ),
+    '70|2|2|2|2|t|0',
+  )
+  assert.equal((await older.save()).status, 401)
+  const visitor = player(p.id)
+  assert.partialDeepStrictEqual(await visitor.scanner(), { active: null, unread: true })
+  const dex = await (await visitor.request('dex')).json()
+  assert.partialDeepStrictEqual(dex.entries[0], { coverId: later.id, unread: true, copies: 2 })
+  assert.equal((await visitor.scanner()).unread, true)
+  const stranger = await (await player().request('dex')).json()
+  assert.equal(stranger.unread, false)
+  assert.equal(
+    stranger.entries.some((e: { commonName: unknown; coverId: unknown }) => e.commonName || e.coverId),
+    false,
+  )
+})
+
+test('minute 29 remains pending, the scheduler processes disabled accounts and never touches session activity', async () => {
+  const { id, observation, p, decision } = await readyCard()
+  const vars = { id, owner: p.id }
+  localSql(
+    `update public.player_cards set created_at=now()-interval '29 minutes',expires_at=now()+interval '1 minute'
+    where id=:'id'`,
+    vars,
+  )
+  const pending = await (await decision()).json()
+  await offlineTick()
+  assert.equal((await (await decision()).json()).expiresAt, pending.expiresAt)
+  assert.equal((await p.scanner()).active.id, observation)
+  assert.equal((await (await p.request('dex')).json()).unread, false)
+  const active = () =>
+    localSql("select active_at from public.player_sessions where player_id=:'owner'", vars)
+  const time = active()
+  localSql(
+    `update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'`,
+    vars,
+  )
+  await offlineTick()
+  assert.equal(active(), time)
+  assert.equal(
+    localSql("select method from public.card_collections where card_id=:'id'", vars),
+    'automatic',
+  )
+  const b = await readyCard()
+  localSql(
+    `update public.players set disabled=true where id=:'owner';
+    update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'`,
+    { id: b.id, owner: b.p.id },
+  )
+  await offlineTick()
+  assert.equal(
+    localSql("select count(*) from public.card_collections where card_id=:'id'", { id: b.id }),
+    '1',
+  )
+  assert.equal((await b.p.request('dex')).status, 401)
+})
+
+test('automatic tick racing a manual save never doubles a same-species first reward or cover', async () => {
+  const a = await readyCard()
+  const b = await readyCard(player(a.p.id))
+  localSql(
+    "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+    { id: a.id },
+  )
+  const [manual] = await Promise.all([b.save(), offlineTick()])
+  assert.partialDeepStrictEqual(await manual.json(), {
+    original: true,
+    receipt: { method: 'manual', dailyXp: 0, firstXp: 0, copies: 2 },
+  })
+  assert.partialDeepStrictEqual(await (await a.save()).json(), {
+    original: false,
+    currentCopies: 2,
+    receipt: { method: 'automatic', dailyXp: 10, firstXp: 50, copies: 1 },
+  })
+  assert.equal(
+    localSql(
+      `select card_count,unread_count,total_xp,cover_id=:'later',
+    (select count(*) from public.xp_events where player_id=:'owner')
+    from public.dex_entries join public.player_growth using(player_id) where player_id=:'owner'`,
+      { owner: a.p.id, later: b.id },
+    ),
+    '2|2|60|t|2',
+  )
+})
+
+test('returning to the scanner or Dex catches up an overdue card even before a missed tick runs', async () => {
+  for (const screen of ['scanner', 'dex']) {
+    const { p, id } = await readyCard()
+    localSql(
+      "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+      { id },
+    )
+    const response = screen === 'scanner' ? await p.scanner() : await (await p.request('dex')).json()
+    assert.equal(response.unread, true)
+    assert.equal((await p.scanner()).active, null)
+    assert.equal(
+      localSql(
+        "select count(*) from public.card_collections where card_id=:'id' and method='automatic'",
+        { id },
+      ),
+      '1',
+    )
+  }
+  assert.equal(
+    localSql(`select not has_function_privilege('anon','public.collect_due(uuid)','execute')
+    and not has_function_privilege('authenticated','public.dex_page(uuid,text,text)','execute')`),
+    't',
+  )
+})
+
+test('an invalid reward snapshot defers only its owner and can be retried without duplicating the healthy account', async (t) => {
+  const a = await readyCard()
+  const b = await readyCard()
+  const vars = { a: a.id, b: b.id }
+  t.after(() => {
+    localSql("update public.player_cards set reward_version='xp-v1' where id=:'a'", vars)
+  })
+  localSql(
+    `update public.player_cards set created_at=now()-interval '31 minutes',
+     expires_at=now()-interval '1 minute' where id in (:'a',:'b');
+     update public.player_cards set reward_version='invalid' where id=:'a'`,
+    vars,
+  )
+  const first = await offlineTick(503)
+  assert.equal(first.errors, 1)
+  assert.equal(
+    localSql("select card_id=:'b' from public.card_collections where card_id in (:'a',:'b')", vars),
+    't',
+  )
+  assert.equal(
+    localSql("select retry_collection_at>now() from public.player_cards where id=:'a'", vars),
+    't',
+  )
+  localSql(
+    "update public.player_cards set reward_version='xp-v1',retry_collection_at=now() where id=:'a'",
+    vars,
+  )
+  await offlineTick()
+  assert.equal(
+    localSql(`select count(*),sum(xp) from public.xp_events where card_id in (:'a',:'b')`, vars),
+    '4|120',
+  )
+})
+
+test('Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change', async (t) => {
+  const { p, id } = await readyCard()
+  const prefix = randomUUID()
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const vars = { id, prefix, species }
+  t.after(() => {
+    localSql(
+      `delete from public.scan_pauses where species_id=:'species';
+      delete from public.published_scan_species where species_id like :'prefix'||'%'`,
+      vars,
+    )
+  })
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity)
+    select :'prefix'||n,gen_random_uuid(),array[:'prefix'||n], 'Fixture '||n,'匿名','Private',true,'rare'
+    from generate_series(1,35)n`,
+    vars,
+  )
+  const first = await (await p.request('dex')).json()
+  assert.equal(first.entries.length, 30)
+  assert.ok(first.next)
+  const next = () => p.request('dex?after=' + first.next)
+  const second = await (await next()).json()
+  assert.equal(second.restart, false)
+  assert.equal(second.entries.length, 6)
+  assert.ok(!JSON.stringify(first).includes('Private'))
+  localSql(
+    "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+    vars,
+  )
+  const updated = await (await next()).json()
+  assert.equal(updated.restart, true)
+  assert.partialDeepStrictEqual(updated.entries[0], { coverId: id, unread: true })
+  localSql("insert into public.scan_pauses(species_id) values (:'species')", vars)
+  const open = await (await p.request('dex?after=' + updated.next)).json()
+  assert.partialDeepStrictEqual(open, {
+    section: 'open',
+    order: 'recent',
+    restart: true,
+    collectedSpecies: 0,
+    pausedSpecies: 1,
+    openSpecies: 35,
+  })
+  assert.ok(!JSON.stringify(open.entries).includes(id))
+  const paused = await (await p.request('dex?section=paused')).json()
+  assert.equal(paused.entries.length, 1)
+  assert.partialDeepStrictEqual(paused.entries[0], { coverId: id, unread: true, available: false })
+})

@@ -88,5 +88,9 @@ export function collectionClient(
     if (error) throw error
     return data
   }
-  return { save, recover, clear, art }
+  async function atDeadline(id: string) {
+    const prior = pending()
+    return check(prior?.id === id ? prior : { id, requestId: crypto.randomUUID() })
+  }
+  return { save, recover, clear, art, atDeadline }
 }

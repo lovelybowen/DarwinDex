@@ -34,7 +34,7 @@ type View =
   | { kind: 'loading' | 'unavailable' }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
-  | (PendingView & { save: () => Promise<void> })
+  | (PendingView & { save: () => Promise<number | void>; check: () => Promise<number | null> })
   | { kind: 'celebrate'; receipt: Receipt; art: Blob }
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
@@ -137,6 +137,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       try {
         const decision = await client.collection.save(id)
         if (signal.aborted || concealed) return
+        if (decision.receipt?.method === 'automatic') {
+          client.collection.clear(id)
+          return decision.currentCopies ?? decision.receipt.copies
+        }
         channel?.postMessage('collected')
         if (!(await collected(decision, art))) retry((n) => n + 1)
       } catch (error) {
@@ -147,13 +151,32 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         saving = false
       }
     }
+    async function checkCard(id: string, art: Blob) {
+      try {
+        const decision = await client.collection.atDeadline(id)
+        if (signal.aborted || concealed || !decision.receipt) return null
+        if (decision.original && (await collected(decision, art))) return null
+        return decision.currentCopies ?? decision.receipt.copies
+      } catch (error) {
+        const code = (error as { code?: string })?.code
+        if (code === 'forbidden' || code === 'unauthorized') signIn()
+        else if (code === 'not_found' && !signal.aborted) retry((n) => n + 1)
+        return null
+      }
+    }
     let guideShown = false
     let fresh = false
     async function follow(id: string, version: number) {
       const stale = () => signal.aborted || concealed || version !== generation
       if (stale()) return
+      function handleProgressError(error: unknown) {
+        if (stale()) return
+        if ((error as { code?: string })?.code === 'not_found') {
+          timer = window.setTimeout(() => void refresh(), 300)
+        } else interrupted(error)
+      }
       const state = await client.progress(id).catch((error) => {
-        if (!stale()) interrupted(error)
+        handleProgressError(error)
       })
       if (!state || stale() || !navigator.onLine) return
       if (['outside', 'paused', 'unconfirmed', 'failed'].includes(state.stage)) {
@@ -166,9 +189,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           const result = await Promise.all([
             client.pendingCard(id, state.cardId),
             client.illustration(id),
-          ]).catch((error) => {
-            if (!stale()) interrupted(error)
-          })
+          ]).catch(handleProgressError)
           if (!result || stale()) return
           const [card, art] = result
           presented = true
@@ -176,6 +197,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           show({
             kind: 'pending',
             save: () => saveCard(card.id, art),
+            check: () => checkCard(card.id, art),
             id,
             art,
             photo,
@@ -251,7 +273,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           // A terminal result can revoke the photo between these two reads.
           if ((error as { code?: string })?.code !== 'not_found') throw error
           const latest = await client.current()
-          if (latest.resultId !== state.active.id) throw error
+          if (latest.active?.id === state.active.id) throw error
           return load()
         }
         accepted(state.active.id)
@@ -265,10 +287,11 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         // An older API may still serve the previous scanner contract during rollout.
         const now = state.serverTime ? Date.parse(state.serverTime) : Date.now()
         const midnight = Date.parse(state.resetAt)
-        const nextCheck =
+        const reset =
           state.restriction === 'budget'
             ? Math.min(midnight, new Date(now).setUTCHours(24, 0, 0, 0))
             : midnight
+        const nextCheck = state.nextDeadline ? Math.min(reset, Date.parse(state.nextDeadline)) : reset
         if (Number.isFinite(nextCheck))
           timer = window.setTimeout(() => void refresh(), Math.max(1000, nextCheck - now))
         const outcome = state.resultId ? await client.outcome(state.resultId) : undefined
@@ -407,7 +430,17 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       />
     )
   if (view.kind === 'pending')
-    return <PendingCard key={view.id} english={english} view={view} save={view.save} />
+    return (
+      <PendingCard
+        key={view.id}
+        english={english}
+        view={view}
+        save={view.save}
+        check={view.check}
+        dex={() => props.navigate('dex', true)}
+        scan={() => retry((n) => n + 1)}
+      />
+    )
   if (view.kind === 'ready')
     return (
       <Scanner

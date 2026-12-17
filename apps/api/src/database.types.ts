@@ -446,6 +446,7 @@ export type Database = {
           observation_id: string;
           rarity: string;
           release_id: string;
+          retry_collection_at: string | null;
           reward_version: string;
           species_id: string;
         };
@@ -458,6 +459,7 @@ export type Database = {
           observation_id: string;
           rarity: string;
           release_id: string;
+          retry_collection_at?: string | null;
           reward_version: string;
           species_id: string;
         };
@@ -469,6 +471,7 @@ export type Database = {
           observation_id?: string;
           rarity?: string;
           release_id?: string;
+          retry_collection_at?: string | null;
           reward_version?: string;
           species_id?: string;
         };
@@ -685,6 +688,7 @@ export type Database = {
           card_profile: Json | null;
           category_id: string | null;
           collecting: boolean;
+          dex_key: string;
           en: string;
           rarity: string | null;
           release_id: string;
@@ -699,6 +703,7 @@ export type Database = {
           card_profile?: Json | null;
           category_id?: string | null;
           collecting: boolean;
+          dex_key?: string;
           en: string;
           rarity?: string | null;
           release_id: string;
@@ -712,6 +717,7 @@ export type Database = {
           card_profile?: Json | null;
           category_id?: string | null;
           collecting?: boolean;
+          dex_key?: string;
           en?: string;
           rarity?: string | null;
           release_id?: string;
@@ -1134,9 +1140,14 @@ export type Database = {
         Returns: Json;
       };
       claim_identification: { Args: { task: string }; Returns: string };
+      collect_due: { Args: { owner_id?: string }; Returns: Json };
       collect_player_cards: {
         Args: { owner_id: string; target: string };
         Returns: undefined;
+      };
+      dex_page: {
+        Args: { after_key?: string; owner_id: string; section?: string };
+        Returns: Json;
       };
       due_scan_fees: {
         Args: Record<PropertyKey, never>;
@@ -1175,6 +1186,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      next_collection_check: { Args: { owner_id: string }; Returns: string };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;

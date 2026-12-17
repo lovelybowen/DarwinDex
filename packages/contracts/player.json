@@ -299,6 +299,11 @@
           "returning": {
             "type": "boolean"
           },
+          "nextDeadline": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
           "collectedToday": {
             "type": "integer",
             "minimum": 0
@@ -651,6 +656,12 @@
           },
           "receipt": {
             "$ref": "#/components/schemas/CollectionReceipt"
+          },
+          "currentCopies": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "exclusiveMinimum": true
           }
         },
         "required": [
@@ -766,6 +777,147 @@
           "copies",
           "collectedSpecies",
           "openSpecies"
+        ]
+      },
+      "DexPage": {
+        "type": "object",
+        "properties": {
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextDeadline": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "unread": {
+            "type": "boolean"
+          },
+          "openSpecies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "collectedSpecies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paused"
+            ]
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "recent"
+            ]
+          },
+          "pausedSpecies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "restart": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "silhouette": {
+                  "type": "string",
+                  "enum": [
+                    "fish",
+                    "bird",
+                    "butterfly",
+                    "spider",
+                    "turtle",
+                    "frog",
+                    "quadruped",
+                    "animal"
+                  ]
+                },
+                "rarity": {
+                  "type": "string",
+                  "enum": [
+                    "common",
+                    "uncommon",
+                    "rare",
+                    "epic",
+                    "legendary"
+                  ]
+                },
+                "coverId": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "uuid"
+                },
+                "copies": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "commonName": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "zh": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "en": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "zh",
+                    "en"
+                  ]
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "available",
+                "silhouette",
+                "rarity",
+                "coverId",
+                "copies",
+                "commonName",
+                "unread"
+              ]
+            }
+          }
+        },
+        "required": [
+          "serverTime",
+          "nextDeadline",
+          "unread",
+          "openSpecies",
+          "collectedSpecies",
+          "next",
+          "section",
+          "order",
+          "pausedSpecies",
+          "restart",
+          "entries"
         ]
       }
     },
@@ -4749,6 +4901,191 @@
                   ],
                   "example": {
                     "code": "not_found",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Check the original submission before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/player/dex": {
+      "get": {
+        "security": [
+          {
+            "player": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "required": false,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "paused"
+              ]
+            },
+            "required": false,
+            "name": "section",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "x-player-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest owned covers and anonymous open slots. Viewing the grid does not mark cards read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DexPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired player session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong origin or player changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
                     "retryable": false
                   }
                 }

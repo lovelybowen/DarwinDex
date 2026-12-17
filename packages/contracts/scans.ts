@@ -48,6 +48,7 @@ export const ScannerState = z
     resultId: z.uuid().nullable().optional(),
     unread: z.boolean().optional(),
     returning: z.boolean().optional(),
+    nextDeadline: z.iso.datetime({ offset: true }).nullable().optional(),
     collectedToday: z.number().int().nonnegative().optional(),
   })
   .openapi('ScannerState')
@@ -258,6 +259,7 @@ export const CardDecision = z
       .boolean()
       .describe('This request performed the manual save. Deduplicate playback by card ID.'),
     receipt: CollectionReceipt.nullable(),
+    currentCopies: z.number().int().positive().nullable().optional(),
   })
   .openapi('CardDecision')
 const decisionResponses = {
@@ -291,6 +293,59 @@ export const collectedIllustration = createRoute({
       content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
     },
     404: error('No collected card', 'not_found'),
+    ...failures,
+  },
+})
+
+const dexCursor = z.string().regex(/^[a-f0-9]{32}$/)
+export const DexPage = z
+  .object({
+    serverTime: z.iso.datetime({ offset: true }),
+    nextDeadline: z.iso.datetime({ offset: true }).nullable(),
+    unread: z.boolean(),
+    openSpecies: z.number().int().nonnegative(),
+    collectedSpecies: z.number().int().nonnegative(),
+    next: dexCursor.nullable(),
+    section: z.enum(['open', 'paused']),
+    order: z.literal('recent'),
+    pausedSpecies: z.number().int().nonnegative(),
+    restart: z.boolean(),
+    entries: z.array(
+      z.object({
+        key: z.uuid(),
+        available: z.boolean(),
+        silhouette: z.enum([
+          'fish',
+          'bird',
+          'butterfly',
+          'spider',
+          'turtle',
+          'frog',
+          'quadruped',
+          'animal',
+        ]),
+        rarity: PendingCard.shape.rarity,
+        coverId: z.uuid().nullable(),
+        copies: z.number().int().nonnegative(),
+        commonName: localized.nullable(),
+        unread: z.boolean(),
+      }),
+    ),
+  })
+  .openapi('DexPage')
+export const dexPage = createRoute({
+  method: 'get',
+  path: '/v1/player/dex',
+  security,
+  request: {
+    headers,
+    query: z.object({ after: dexCursor.optional(), section: z.enum(['open', 'paused']).optional() }),
+  },
+  responses: {
+    200: reply(
+      'Latest owned covers and anonymous open slots. Viewing the grid does not mark cards read.',
+      DexPage,
+    ),
     ...failures,
   },
 })
