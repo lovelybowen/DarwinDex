@@ -286,7 +286,18 @@ for (const lost of [false, true])
         const response = await route.fetch()
         accepted = await response.json()
         if (lost) await route.abort()
-        else await route.fulfill({ response })
+        else {
+          // A slow receipt can arrive after the worker has already completed.
+          const { id } = await response.json()
+          await expect
+            .poll(
+              () =>
+                localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
+              { timeout: 12000 },
+            )
+            .toBe('1')
+          await route.fulfill({ response })
+        }
       })
       const lookup = lost ? page.waitForResponse('**/v1/player/submissions/*') : null
       await page.getByRole('button', { name: 'SCAN', exact: true }).click()

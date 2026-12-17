@@ -155,6 +155,18 @@ export const PendingCard = z
   })
   .openapi('PendingCard')
 
+export const pendingCard = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}/card',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: reply('Pending individual card in this browser', PendingCard),
+    404: error('No pending card here', 'not_found'),
+    ...failures,
+  },
+})
+
 export const DrawingStage = z.enum(['drawing', 'unknown', 'ready'])
 export const ScanStage = z.enum([
   'queued',
@@ -179,7 +191,7 @@ export const scanProgress = createRoute({
           stage: ScanStage,
           identification: Identification.nullable(),
           drawing: DrawingStage.optional(),
-          card: PendingCard.optional(),
+          cardId: z.uuid().optional(),
         })
         .openapi('ScanProgress'),
     ),

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { illustrationPrompt, type Illustrate } from '../../../packages/jobs/illustration.js'
@@ -17,7 +16,8 @@ export async function illustrateScan(task: string, draw: Illustrate) {
   const assets = privatePhotos()
   const { data } = await db.rpc('advance_illustration', { task, action: 'claim' }).throwOnError()
   if (!data) return
-  const key = 'illustrations/players/' + randomUUID()
+  // The private object is traceable even if the job stops before issuance.
+  const key = 'illustrations/players/' + task
   try {
     const job = claim.parse(data)
     const bytes = await draw({

@@ -12,6 +12,7 @@ import {
   submission,
   activePhoto,
   activeIllustration,
+  pendingCard,
   PendingCard,
   DrawingStage,
   scanProgress,
@@ -181,77 +182,90 @@ export function playerScans(
     if (result.photoKey === key) await dispatch(result.id)
     return c.json(receipt(result), 200)
   })
-  app.openapi(scanProgress, async (c) => {
-    const { data } = await db
+  function activeScan<Fields extends string>(
+    owner: string,
+    id: string,
+    instance: string,
+    fields: Fields,
+  ) {
+    return db
       .from('player_scans')
-      .select(
-        'id,game_day,players!inner(nickname),scan_tasks!inner(stage,identification,drawing),player_cards(id,created_at,expires_at,species_id,rarity)',
-      )
-      .eq('id', c.req.valid('param').id)
-      .eq('instance_id', c.req.valid('query').instanceId)
-      .eq('player_id', c.get('owner'))
+      .select(fields)
+      .eq('id', id)
+      .eq('instance_id', instance)
+      .eq('player_id', owner)
       .is('released_at', null)
       .maybeSingle()
       .throwOnError()
+  }
+  app.openapi(scanProgress, async (c) => {
+    const { data } = await activeScan(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      'id,scan_tasks!inner(stage,identification,drawing),player_cards(id)',
+    )
     if (!data) return c.json(scanError('not_found'), 404)
     const { stage, identification, drawing } = data.scan_tasks
-    const pending = data.player_cards
-    let card
-    if (drawing === 'ready' && pending) {
-      const { data: species } = await db
-        .from('published_scan_species')
-        .select('card_profile')
-        .eq('species_id', pending.species_id)
-        .single()
-        .throwOnError()
-      const profile = species.card_profile
-      card = PendingCard.parse({
-        ...(typeof profile === 'object' ? profile : {}),
-        id: pending.id,
-        createdAt: pending.created_at,
-        expiresAt: pending.expires_at,
-        serverTime: new Date(now()).toISOString(),
-        foundOn: data.game_day,
-        nickname: data.players.nickname,
-        rarity: pending.rarity,
-      })
-    }
     return c.json(
       {
         id: data.id,
         stage: ScanStage.parse(stage),
         drawing: drawing ? DrawingStage.parse(drawing) : undefined,
-        card,
+        cardId: data.player_cards?.id,
         identification: stage === 'identified' ? Identification.parse(identification) : null,
       },
       200,
     )
   })
-  app.openapi(activeIllustration, async (c) => {
-    const { data } = await db
-      .from('player_scans')
-      .select('player_cards!inner(illustration_key)')
-      .eq('id', c.req.valid('param').id)
-      .eq('instance_id', c.req.valid('query').instanceId)
-      .eq('player_id', c.get('owner'))
-      .is('released_at', null)
-      .maybeSingle()
+  app.openapi(pendingCard, async (c) => {
+    const { data } = await activeScan(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      'game_day,players!inner(nickname),player_cards!inner(id,created_at,expires_at,species_id,rarity)',
+    )
+    if (!data?.player_cards) return c.json(scanError('not_found'), 404)
+    const pending = data.player_cards
+    const { data: species } = await db
+      .from('published_scan_species')
+      .select('card_profile')
+      .eq('species_id', pending.species_id)
+      .single()
       .throwOnError()
+    const profile = species.card_profile
+    const card = PendingCard.parse({
+      ...(typeof profile === 'object' ? profile : {}),
+      id: pending.id,
+      createdAt: pending.created_at,
+      expiresAt: pending.expires_at,
+      serverTime: new Date(now()).toISOString(),
+      foundOn: data.game_day,
+      nickname: data.players.nickname,
+      rarity: pending.rarity,
+    })
+
+    return c.json(card, 200)
+  })
+  app.openapi(activeIllustration, async (c) => {
+    const { data } = await activeScan(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      'player_cards!inner(illustration_key)',
+    )
     if (!data?.player_cards) return c.json(scanError('not_found'), 404)
     return c.body(await photos.read(data.player_cards.illustration_key), 200, {
       'Content-Type': 'image/png',
     })
   })
   app.openapi(activePhoto, async (c) => {
-    const { data } = await db
-      .from('player_scans')
-      .select('photo_key')
-      .eq('id', c.req.valid('param').id)
-      .eq('instance_id', c.req.valid('query').instanceId)
-      .eq('player_id', c.get('owner'))
-      .is('released_at', null)
-      .maybeSingle()
-      .throwOnError()
+    const { data } = await activeScan(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+      'photo_key',
+    )
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
     return c.body(await photos.read(data.photo_key), 200, { 'Content-Type': 'image/jpeg' })
   })

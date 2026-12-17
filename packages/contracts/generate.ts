@@ -5,6 +5,7 @@ import {
   submission,
   activePhoto,
   activeIllustration,
+  pendingCard,
   scanProgress,
 } from './scans.js'
 import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
@@ -39,6 +40,7 @@ for (const route of [
   submission,
   activePhoto,
   activeIllustration,
+  pendingCard,
   scanProgress,
 ])
   api.openAPIRegistry.registerPath(route)

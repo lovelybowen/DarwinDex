@@ -342,118 +342,6 @@
           "charged"
         ]
       },
-      "ScanProgress": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "identifying",
-              "identified",
-              "unconfirmed",
-              "outside",
-              "paused",
-              "unknown"
-            ]
-          },
-          "identification": {
-            "$ref": "#/components/schemas/Identification"
-          },
-          "drawing": {
-            "type": "string",
-            "enum": [
-              "drawing",
-              "unknown",
-              "ready"
-            ]
-          },
-          "card": {
-            "$ref": "#/components/schemas/PendingCard"
-          }
-        },
-        "required": [
-          "id",
-          "stage",
-          "identification"
-        ]
-      },
-      "Identification": {
-        "type": "object",
-        "nullable": true,
-        "properties": {
-          "scientificName": {
-            "type": "string",
-            "minLength": 1
-          },
-          "commonName": {
-            "type": "object",
-            "properties": {
-              "zh": {
-                "type": "string",
-                "minLength": 1
-              },
-              "en": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "zh",
-              "en"
-            ]
-          },
-          "traits": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "zh": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "en": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              },
-              "required": [
-                "zh",
-                "en"
-              ]
-            },
-            "minItems": 1,
-            "maxItems": 2
-          },
-          "guide": {
-            "type": "object",
-            "properties": {
-              "zh": {
-                "type": "string",
-                "minLength": 1
-              },
-              "en": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "zh",
-              "en"
-            ]
-          }
-        },
-        "required": [
-          "scientificName",
-          "commonName",
-          "traits",
-          "guide"
-        ]
-      },
       "PendingCard": {
         "type": "object",
         "properties": {
@@ -544,6 +432,119 @@
           "introduction",
           "fact",
           "stats"
+        ]
+      },
+      "ScanProgress": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "identifying",
+              "identified",
+              "unconfirmed",
+              "outside",
+              "paused",
+              "unknown"
+            ]
+          },
+          "identification": {
+            "$ref": "#/components/schemas/Identification"
+          },
+          "drawing": {
+            "type": "string",
+            "enum": [
+              "drawing",
+              "unknown",
+              "ready"
+            ]
+          },
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "identification"
+        ]
+      },
+      "Identification": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "scientificName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commonName": {
+            "type": "object",
+            "properties": {
+              "zh": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "zh",
+              "en"
+            ]
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "zh": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "zh",
+                "en"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "guide": {
+            "type": "object",
+            "properties": {
+              "zh": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "zh",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "scientificName",
+          "commonName",
+          "traits",
+          "guide"
         ]
       }
     },
@@ -3024,6 +3025,221 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired player session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong origin or player changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No pending card here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "not_found",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Check the original submission before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/player/observations/{id}/card": {
+      "get": {
+        "security": [
+          {
+            "player": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "instanceId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "x-player-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending individual card in this browser",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingCard"
                 }
               }
             }

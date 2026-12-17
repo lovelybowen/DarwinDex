@@ -50,11 +50,13 @@
   gap: var(--gap);
 }
 .names h1 {
-  font: var(--action-zh);
+  font: var(--heading-zh);
+  font-weight: bold;
   margin: 0 0 4px;
 }
 .names h1:lang(en) {
-  font: var(--section-en);
+  font: var(--heading-en);
+  font-size: 0.8125rem;
 }
 .names i {
   font: var(--caption-en);
@@ -246,6 +248,9 @@ nav button.discard:disabled:lang(en) {
   .details {
     padding: 10px;
   }
+  .names h1:lang(zh) {
+    font-size: 1.5rem;
+  }
   .names {
     flex-wrap: wrap;
   }
@@ -261,11 +266,6 @@ nav button.discard:disabled:lang(en) {
 @media (max-height: 500px) and (min-width: 540px) {
   .slide img {
     max-height: calc(100dvh - 175px);
-  }
-  @media (max-height: 500px) and (min-width: 540px) {
-    .viewer nav {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
   .slide {
     gap: var(--gap);

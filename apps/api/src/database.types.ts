@@ -784,6 +784,7 @@ export type Database = {
         Args: { decision: string; owner_id: string; zone: string };
         Returns: Json;
       };
+      valid_card_profile: { Args: { profile: Json }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

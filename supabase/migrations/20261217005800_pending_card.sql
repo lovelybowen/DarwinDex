@@ -1,3 +1,22 @@
+-- Incomplete drafts must never start a player's 30-minute decision window.
+create function public.valid_card_profile(profile jsonb) returns boolean
+language sql immutable strict set search_path = '' as $$
+  select case
+    when jsonb_typeof(profile->'stats') is distinct from 'array' then false
+    else jsonb_array_length(profile->'stats') = 6
+      and not exists (
+        select from jsonb_array_elements(profile->'stats') value
+        where jsonb_typeof(value) <> 'number' or value::text !~ '^([1-9][0-9]?|100)$'
+      ) and not exists (
+        select from (values (profile#>'{introduction,zh}'),(profile#>'{introduction,en}'),
+                            (profile#>'{fact,zh}'),(profile#>'{fact,en}')) as labels(value)
+        where jsonb_typeof(value) is distinct from 'string' or btrim(value#>>'{}') = ''
+      )
+  end
+$$;
+revoke execute on function public.valid_card_profile from public, anon, authenticated;
+grant execute on function public.valid_card_profile to service_role;
+
 -- Only released species with reviewed bilingual card data can issue cards.
 alter table public.published_scan_species
   add column rarity text check (rarity in ('common','uncommon','rare','epic','legendary')),
@@ -24,6 +43,7 @@ create table public.player_cards (
   reward_version text not null,
   check (expires_at = created_at + interval '30 minutes')
 );
+create index player_card_deadline on public.player_cards(expires_at);
 alter table public.player_cards enable row level security;
 revoke all on public.player_cards from public, anon, authenticated;
 
@@ -62,7 +82,7 @@ begin
       where observation_id = task;
     return null;
   end if;
-  if species.card_profile is null or species.rarity is null
+  if public.valid_card_profile(species.card_profile) is not true or species.rarity is null
       or species.scientific_name <> job.identification->>'scientificName' then
     update public.scan_tasks set drawing = 'unknown' where observation_id = task;
     return null;

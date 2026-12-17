@@ -79,6 +79,15 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     if (error) throw error
     return data
   }
+  async function pendingCard(id: string, cardId: string) {
+    const { data, error } = await api.GET('/v1/player/observations/{id}/card', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+    })
+    if (error) throw error
+    if (data.id !== cardId) throw new Error('Unexpected card')
+    return data
+  }
   async function illustration(id: string) {
     const { data, error } = await api.GET('/v1/player/observations/{id}/illustration', {
       params: { header, query: { instanceId }, path: { id } },
@@ -146,6 +155,7 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     progress,
     restore,
     illustration,
+    pendingCard,
     upload,
     confirm,
     hasPending: () => sessionStorage.getItem(key) !== null,

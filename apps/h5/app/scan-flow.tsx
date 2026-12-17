@@ -55,6 +55,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     let generation = 0
     let presented = false
     let guideShown = false
+    let fresh = false
     let progress: string | undefined
     async function follow(id: string, version: number) {
       const stale = () => signal.aborted || concealed || version !== generation
@@ -64,19 +65,23 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       })
       if (!state || stale() || !navigator.onLine) return
       if (state.stage === 'identified' && state.identification) {
-        if (state.drawing === 'ready' && state.card && photo) {
+        if (state.drawing === 'ready' && state.cardId && photo && (!fresh || guideShown)) {
           const fetchedAt = performance.now()
-          const art = await client.illustration(id).catch((error) => {
+          const result = await Promise.all([
+            client.pendingCard(id, state.cardId),
+            client.illustration(id),
+          ]).catch((error) => {
             if (!stale()) interrupted(error)
           })
-          if (!art || stale()) return
+          if (!result || stale()) return
+          const [card, art] = result
           presented = true
           show({
             kind: 'pending',
             id,
             art,
             photo,
-            card: state.card,
+            card,
             identification: state.identification,
             fetchedAt,
           })
@@ -125,7 +130,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (state.stage === 'queued' || state.stage === 'identifying')
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
     }
-    function accepted(id: string) {
+    function accepted(id: string, submitted = false) {
+      fresh = submitted
       const version = ++generation
       guideShown = false
       progress = undefined
@@ -162,7 +168,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         if (receipt) channel?.postMessage('accepted')
         if (receipt && photo) {
           waiting = true
-          accepted(receipt.id)
+          accepted(receipt.id, !recover)
           return
         }
       } catch (error) {
