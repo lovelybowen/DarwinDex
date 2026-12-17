@@ -161,12 +161,14 @@ function Cover({ id, playerId }: { id: string; playerId: string }) {
 }
 
 export function Dex({
+  collected = false,
   playerId,
   english,
   scan,
   profile,
   signIn,
 }: {
+  collected?: boolean
   playerId: string
   english: boolean
   scan: () => void
@@ -176,7 +178,7 @@ export function Dex({
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [page, setPage] = useState<Page>()
   const [failed, setFailed] = useState(false)
-  const [filters, setFilters] = useState<Filters>({})
+  const [filters, setFilters] = useState<Filters>(collected ? { collection: 'collected' } : {})
   const [editing, edit] = useState(false)
   const [clue, setClue] = useState<Entry>()
   const [slot, setSlot] = useState<string>()

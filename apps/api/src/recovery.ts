@@ -1,3 +1,4 @@
+import { clearAvatars } from './avatars.js'
 import { cleanDiscards } from './discard-cleanup.js'
 import { z } from 'zod'
 import { timingSafeEqual } from 'node:crypto'
@@ -128,7 +129,7 @@ export async function recoveryTick(services?: Recovery) {
     .object({ players: z.number(), errors: z.number() })
     .parse(data)
   if (collectionErrors) console.warn('Automatic collection deferred', collectionErrors)
-  const cleanupErrors = await cleanDiscards()
+  const cleanupErrors = (await cleanDiscards()) + (await clearAvatars())
   if (!services) return { players, scans: 0, invoices: 0, errors: collectionErrors + cleanupErrors }
   const { data: tasks } = await db.rpc('due_scan_tasks').throwOnError()
   const { data: fees } = await db.rpc('due_scan_fees').throwOnError()

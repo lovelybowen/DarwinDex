@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Handheld } from './handheld'
 import { api } from './player-session'
-import { Fox } from './sign-in-content'
+import { Avatar, AvatarPicker, Nickname, RareCards } from './profile-edit'
+import { useProfile, type ProfileData } from './profile-client'
 import { Icon } from './viewfinder'
 import scanner from './scanner.module.css'
 import s from './profile.module.css'
@@ -15,7 +16,7 @@ function useGrowth(playerId: string, signIn: () => void) {
   const [data, setData] = useState<Summary>()
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
-  const reload = () => refresh((n) => n + 1)
+  const reload = useCallback(() => refresh((n) => n + 1), [])
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -224,6 +225,7 @@ type Props = {
   english: boolean
   scan: () => void
   dex: () => void
+  collected: () => void
   signIn: () => void
   busy: boolean
   logout: () => void
@@ -236,6 +238,7 @@ export function Profile({
   english,
   scan,
   dex,
+  collected,
   signIn,
   busy,
   logout,
@@ -245,6 +248,71 @@ export function Profile({
   const tr: Translate = (zh, en) => (english ? en : zh)
   const { data, failed, reload } = useGrowth(player.id, signIn)
   const [history, setHistory] = useState(false)
+  const [account, setAccount] = useState(false)
+  const [editing, edit] = useState<'name' | 'avatar' | 'rare'>()
+  const identity = { playerId: player.id, signIn }
+  const info = useProfile(identity)
+  const profile = info.data ?? {
+    nickname: player.nickname,
+    avatar: { official: 'fox' as const },
+    cards: [],
+    total: 0,
+    next: null,
+    restart: false,
+  }
+  const editor = {
+    ...identity,
+    english,
+    profile,
+    back: () => edit(undefined),
+    saved: (updated: ProfileData) => {
+      info.changed(updated)
+      edit(undefined)
+    },
+  }
+  const nameEditor = editing === 'name' ? <Nickname {...editor} /> : null
+  const avatar = <Avatar {...identity} english={english} avatar={profile.avatar} />
+  if (editing === 'avatar') return <AvatarPicker {...editor} />
+  if (editing === 'rare')
+    return <RareCards {...editor} scan={scan} unread={data?.unread ?? false} refresh={reload} />
+  if (account)
+    return (
+      <Handheld
+        english={english}
+        title={tr('账号', 'ACCOUNT')}
+        primary={
+          <button data-key="neutral" type="button" onClick={() => setAccount(false)} disabled={busy}>
+            {tr('返回个人资料', 'BACK TO PROFILE')}
+          </button>
+        }
+      >
+        <section className={s.account}>
+          <div className={s.panel + ' ' + s.identity}>
+            {avatar}
+            <div>
+              <h1>{profile.nickname}</h1>
+              <span>{player.email}</span>
+            </div>
+          </div>
+          <div className={s.panel}>
+            <button className={s.row} onClick={() => edit('name')} disabled={busy}>
+              {tr('修改昵称', 'Edit nickname')}
+              <span>›</span>
+            </button>
+            <button className={s.row} onClick={() => edit('avatar')} disabled={busy}>
+              {tr('选择头像', 'Choose avatar')}
+              <span>›</span>
+            </button>
+          </div>
+          <small>{tr('已在此设备登录。', 'Signed in on this device.')}</small>
+          <button className={s.signOut} type="button" onClick={logout} disabled={busy}>
+            {tr('退出登录', 'SIGN OUT')}
+          </button>
+          {notice}
+          {nameEditor}
+        </section>
+      </Handheld>
+    )
   if (history && data)
     return <Streak data={data} tr={tr} english={english} back={() => setHistory(false)} />
   return (
@@ -285,10 +353,20 @@ export function Profile({
       <section className={s.profile}>
         <div className={s.panel}>
           <div className={s.identity}>
-            <Fox label={tr('像素狐狸', 'Pixel fox')} />
+            <button
+              type="button"
+              className={s.portrait}
+              onClick={() => edit('avatar')}
+              aria-label={tr('选择头像', 'Choose avatar')}
+              disabled={busy}
+            >
+              {avatar}
+            </button>
             <div>
-              <h1>{player.nickname}</h1>
-              <span>{player.email}</span>
+              <h1>{profile.nickname}</h1>
+              <button type="button" className={s.edit} onClick={() => edit('name')} disabled={busy}>
+                {tr('编辑资料 ›', 'Edit profile ›')}
+              </button>
               {data && (
                 <small>
                   {tr('加入日期 ', 'Joined ')}
@@ -297,26 +375,32 @@ export function Profile({
               )}
             </div>
           </div>
+          {nameEditor}
+          {info.failed && (
+            <button type="button" className={s.retry} onClick={info.reload}>
+              {tr('重新读取资料', 'Retry profile')}
+            </button>
+          )}
           {data && <Level data={data} tr={tr} />}
         </div>
         {data ? (
           <>
             <div className={s.stats}>
-              <div className={s.panel}>
+              <button type="button" className={s.panel} onClick={collected} disabled={busy}>
                 <Icon name="paw" />
                 <strong>{data.species}</strong>
                 {tr('物种', 'Species')}
-              </div>
-              <div className={s.panel}>
+              </button>
+              <button type="button" className={s.panel} onClick={() => edit('rare')} disabled={busy}>
                 <Icon name="gem" />
                 <strong>{data.rare}</strong>
                 {tr('稀有及以上', 'Rare')}
-              </div>
-              <div className={s.panel}>
+              </button>
+              <button type="button" className={s.panel} onClick={collected} disabled={busy}>
                 <Icon name="book" />
                 <strong>{data.cards}</strong>
                 {tr('卡片', 'Cards')}
-              </div>
+              </button>
             </div>
             <div className={s.panel}>
               <button className={s.row} type="button" onClick={() => setHistory(true)}>
@@ -355,6 +439,10 @@ export function Profile({
           >
             {tr('语言', 'Language')}
             <span lang={english ? 'zh-CN' : 'en'}>{tr('English', '简体中文')}</span>›
+          </button>
+          <button className={s.row} type="button" onClick={() => setAccount(true)} disabled={busy}>
+            {tr('账号', 'Account')}
+            <span>{player.email}</span>›
           </button>
           <div className={s.row}>
             {tr('游戏时区', 'Game time zone')}

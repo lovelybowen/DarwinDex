@@ -504,6 +504,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      player_avatars: {
+        Row: {
+          cleanup_at: string | null;
+          id: string;
+          official: string | null;
+          player_id: string;
+          source_card_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cleanup_at?: string | null;
+          id?: string;
+          official?: string | null;
+          player_id: string;
+          source_card_id?: string | null;
+        };
+        Update: {
+          cleanup_at?: string | null;
+          id?: string;
+          official?: string | null;
+          player_id?: string;
+          source_card_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_avatars_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "player_avatars_source_card_id_fkey";
+            columns: ["source_card_id"];
+            isOneToOne: false;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       player_cards: {
         Row: {
           created_at: string;
@@ -1290,6 +1330,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      player_profile: {
+        Args: { after_card?: string; owner_id: string; section?: string };
+        Returns: Json;
+      };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;
@@ -1401,6 +1445,16 @@ export type Database = {
         Returns: Json;
       };
       send_scan_call: { Args: { ref: string; task: string }; Returns: boolean };
+      set_player_profile: {
+        Args: {
+          display_name?: string;
+          image_id?: string;
+          official_name?: string;
+          owner_id: string;
+          session_hash: string;
+        };
+        Returns: Json;
+      };
       valid_card_profile: { Args: { profile: Json }; Returns: boolean };
     };
     Enums: {

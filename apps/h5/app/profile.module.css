@@ -271,3 +271,227 @@
     min-height: calc(var(--console-footer-secondary) + env(safe-area-inset-bottom));
   }
 }
+
+.stats button.panel,
+.rare button.panel {
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--outline);
+}
+.stats button.panel {
+  width: 100%;
+}
+.identity button.portrait,
+.identity > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: var(--outline);
+  border-radius: var(--key);
+  overflow: hidden;
+  background: var(--canvas);
+}
+.identity button.portrait :is(svg, img),
+.choices button :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  object-fit: cover;
+}
+.identity button.edit {
+  color: var(--info);
+  text-align: left;
+  min-width: var(--tap-min);
+}
+.identity button.edit:lang(en) {
+  font: var(--caption-en);
+}
+.picker,
+.rare,
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--inset);
+  padding: var(--pad) var(--pad) var(--section);
+}
+.picker :is(h1, h2),
+.rare h1,
+.picker p,
+.rare p {
+  margin: 0;
+}
+.picker h2,
+.rare h1 {
+  font: var(--action-zh);
+}
+.picker h2:lang(en) {
+  font: var(--section-en);
+}
+.rare h1:lang(en) {
+  font: var(--heading-en);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.choices button {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--key);
+  border: var(--outline);
+  background: var(--canvas);
+  overflow: hidden;
+}
+.choices button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--primary-top);
+}
+.choices button:focus-visible {
+  outline-offset: var(--micro);
+}
+.choices button svg {
+  padding: var(--gap);
+}
+.picker .identity span {
+  color: var(--primary-top);
+}
+.picker p,
+.rare small,
+.account small,
+.account .row span {
+  display: block;
+  color: var(--muted);
+  font: inherit;
+}
+.picker p:lang(en),
+.rare small:lang(en),
+.account small:lang(en) {
+  font: var(--caption-en);
+}
+.rare .empty {
+  text-align: center;
+  padding: var(--inset) var(--pad);
+}
+.empty .badge {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto var(--inset);
+  color: var(--info);
+  background: var(--surface);
+  border: var(--outline);
+  border-radius: var(--panel);
+  box-shadow: 0 2px var(--edge);
+}
+.empty p {
+  max-width: 300px;
+  margin: var(--gap) auto var(--inset);
+}
+.rare button.panel {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--inset);
+}
+.rare .panel :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  max-height: 340px;
+}
+.rare .panel .pair {
+  margin: var(--micro) 0;
+}
+.rare .panel b {
+  flex: none;
+  padding: var(--micro) var(--gap);
+  color: var(--edge);
+  border-radius: var(--micro);
+  font: var(--body-zh);
+}
+.rare .panel b:lang(en) {
+  font: var(--caption-en);
+  font-size: 1rem;
+}
+.picker .retry,
+.rare .retry,
+.rare .more,
+.picker .more {
+  min-width: var(--tap-min);
+  color: var(--info);
+  text-decoration: underline;
+}
+.account .identity {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.account .identity > svg {
+  width: 64px;
+  height: 64px;
+}
+.account .row span {
+  color: var(--info);
+}
+.dialog.rename input {
+  width: 100%;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: var(--gap) var(--compact);
+  font: inherit;
+  min-height: 48px;
+  border-radius: var(--key);
+  border: 2px solid var(--field-border);
+}
+.dialog.rename button.save,
+.account button.signOut {
+  width: 100%;
+  min-height: var(--action-min);
+  border: var(--outline);
+  border-radius: var(--key);
+  color: var(--on-primary);
+  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
+  font: var(--action-zh);
+  margin-top: var(--inset);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 4px var(--edge);
+}
+.account button.signOut {
+  color: var(--ink);
+  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
+  margin: 0;
+}
+.dialog.rename button.save:lang(en),
+.account button.signOut:lang(en) {
+  font: var(--action-en);
+}
+.dialog.rename button.cancel {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: var(--micro);
+  min-height: var(--tap-min);
+  font: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+.dialog.rename button:disabled,
+.account button:disabled,
+.stats button:disabled {
+  background: var(--raised);
+  color: var(--muted);
+  box-shadow: none;
+}
+.picker p[role='alert'],
+.account p[role='alert'],
+.dialog.rename p[role='alert'] {
+  color: var(--danger);
+}
+@media (min-height: 760px) {
+  main:has(.rare, .account) > footer {
+    min-height: calc(var(--console-footer-secondary) + env(safe-area-inset-bottom));
+  }
+}

@@ -24,3 +24,12 @@ export const summary: components['schemas']['GrowthSummary'] = {
     explored: i >= 3,
   })),
 }
+
+export const defaultProfile: components['schemas']['PlayerProfile'] = {
+  nickname: 'Scout',
+  avatar: { official: 'fox' },
+  cards: [],
+  total: 0,
+  next: null,
+  restart: false,
+}

@@ -12,6 +12,7 @@ type Item = { card: Card; art: Blob }
 type Options = {
   playerId: string
   slot: string
+  initialId?: string
   english: boolean
   unread: boolean
   updateUnread: (value: boolean) => void
@@ -21,7 +22,7 @@ type Options = {
 }
 
 export function DexReader(props: Options) {
-  const [selected, select] = useState<string>()
+  const [selected, select] = useState<string | undefined>(props.initialId)
   return <Individual key={selected ?? 'latest'} {...props} selected={selected} select={select} />
 }
 
@@ -98,6 +99,7 @@ function Opened({
   playerId,
   unread,
   updateUnread,
+  initialId,
   back,
   scan,
   select,
@@ -149,8 +151,8 @@ function Opened({
             className={unread ? scanner.unread : undefined}
             aria-description={unread ? tr('有新收藏', 'New collection') : undefined}
           >
-            <Icon name="grid" />
-            {tr('图鉴', 'DEX')}
+            <Icon name={initialId ? 'gem' : 'grid'} />
+            {initialId ? tr('稀有卡片', 'RARE') : tr('图鉴', 'DEX')}
           </button>
           <div className={scanner.display + ' ' + s.position}>
             <span>{name}</span>

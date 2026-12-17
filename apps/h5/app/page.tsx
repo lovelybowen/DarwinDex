@@ -29,7 +29,7 @@ function SignIn({
   const [english, setEnglish] = useState(false)
   const { session, checking, unavailable, expire } = usePlayerSession()
   const player = session?.player
-  const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile'>('scanner')
+  const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile' | 'collected'>('scanner')
   const [returning, setReturning] = useState(false)
   const [submitting, setBusy] = useState(false)
   const busy = checking || submitting
@@ -180,9 +180,10 @@ function SignIn({
         }}
       />
     )
-  if (player && screen === 'dex')
+  if (player && (screen === 'dex' || screen === 'collected'))
     return (
       <Dex
+        collected={screen === 'collected'}
         playerId={player.id}
         english={english}
         scan={() => setScreen('scanner')}
@@ -200,6 +201,7 @@ function SignIn({
         notice={alert}
         scan={() => setScreen('scanner')}
         dex={() => setScreen('dex')}
+        collected={() => setScreen('collected')}
         logout={() => submit('logout')}
         changeLanguage={() => {
           saveLanguage(english ? 'zh' : 'en')

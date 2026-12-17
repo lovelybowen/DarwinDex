@@ -1,3 +1,4 @@
+import { defaultProfile } from './growth'
 import { test, expect, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'
@@ -13,6 +14,7 @@ async function openDex(page: Page, paused = false) {
     avatar: 'fox',
     timeZone: 'UTC',
   }
+  await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   const slot = randomUUID(),
     unknown = randomUUID(),
     older = randomUUID(),
@@ -319,4 +321,28 @@ test('card details replace a corrupt original with a working retry', async ({ pa
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Original unavailable. Retry' }).click()
   await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
+})
+
+test('profile nickname updates an already open card without reissuing or remarking it', async ({
+  page,
+}) => {
+  const { reads } = await openDex(page)
+  let owner = ''
+  page.on('request', (req) => {
+    if (req.url().includes('/v1/player/dex/')) owner = req.headers()['x-player-id']!
+  })
+  await page.locator('article button').first().click()
+  await expect(page.getByText('Scout', { exact: true })).toBeVisible()
+  await expect.poll(() => reads.length).toBe(1)
+  await page.route('**/v1/player/profile', (r) =>
+    r.fulfill({ json: { ...defaultProfile, nickname: 'Rowan' } }),
+  )
+  await page.evaluate((id) => {
+    const channel = new BroadcastChannel('profile.' + id)
+    channel.postMessage('changed')
+    channel.close()
+  }, owner)
+  await expect(page.getByText('Rowan', { exact: true })).toBeVisible()
+  await expect(page.getByText('Short legs')).toBeVisible()
+  expect(reads).toHaveLength(1)
 })

@@ -17,6 +17,9 @@ import {
   markRead,
   collectedOriginal,
   growthSummary,
+  readProfile,
+  editProfile,
+  readAvatar,
 } from './scans.js'
 import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
@@ -62,6 +65,9 @@ for (const route of [
   markRead,
   collectedOriginal,
   growthSummary,
+  readProfile,
+  editProfile,
+  readAvatar,
 ])
   api.openAPIRegistry.registerPath(route)
 

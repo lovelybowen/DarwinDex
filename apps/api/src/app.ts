@@ -77,7 +77,7 @@ export function createApp(
   if (env.ADMIN_ORIGIN) app.route('/', adminLogin(env.ADMIN_ORIGIN, now))
   app.use(
     '*',
-    cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }),
+    cors({ origin: env.H5_ORIGIN, credentials: true, allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
   )
   app.route('/', playerLogin(env.H5_ORIGIN, now, startScan))
   app.use('/v1/*', async (c, next) => {
