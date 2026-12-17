@@ -26,6 +26,9 @@ class VerificationTests(unittest.TestCase):
             ("docs/README.md\0ci/verify.py\0", ["application"]),
             ("docs/README.md\0package-lock.json\0", ["application"]),
             ("DESIGN.md\0", ["application"]),
+            ("apps/www/old.tsx\0docs/new.md\0", ["application"]),
+            ("docs/new.md\0supabase/migrations/removed.sql\0", ["application"]),
+            (".github/workflows/pr-metadata.yml\0", ["application"]),
             ("unknown\0", ["application"]),
         ]:
             with self.subTest(paths=paths):
@@ -35,6 +38,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_only_unselected_application_can_be_skipped(self):
         needs = {
+            "dependencies": {"result": "success"},
             "baseline": {"result": "success", "outputs": {"scope": "[]"}},
             "application": {"result": "skipped"},
         }
@@ -44,6 +48,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_report_requires_each_selected_result(self):
         needs = {
+            "dependencies": {"result": "success"},
             "baseline": {"result": "success", "outputs": {"scope": '["application"]'}},
             "application": {"result": "success"},
         }
@@ -63,6 +68,7 @@ class VerificationTests(unittest.TestCase):
     def test_invalid_scope_cannot_authorize_skips(self):
         for scope in (None, "", "null", "{}", '["unknown"]'):
             needs = {
+                "dependencies": {"result": "success"},
                 "baseline": {"result": "success", "outputs": {"scope": scope}},
                 "application": {"result": "skipped"},
             }

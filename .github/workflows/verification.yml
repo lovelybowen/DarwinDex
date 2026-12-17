@@ -1,5 +1,7 @@
 name: PR checks
-run-name: 'Verify PR #${{ github.event.pull_request.number }}'
+# Retargeting a PR is also an edit. Keep metadata-only runs separate
+# so they cannot cancel a code run or publish a skipped verification check.
+run-name: "${{ github.event.action == 'edited' && !github.event.changes.base && 'Metadata only' || 'Verify' }} PR #${{ github.event.pull_request.number }}"
 
 on:
   pull_request:
@@ -10,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verification-${{ github.event.pull_request.number }}
+  group: ${{ github.event.action == 'edited' && !github.event.changes.base && 'no-code' || 'verification' }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
@@ -19,6 +21,7 @@ env:
 
 jobs:
   baseline:
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -45,7 +48,7 @@ jobs:
   application:
     needs: baseline
     if: >-
-      !cancelled() &&
+      !cancelled() && needs.baseline.result != 'skipped' &&
       (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'application'))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -61,9 +64,22 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash ci/application.sh
 
+  dependencies:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+          license-check: false
+          comment-summary-in-pr: never
+
   verification:
-    if: always()
-    needs: [baseline, application]
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'no-code-change' || 'verification' }}
+    if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
+    needs: [baseline, application, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

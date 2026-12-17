@@ -1,0 +1,27 @@
+name: PR metadata
+run-name: 'Metadata PR #${{ github.event.pull_request.number }}'
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate optional acceptance evidence without writing to GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/acceptance.py preflight

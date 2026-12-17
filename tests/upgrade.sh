@@ -2,18 +2,33 @@
 # Exercise the old receipt and pending task across all schema versions, without
 # touching the service's tables. Auth users are also rolled back.
 set -euo pipefail
+export LC_ALL=C
+migrations=(supabase/migrations/*.sql)
+# The two fixture injection points depend on the original schema versions.
+[[ ${migrations[0]} == supabase/migrations/20261212000100_observation_queue.sql ]]
+[[ ${migrations[1]} == supabase/migrations/20261212000200_discovery.sql ]]
 rehearse_migration() {
-  sed 's/public\./upgrade./g; s/guest_upgrade/rehearsal/g' "supabase/migrations/$1.sql"
+  sed 's/public\./upgrade./g; s/guest_upgrade/rehearsal/g' "$1"
+  echo
+}
+check_admin() {
+  cat <<'SQL'
+do $$
+begin
+  if exists (select from upgrade.admin_grants) or exists (select from upgrade.admin_sessions)
+    or has_table_privilege('authenticated', 'upgrade.admin_grants', 'insert')
+    or has_function_privilege('anon', 'upgrade.login_admin(uuid,uuid,text,text)', 'execute') then
+    raise exception 'Unexpected administrator access after migration';
+  end if;
+end $$;
+SQL
 }
 {
   echo 'begin; create schema upgrade;'
-  rehearse_migration 20261212000100_observation_queue
-  rehearse_migration 20261212000200_discovery
-  rehearse_migration 20261216000100_guest_isolation
-  rehearse_migration 20261216000200_player_login
-  rehearse_migration 20261216000300_players
-  rehearse_migration 20261217000100_player_scans
-  rehearse_migration 20261217000200_receive_scan
+  for migration in "${migrations[@]}"; do
+    rehearse_migration "$migration"
+  done
+  check_admin
   cat <<'SQL'
 do $$
 begin
@@ -33,20 +48,19 @@ rollback;
 SQL
 
   echo 'begin; create schema upgrade;'
-  rehearse_migration 20261212000100_observation_queue
+  rehearse_migration "${migrations[0]}"
   cat <<'SQL'
 insert into auth.users(id, is_anonymous) values (:'guest', true);
 insert into upgrade.eligible_guests(owner_id) values (:'guest');
 create temporary table original as
   select * from upgrade.receive_observation(:'guest', (:'submissions'::uuid[])[1], :'digest', :'size');
 SQL
-  rehearse_migration 20261212000200_discovery
+  rehearse_migration "${migrations[1]}"
   cat tests/legacy-tasks.sql
-  rehearse_migration 20261216000100_guest_isolation
-  rehearse_migration 20261216000200_player_login
-  rehearse_migration 20261216000300_players
-  rehearse_migration 20261217000100_player_scans
-  rehearse_migration 20261217000200_receive_scan
+  for migration in "${migrations[@]:2}"; do
+    rehearse_migration "$migration"
+  done
+  check_admin
   cat <<'SQL'
 do $$
 declare prior record; replay record;
