@@ -1,4 +1,6 @@
-# develop 测试环境 · 游客样例
+# 旧 develop 测试环境 · 游客样例
+
+> 本文保留旧工作流与资源清点依据。按 [ADR 0011](../adr/0011-master-and-releases.md) 停用这条交付路径。以下均为历史操作，不再创建 develop 分支、发布预览或分配测试资格。旧云资源待清点后另行下线。
 
 [H5 固定地址](https://darwindex-h5-develop-runtars.vercel.app) · [H5 运行版本](https://darwindex-h5-develop-runtars.vercel.app/revision.json) · [API 运行版本](https://darwindex-api-develop-runtars.vercel.app/revision.json) · [发布记录](https://github.com/lovelybowen/DarwinDex/actions/workflows/develop.yml)
 

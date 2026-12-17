@@ -4,12 +4,12 @@
 
 ## 首次准备
 
-在可丢弃的本地环境执行。首次安装 Chromium 系统依赖和下载镜像需要联网。已有根目录依赖时可省略第一行。复验 PR 时沿用[目标分支基线](pr-verification.md#本地复验)，未指定时默认对照 `origin/develop`。
+先更新远程引用，从最新 `origin/master` 新建任务分支。在可丢弃的本地环境执行，使用本地凭据、模拟邮件和受控模型。首次安装 Chromium 系统依赖和下载镜像需要联网。已有根目录依赖时可省略第一行。复验 PR 时沿用[目标分支基线](pr-verification.md#本地复验)，未指定时默认对照 `origin/master`。
 
 ```bash
 npm ci
 node_modules/.bin/playwright install --with-deps chromium
-BASE_SHA="${BASE_SHA:-$(git rev-parse origin/develop)}" bash ci/application.sh
+BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
 [应用检查](../../ci/application.sh)会启动本地 Supabase 和 RustFS，初始化[家猫样例](../../tests/bucket.ts)，检查迁移、契约和生成文件，执行测试、构建和浏览器用例。完成后保留本地依赖服务。若只想复验 PR，到这里即可按下文停止服务。
