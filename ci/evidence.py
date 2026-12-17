@@ -123,11 +123,14 @@ def node_counts(path):
 
 
 def check_results(profile, node, browser, phases):
+    def positive(count):
+        return type(count) is int and count > 0
+
     missing = []
-    if profile != "www" and (not node or not node.get("tests") or node["tests"] != node.get("pass")
-                             or node.get("fail") != 0 or node.get("skipped") != 0):
+    if profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
+                             or node["tests"] != node["pass"] or node.get("fail") != 0 or node.get("skipped") != 0):
         missing.append("Node tests")
-    if not browser or not browser["expected"] or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
+    if not browser or not positive(browser["expected"]) or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
         missing.append("browser tests")
     images = browser["screenshots"] if browser else []
     missing.extend(name for name in entries(profile) if name + ".png" not in images)

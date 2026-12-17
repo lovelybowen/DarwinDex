@@ -179,11 +179,13 @@ PYTHON
             cache = root / ".git/darwindex-full.json"
             cache.write_text(cache.read_text() + " ")
             self.assertIn("full application", run("--reuse"))
-            broken = json.loads(cache.read_bytes())
-            broken["browser"]["unexpected"] = 1
-            cache.write_text(json.dumps(broken))
-            cache.with_suffix(".sha256").write_text(hashlib.sha256(cache.read_bytes()).hexdigest())
-            self.assertIn("full application", run("--reuse"))
+            for section, invalid in [("browser", {"unexpected": 1}), ("browser", {"expected": -1}),
+                                     ("node", {"tests": -1, "pass": -1})]:
+                broken = json.loads(cache.read_bytes())
+                broken[section].update(invalid)
+                cache.write_text(json.dumps(broken))
+                cache.with_suffix(".sha256").write_text(hashlib.sha256(cache.read_bytes()).hexdigest())
+                self.assertIn("full application", run("--reuse"))
             cache.unlink()
             self.assertIn("full application", run("--reuse"))
             fail = root / ".git/fail"
