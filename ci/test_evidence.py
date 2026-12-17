@@ -8,9 +8,18 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 import evidence
+
+
+def png(width, height):
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    pixels = zlib.compress(bytes((1 + 3 * width) * height))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
 
 
 class EvidenceTests(unittest.TestCase):
@@ -30,7 +39,7 @@ class EvidenceTests(unittest.TestCase):
                         suites=[dict(suites=[dict(specs=[spec])])])
         for name in evidence.entries("www"):
             width, height = map(int, name.split("-")[2].split("x"))
-            data = b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", width, height)
+            data = png(width, height)
             self.result["attachments"].append(dict(name=name, contentType="image/png",
                                                    body=base64.b64encode(data).decode()))
 
@@ -52,6 +61,30 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(len(report["browser"]["screenshots"]), 6)
         self.assertEqual(len(list(self.out.iterdir())), 7)
         self.assertEqual(report["head"], "a" * 40)
+        paths = (self.root / "outputs").read_text().split("files<<END\n")[1].split("END")[0]
+        self.assertEqual(set(paths.splitlines()), {str(p) for p in self.out.iterdir()})
+
+    def test_truncated_entry_fails_without_uploading_it(self):
+        item = self.result["attachments"][-1]
+        item["body"] = base64.b64encode(base64.b64decode(item["body"])[:24]).decode()
+        self.assertIn(item["name"], self.collect(False)["missing"])
+        self.assertFalse((self.out / (item["name"] + ".png")).exists())
+        self.assertNotIn(item["name"], (self.root / "outputs").read_text())
+
+    def test_occupied_directory_cannot_authorize_upload(self):
+        self.out.mkdir()
+        (self.out / "private.png").write_text("private")
+        with self.assertRaises(FileExistsError):
+            self.collect(False)
+        self.assertFalse((self.root / "outputs").exists())
+
+    def test_failed_guest_test_preserves_first_successful_comparison(self):
+        self.result.update(status="failed", attachments=[], annotations=[
+            {"type": "guest-snapshot", "description": "capture-zh"}])
+        self.raw["suites"][0]["suites"][0]["specs"][0]["file"] = "capture.spec.ts"
+        report = evidence.browser_results(self.raw, "application", self.out)
+        self.assertEqual(report["guest_matches"], ["capture-zh"])
+        self.assertEqual(report["failures"], ["capture.spec.ts:23"])
 
     def test_absent_attachment_blocks_green_run(self):
         removed = self.result["attachments"].pop()

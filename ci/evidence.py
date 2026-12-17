@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import zlib
 
 SCREENS = {"W101": "website.spec.ts", "H101": "sign-in-layout.spec.ts", "A101": "admin-session.spec.ts"}
 PROFILES = {"www": ["W101"], "h5": ["W101", "H101"], "admin": ["A101"], "application": list(SCREENS)}
@@ -29,15 +30,43 @@ def specs(suite):
         yield from specs(child)
 
 
+def check_png(data):
+    # Playwright emits 8-bit, non-interlaced RGB or RGBA. Check the chunk CRCs
+    # and bounded scanline stream, not just a plausible width and height.
+    if not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"):
+        raise ValueError("Invalid screenshot")
+    width, height, depth, color, compression, filters, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    if not (0 < width <= 4096 and 0 < height <= 4096 and depth == 8 and color in (2, 6)
+            and compression == filters == interlace == 0):
+        raise ValueError("Unsupported screenshot format")
+    stride = 1 + width * (3 if color == 2 else 4)
+    offset = 8
+    compressed = bytearray()
+    while offset < len(data):
+        length, tag = struct.unpack_from(">I4s", data, offset)
+        end = offset + 8 + length
+        if struct.unpack_from(">I", data, end)[0] != zlib.crc32(data[offset + 4:end]):
+            raise ValueError("Corrupt screenshot chunk")
+        if tag == b"IDAT":
+            compressed.extend(data[offset + 8:end])
+        if tag == b"IEND" and not length and end + 4 == len(data):
+            decoder = zlib.decompressobj()
+            rows = decoder.decompress(compressed, stride * height + 1)
+            if decoder.eof and len(rows) == stride * height and max(rows[::stride]) <= 4:
+                return width, height
+            break
+        offset = end + 4
+    raise ValueError("Incomplete screenshot")
+
+
 def image(attachment, source, allowed, output):
     name = attachment["name"]
     if attachment["contentType"] != "image/png":
         return
-    if allowed.get(name) == source and "body" in attachment:
+    size = None
+    if name in allowed and allowed[name] == source and "body" in attachment:
         data = base64.b64decode(attachment["body"], validate=True)
         size = tuple(map(int, name.split("-")[2].split("x")))
-        if struct.unpack(">II", data[16:24]) != size:
-            raise ValueError("Incorrect entry screenshot dimensions")
         name += ".png"
     elif source == "capture.spec.ts" and re.fullmatch(
             r"(card|capture)-(en|zh)-(actual|expected|diff)\.png", name):
@@ -51,8 +80,9 @@ def image(attachment, source, allowed, output):
         data = path.read_bytes()
     else:
         return
-    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise ValueError("Invalid screenshot")
+    actual_size = check_png(data)
+    if size and actual_size != size:
+        raise ValueError("Incorrect entry screenshot dimensions")
     (output / name).write_bytes(data)
     return name
 
@@ -68,12 +98,16 @@ def browser_results(raw, profile, output):
                     # Never serialize error text, DOM, request URLs, titles, stdout or traces.
                     filename = source if re.fullmatch(r"[\w-]+\.spec\.ts", source) else "unknown"
                     failures.append(f"{filename}:{int(spec['line'])}")
-                if source == "capture.spec.ts" and result["status"] == "passed":
+                if source == "capture.spec.ts":
                     for mark in result["annotations"]:
                         if mark["type"] == "guest-snapshot" and mark.get("description") in GUEST:
                             comparisons.add(mark["description"])
                 for item in result["attachments"]:
-                    name = image(item, source, allowed, output)
+                    try:
+                        name = image(item, source, allowed, output)
+                    except (ValueError, OSError, struct.error, zlib.error):
+                        failures.append("invalid PNG")
+                        continue
                     if name:
                         images.add(name)
     stats = raw["stats"]
@@ -116,25 +150,34 @@ def collect(work, output, profile, status):
                   passed=ok, exit_code=status, phases=phases, node=node, browser=browser,
                   missing=missing, manual=["visual review", "new baseline approval", "production UAT"])
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    summary = [f"### Application evidence · {profile} · {'PASS' if ok else 'FAIL'}",
+    publish(report, output, failed)
+    return ok
+
+
+def publish(report, output, failed):
+    node, browser = report["node"], report["browser"]
+    summary = [f"### Application evidence · {report['profile']} · {'PASS' if report['passed'] else 'FAIL'}",
                f"Node passed: {node.get('pass', 0) if node else 'not run'} · "
                f"Browser expected: {browser['expected'] if browser else 'not run'} · "
-               f"PNG files: {len(images)} · Guest snapshots matched: "
+               f"PNG files: {len(browser['screenshots']) if browser else 0} · Guest snapshots matched: "
                f"{len(browser['guest_matches']) if browser else 0}"]
     for title, items in [("Failed phases", failed), ("Browser failures", browser["failures"] if browser else []),
-                         ("Incomplete checks", missing)]:
+                         ("Incomplete checks", report["missing"])]:
         if items:
             summary.append(f"**{title}** " + ", ".join(items))
     summary.append("Visual review, approval of new baselines and production UAT remain separate.")
     text = "\n\n".join(summary)
     print(text)
-    if os.environ.get("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
-            print(f"evidence={summary[1]}", file=stream)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
             print("\n" + text, file=stream)
-    return ok
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+            print(f"evidence={summary[1]}", file=stream)
+            print("files<<END", output / "report.json", sep="\n", file=stream)
+            for name in browser["screenshots"] if browser else []:
+                print(output / name, file=stream)
+            print("END", file=stream)
 
 
 if __name__ == "__main__":

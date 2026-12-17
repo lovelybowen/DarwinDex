@@ -74,13 +74,11 @@ jobs:
         run: bash ci/application.sh "$PROFILE"
       - name: Retain only the sanitized report and allowlisted screenshots
         id: upload
-        if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.suite.outputs.files != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/evidence/report.json
-            ${{ runner.temp }}/evidence/*.png
+          path: ${{ steps.suite.outputs.files }}
           retention-days: 7
           if-no-files-found: error
 
