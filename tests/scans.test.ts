@@ -9,25 +9,29 @@ import { localSql, reference, sample } from './fixtures.js'
 
 const app = createApp()
 
-function player() {
+function player(existingId?: string, api = app) {
   const token = randomUUID()
-  const id = randomUUID()
+  const id = existingId ?? randomUUID()
   const instanceId = randomUUID()
   const email = id + '@example.test'
   const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
     .update('player-login:' + token)
     .digest('hex')
-  localSql(
-    `
+  if (!existingId)
+    localSql(
+      `
     insert into auth.users(id,email,email_confirmed_at) values (:'id',:'email',now());
     insert into public.player_admissions values (:'email');
     insert into public.players(id,identity_id,nickname,time_zone) values (:'id',:'id','Scout','Asia/Tokyo');
-    insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id');
   `,
-    { id, email, hash },
-  )
+      { id, email },
+    )
+  localSql("insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id')", {
+    id,
+    hash,
+  })
   const request = (path: string, body?: object) =>
-    app.request('/v1/player/' + path, {
+    api.request('/v1/player/' + path, {
       method: body ? 'POST' : 'GET',
       headers: { cookie: 'player=' + token, 'content-type': 'application/json', 'x-player-id': id },
       body: JSON.stringify(body),
@@ -226,8 +230,12 @@ for (const personal of [true, false]) {
       ? 'two instances contest the last personal scan'
       : 'two players contest the last shared reservation',
     async (t) => {
-      const a = player(),
-        b = personal ? a : player()
+      const dispatched: string[] = []
+      const api = createApp(undefined, Date.now, async (id) => {
+        dispatched.push(id)
+      })
+      const a = player(undefined, api)
+      const b = player(personal ? a.id : undefined, api)
       const { photo } = await sample()
       if (personal) {
         for (let i = 0; i < 4; i++) {
@@ -245,13 +253,16 @@ for (const personal of [true, false]) {
         localSql(`update public.scan_policy set daily_limit_micros=reserve_micros+
         (select coalesce(sum(micros),0) from public.scan_reservations where budget_day=(now() at time zone 'UTC')::date)`)
       }
+      dispatched.length = 0
       const left = await a.put(photo)
-      const right = { ...(await b.put(photo)), instanceId: randomUUID() }
+      const right = await b.put(photo)
       const results = await Promise.all([
         a.request('observations', left),
         b.request('observations', right),
       ])
       assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+      const accepted = await results.find((r) => r.ok)!.json()
+      assert.deepEqual(dispatched, [accepted.id])
       const denied = await results.find((r) => !r.ok)!.json()
       assert.equal(denied.code, personal ? 'exhausted' : 'budget')
       assert.equal(
@@ -325,13 +336,14 @@ test('one location-free identification survives delivery races and polling, scop
 
 test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose a guide', async (t) => {
   async function verify(stage: string, change: object | null) {
-    const { id, check } = await acceptedScan()
+    const { p, id, check } = await acceptedScan()
     await identifyScan(id, async (input) => {
       if (!change) throw new Error('unavailable')
       return { ...(await controlledIdentification(input)), ...change }
     })
     await identifyScan(id, controlledIdentification)
     assert.deepEqual(await (await check()).json(), { id, stage, identification: null })
+    assert.equal((await p.scanner()).used, ['unconfirmed', 'outside'].includes(stage) ? 1 : 0)
   }
   await verify('unknown', null)
   await verify('unconfirmed', { sourceId: 'fixture:other' })
@@ -375,4 +387,101 @@ test('a late result cannot reopen a released observation', async () => {
     ),
     '0',
   )
+})
+
+test('two sessions spend two remaining scans and restore only their own photo and task', async () => {
+  const a = player()
+  const b = player(a.id)
+  const { photo } = await sample()
+  for (let i = 0; i < 3; i++) {
+    const res = await a.request('observations', { ...(await a.put(photo)), instanceId: randomUUID() })
+    assert.equal(res.status, 200)
+  }
+  const left = await a.put(photo)
+  const right = await b.put(await sharp(photo).flop().jpeg().toBuffer())
+  const responses = await Promise.all([
+    a.request('observations', left),
+    b.request('observations', right),
+  ])
+  const receipts = await Promise.all(responses.map((response) => response.json()))
+  assert.deepEqual(receipts.map((r) => r.remaining).sort(), [0, 1])
+  assert.notEqual(receipts[0].id, receipts[1].id)
+  for (const [i, device] of [a, b].entries()) {
+    assert.partialDeepStrictEqual(await device.scanner(), {
+      active: receipts[i],
+      restriction: 'exhausted',
+      used: 0,
+      remaining: 0,
+    })
+    for (const suffix of ['', '/photo']) {
+      const read = (id: string) =>
+        device.request('observations/' + id + suffix + '?instanceId=' + device.instanceId)
+      assert.equal((await read(receipts[i].id)).status, 200)
+      assert.equal((await read(receipts[1 - i].id)).status, 404)
+    }
+  }
+  const cleared = player(a.id)
+  assert.partialDeepStrictEqual(await cleared.scanner(), { active: null, remaining: 0 })
+  const other = player()
+  const ownSlot = 'scanner?instanceId=' + a.instanceId
+  assert.partialDeepStrictEqual(await (await other.request(ownSlot)).json(), {
+    active: null,
+    remaining: 5,
+  })
+  assert.equal((await other.request('submissions/' + left.submissionId)).status, 404)
+})
+
+test('free scans precede extra credits, which expire at the registered midnight', async () => {
+  const p = player()
+  const { photo } = await sample()
+  localSql(
+    `insert into public.scan_credits(player_id,game_day,source,source_id,quantity)
+    select :'id', (now() at time zone time_zone)::date, 'manual', gen_random_uuid(), 3
+    from public.players where id=:'id'`,
+    { id: p.id },
+  )
+  const start = await p.scanner()
+  assert.partialDeepStrictEqual(start, {
+    allowance: 5,
+    dailyRemaining: 5,
+    extraRemaining: 3,
+    remaining: 8,
+  })
+  for (let i = 1; i <= 6; i++) {
+    const body = { ...(await p.put(photo)), instanceId: randomUUID() }
+    const receipt = await (await p.request('observations', body)).json()
+    assert.equal(receipt.remaining, 8 - i)
+    assert.deepEqual(await (await p.request('observations', body)).json(), receipt)
+    assert.partialDeepStrictEqual(await p.scanner(), {
+      remaining: 8 - i,
+      dailyRemaining: Math.max(0, 5 - i),
+      extraRemaining: Math.min(3, 8 - i),
+      used: 0,
+    })
+  }
+  const atReset = player(
+    p.id,
+    createApp(undefined, () => Date.parse(start.resetAt)),
+  )
+  assert.partialDeepStrictEqual(await atReset.scanner(), {
+    remaining: 5,
+    dailyRemaining: 5,
+    extraRemaining: 0,
+    used: 0,
+  })
+})
+
+test('the next game day begins at the first local midnight, including DST changes', () => {
+  for (const [zone, instant, expected] of [
+    ['America/Havana', '2026-10-31T22:00Z', '2026-11-01T04:00Z'],
+    ['America/Havana', '2026-03-07T22:00Z', '2026-03-08T05:00Z'],
+    ['America/Los_Angeles', '2026-11-01T07:15Z', '2026-11-02T08:00Z'],
+    ['America/Los_Angeles', '2026-03-08T08:15Z', '2026-03-09T07:00Z'],
+  ] as const) {
+    const reset = localSql(
+      `select public.scan_availability(gen_random_uuid(),:'zone',:'instant')->>'resetAt'`,
+      { zone, instant },
+    )
+    assert.equal(Date.parse(reset), Date.parse(expected))
+  }
 })

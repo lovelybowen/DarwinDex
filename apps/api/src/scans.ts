@@ -84,11 +84,12 @@ export function playerScans(
   const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
   app.openapi(scanner, async (c) => {
     const owner = c.get('owner')
+    const serverTime = new Date(now()).toISOString()
     const { data } = await db
       .rpc('scan_availability', {
         owner_id: owner,
         zone: c.get('zone'),
-        decision: new Date(now()).toISOString(),
+        decision: serverTime,
       })
       .throwOnError()
     const { data: active } = await scans(owner)
@@ -99,6 +100,7 @@ export function playerScans(
     return c.json(
       ScannerState.parse({
         ...(typeof data === 'object' ? data : {}),
+        serverTime,
         active: active && receipt(active),
       }),
       200,

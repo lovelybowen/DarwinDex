@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import type { ScannerState } from './scan-client'
 import { Handheld } from './handheld'
 import { Icon } from './viewfinder'
 import { objectPosition, useCamera } from './camera'
@@ -19,11 +20,11 @@ export function Scanner({
   capture,
   failed,
 }: Props & {
-  stateInfo: import('./scan-client').ScannerState
+  stateInfo: ScannerState
   capture: (video: HTMLVideoElement) => void
   failed: boolean
 }) {
-  const { restriction, remaining, allowance } = stateInfo
+  const { restriction, remaining, allowance, extraRemaining } = stateInfo
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { video, state, controls, actions, retry } = useCamera(!restriction)
   const live = state === 'live'
@@ -80,10 +81,12 @@ export function Scanner({
         </svg>
         {tr('图鉴', 'DEX')}
       </button>
-      <div className={s.display} role="status">
+      <div className={s.display} role="status" data-large={remaining >= 100}>
         {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
         <strong>
-          {remaining}/{allowance}
+          {extraRemaining > 0
+            ? tr(`${remaining} 次`, `${remaining} ${remaining === 1 ? 'SCAN' : 'SCANS'}`)
+            : `${remaining}/${allowance}`}
         </strong>
       </div>
       <button type="button" data-key="side" onClick={() => navigate('profile', live)}>
@@ -115,7 +118,7 @@ export function Scanner({
       >
         <div className={form.form}>
           {limit ? (
-            <DailyLimit english={english} resetAt={stateInfo.resetAt} allowance={allowance} />
+            <DailyLimit english={english} balance={stateInfo} />
           ) : (
             <div className={form.spot}>
               <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
@@ -148,7 +151,9 @@ export function Scanner({
               : paused
                 ? tr(
                     '剩余次数不变，仍可查看图鉴和个人资料。',
-                    `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
+                    remaining === 1
+                      ? 'You still have 1 scan. You can still use your Dex and Profile.'
+                      : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
                   )
                 : tr(
                     '本次未受理，个人次数不变。',
@@ -320,21 +325,16 @@ export function Scanner({
   )
 }
 
-function DailyLimit({
-  english,
-  resetAt,
-  allowance,
-}: {
-  english: boolean
-  resetAt: string
-  allowance: number
-}) {
+function DailyLimit({ english, balance }: { english: boolean; balance: ScannerState }) {
+  const { used, resetAt, serverTime, allowance } = balance
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const [now, setNow] = useState(Date.now)
+  const [now, setNow] = useState(() => (serverTime ? Date.parse(serverTime) : Date.now()))
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    const initial = serverTime ? Date.parse(serverTime) : Date.now()
+    const start = performance.now()
+    const timer = setInterval(() => setNow(initial + performance.now() - start), 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [serverTime])
   const seconds = Math.max(0, Math.ceil((Date.parse(resetAt) - now) / 1000))
   const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((n) => String(n).padStart(2, '0'))
@@ -359,7 +359,7 @@ function DailyLimit({
       </section>
       <div className={s.totals}>
         <div className={form.box}>
-          <strong>{allowance}</strong>
+          <strong>{used ?? '—'}</strong>
           {tr('已用次数', 'Scans used')}
         </div>
         <div className={form.box}>

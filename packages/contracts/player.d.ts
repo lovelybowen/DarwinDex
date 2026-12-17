@@ -1636,6 +1636,11 @@ export interface components {
         };
         ScannerState: {
             allowance: number;
+            dailyRemaining: number;
+            extraRemaining: number;
+            used: number;
+            /** Format: date-time */
+            serverTime: string;
             /** Format: date-time */
             resetAt: string;
             remaining: number;

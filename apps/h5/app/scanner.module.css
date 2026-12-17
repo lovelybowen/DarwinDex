@@ -29,6 +29,19 @@
 .display strong:lang(en) {
   font: var(--stage-en);
 }
+.display[data-large='true'] {
+  container-type: inline-size;
+}
+.display[data-large='true'] strong {
+  font: var(--caption-en);
+  font-size: min(1.25rem, 14cqi);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.display[data-large='true'] strong:lang(zh) {
+  font: var(--body-zh);
+  font-size: min(1rem, 12cqi);
+}
 .access svg {
   color: var(--info);
 }
