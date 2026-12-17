@@ -151,6 +151,9 @@
 .notice:lang(en) {
   font: var(--caption-en);
 }
+.notice button[type] {
+  padding-inline: 6px;
+}
 .notice button:focus-visible {
   outline-offset: -3px;
 }
@@ -158,12 +161,11 @@
   width: max-content;
   max-width: calc(100% - 2 * var(--pad));
   bottom: 28px;
-  padding-block: 0;
+  padding: 0 6px;
 }
 @media (max-width: 360px) {
   .nav {
-    gap: var(--gap);
-    grid-template-columns: 1fr 1.3fr 1fr;
+    grid-template-columns: minmax(66px, auto) minmax(0, 1fr) minmax(80px, auto);
   }
   .display:lang(en) {
     letter-spacing: 0;
@@ -171,8 +173,7 @@
 }
 @media (max-height: 500px) and (min-width: 540px) {
   .nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap);
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   }
   .display {
     grid-column: 1/-1;

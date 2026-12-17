@@ -149,7 +149,7 @@ export function Scanner({ english, returning, navigate }: Props) {
           {details ? (
             tr(
               '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。',
-              'SCAN sends one photo for identification and illustration. We delete originals on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged.',
+              'SCAN sends one photo for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged.',
             )
           ) : (
             <button type="button" onClick={() => setDetails(true)}>
