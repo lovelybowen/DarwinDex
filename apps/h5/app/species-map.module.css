@@ -146,7 +146,11 @@ button.open {
   cursor: zoom-out;
 }
 .chart button.zoom:focus-visible {
-  outline-offset: -5px;
+  outline: none;
+}
+.frame:has(.zoom:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 .location {
   padding-block: var(--micro);

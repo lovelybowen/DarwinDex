@@ -142,7 +142,11 @@ export const SpeciesMap = memo(function SpeciesMap({
   const openedAt = useRef({ width: 0, height: 0 })
   const place = useRef<HTMLElement>(null)
   const [expanded, setExpanded] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(false)
+  useEffect(() => {
+    if (zoom) frame.current?.scrollIntoView({ block: 'nearest' })
+  }, [zoom])
   const tr = (zh: string, en: string) => (english ? en : zh)
   const lang = english ? 'en' : 'zh'
   const species = tr('物种分布', 'Species range')
@@ -216,7 +220,7 @@ export const SpeciesMap = memo(function SpeciesMap({
               </div>
               <section className={s.box}>
                 <h2>{range ? species : personal}</h2>
-                <div className={s.frame}>
+                <div ref={frame} className={s.frame}>
                   <div className={s.chart} data-zoom={zoom}>
                     <button
                       type="button"
