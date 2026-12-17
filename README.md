@@ -8,7 +8,7 @@
 
 H5 首页提供双语邮箱登录。本地使用模拟邮件与受控准入结果，验证后可查看默认头像、昵称和固定游戏时区。正式取景尚未接入。
 
-早期游客样例保留在本地和 develop 测试构建的 `/guest`。有资格的游客确认上传后会自动得到预设的家猫卡。换一张照片也会得到家猫，因此这条路径只能验证提交、处理和找回卡片。
+本地保留早期游客样例 `/guest`。有资格的游客确认上传后会自动得到预设的家猫卡。换一张照片也会得到家猫，因此这条路径只能验证提交、处理和找回卡片。
 
 [1.0 发现与收藏](docs/product/darwindex-1.0-prd.md#scope)的目标是让玩家用邮箱登录，实时拍摄，确认收藏后点亮图鉴，再把分享图片发给朋友。官网、管理后台和真实模型接入都属于[待实现或验证的范围](docs/engineering/darwindex-1.0-architecture.md#current)。
 
@@ -26,4 +26,4 @@ npm run typecheck
 
 ## 参与开发
 
-从[工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)下的子任务开始。按任务里的 UAT 编号查[验收追踪表](docs/engineering/darwindex-1.0-acceptance.md)，提交 PR 前按[验证指南](docs/engineering/pr-verification.md)检查受影响的范围。
+从[工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)下的子任务开始。从最新 `origin/master` 创建任务分支，本地评审后提交 PR。合入主干与业务发版的关系见[环境与发布](docs/engineering/darwindex-1.0-architecture.md#ops)。按任务里的 UAT 编号查[验收追踪表](docs/engineering/darwindex-1.0-acceptance.md)，提交 PR 前按[验证指南](docs/engineering/pr-verification.md)检查受影响的范围。

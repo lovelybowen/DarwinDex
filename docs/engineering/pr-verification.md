@@ -1,13 +1,13 @@
 # PR 验证与合并
 
-开发分支向 `develop` 提交 PR，发布 PR 从 `develop` 提交到 `master`。两个目标分支都要求 GitHub Actions 的汇总检查 `verification` 通过。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按目标分支和 PR 最新提交的完整差异选择检查。
+每张 Issue 在一次开发会话中从最新 `origin/master` 新建独立分支。本地验证、评审通过后推送，向 `master` 创建一个 PR。禁止直接推送、强推或删除主干。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按目标分支和 PR 最新提交的完整差异选择检查。
 
 ## 本地复验
 
-在干净的 Linux x64 检出中准备 Git、Bash、Python 3.12+、pip、Node.js 22.22+、curl 和 tar。以下命令检查已提交的改动，发布 PR 将第一行的 `develop` 改为 `master`。
+在干净的 Linux x64 检出中准备 Git、Bash、Python 3.12+、pip、Node.js 22.22+、curl 和 tar。以下命令检查已提交的改动。
 
 ```bash
-target=develop
+target=master
 git fetch origin "$target"
 export BASE_SHA=$(git rev-parse "origin/$target")
 export HEAD_SHA=$(git rev-parse HEAD)
@@ -29,4 +29,6 @@ bash ci/baseline.sh
 
 ## 合并前后
 
-核对 Checks 中最新提交的 SHA 和 `verification`。汇总检查要求所有必跑任务成功，只有范围外的任务可跳过。失败时从首个异常任务的日志排查。合入 develop 后另查[部署记录与实际运行版本](develop-preview.md#合入后如何核对)，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。
+核对 Checks 中最新提交的 SHA 和 `verification`。汇总检查要求所有必跑任务成功，只有范围外的任务可跳过。失败时从首个异常任务的日志排查。保持分支与主干同步，更新后重新核对最新提交。由维护者确认后仅用 Squash Merge，合并后自动删除远程工作分支。代理不得自行合并。
+
+按[发布规则](darwindex-1.0-architecture.md#ops)分别核对官网变更和业务应用的正式 GitHub Release。部署需查实际运行版本，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。
