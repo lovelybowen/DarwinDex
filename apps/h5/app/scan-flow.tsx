@@ -427,12 +427,14 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     document.addEventListener('visibilitychange', visibility)
     const offline = () => {
-      if (!waiting || presented) return
+      if (!waiting || presented || concealed) return
       generation++
       clearTimeout(timer)
       showWait({ checking: true })
     }
     const online = () => {
+      // A hidden photo must be restored through a fresh session and slot read.
+      if (concealed) return visibility()
       if ((waiting || retryOnConnect) && !presented) void refresh()
     }
     // Hide matching private content as soon as confirmation is sent. The

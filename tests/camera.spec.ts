@@ -1444,42 +1444,54 @@ async function pendingDiscard(
   }
 }
 
-test('discard hides a frozen photo in a restoring tab before the progress reply arrives', async ({
-  page,
-  context,
-}) => {
-  const source = await pendingDiscard(page)
-  const other = await context.newPage()
-  let resume!: () => void
-  const progress = new Promise<void>((resolve) => {
-    resume = resolve
-  })
-  const restored = await pendingDiscard(other, false, { ...source, progress })
-  const photo = other.getByAltText('Frozen photo')
-  await expect(photo).toBeVisible()
-  await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
-    await progress
-    source.commit()
-    restored.commit()
-    return r.fulfill({
-      json: {
-        id: source.cardId,
-        status: 'discarded',
-        original: false,
-        receipt: null,
-        expiresAt: '2026-12-15T12:30:00Z',
-        discardedAt: '2026-12-15T12:29:10Z',
-      } satisfies Decision,
-    })
-  })
-  await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
-  await page.getByRole('dialog').getByText('Discard card', { exact: true }).click()
-  await expect(photo).toHaveCount(0)
-  resume()
-  await expect(other.locator('video')).toBeVisible()
-  await expect(photo).toHaveCount(0)
-  expect(restored.writes).toEqual([])
-})
+for (const disconnect of [false, true])
+  test(
+    disconnect
+      ? 'discard recovers on reconnect when the sender closes without a receipt'
+      : 'discard hides a frozen photo in a restoring tab before the progress reply arrives',
+    async ({ page, context }) => {
+      const source = await pendingDiscard(page)
+      const other = await context.newPage()
+      let resume!: () => void
+      const progress = new Promise<void>((resolve) => {
+        resume = resolve
+      })
+      const restored = await pendingDiscard(other, false, { ...source, progress })
+      const photo = other.getByAltText('Frozen photo')
+      await expect(photo).toBeVisible()
+      await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
+        source.commit()
+        restored.commit()
+        await progress
+        if (page.isClosed()) return
+        return r.fulfill({
+          json: {
+            id: source.cardId,
+            status: 'discarded',
+            original: false,
+            receipt: null,
+            expiresAt: '2026-12-15T12:30:00Z',
+            discardedAt: '2026-12-15T12:29:10Z',
+          } satisfies Decision,
+        })
+      })
+      await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
+      const sent = page.waitForRequest('**/cards/' + source.cardId + '/discard')
+      await page.getByRole('dialog').getByText('Discard card', { exact: true }).click()
+      await sent
+      await expect(photo).toHaveCount(0)
+      if (disconnect) {
+        await context.setOffline(true)
+        await other.waitForFunction(() => !navigator.onLine)
+        await page.close()
+        await context.setOffline(false)
+      }
+      resume()
+      await expect(other.locator('video')).toBeVisible()
+      await expect(photo).toHaveCount(0)
+      expect(restored.writes).toEqual([])
+    },
+  )
 
 for (const english of [true, false])
   test(
