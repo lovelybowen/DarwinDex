@@ -1,3 +1,4 @@
+import { whileHeld } from './concurrency'
 import { point, range, checkMap, type Layers } from './map'
 import { defaultProfile, summary } from './growth'
 import sharp from 'sharp'
@@ -1515,41 +1516,39 @@ for (const disconnect of [false, true])
     async ({ page, context }) => {
       const source = await pendingCard(page)
       const other = await context.newPage()
-      let resume!: () => void
-      const progress = new Promise<void>((resolve) => {
-        resume = resolve
-      })
-      const restored = await pendingCard(other, false, { ...source, progress })
-      const photo = other.getByAltText('Frozen photo')
-      await expect(photo).toBeVisible()
-      await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
-        source.commit()
-        restored.commit()
-        await progress
-        if (page.isClosed()) return
-        return r.fulfill({
-          json: {
-            id: source.cardId,
-            status: 'discarded',
-            original: false,
-            receipt: null,
-            expiresAt: '2026-12-15T12:30:00Z',
-            discardedAt: '2026-12-15T12:29:10Z',
-          } satisfies Decision,
+      const { restored, photo } = await whileHeld(async (progress) => {
+        const restored = await pendingCard(other, false, { ...source, progress })
+        const photo = other.getByAltText('Frozen photo')
+        await expect(photo).toBeVisible()
+        await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
+          source.commit()
+          restored.commit()
+          await progress
+          if (page.isClosed()) return
+          return r.fulfill({
+            json: {
+              id: source.cardId,
+              status: 'discarded',
+              original: false,
+              receipt: null,
+              expiresAt: '2026-12-15T12:30:00Z',
+              discardedAt: '2026-12-15T12:29:10Z',
+            } satisfies Decision,
+          })
         })
+        await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
+        const sent = page.waitForRequest('**/cards/' + source.cardId + '/discard')
+        await page.getByRole('dialog').getByText('Discard card', { exact: true }).click()
+        await sent
+        await expect(photo).toHaveCount(0)
+        if (disconnect) {
+          await context.setOffline(true)
+          await other.waitForFunction(() => !navigator.onLine)
+          await page.close()
+          await context.setOffline(false)
+        }
+        return { restored, photo }
       })
-      await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
-      const sent = page.waitForRequest('**/cards/' + source.cardId + '/discard')
-      await page.getByRole('dialog').getByText('Discard card', { exact: true }).click()
-      await sent
-      await expect(photo).toHaveCount(0)
-      if (disconnect) {
-        await context.setOffline(true)
-        await other.waitForFunction(() => !navigator.onLine)
-        await page.close()
-        await context.setOffline(false)
-      }
-      resume()
       await expect(other.locator('video')).toBeVisible()
       await expect(photo).toHaveCount(0)
       expect(restored.writes).toEqual([])
@@ -1616,41 +1615,39 @@ test('discard waits for explicit confirmation, recovers a lost reply and returns
   page,
 }) => {
   const { cardId, writes, commit } = await pendingCard(page, true)
-  let finish!: () => void
-  const wait = new Promise<void>((resolve) => {
-    finish = resolve
-  })
-  let requestId = ''
-  const path = '**/v1/player/cards/' + cardId
-  await page.route(path + '/discard', async (r) => {
-    const body = r.request().postDataJSON()
-    expect(body.confirmed).toBe(true)
-    requestId = body.requestId
-    await wait
-    commit()
-    await r.abort()
-  })
-  await page.route(path + '?*', (r) => {
-    expect(new URL(r.request().url()).searchParams.get('requestId')).toBe(requestId)
-    return r.fulfill({
-      json: {
-        id: cardId,
-        status: 'discarded',
-        receipt: null,
-        original: false,
-        discardedAt: '2026-12-15T12:29:10Z',
-        expiresAt: '2026-12-15T12:30:00Z',
-      } satisfies Decision,
+  const sheet = await whileHeld(async (wait) => {
+    let requestId = ''
+    const path = '**/v1/player/cards/' + cardId
+    await page.route(path + '/discard', async (r) => {
+      const body = r.request().postDataJSON()
+      expect(body.confirmed).toBe(true)
+      requestId = body.requestId
+      await wait
+      commit()
+      await r.abort()
     })
+    await page.route(path + '?*', (r) => {
+      expect(new URL(r.request().url()).searchParams.get('requestId')).toBe(requestId)
+      return r.fulfill({
+        json: {
+          id: cardId,
+          status: 'discarded',
+          receipt: null,
+          original: false,
+          discardedAt: '2026-12-15T12:29:10Z',
+          expiresAt: '2026-12-15T12:30:00Z',
+        } satisfies Decision,
+      })
+    })
+    await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByText('Discard card', { exact: true }).click()
+    await expect(sheet.locator('button:disabled')).toHaveCount(2)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeVisible()
+    await expect.poll(() => writes.length).toBe(1)
+    return sheet
   })
-  await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
-  const sheet = page.getByRole('dialog')
-  await sheet.getByText('Discard card', { exact: true }).click()
-  await expect(sheet.locator('button:disabled')).toHaveCount(2)
-  await page.keyboard.press('Escape')
-  await expect(sheet).toBeVisible()
-  await expect.poll(() => writes.length).toBe(1)
-  finish()
   await expect(page.getByText('All scans used')).toBeVisible()
   await expect(sheet).toHaveCount(0)
   expect(writes).toHaveLength(1)
