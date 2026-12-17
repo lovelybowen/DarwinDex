@@ -131,6 +131,7 @@ function Login({
       : errors[message]
   useEffect(() => {
     if (!challenge) return
+    digits.current?.focus()
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [challenge])
@@ -155,7 +156,6 @@ function Login({
       })
       setCode('')
       setMessage(challenge ? 'sent' : '')
-      requestAnimationFrame(() => digits.current?.focus())
     } catch {
       setMessage('unavailable')
     } finally {
