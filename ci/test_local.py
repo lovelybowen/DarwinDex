@@ -121,7 +121,16 @@ class LocalTierTests(unittest.TestCase):
             (root / "ci").mkdir()
             (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
             (root / "ci/baseline.sh").write_text('echo baseline\n')
-            (root / "ci/application.sh").write_text('echo "full $1"\n')
+            (root / "ci/local_report.py").write_bytes(Path("ci/local_report.py").read_bytes())
+            (root / "ci/application.sh").write_text('''echo "full $1"
+mkdir "$EVIDENCE_DIR"
+cat >"$EVIDENCE_DIR/report.json" <<EOF
+{"profile":"$1","head":"$HEAD_SHA","base":"$BASE_SHA","run":null,"merge":null,
+ "passed":true,"exit_code":0,"missing":[],"node":{"tests":1,"pass":1},"browser":{"expected":1},
+ "phases":[{"name":"Node tests","exit_code":0},{"name":"Browser tests","exit_code":0}]}
+EOF
+[[ ! -f .git/fail ]]
+''')
             for name in ("npm", "node"):
                 binary = root / name
                 binary.write_text('#!/bin/bash\necho "$*"\n')
@@ -148,3 +157,24 @@ class LocalTierTests(unittest.TestCase):
                 if path.startswith("apps/www"):
                     self.assertNotIn("full application", output)
                     self.assertIn("full application", run("--full"))
+
+            hit = run("--full", "--reuse")
+            self.assertIn("baseline", hit)
+            self.assertIn("Reused full", hit)
+            self.assertNotIn("full application", hit)
+            git("update-ref", "refs/remotes/origin/master", "HEAD^")
+            self.assertIn("full application", run("--reuse"))
+            git("commit", "--allow-empty", "-qm", "new head")
+            self.assertIn("full application", run("--reuse"))
+            cache = root / ".git/darwindex-full.json"
+            cache.write_text(cache.read_text() + " ")
+            self.assertIn("full application", run("--reuse"))
+            cache.unlink()
+            self.assertIn("full application", run("--reuse"))
+            fail = root / ".git/fail"
+            fail.touch()
+            with self.assertRaises(subprocess.CalledProcessError):
+                run("--full")
+            fail.unlink()
+            self.assertIn("full application", run("--reuse"))
+            self.assertIn("Reused full", run("--reuse"))
