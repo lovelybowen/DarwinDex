@@ -22,6 +22,6 @@
 - 修改官网、H5、分享图片或后台前先读 [DESIGN.md](DESIGN.md)，再从目标版本的页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收条件归产品规格。私有稿件、玩家素材、凭据和签名地址留在仓库外。
 - 所有界面变更按[界面开发与视觉验收](docs/engineering/visual-verification.md)执行。先从 Stitch 画布实例核对各状态原稿，再独立检查[原稿自身的一致性](docs/engineering/visual-verification.md#source-review)。原稿缺失或冲突未决时暂停对应界面。独立审查规范、业务和视觉，逐状态交付三图对照，人工确认后再建立回归基线。
 - 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
-- 每张 Issue 从最新 `origin/master` 新建独立分支，一次开发会话提交一个 PR。本地验证和评审后再推送。仅由维护者确认后以 Squash Merge 合入 `master`，不得自行合并。遵循[环境与发布约定](docs/adr/0011-master-and-releases.md)。
+- 每张 Issue 从最新 `origin/master` 新建独立分支，一次开发会话提交一个 PR。本地验证和独立评审通过后再推送。本项目代理为自己提交的 PR [启用自动合并](docs/engineering/pr-verification.md#auto-merge)。分支跟上主干且最新提交的 `verification` 通过后自动 Squash 合入 `master`，无需逐张确认。明确要求暂缓时停止自动合并。
 - 提交 PR 前按[验证指南](docs/engineering/pr-verification.md)做基线检查并判断范围。命中 `application` 时，在干净隔离环境执行完整应用检查。核对最新提交的 `verification`，分别报告本地验证、部署与业务验收。
 - 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。

@@ -11,7 +11,7 @@
 | 谁可以读写哪些数据 | [应用边界](#apps) · [身份与归属](#identity) | [ADR 0005](../adr/0005-application-boundaries-and-recovery.md) · [ADR 0006](../adr/0006-identity-and-sessions.md) |
 | 一次扫描何时扣次、成卡、发奖 | [观察与入鉴](#scan) · [故障与对账](#recovery) | [ADR 0007](../adr/0007-collection-history-and-assets.md) · [ADR 0008](../adr/0008-scan-recovery-and-settlement.md) |
 | 资料更新怎样影响收藏 | [物种与历史](#catalog) · [界面与导出](#client) | [ADR 0009](../adr/0009-catalog-publication.md) · [设计规范](../../DESIGN.md) |
-| 服务如何运行和交付 | [成本与容量](#cost) · [部署与恢复](#ops) · [验收与开放](#release) | [模型与费用](player-models.md) · [ADR 0010](../adr/0010-environment-recovery.md) · [ADR 0011](../adr/0011-master-and-releases.md) |
+| 服务如何运行和交付 | [成本与容量](#cost) · [部署与恢复](#ops) · [验收与开放](#release) | [模型与费用](player-models.md) · [ADR 0010](../adr/0010-environment-recovery.md) · [ADR 0011](../adr/0011-master-and-releases.md) · [ADR 0012](../adr/0012-agent-auto-merge.md) |
 
 <a id="apps"></a>
 
@@ -200,7 +200,7 @@ stateDiagram-v2
 
 Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 使用独立的认证、数据库、存储桶与凭据，调度和预算按生产环境单独核验。官网发布权限与业务发布权限分开。旧开发资源清点、备份并处理异常后下线。API 与 Supabase 数据库均配置在东京，R2 使用亚太区私有桶，静态内容按全球分发设计。工作流尽量靠近业务服务。各服务实际数据处理、保留和删除范围按 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 逐项核实。
 
-1. **验证。** 从最新 `origin/master` 建短期分支，本地验证和评审后提交 PR。基线始终执行，按完整差异选择检查，基础配置或范围不明时全量验证。PR 不发起付费调用。分支跟上主干且最新提交的 `verification` 通过后，由维护者确认并以 Squash Merge 合入。
+1. **验证。** 从最新 `origin/master` 建短期分支，本地验证和评审后提交 PR。基线始终执行，按完整差异选择检查，基础配置或范围不明时全量验证。PR 不发起付费调用。只用 Squash Merge。项目代理提交的 PR 通过独立评审、分支跟上主干且最新提交的 `verification` 通过后[自动合并](pr-verification.md#auto-merge)。其他 PR 仍由维护者确认。
 2. **官网。** 合入 `master` 后比较官网实际运行提交和目标提交，官网或共享依赖有变化即自动发布，其他改动跳过。入口须兼容当前线上业务版本。官网发布不执行数据库迁移，Tag 和 Release 均不触发官网发布。
 3. **业务应用。** 仅 GitHub Release 发布事件（`release.published`）触发，排除预发布，要求正式版本号 `v主.次.修订`，并核实标签指向已合入 `master` 的提交。单独推送 Tag、保存草稿或合入主干均不部署。按标签固定提交，串行发布，同一版本成功后不重复部署。先检查迁移历史并执行兼容迁移，再核验 API 和工作流，最后切换玩家 H5 和 Admin。首次迁移后须在访问隔离期间[单独核对业务注册开关](production.md#registration)。记录统一版本、各端实际运行提交、迁移、契约和目录版本，核对未变更端的预期提交。使用专用身份和受控数据冒烟。失败时按需回退到兼容应用版本，不自动执行破坏性数据库回滚。
 4. **监控。** 外部探测可用性，平台监控运行及数据库，业务事件记录耗时、错误、积压、到期延迟和模型费用。日志排除照片、坐标、邮箱、验证码、凭据和完整模型请求。API 持续不可用、模型连续失败、积压、入鉴延迟、备份超时或失败、清理异常、容量接近配额均须告警。

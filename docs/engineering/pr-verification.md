@@ -20,15 +20,28 @@ bash ci/baseline.sh
 根据 [scope 的输出](../../ci/verify.py)决定是否继续。
 
 - `[]` 表示只跑基线，例如只改项目说明或 `poc/`。实验代码和实验文档不做语法、测试或链接检查。仓库统一的凭据扫描和敏感路径检查仍然生效。
-- `["application"]` 表示还需在干净隔离环境按[隔离复验 PR](local-development.md#隔离复验-pr)执行 [ci/application.sh](../../ci/application.sh)，使用本次 PR 的 `BASE_SHA`。应用、共享包、迁移、测试、`DESIGN.md`、CI 脚本和未知路径都会触发此项。当前验证覆盖 API、H5、模拟邮件、受控家猫和迁移演练。临时服务与开发数据库隔离，PR 不使用云端部署凭据。
+- `["application"]` 表示还需在干净隔离环境按[隔离复验 PR](local-development.md#隔离复验-pr)执行 [ci/application.sh](../../ci/application.sh)，使用本次 PR 的 `BASE_SHA`。应用、共享包、迁移、测试、`DESIGN.md`、CI 脚本和未知路径都会触发此项。当前验证覆盖 API、H5、官网、Admin、模拟邮件、受控家猫和迁移演练。临时服务与开发数据库隔离，PR 不使用云端部署凭据。
 
 ## 1.0 任务如何验收
 
 - **物种目录**　按 [ADR 0009](../adr/0009-catalog-publication.md)，管理员通过后台和 API 维护数据库中的草稿与版本。随实现验证审核、发布、暂停和回滚，按 [UAT-52](../product/darwindex-1.0-prd.md#uat-52) 和 [UAT-53](../product/darwindex-1.0-prd.md#uat-53) 留证。
 - **界面**　按[页面编号](../product/screens-1.0.md)查 [Stitch 私有画布](../product/screen-map.md#v1-canvas)，分别报告[原稿一致性检查](visual-verification.md#source-review)与工程还原结论。附上确认的修订和同步状态、逐状态三图、评分、独立视觉审查与对应 UAT 结论。
 
-## 合并前后
+<a id="auto-merge"></a>
 
-核对 Checks 中最新提交的 SHA 和 `verification`。汇总检查要求所有必跑任务成功，只有范围外的任务可跳过。失败时从首个异常任务的日志排查。保持分支与主干同步，更新后重新核对最新提交。由维护者确认后仅用 Squash Merge，合并后自动删除远程工作分支。代理不得自行合并。
+## 项目代理自动合并
+
+按 [ADR 0012](../adr/0012-agent-auto-merge.md)，提交 PR 的项目代理负责启用自动合并。维护者已授权协调会话接手时，沿用同一 PR 和验证要求。其他 PR 仍由维护者确认。
+
+1. **评审**　独立审查实际变更，在 PR 中记录评审范围、结论、本地验证及待验事项。草稿、明确暂缓、评审未完成或阻塞问题未解决时不启用。已启用但需要暂停时，对仍开放的 PR 执行 `gh pr merge "$pr" --disable-auto` 并核实状态。
+2. **启用**　确认 PR 来自本仓库的任务分支、目标为 `master`，且远端头提交与已评审的本地提交一致。在任务分支执行下列命令，`pr` 为当前 PR 编号。检查已满足时可能立即合并。检查尚未完成时由 GitHub 等待。禁止绕过保护。
+
+   ```bash
+   reviewed=$(git rev-parse HEAD)
+   gh pr merge "$pr" --squash --auto --match-head-commit "$reviewed"
+   ```
+
+3. **变更与失败**　主干前进时同步最新 `origin/master` 并处理冲突。检查失败时从首个异常任务排查。更新已启用的 PR 前先取消自动合并。复核差异、重做受影响的独立评审和本地验证，推送后对新提交重新启用。若发现其他人推送，先暂停并复核，不能沿用旧的评审结论。
+4. **核验**　跟进到合并或具体阻塞。用 `gh pr view "$pr" --json state,headRefOid,autoMergeRequest,statusCheckRollup,mergeCommit` 核对实际状态、已评审的头提交、必需的 `verification` 和合并提交。只有范围外的任务可跳过。合并后由仓库删除远程工作分支。按 [Issue 约定](../agents/issue-tracker.md) 单独记录验收与关闭结论。
 
 按[发布规则](darwindex-1.0-architecture.md#ops)分别核对官网变更和业务应用的正式 GitHub Release。部署需查实际运行版本，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。
