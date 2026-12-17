@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 test('handheld sign-in keeps the stage and mail key visible while the form scrolls', async ({
   page,
@@ -16,6 +16,7 @@ test('handheld sign-in keeps the stage and mail key visible while the form scrol
   await page.getByLabel('Email address').fill('invalid')
   await page.getByRole('checkbox').check()
   await expect(send).toBeDisabled()
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible()
   await page.getByLabel('Email address').fill('scout@example.test')
   await expect(send).toBeEnabled()
   for (const [width, height] of [
@@ -51,27 +52,35 @@ test('both agreements open over the live form and restore the triggering link', 
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading')).toHaveCount(title === 'Privacy Policy' ? 5 : 6)
     await expect(dialog.getByRole('button', { name: 'Back to sign in' })).toBeInViewport()
+    await dialog.getByRole('button', { name: 'More details' }).click()
+    await expect(dialog).toContainText(
+      title === 'Privacy Policy' ? 'coordinates' : 'Discarding does not refund',
+    )
     if (title === 'Privacy Policy') await page.keyboard.press('Escape')
-    else await dialog.getByRole('button').click()
+    else await dialog.getByRole('button', { name: 'Back to sign in' }).click()
     await expect(link).toBeFocused()
     await expect(email).toHaveValue('reader@example.test')
     await expect(page.getByRole('checkbox')).toBeChecked()
   }
 })
 
-test('the inbox shows six positions and expiry switches the primary action to resend', async ({
-  page,
-}) => {
+async function openInbox(page: Page, code: 'expired_code' | 'disabled' | 'registration_closed') {
   await page.route('**/auth/challenges', (route) =>
-    route.fulfill({ json: { challengeId: 'a', resendAfter: 60, expiresIn: 600 } }),
+    route.fulfill({ json: { challengeId: 'test-code', resendAfter: 60, expiresIn: 600 } }),
   )
   await page.route('**/auth/sessions', (route) =>
-    route.fulfill({ status: 422, json: { code: 'expired_code' } }),
+    route.fulfill({ status: code === 'expired_code' ? 422 : 403, json: { code } }),
   )
   await page.goto('/')
   await page.getByLabel('Email address').fill('sam@example.com')
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Email me a code' }).click()
+}
+
+test('the inbox shows six positions and expiry switches the primary action to resend', async ({
+  page,
+}) => {
+  await openInbox(page, 'expired_code')
   await expect(page.locator('header')).toHaveText('VERIFY EMAIL')
   await expect(page.getByText('Check your inbox')).toBeVisible()
   const field = page.getByLabel('Email code')
@@ -93,14 +102,7 @@ for (const [code, title, indicator] of [
   ['disabled', 'Account disabled', 'Interrupted'],
 ] as const) {
   test(title + ' has its own status, indicator and actions', async ({ page }) => {
-    await page.route('**/auth/challenges', (route) =>
-      route.fulfill({ json: { challengeId: 'b', resendAfter: 60, expiresIn: 600 } }),
-    )
-    await page.route('**/auth/sessions', (route) => route.fulfill({ status: 403, json: { code } }))
-    await page.goto('/')
-    await page.getByLabel('Email address').fill('sam@example.com')
-    await page.getByRole('checkbox').check()
-    await page.getByRole('button', { name: 'Email me a code' }).click()
+    await openInbox(page, code)
     await page.getByLabel('Email code').fill('123456')
     await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -115,3 +117,69 @@ for (const [code, title, indicator] of [
     }
   })
 }
+
+test('a failed send stays interrupted until a retry succeeds', async ({ page }) => {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let first = true
+  await page.route('**/auth/challenges', async (route) => {
+    if (first) {
+      first = false
+      return route.fulfill({ status: 503, json: { code: 'unavailable' } })
+    }
+    await pending
+    await route.fulfill({ json: { challengeId: 'c', resendAfter: 60, expiresIn: 600 } })
+  })
+  await page.goto('/')
+  await page.getByLabel('Email address').fill('retry@example.test')
+  await page.getByRole('checkbox').check()
+  const send = page.getByRole('button', { name: 'Email me a code' })
+  await send.click()
+  const interrupted = page.getByRole('img', { name: 'Interrupted' })
+  await expect(interrupted).toBeVisible()
+  await send.click()
+  try {
+    await expect(send).toBeDisabled()
+    await expect(interrupted).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Available' })).toBeVisible()
+})
+
+test('short keyboard viewport keeps the focused field, action and dialog return reachable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 364 })
+  await page.goto('/')
+  await expect(page.locator('meta[name=viewport]')).toHaveAttribute(
+    'content',
+    /interactive-widget=resizes-content/,
+  )
+  const email = page.getByLabel('Email address')
+  await email.fill('sam@example.com')
+  await expect(email).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'EMAIL ME A CODE' })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('link', { name: 'Privacy Policy' }).click()
+  await expect(page.getByRole('button', { name: 'Back to sign in' })).toBeInViewport({ ratio: 1 })
+})
+
+test('a delivery failure does not hide the code expiry or prevent a later retry', async ({ page }) => {
+  await page.route('**/auth/challenges', (route) =>
+    route.fulfill({ json: { challengeId: 'expired', resendAfter: 0, expiresIn: 0 } }),
+  )
+  await page.goto('/')
+  await page.getByLabel('Email address').fill('sam@example.com')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await page.route('**/auth/challenges', (route) =>
+    route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+  )
+  const resend = page.getByRole('button', { name: 'RESEND CODE' })
+  await resend.click()
+  await expect(page.getByText(/Service unavailable/)).toContainText('Code expired.')
+  await expect(resend).toBeEnabled()
+})

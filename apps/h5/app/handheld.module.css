@@ -108,7 +108,7 @@
 .footer button[data-key] {
   width: 100%;
   min-height: var(--action-min);
-  gap: 12px;
+  gap: var(--micro);
   border: var(--outline);
   border-radius: var(--key);
   text-decoration: none;

@@ -159,7 +159,7 @@
 }
 .form [role='alert'],
 .profile [role='alert'] {
-  color: var(--warning);
+  color: var(--danger);
 }
 .profile h1 {
   font: var(--heading-zh);
@@ -213,7 +213,7 @@
 .legal::backdrop {
   background: color-mix(in srgb, var(--edge) 80%, transparent);
 }
-.legal > div {
+.legal > div:first-child {
   max-height: calc(94dvh - 84px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -329,7 +329,7 @@
 }
 .box [role='alert'] {
   margin: 12px 0 0;
-  color: var(--warning);
+  color: var(--danger);
 }
 @media (max-height: 760px) {
   .spot,
@@ -368,4 +368,15 @@ nav.policies:has(a:only-child) {
 }
 .policies a:only-child {
   color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--gap);
+}
+.policies a,
+.legal button[type='button'] {
+  text-decoration-thickness: 1px;
 }

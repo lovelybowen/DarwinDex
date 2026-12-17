@@ -50,6 +50,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const [now, setNow] = useState(0)
   const tr = (zh: string, en: string) => (english ? en : zh)
   const messages: Record<string, string> = {
+    invalid_email: tr('请输入有效的邮箱地址。', 'Enter a valid email address.'),
     invalid_request: tr('请检查输入后重试。', 'Check your entry and try again.'),
     wrong_code: tr('验证码错误，请重新输入。', 'Incorrect code. Try again.'),
     expired_code: tr('验证码已失效，请重新发送。', 'Code expired. Request a new one.'),
@@ -61,7 +62,12 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   }
   const remaining = challenge ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000)) : 0
   const expired = challenge && now >= challenge.expiresAt
-  const notice = expired && (!error || error === 'wrong_code') ? 'expired_code' : error
+  const invalidAddress = !!email && !emailValid
+  const notice = invalidAddress
+    ? 'invalid_email'
+    : expired && (!error || error === 'wrong_code')
+      ? 'expired_code'
+      : error
 
   useEffect(() => {
     const preferred = document.cookie.match(/(?:^|; )darwindex_language=(zh|en)(?:;|$)/)?.[1]
@@ -98,11 +104,11 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   async function submit(action: 'send' | 'verify' | 'logout') {
     if (busy) return
     setBusy(true)
-    setError('')
     try {
       if (action === 'logout') {
         const result = await api.DELETE('/v1/player/session')
         if (!result.response.ok) return setError('logout')
+        setError('')
         setPlayer(undefined)
         notifyTabs()
       } else if (action === 'send' && agreed) {
@@ -110,6 +116,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
           body: { email, language: english ? 'en' : 'zh', agreed },
         })
         if (error) return setError(error.code)
+        setError('')
         const start = Date.now()
         setNow(start)
         setChallenge({
@@ -134,11 +141,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
           if (error.code === 'registration_closed') return setClosed(true)
           return setError(error.code)
         }
-        resetChallenge()
-        setAgreed(false)
-        setEmail('')
-        setEmailValid(false)
-        setClosed(false)
+        backToSignIn()
         setPlayer(data.player)
         notifyTabs()
       }
@@ -154,6 +157,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   ) : (
     notice && (
       <p role="alert">
+        {expired && notice !== 'expired_code' && <>{messages.expired_code} </>}
         {messages[notice] ??
           (notice === 'logout'
             ? tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.')
@@ -169,6 +173,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       <Handheld
         english={english}
         title={tr('个人资料', 'PROFILE')}
+        blocked={error === 'logout'}
         primary={
           <button data-key="neutral" type="button" disabled={busy} onClick={() => submit('logout')}>
             {tr('退出登录', 'Sign out')}
@@ -360,12 +365,13 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       type="email"
       required
       autoComplete="email"
+      aria-invalid={invalidAddress}
       maxLength={254}
       value={email}
       disabled={busy}
       onChange={(e) => {
         setEmail(e.target.value)
-        setEmailValid(e.target.validity.valid)
+        setEmailValid(e.target.validity.valid && e.target.value.split('@')[1]?.includes('.') === true)
         setError('')
       }}
     />
@@ -396,7 +402,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
         aria-busy={busy}
         onSubmit={(e) => {
           e.preventDefault()
-          void submit('send')
+          if (emailValid && agreed) void submit('send')
         }}
       >
         {closed ? (

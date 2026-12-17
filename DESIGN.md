@@ -17,7 +17,6 @@ colors:
   policy-link: "#a3c9fb"
   policy-dot: "#718399"
   key-disabled-edge: "#182233"
-  warning: "#ff9999"
   info: "#86baff"
   gold: "#fbbf24"
   violet: "#c6a1ff"

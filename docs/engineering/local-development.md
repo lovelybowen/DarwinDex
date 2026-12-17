@@ -46,7 +46,7 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 用该邮箱勾选成年声明和协议，发送后从 [Mailpit](http://127.0.0.1:56325/) 读取最新验证码。首次登录查看默认资料和游戏时区，刷新后退出。换用未配置的合成邮箱，正确验证后也应拒绝准入。受控结果只用于本地验证，实际地区与年龄核验由 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 和 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 承接。
 
-[本地环境](../../tests/local.sh) 为 API 配置 `PLAYER_SMTP_URL` 和 `PLAYER_MAIL_FROM`，不向外部投递。邮箱每 60 秒限发一次，同一来源每分钟最多 20 次。验证码 10 分钟过期，连续错误五次或重发后失效。测试使用本地共享来源，Vercel 部署按平台转发的客户端地址分组。协议为 H5 内的双语评审稿，官网完整文档见 [#46](https://github.com/lovelybowen/DarwinDex/issues/46)。
+[本地环境](../../tests/local.sh) 为 API 配置 `PLAYER_SMTP_URL` 和 `PLAYER_MAIL_FROM`，不向外部投递。邮箱每 60 秒限发一次，同一来源每分钟最多 20 次。验证码 10 分钟过期，连续错误五次或重发后失效。测试使用本地共享来源，Vercel 部署按平台转发的客户端地址分组。登录页的两份协议以弹窗展示，摘要下方可查更多说明。暂停注册时仍可用已有邮箱登录。H5 构建环境配置了 `NEXT_PUBLIC_WEBSITE_URL` 才提供返回官网的链接，未配置时可返回登录页。协议为 H5 内的双语评审稿，官网完整文档见 [#46](https://github.com/lovelybowen/DarwinDex/issues/46)。
 
 ## 走查游客样例
 
