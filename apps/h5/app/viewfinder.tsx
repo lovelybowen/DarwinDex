@@ -1,4 +1,6 @@
 const paths = {
+  spark: 'M8 1h4v4h2v3h5v4h-5v3h-2v4H8v-4H6v-3H1V8h5V5h2z',
+  gem: 'M4 2h12v2h2v3h2v2h-2v2h-2v2h-2v2h-2v3H8v-3H6v-2H4v-2H2V9H0V7h2V4h2zM7 5v2H5v2h2v2h2v2h2v-2h2V9h2V7h-2V5z',
   warning: 'M8 1h4v3h2v3h2v4h2v3h2v4H0v-4h2v-3h2V7h2V4h2zM9 6h2v6H9zM9 14h2v2H9z',
   profile: 'M7 1h6v2h2v6h-2v2H7V9H5V3h2zM4 12h12v2h2v5H2v-5h2z',
   filter: 'M1 4h4V2h3v2h11v2H8v2H5V6H1zM1 10h11V8h3v2h4v2h-4v2h-3v-2H1zM1 16h6v-2h3v2h9v2h-9v2H7v-2H1z',

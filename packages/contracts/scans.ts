@@ -362,3 +362,49 @@ export const dexPage = createRoute({
     ...failures,
   },
 })
+
+const count = z.number().int().nonnegative()
+export const GrowthSummary = z
+  .object({
+    joinedOn: z.iso.date(),
+    serverTime: ScannerState.shape.serverTime,
+    nextDeadline: z.iso.datetime({ offset: true }).nullable(),
+    resetAt: ScannerState.shape.resetAt,
+    allowance: count,
+    dailyRemaining: count,
+    extraRemaining: count,
+    species: count,
+    rare: count,
+    cards: count,
+    unread: z.boolean(),
+    level: CollectionReceipt.shape.level,
+    totalXp: count,
+    progress: count,
+    nextLevelXp: CollectionReceipt.shape.nextLevelXp,
+    rewards: z.object({
+      common: count,
+      uncommon: count,
+      rare: count,
+      epic: count,
+      legendary: count,
+      first: count,
+    }),
+    streak: count,
+    longest: count,
+    days: z
+      .array(z.object({ date: z.iso.date(), explored: z.boolean() }))
+      .length(7)
+      .describe('Oldest first, ending with today in the account time zone'),
+  })
+  .openapi('GrowthSummary')
+
+export const growthSummary = createRoute({
+  method: 'get',
+  path: '/v1/player/growth',
+  security,
+  request: { headers },
+  responses: {
+    200: reply('Current XP, level, holdings and seven account days', GrowthSummary),
+    ...failures,
+  },
+})

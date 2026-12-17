@@ -1,3 +1,4 @@
+import { summary } from './growth'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import type { Decision } from '../apps/h5/app/collection-client'
@@ -19,6 +20,7 @@ async function camera(
   mode: 'denied' | 'live' | 'missing' | 'late' | 'basic' | 'unknown' | 'front',
 ) {
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
+  await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await page.route('**/v1/player/dex*', (route) =>
     route.fulfill({
       json: {
@@ -109,7 +111,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await page.getByRole('button', { name: 'PROFILE' }).click()
   await expect(page.getByText(player.email)).toBeVisible()
-  await page.getByText('Back to scanner').click()
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByRole('button', { name: 'TRY AGAIN' })).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('allow')))
   await page.getByRole('button', { name: 'TRY AGAIN' }).click()
@@ -150,7 +152,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await page.getByText('PROFILE', { exact: true }).click()
   await expect(html).toHaveAttribute('data-released', '"ended"')
   await context.setOffline(false)
-  await page.getByText('Back to scanner').click()
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await page.getByText('SCAN takes and sends one photo.').click()
   await expect(page.getByText(/Authorized admins/)).toBeVisible()
   expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length])).toEqual([[], 0])
@@ -284,6 +286,7 @@ for (const lost of [false, true])
       await camera(page, 'live')
       await page.unroute('**/v1/player/session')
       await page.unroute('**/v1/player/dex*')
+      await page.unroute('**/v1/player/growth')
       await page.unroute('**/v1/player/scanner?*')
       await page.goto('/')
       await page.getByLabel('Email address').fill(email)
@@ -403,6 +406,13 @@ for (const lost of [false, true])
       await page.reload()
       await expect(page.getByText('4/5')).toBeVisible()
       await expect(page.getByText('NEW SPECIES!')).toHaveCount(0)
+      await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+      await page.getByRole('button', { name: /60 \/ 100 XP/ }).click()
+      await expect(page.getByRole('dialog')).toContainText('40 XP to go')
+      await page.getByRole('button', { name: 'CLOSE' }).click()
+      await page.getByRole('button', { name: /Streak.*1 day/ }).click()
+      await expect(page.getByRole('heading', { name: '1 day in a row' })).toBeVisible()
+      await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
       await page.getByRole('button', { name: 'DEX', exact: true }).click()
       await expect(page.locator('article').getByText('NEW')).toBeVisible()
       await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 1024)
@@ -1037,7 +1047,7 @@ test('waiting from the tap includes upload time and exits only at 60 seconds wit
   await expect(page.getByText('38%')).toBeVisible()
   await page.getByRole('button', { name: 'Profile', exact: true }).click()
   await expect(page.getByText(player.email)).toBeVisible()
-  await page.getByText('Back to scanner').click()
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByText('KEEP WAITING')).toBeVisible()
   expect(writes).toEqual(['POST', 'PUT', 'POST'])
 })
@@ -1231,7 +1241,7 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({ json: scannerState({ active: receipt(), dailyRemaining: 4 }) }),
   )
-  await page.getByText('Back to scanner').click()
+  await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByText('38%')).toBeVisible()
   await expect(page.getByText('KEEP WAITING')).toBeVisible()
   await expect(page.getByText(/Receipt not confirmed/)).toHaveCount(0)
@@ -1360,7 +1370,7 @@ test('disconnect during PUT keeps the frozen frame and reconnect checks the slot
   expect(writes).toBe(0)
 })
 
-async function pendingDiscard(
+async function pendingCard(
   page: Page,
   exhausted = false,
   restoring?: { id: string; submissionId: string; cardId: string; progress: Promise<void> },
@@ -1450,13 +1460,13 @@ for (const disconnect of [false, true])
       ? 'discard recovers on reconnect when the sender closes without a receipt'
       : 'discard hides a frozen photo in a restoring tab before the progress reply arrives',
     async ({ page, context }) => {
-      const source = await pendingDiscard(page)
+      const source = await pendingCard(page)
       const other = await context.newPage()
       let resume!: () => void
       const progress = new Promise<void>((resolve) => {
         resume = resolve
       })
-      const restored = await pendingDiscard(other, false, { ...source, progress })
+      const restored = await pendingCard(other, false, { ...source, progress })
       const photo = other.getByAltText('Frozen photo')
       await expect(photo).toBeVisible()
       await page.route('**/cards/' + source.cardId + '/discard', async (r) => {
@@ -1499,7 +1509,7 @@ for (const english of [true, false])
     async ({ page, context }) => {
       if (!english)
         await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
-      const { writes } = await pendingDiscard(page)
+      const { writes } = await pendingCard(page)
       const entry = page.getByRole('button', { name: english ? 'DISCARD' : '丢弃', exact: true })
       const sheet = page.getByRole('dialog')
       const keep = sheet.getByRole('button', { name: english ? 'BACK TO CARD' : '返回卡片' })
@@ -1552,7 +1562,7 @@ for (const english of [true, false])
 test('discard waits for explicit confirmation, recovers a lost reply and returns to the final summary', async ({
   page,
 }) => {
-  const { cardId, writes, commit } = await pendingDiscard(page, true)
+  const { cardId, writes, commit } = await pendingCard(page, true)
   let finish!: () => void
   const wait = new Promise<void>((resolve) => {
     finish = resolve
@@ -1596,7 +1606,7 @@ test('discard waits for explicit confirmation, recovers a lost reply and returns
 test('collection at expiry closes a stale discard prompt without deleting the card', async ({
   page,
 }) => {
-  const { cardId, writes } = await pendingDiscard(page)
+  const { cardId, writes } = await pendingCard(page)
   await page.route('**/v1/player/cards/' + cardId + '?*', (r) =>
     r.fulfill({
       json: {
@@ -1631,3 +1641,52 @@ test('collection at expiry closes a stale discard prompt without deleting the ca
   await expect(page.getByRole('button', { name: 'DISCARD' })).toHaveCount(0)
   expect(writes).toEqual([])
 })
+
+for (const first of [true, false]) {
+  test(
+    'growth shows a single manual upgrade ' +
+      (first ? 'with first discovery' : 'for a repeat collection'),
+    async ({ page }) => {
+      const { cardId, commit, writes } = await pendingCard(page)
+      await page.route('**/cards/' + cardId + '/save', (r) => {
+        commit()
+        return r.fulfill({
+          json: {
+            id: cardId,
+            status: 'collected',
+            original: true,
+            expiresAt: '2026-12-15T12:30:00Z',
+            receipt: {
+              method: 'manual',
+              collectedAt: '2026-12-15T12:29:10Z',
+              gameDay: '2026-12-15',
+              commonName: { zh: '家猫', en: 'Domestic Cat' },
+              rarity: 'common',
+              dailyXp: 10,
+              firstXp: first ? 50 : 0,
+              level: 2,
+              levelUp: true,
+              progress: first ? 20 : 0,
+              nextLevelXp: 200,
+              totalXp: first ? 120 : 100,
+              copies: first ? 1 : 2,
+              collectedSpecies: 2,
+              openSpecies: 36,
+            },
+          } satisfies Decision,
+        })
+      })
+      await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
+      await expect(page.locator('header')).toHaveText(first ? 'FIRST DISCOVERY' : 'LEVEL UP')
+      await expect(page.getByText('LEVEL 2!')).toBeVisible()
+      await expect(page.getByText(first ? '+60 XP' : '+10 XP')).toBeVisible()
+      await expect(page.getByText(first ? '20 / 200 XP' : '0 / 200 XP')).toBeVisible()
+      await expect(page.getByText('2/36')).toBeVisible()
+      await page.getByRole('button', { name: 'CONTINUE' }).click()
+      await expect(page.locator('video')).toBeVisible()
+      await page.reload()
+      await expect(page.locator('video')).toBeVisible()
+      expect(writes).toHaveLength(1)
+    },
+  )
+}

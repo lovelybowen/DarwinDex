@@ -6,7 +6,8 @@ import { api, usePlayerSession, usePlayerTabs } from './player-session'
 import { Dex } from './dex'
 import { ScanFlow } from './scan-flow'
 import { Handheld } from './handheld'
-import { Fox, Policy, Mail, Lock } from './sign-in-content'
+import { Profile } from './profile'
+import { Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
 
 type Challenge = { id: string; resendAt: number; expiresAt: number }
@@ -179,11 +180,6 @@ function SignIn({
         }}
       />
     )
-  const backToCamera = (
-    <button type="button" disabled={busy} onClick={() => setScreen('scanner')}>
-      {tr('返回取景', 'Back to scanner')}
-    </button>
-  )
   if (player && screen === 'dex')
     return (
       <Dex
@@ -196,36 +192,20 @@ function SignIn({
     )
   if (player)
     return (
-      <Handheld
+      <Profile
+        player={player}
         english={english}
-        title={tr('个人资料', 'PROFILE')}
-        blocked={error === 'logout'}
-        secondary={backToCamera}
-        primary={
-          <button data-key="neutral" type="button" disabled={busy} onClick={() => submit('logout')}>
-            {tr('退出登录', 'Sign out')}
-          </button>
-        }
-      >
-        <section className={s.profile}>
-          <Fox label={tr('像素狐狸', 'Pixel fox')} />
-          <h1>{player.nickname}</h1>
-          <p>{player.email}</p>
-          <p>
-            {tr('游戏时区', 'Game time zone')} · {player.timeZone}
-          </p>
-          <button
-            lang={english ? 'zh-CN' : 'en'}
-            onClick={() => {
-              saveLanguage(english ? 'zh' : 'en')
-              setEnglish(!english)
-            }}
-          >
-            {tr('English', '简体中文')}
-          </button>
-          {alert}
-        </section>
-      </Handheld>
+        signIn={expireSession}
+        busy={busy}
+        notice={alert}
+        scan={() => setScreen('scanner')}
+        dex={() => setScreen('dex')}
+        logout={() => submit('logout')}
+        changeLanguage={() => {
+          saveLanguage(english ? 'zh' : 'en')
+          setEnglish(!english)
+        }}
+      />
     )
   if (challenge) {
     const countdown = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
