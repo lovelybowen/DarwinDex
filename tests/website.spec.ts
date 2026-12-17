@@ -132,13 +132,29 @@ test('www and H5 share only the language choice, replacing an older app-only val
   await context.addCookies([{ url: player, name: 'darwindex_language', value: 'en' }])
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (url.pathname === '/v1/player/session') {
+    const scanner = url.pathname === '/v1/player/scanner'
+    if (url.pathname === '/v1/player/session' || scanner) {
       return route.fulfill({
         headers: {
           'access-control-allow-origin': new URL(player).origin,
           'access-control-allow-credentials': 'true',
         },
-        json: { player: { email: 'test@example.test', nickname: 'Test', timeZone: 'UTC' } },
+        json: scanner
+          ? {
+              allowance: 5,
+              remaining: 5,
+              restriction: null,
+              active: null,
+              resetAt: '2026-12-18T00:00:00Z',
+            }
+          : {
+              player: {
+                id: '77192a59-50be-4c48-ad54-5e104508a8e1',
+                email: 'test@example.test',
+                nickname: 'Test',
+                timeZone: 'UTC',
+              },
+            },
       })
     }
     const local =
