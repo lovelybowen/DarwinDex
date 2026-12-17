@@ -46,15 +46,17 @@ def main():
     require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/master"
             and os.environ["GITHUB_EVENT_NAME"] in {"schedule", "workflow_dispatch"}, "Unexpected event")
     run_id = int(os.environ["GITHUB_RUN_ID"])
-    # A queued successor has no outcome yet and cannot supersede this incident.
-    previous = latest_completed()
+    # Concurrent runs are serialized. A newer queued run may be cancelled
+    # before we finish, so only a retry can supersede a recorded outcome.
+    attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    previous = latest_completed() if attempt > 1 else None
     if previous and previous["run_number"] > int(os.environ["GITHUB_RUN_NUMBER"]):
         print("Superseded nightly run")
         return
     issues = pages("issues?state=open&creator=github-actions%5Bbot%5D&per_page=100")
     results = json.loads(os.environ["RESULTS"])
     for job in ("regression", "browsers"):
-        track(job, results[job]["result"], run_id, int(os.environ["GITHUB_RUN_ATTEMPT"]),
+        track(job, results[job]["result"], run_id, attempt,
               os.environ["GITHUB_SHA"], issues)
 
 
