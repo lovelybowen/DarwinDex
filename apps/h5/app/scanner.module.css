@@ -132,15 +132,18 @@
 }
 .notice {
   position: absolute;
-  bottom: 14px;
+  bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 2 * var(--pad));
+  width: calc(100% - 52px);
   max-width: 370px;
-  max-height: 43%;
+  max-height: calc(49% - 44px);
   overflow: auto;
   scrollbar-width: thin;
-  background: var(--canvas);
+  background:
+    linear-gradient(var(--canvas), var(--canvas)) bottom/100% 8px no-repeat local,
+    linear-gradient(transparent, var(--panel-highlight)) bottom/100% 8px no-repeat scroll,
+    var(--canvas);
   border-radius: var(--key);
   padding: 9px 12px;
   text-wrap: pretty;
@@ -153,13 +156,14 @@
 }
 .notice button[type] {
   padding-inline: 6px;
+  text-decoration: underline;
 }
 .notice button:focus-visible {
   outline-offset: -3px;
 }
 .notice:has(button) {
   width: max-content;
-  max-width: calc(100% - 2 * var(--pad));
+  max-width: calc(100% - 52px);
   bottom: 28px;
   padding: 0 6px;
 }
@@ -180,7 +184,6 @@
     grid-row: 1;
   }
   .notice {
-    bottom: 6px;
     padding: 6px 9px;
   }
   .finder::after {

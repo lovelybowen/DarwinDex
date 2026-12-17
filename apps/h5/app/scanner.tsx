@@ -18,6 +18,10 @@ export function Scanner({ english, returning, navigate }: Props) {
   const opening = state === 'opening'
   const unsupported = state === 'unsupported'
   const [link, setLink] = useState('')
+  const feedback = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    feedback.current?.scrollIntoView({ block: 'nearest' })
+  }, [link])
   const [details, setDetails] = useState(!returning)
   const [online, setOnline] = useState(true)
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
@@ -34,6 +38,7 @@ export function Scanner({ english, returning, navigate }: Props) {
   }, [])
 
   async function copyLink() {
+    setLink('')
     const url = new URL('/', window.location.origin).href
     try {
       await navigator.clipboard.writeText(url)
@@ -202,7 +207,11 @@ export function Scanner({ english, returning, navigate }: Props) {
                 '用同一邮箱登录即可查看收藏。本次未扣次数。',
                 'Sign in with the same email to see your collection. No scan was used.',
               )}
-              {link && <p role="status">{link}</p>}
+              {link && (
+                <p ref={feedback} role="status">
+                  {link}
+                </p>
+              )}
             </div>
           ) : (
             !opening && (

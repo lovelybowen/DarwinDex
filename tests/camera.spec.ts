@@ -147,13 +147,15 @@ test('unsupported browser copies only the landing URL and offers manual copy', a
       },
     })
   })
+  await page.setViewportSize({ width: 640, height: 320 })
   await page.goto('/?private=hidden#secret')
   await expect(page.getByText(/Safari or Chrome/)).toBeVisible()
   const copy = page.getByText('COPY PAGE LINK')
   await copy.click()
-  await expect(page.getByText('Link copied.')).toBeVisible()
+  await expect(page.getByText('Link copied.')).toBeInViewport({ ratio: 1 })
   await expect(page).toHaveTitle(new URL('/', page.url()).href)
   await copy.click()
+  await expect(page.getByText(/manually/)).toBeInViewport({ ratio: 1 })
   await expect(page.getByText(/manually/)).not.toContainText('hidden')
   await expect(page.locator('input[type=file]')).toHaveCount(0)
 })
@@ -224,6 +226,11 @@ for (const locale of ['zh-CN', 'en'])
     ] as const) {
       await page.setViewportSize({ width, height })
       await expect(notice).toBeInViewport({ ratio: 1 })
+      const frame = (await video.boundingBox())!
+      const hint = (await notice.boundingBox())!
+      expect(hint.y).toBeGreaterThan(frame.y + frame.height * 0.51 + 12)
+      expect(hint.y + hint.height).toBeLessThan(frame.y + frame.height - 19)
+      expect(hint.x).toBeGreaterThan(frame.x + 19)
       await expect(page.getByRole('button', { name: /^(PROFILE|个人资料)$/ })).toBeInViewport({
         ratio: 1,
       })
