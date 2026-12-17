@@ -96,7 +96,7 @@ spacing:
   action-min: 56px
   console-header: 57px
   console-footer: 100px
-  console-footer-secondary: 142px
+  console-footer-secondary: 174px
   indicator: 13px
 components:
   screen:

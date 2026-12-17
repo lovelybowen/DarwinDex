@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
-import { Fox, Policy } from './sign-in-content'
+import { Handheld } from './handheld'
+import { Fox, Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
 
 const api = createFetch<paths>({
@@ -41,21 +42,17 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
+  const [closed, setClosed] = useState(false)
+  const [emailValid, setEmailValid] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState<Challenge>()
   const [now, setNow] = useState(0)
-  const [policy, setPolicy] = useState('')
   const tr = (zh: string, en: string) => (english ? en : zh)
   const messages: Record<string, string> = {
     invalid_request: tr('请检查输入后重试。', 'Check your entry and try again.'),
     wrong_code: tr('验证码错误，请重新输入。', 'Incorrect code. Try again.'),
     expired_code: tr('验证码已失效，请重新发送。', 'Code expired. Request a new one.'),
-    registration_closed: tr(
-      '新注册已关闭。已有账号仍可登录。',
-      'Registration is closed. Existing players can still sign in.',
-    ),
-    disabled: tr('此账号已停用。请联系管理员。', 'Account disabled. Contact support.'),
     not_admitted: tr(
       '未通过成年或地区准入核验，无法注册或扫描。',
       'You do not meet the eligibility requirements for registration or scanning.',
@@ -69,9 +66,6 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
   useEffect(() => {
     const preferred = document.cookie.match(/(?:^|; )darwindex_language=(zh|en)(?:;|$)/)?.[1]
     setEnglish(preferred ? preferred === 'en' : !navigator.language.toLowerCase().startsWith('zh'))
-    const update = () => setPolicy(location.hash.slice(1))
-    update()
-    window.addEventListener('hashchange', update)
     const controller = new AbortController()
     api
       .GET('/v1/player/session', { signal: controller.signal })
@@ -87,7 +81,6 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       })
     return () => {
       controller.abort()
-      window.removeEventListener('hashchange', update)
     }
   }, [])
   useEffect(() => {
@@ -138,11 +131,14 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
         if (error) {
           if (error.code === 'expired_code') setChallenge({ ...challenge, expiresAt: 0 })
           if (response.status === 403) resetChallenge()
+          if (error.code === 'registration_closed') return setClosed(true)
           return setError(error.code)
         }
         resetChallenge()
         setAgreed(false)
         setEmail('')
+        setEmailValid(false)
+        setClosed(false)
         setPlayer(data.player)
         notifyTabs()
       }
@@ -165,12 +161,21 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       </p>
     )
   )
-  return (
-    <main className={s.shell} lang={english ? 'en' : 'zh-CN'}>
-      {policy === 'privacy' || policy === 'terms' ? (
-        <Policy privacy={policy === 'privacy'} tr={tr} />
-      ) : player ? (
-        <section>
+  const signIn = tr('登录', 'SIGN IN')
+  const title = challenge ? tr('验证邮箱', 'VERIFY EMAIL') : signIn
+  const blocked = ['unavailable', 'forbidden', 'disabled', 'not_admitted'].includes(error)
+  if (player)
+    return (
+      <Handheld
+        english={english}
+        title={tr('个人资料', 'PROFILE')}
+        primary={
+          <button data-key="neutral" type="button" disabled={busy} onClick={() => submit('logout')}>
+            {tr('退出登录', 'Sign out')}
+          </button>
+        }
+      >
+        <section className={s.profile}>
           <Fox label={tr('像素狐狸', 'Pixel fox')} />
           <h1>{player.nickname}</h1>
           <p>{player.email}</p>
@@ -194,109 +199,265 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
             {tr('English', '简体中文')}
           </button>
           {alert}
-          <button type="button" disabled={busy} onClick={() => submit('logout')}>
-            {tr('退出登录', 'Sign out')}
-          </button>
         </section>
-      ) : (
+      </Handheld>
+    )
+  if (challenge) {
+    const countdown = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
+    const wait = tr(countdown + ' 后可重新发送。', 'You can request a new code in ' + countdown + '.')
+    const resend = tr('重新发送', 'RESEND CODE')
+    return (
+      <Handheld
+        key="challenge"
+        english={english}
+        title={title}
+        blocked={blocked}
+        secondary={
+          <button type="button" disabled={busy} onClick={resetChallenge}>
+            {tr('修改邮箱', 'Change email')}
+          </button>
+        }
+        primary={
+          expired ? (
+            <button
+              data-key="primary"
+              type="button"
+              disabled={busy || remaining > 0}
+              onClick={() => submit('send')}
+            >
+              {resend}
+              {remaining > 0 && ' · ' + countdown}
+            </button>
+          ) : (
+            <button form="verify" type="submit" disabled={busy || code.length !== 6}>
+              {tr('验证登录', 'VERIFY EMAIL')}
+            </button>
+          )
+        }
+      >
         <form
+          id="verify"
+          className={s.form}
+          aria-busy={busy}
           onSubmit={(e) => {
             e.preventDefault()
-            void submit(challenge ? 'verify' : 'send')
+            if (!expired && code.length === 6) void submit('verify')
           }}
-          aria-busy={busy}
         >
-          {challenge ? (
-            <>
-              <h1>{tr('验证邮箱', 'Verify email')}</h1>
-              <p>
-                {tr('验证码已发送至', 'Code sent to')} <strong>{email}</strong>
-              </p>
-              <label>
-                {tr('六位验证码', '6-digit code')}
-                <input
-                  key="code"
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  placeholder="000000"
-                  required
-                  value={code}
-                  disabled={busy || expired}
-                  onChange={(e) => {
-                    setCode(e.target.value.replace(/\D/g, ''))
-                    setError('')
-                  }}
-                />
-              </label>
-              <p>
-                {tr(
-                  '验证码 10 分钟内有效。请使用最新一封邮件中的验证码。',
-                  'Use the latest code within 10 minutes.',
-                )}
-              </p>
-              {alert}
-              <button className={s.primary} disabled={busy || expired || code.length !== 6}>
-                {tr('验证登录', 'Verify code')}
-              </button>
-              <button type="button" disabled={busy || remaining > 0} onClick={() => submit('send')}>
-                {tr('重新发送', 'Resend code')}
-                {remaining > 0 ? ' · ' + remaining + 's' : ''}
-              </button>
-              <button type="button" disabled={busy} onClick={resetChallenge}>
-                {tr('修改邮箱', 'Change email')}
-              </button>
-            </>
+          <div className={s.spot} data-expanded={!!expired}>
+            <Mail />
+            <h1>{tr('请查收邮件', 'Check your inbox')}</h1>
+            <p>
+              {tr('输入发送到以下邮箱的验证码', 'Enter the code we sent to')}
+              <br />
+              <span>{email}</span>
+            </p>
+          </div>
+          <section className={s.box}>
+            <label className={s.label} htmlFor="code">
+              {tr('六位验证码', 'Email code')}
+            </label>
+            <div className={s.digits}>
+              <input
+                id="code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                value={code}
+                disabled={busy || expired}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, ''))
+                  setError('')
+                }}
+              />
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} aria-hidden>
+                  {code[i]}
+                </span>
+              ))}
+            </div>
+            {alert}
+            {!expired &&
+              (remaining > 0 ? (
+                <p className={s.sub}>{wait}</p>
+              ) : (
+                <button
+                  type="button"
+                  className={s.resend}
+                  disabled={busy}
+                  onClick={() => submit('send')}
+                >
+                  {resend}
+                </button>
+              ))}
+          </section>
+          <p className={s.sub}>
+            {tr(
+              '没有收到邮件？请检查垃圾邮件文件夹。',
+              'Check your spam folder if you can’t find the message.',
+            )}
+          </p>
+        </form>
+      </Handheld>
+    )
+  }
+  function backToSignIn() {
+    setClosed(false)
+    setEmail('')
+    setEmailValid(false)
+    setAgreed(false)
+    resetChallenge()
+  }
+  if (error === 'disabled')
+    return (
+      <Handheld
+        key="disabled"
+        english={english}
+        title={signIn}
+        blocked
+        secondary={<Policy tr={tr} privacyOnly />}
+        primary={
+          <button type="button" data-key="neutral" onClick={backToSignIn}>
+            {tr('返回登录', 'BACK TO SIGN IN')}
+          </button>
+        }
+      >
+        <div className={s.form}>
+          <div className={s.spot} data-expanded="true">
+            <Lock disabled />
+            <h1>{tr('账号已停用', 'Account disabled')}</h1>
+            <p>
+              {tr(
+                '此账号暂时无法登录或进行新扫描。',
+                'Sign-in and new scans are unavailable for this account.',
+              )}
+            </p>
+          </div>
+          <div className={s.saved}>
+            {tr(
+              '你的收藏仍然保留。恢复使用后请重新登录查看卡片。',
+              'Your collection is still saved. If access is restored, sign in again to see your cards.',
+            )}
+          </div>
+        </div>
+      </Handheld>
+    )
+
+  const website = process.env.NEXT_PUBLIC_WEBSITE_URL
+  const back = website ? (
+    <a href={website}>{tr('返回官网', 'Back to website')}</a>
+  ) : (
+    <button type="button" onClick={backToSignIn}>
+      {tr('返回登录', 'Back to sign in')}
+    </button>
+  )
+  const address = (
+    <input
+      className={s.field}
+      id="address"
+      type="email"
+      required
+      autoComplete="email"
+      maxLength={254}
+      value={email}
+      disabled={busy}
+      onChange={(e) => {
+        setEmail(e.target.value)
+        setEmailValid(e.target.validity.valid)
+        setError('')
+      }}
+    />
+  )
+  return (
+    <Handheld
+      key={closed ? 'closed' : 'email'}
+      english={english}
+      title={title}
+      blocked={blocked}
+      secondary={closed && back}
+      primary={
+        <button type="submit" form="email" disabled={busy || !agreed || !emailValid}>
+          {closed ? (
+            tr('发送验证码', 'SEND CODE')
           ) : (
             <>
-              <h1>{tr('邮箱登录', 'Email sign-in')}</h1>
-              <p>
-                {tr(
-                  '仅限符合所在地区准入条件的成年人。首次验证通过后自动创建账号。',
-                  'For eligible adults only. Your first successful verification creates your account.',
-                )}
-              </p>
-              <label>
-                {tr('邮箱地址', 'Email address')}
-                <input
-                  key="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  disabled={busy}
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setError('')
-                  }}
-                />
-              </label>
-              <label className={s.agreement}>
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  disabled={busy}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                />
-                {tr(
-                  '我已成年，已阅读隐私政策并同意用户协议。',
-                  'I am an adult, have read the Privacy Policy and agree to the Terms of Use.',
-                )}
-              </label>
-              <nav>
-                <a href="#privacy">{tr('隐私政策', 'Privacy Policy')}</a>
-                <a href="#terms">{tr('用户协议', 'Terms of Use')}</a>
-              </nav>
-              {alert}
-              <button className={s.primary} disabled={!agreed || busy || !email.trim()}>
-                {tr('发送验证码', 'Send code')}
-              </button>
+              <Mail />
+              {tr('发送验证码', 'EMAIL ME A CODE')}
             </>
           )}
-        </form>
-      )}
-    </main>
+        </button>
+      }
+    >
+      <form
+        id="email"
+        className={s.form}
+        aria-busy={busy}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit('send')
+        }}
+      >
+        {closed ? (
+          <>
+            <div className={s.spot} data-expanded="true">
+              <Lock />
+              <h1>{tr('暂停注册', 'Registration paused')}</h1>
+              <p>{tr('已有账号仍可登录。', 'Existing players can sign in.')}</p>
+            </div>
+            <section className={s.box}>
+              <label className={s.label} htmlFor="address">
+                {tr('账号邮箱', 'Account email')}
+              </label>
+              {address}
+              <p className={s.sub}>
+                {tr(
+                  '仅限成年人。验证码将发送到注册邮箱。',
+                  'For adults only. A code will be sent to your registered email.',
+                )}
+              </p>
+              {alert}
+            </section>
+            <Policy tr={tr} />
+          </>
+        ) : (
+          <>
+            <div className={s.art}>
+              <img alt={tr('森林中的橘猫', 'Orange cat in a forest')} src="/sign-in-cat.webp" />
+            </div>
+            <div className={s.intro}>
+              <h1>{tr('开始探索', 'Start exploring')}</h1>
+              <p>
+                {tr('仅限成年人。', 'For adults only.')}
+                <br />
+                {tr('通过邮箱登录或注册。', 'Sign in or register by email.')}
+              </p>
+              <section className={s.box}>
+                <label className={s.label} htmlFor="address">
+                  {tr('邮箱地址', 'Email address')}
+                </label>
+                {address}
+                <p className={s.sub}>{tr('我们会发送一次性验证码。', 'We’ll send a one-time code.')}</p>
+                <label className={s.agreement}>
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    disabled={busy}
+                    required
+                    onChange={(e) => setAgreed(e.target.checked)}
+                  />
+                  <span>
+                    {tr('我已成年并同意用户协议。', 'I am an adult and agree to the Terms of Use.')}
+                  </span>
+                </label>
+                {alert}
+              </section>
+              <Policy tr={tr} />
+            </div>
+          </>
+        )}
+      </form>
+    </Handheld>
   )
 }
