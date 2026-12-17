@@ -114,7 +114,7 @@
 
 ## 生产配置与后续验收
 
-[第五阶段记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)覆盖[基础资源配置](production.md#resources)。[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)承接 UAT-01、02、04、20 的首批生产验证。业务三端先行，官网待权限隔离。配置记录不计入 UAT 通过数。
+[第五阶段记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)覆盖[基础资源配置](production.md#resources)。[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)承接 UAT-01、02、04、20 的首批生产验证。官网与业务应用按 [ADR 0014](../adr/0014-shared-vercel-team.md) 共用团队并分别发布。配置记录不计入 UAT 通过数。
 
 | 承接任务 | 已核对 | 仍需提交的证据 |
 | --- | --- | --- |
@@ -131,7 +131,7 @@
 | 跨场景故事 | 关联验收 | 承接任务 |
 | --- | --- | --- |
 | 54 · 离线恢复与核账 | UAT-07、UAT-14、UAT-35 | [D16]、[D19]、[D54]、[D57]、[D58] |
-| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122) |
+| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117)、[自动关单 #119](https://github.com/lovelybowen/DarwinDex/issues/119)、[首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)、[官网发布决定 #124](https://github.com/lovelybowen/DarwinDex/issues/124) |
 | 56 · 删除、撤权和恢复 | UAT-23、UAT-31、UAT-33、UAT-39 | [D37]、[D57]、[D60] |
 | 57 · 发布决策 | UAT-24、UAT-25、UAT-36、UAT-51 | [D52]、[D55]、[D56]、[D58]、[D59]、[D60] |
 

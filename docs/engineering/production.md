@@ -2,9 +2,9 @@
 
 [ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) · [验收追踪](darwindex-1.0-acceptance.md#production)
 
-**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次迁移后关闭并回读。管理员单独授权。官网等待独立发布权限。域名可访问、账号准入和完整业务验收分别记录。
+**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次迁移后关闭并回读。管理员单独授权。[官网与业务应用共用现有 Vercel 团队](../adr/0014-shared-vercel-team.md)。域名可访问、账号准入和完整业务验收分别记录。
 
-API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 `/revision.json` 返回应用名及 `bootstrap: true`，此时根路径仍可返回 404。实际发布版本、运行结果和开关状态以 [#122](https://github.com/lovelybowen/DarwinDex/issues/122) 记录为准。官网继续保留 404，不能用业务令牌启用官网通道。
+首次发布前为每个项目初始化无业务数据的静态回退目标。此时 `/revision.json` 返回应用名及 `bootstrap: true`，根路径仍可返回 404。发布后核对应用名和实际运行提交。发布版本、运行结果和开关状态见 [#122](https://github.com/lovelybowen/DarwinDex/issues/122)。
 
 <a id="resources"></a>
 
@@ -36,7 +36,9 @@ API、H5 与 Admin 已初始化无业务数据的静态回退目标。各自的 
 
 表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，每次发布前核对连接和迁移计划。
 
-两组长期 `VERCEL_TOKEN` 分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
+两个 GitHub 环境分别配置 `VERCEL_TOKEN`，使用同一个 `VERCEL_TEAM_ID`。团队令牌可能访问其他项目。官网作业只指定 `WWW_PROJECT_ID`，不注入数据库、邮件或存储凭据。
+
+`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
 
 Vercel Production 已配置下列业务变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
 
