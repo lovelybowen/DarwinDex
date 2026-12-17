@@ -41,7 +41,7 @@ class EventTests(unittest.TestCase):
             self.assertEqual(prod.validate("release", event, SHA, "refs/tags/" + TAG), TAG)
 
     def test_website_uses_whole_diff_from_live_commit(self):
-        for path, expected in [("docs/page.md", False), ("apps/admin/index.ts", False),
+        for path, expected in [("playwright.config.ts", False), ("docs/page.md", False), ("apps/admin/index.ts", False),
                                ("apps/api/index.ts", False), ("supabase/schema.sql", False),
                                ("apps/www/page.ts", True), ("packages/design/tokens.css", True),
                                ("apps/h5/a\0package-lock.json", True), ("unknown", True)]:

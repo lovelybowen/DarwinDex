@@ -106,3 +106,45 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
                 self.assertNotIn("@darwindex/api", result.stdout)
                 self.assertNotIn("@darwindex/admin", result.stdout)
                 self.assertIn(f"| {code} |", result.stdout)
+
+
+class LocalTierTests(unittest.TestCase):
+    def test_full_diff_selects_tier_and_manual_escalation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=ci@example.test",
+                                "-c", "commit.gpgsign=false", *args], cwd=root, check=True)
+
+            git("init", "-q")
+            (root / "ci").mkdir()
+            (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
+            (root / "ci/baseline.sh").write_text('echo baseline\n')
+            (root / "ci/application.sh").write_text('echo "full $1"\n')
+            for name in ("npm", "node"):
+                binary = root / name
+                binary.write_text('#!/bin/bash\necho "$*"\n')
+                binary.chmod(0o755)
+            git("add", ".")
+            git("commit", "-qm", "base")
+            git("update-ref", "refs/remotes/origin/master", "HEAD")
+
+            def run(*args):
+                return subprocess.run(["bash", Path("ci/local.sh").resolve(), *args], cwd=root,
+                                      env={"PATH": f"{root}:/usr/bin:/bin"}, text=True,
+                                      capture_output=True, check=True).stdout
+
+            for path, expected in [("README.md", "Baseline complete"), ("apps/www/app/x.tsx", "run typecheck"),
+                                   ("apps/api/src/x.ts", "full application")]:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.touch()
+                git("add", ".")
+                git("commit", "-qm", "change")
+                output = run()
+                self.assertIn("baseline", output)
+                self.assertIn(expected, output)
+                if path.startswith("apps/www"):
+                    self.assertNotIn("full application", output)
+                    self.assertIn("full application", run("--full"))

@@ -70,7 +70,7 @@ def preflight(pr, *, changes=None):
     print(f"Acceptance evidence checked for #{issue}")
 
 
-def verification(number, head, *, metadata=False):
+def verification(number, head, *, metadata=False, expected_repo=REPO):
     sha = head["sha"]
     workflow, title, check = (("pr-metadata", "Metadata", "pr-metadata") if metadata
                               else ("verification", "Verify", "verification"))
@@ -78,7 +78,7 @@ def verification(number, head, *, metadata=False):
     require(runs["workflow_runs"], f"No {check} run for the reviewed head")
     run = runs["workflow_runs"][0]
     # GitHub can return an empty pull_requests array after deleting the source branch.
-    require(run["display_title"] == f"{title} PR #{number}" and run["head_repository"]["full_name"] == REPO
+    require(run["display_title"] == f"{title} PR #{number}" and run["head_repository"]["full_name"] == expected_repo
             and run["head_sha"] == sha and run["head_branch"] == head["ref"]
             and run["conclusion"] == "success", "Latest PR checks did not pass for this head")
     jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
