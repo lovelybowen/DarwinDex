@@ -228,8 +228,12 @@ export function Fox({ label }: { label: string }) {
 
 export function Mail() {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden>
-      <path fillRule="evenodd" d="M1 3H19V17H1ZM3 5L10 11L17 5H14L10 8L6 5Z" />
+    <svg viewBox="0 0 20 20" shapeRendering="crispEdges" aria-hidden>
+      <path
+        fillRule="evenodd"
+        d="M2 3H18V4H19V16H18V17H2V16H1V4H2Z
+           M3 5H5V7H7V9H9V10H11V9H13V7H15V5H17V8H15V10H13V12H11V13H9V12H7V10H5V8H3Z"
+      />
     </svg>
   )
 }
