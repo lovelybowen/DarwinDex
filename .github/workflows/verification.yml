@@ -1,18 +1,18 @@
 name: PR checks
-# Retargeting a PR is also an edit. Keep metadata-only runs separate
-# so they cannot cancel a code run or publish a skipped verification check.
-run-name: "${{ github.event.action == 'edited' && !github.event.changes.base && 'Metadata only' || 'Verify' }} PR #${{ github.event.pull_request.number }}"
+run-name: 'Verify PR #${{ github.event.pull_request.number }}'
 
+# Even an all-skipped edited run can displace the required check for the same SHA.
+# Keep edits exclusively in pr-metadata.yml.
 on:
   pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event.action == 'edited' && !github.event.changes.base && 'no-code' || 'verification' }}-${{ github.event.pull_request.number }}
+  group: verification-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
@@ -21,7 +21,6 @@ env:
 
 jobs:
   baseline:
-    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -48,7 +47,7 @@ jobs:
   application:
     needs: baseline
     if: >-
-      !cancelled() && needs.baseline.result != 'skipped' &&
+      !cancelled() &&
       (needs.baseline.outputs.scope == '' || contains(fromJSON(needs.baseline.outputs.scope), 'application'))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -65,7 +64,6 @@ jobs:
       - run: bash ci/application.sh
 
   dependencies:
-    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -77,8 +75,7 @@ jobs:
           comment-summary-in-pr: never
 
   verification:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'no-code-change' || 'verification' }}
-    if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
+    if: always()
     needs: [baseline, application, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

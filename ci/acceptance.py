@@ -58,7 +58,9 @@ def evidence(pr):
     return issue, summary
 
 
-def preflight(pr):
+def preflight(pr, *, changes=None):
+    require("base" not in (changes or {}),
+            "Base branch changed. Close and reopen this PR or push a new commit to verify against master.")
     body = pr.get("body") or ""
     if START not in body and END not in body:
         print("No automatic acceptance requested")
@@ -72,12 +74,9 @@ def verification(number, head, *, metadata=False):
     sha = head["sha"]
     workflow, title, check = (("pr-metadata", "Metadata", "pr-metadata") if metadata
                               else ("verification", "Verify", "verification"))
-    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=100",
-               "--paginate", "--slurp")
-    # Ignore only the explicit no-code events. Never fall back past a failed code run.
-    run = next((r for page in runs for r in page["workflow_runs"]
-                if metadata or r["display_title"] != f"Metadata only PR #{number}"), None)
-    require(run, "No verification run for the reviewed head")
+    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
+    require(runs["workflow_runs"], f"No {check} run for the reviewed head")
+    run = runs["workflow_runs"][0]
     # GitHub can return an empty pull_requests array after deleting the source branch.
     require(run["display_title"] == f"{title} PR #{number}" and run["head_repository"]["full_name"] == REPO
             and run["head_sha"] == sha and run["head_branch"] == head["ref"]
@@ -154,7 +153,7 @@ def accept(pr):
 if __name__ == "__main__":
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     if sys.argv[1:] == ["preflight"]:
-        preflight(event["pull_request"])
+        preflight(event["pull_request"], changes=event.get("changes"))
     else:
         require(len(sys.argv) == 1 and event["action"] == "closed"
                 and event["repository"]["full_name"] == REPO, "Expected a closed PR in DarwinDex")

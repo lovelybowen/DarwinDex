@@ -27,8 +27,6 @@ class AcceptanceTests(unittest.TestCase):
                           issue_dependencies_summary=dict(blocked_by=0))
         self.run = dict(id=15, display_title="Verify PR #120", head_repository=dict(full_name=ac.REPO),
                         head_sha=SHA, head_branch="ci/119-test", conclusion="success")
-        self.runs = [self.run]
-        self.older_runs = []
         self.metadata = dict(self.run, id=17, display_title="Metadata PR #120")
         self.job = dict(name="verification", conclusion="success", head_sha=SHA)
         self.comments = []
@@ -41,8 +39,6 @@ class AcceptanceTests(unittest.TestCase):
     def gh(self, *args, body=None):
         import json
         if args[0] == "api":
-            if "actions/workflows/" in args[1]:
-                self.assertEqual(args[2:], ("--paginate", "--slurp"))
             path = args[1].split("?")[0].removeprefix(f"repos/{ac.REPO}/")
             if path == "issues/119/dependencies/blocking":
                 self.reports += 1
@@ -50,9 +46,8 @@ class AcceptanceTests(unittest.TestCase):
                 "issues/77": {"state": "open"},
                 "issues/78": {"state": "closed"},
                 "pulls/120": self.pr, "issues/119": self.issue,
-                "actions/workflows/verification.yml/runs": [
-                    {"workflow_runs": self.runs}, {"workflow_runs": self.older_runs}],
-                "actions/workflows/pr-metadata.yml/runs": [{"workflow_runs": [self.metadata]}],
+                "actions/workflows/verification.yml/runs": {"workflow_runs": [self.run]},
+                "actions/workflows/pr-metadata.yml/runs": {"workflow_runs": [self.metadata]},
                 "actions/runs/17/jobs": {"jobs": [dict(self.job, name="pr-metadata")]},
                 "actions/runs/15/jobs": {"jobs": [self.job]},
                 "issues/119/comments": [self.comments],
@@ -90,17 +85,18 @@ class AcceptanceTests(unittest.TestCase):
                 ac.preflight(dict(PR, body=BODY + "\n" + directive))
         self.assertFalse(self.calls)
 
-    def test_metadata_edits_never_replace_code_verification(self):
-        self.older_runs.append(self.runs.pop())
-        self.runs.extend([dict(self.run, display_title="Metadata only PR #120", id=16)] * 100)
-        self.assertTrue(ac.verification(120, PR["head"]).endswith("/15"))
-        self.runs.insert(1, dict(self.run, conclusion="failure"))
+    def test_retarget_requires_fresh_code_checks_even_without_acceptance(self):
+        pr = dict(PR, body=None, merged=False)
+        ac.preflight(pr, changes={"body": {"from": BODY}})
+        with self.assertRaisesRegex(RuntimeError, "reopen"):
+            ac.preflight(pr, changes={"base": {"ref": {"from": "other"}}})
+        self.assertFalse(self.calls)
+
+    def test_metadata_success_cannot_replace_a_failed_code_run(self):
+        self.run["conclusion"] = "failure"
         with self.assertRaises(RuntimeError):
-            ac.verification(120, PR["head"])
-        del self.runs[1:]
-        self.older_runs.clear()
-        with self.assertRaises(RuntimeError):
-            ac.verification(120, PR["head"])
+            ac.accept(PR)
+        self.assertFalse(self.calls)
 
     def test_comment_before_close_and_replay(self):
         ac.accept(PR)
