@@ -3,6 +3,7 @@ import json
 from pathlib import PurePosixPath
 import sys
 
+REQUIRED = {"baseline", "dependencies"}
 OPTIONAL = {"application"}
 
 
@@ -26,10 +27,10 @@ def scope(raw):
 
 
 def report(needs):
-    expected = {"baseline"} | OPTIONAL
+    expected = REQUIRED | OPTIONAL
     if needs.keys() != expected:
         sys.exit(f"Missing or unexpected jobs: {sorted(expected ^ needs.keys())}")
-    required = {"baseline"}
+    required = REQUIRED.copy()
     if needs["baseline"]["result"] == "success":
         selected = json.loads(needs["baseline"]["outputs"]["scope"])
         if not isinstance(selected, list) or not set(selected) <= OPTIONAL:

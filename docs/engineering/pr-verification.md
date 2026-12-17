@@ -2,6 +2,12 @@
 
 每张 Issue 在一次开发会话中从最新 `origin/master` 新建独立分支。本地验证、评审通过后推送，向 `master` 创建一个 PR。禁止直接推送、强推或删除主干。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按目标分支和 PR 最新提交的完整差异选择检查。
 
+## 合入前的两项检查
+
+- **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 的 application 摘要查看各阶段的秒数和退出码。安装依赖和浏览器的时间见各自步骤，排队、清理与汇总另计。
+- **[pr-metadata](../../.github/workflows/pr-metadata.yml)** 只读核对[可选验收记录](../agents/issue-tracker.md#acceptance)。只有信息预检监听编辑事件。只改标题或正文时，正在运行或已完成的 verification 保持有效。若从其他目标分支改投 master，预检会提示关闭再重新打开该 PR，或推送新提交，以触发针对 master 的代码验证。验收信息错误只需更正描述，代码检查失败仍须修复代码或排查原运行。
+- **仓库设置**　master 规则集要求分支最新，以上两项均由 GitHub Actions 提供。保持依赖图和 Dependabot 告警开启。[CodeQL](../../.github/workflows/codeql.yml) 在主干更新和每周一 UTC 05:17 扫描 Actions、JavaScript/TypeScript 和 Python，也可手动运行。在 Security 查看结果，扫描不占用 PR 必需检查时间。
+
 ## 本地复验
 
 在干净的 Linux x64 检出中准备 Git、Bash、Python 3.12+、pip、Node.js 22.22+、curl 和 tar。以下命令检查已提交的改动。
@@ -42,7 +48,7 @@ bash ci/baseline.sh
    ```
 
 3. **变更与失败**　主干前进时同步最新 `origin/master` 并处理冲突。检查失败时从首个异常任务排查。更新已启用的 PR 前先取消自动合并。复核差异、重做受影响的独立评审和本地验证，推送后对新提交重新启用。若发现其他人推送，先暂停并复核，不能沿用旧的评审结论。
-4. **核验**　跟进到合并或具体阻塞。用 `gh pr view "$pr" --json state,headRefOid,autoMergeRequest,statusCheckRollup,mergeCommit` 核对实际状态、已评审的头提交、必需的 `verification` 和合并提交。只有范围外的任务可跳过。合并后由仓库删除远程工作分支。
+4. **核验**　跟进到合并或具体阻塞。用 `gh pr view "$pr" --json state,headRefOid,autoMergeRequest,statusCheckRollup,mergeCommit` 核对实际状态、已评审的头提交、必需的 `verification`、`pr-metadata` 和合并提交。只有范围外的任务可跳过。合并后由仓库删除远程工作分支。
 5. **验收**　已填写验收记录的 PR，合并后跟进 [Issue 验收](../agents/issue-tracker.md#acceptance)，在交付结果中附评论链接、关闭原因与直接解锁的任务。若没有评论或状态仍为开放，查明原因并处理，不以 PR 合入代替完成关单。
 
 按[发布规则](darwindex-1.0-architecture.md#ops)分别核对官网变更和业务应用的正式 GitHub Release。部署需查实际运行版本，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。

@@ -39,3 +39,49 @@ printf 'API_URL="%s"\\n' "$TEST_URL"
             result = self.load(url)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(result.stdout, "")
+
+
+class ApplicationChecks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.bin = self.root / "node_modules/.bin"
+        self.bin.mkdir(parents=True)
+
+    def stub(self, command, script):
+        path = self.bin / command
+        path.write_text("#!/bin/bash\n" + script + "\n")
+        path.chmod(0o755)
+
+    def test_rehearsal_includes_new_migrations_in_both_paths(self):
+        migrations = self.root / "supabase/migrations"
+        migrations.mkdir(parents=True)
+        (self.root / "tests").mkdir()
+        (self.root / "tests/legacy-tasks.sql").write_text("-- legacy\n")
+        (self.root / "tests/guest-cutover.sql").touch()
+        for name in ("20261212000100_observation_queue", "20261212000200_discovery",
+                     "20261219000100_later", "20261216000400_admin_auth"):
+            (migrations / (name + ".sql")).write_text("-- " + name.split("_", 1)[1])
+        self.stub("node", "cat")
+        result = subprocess.run(["bash", LOCAL.with_name("upgrade.sh")], cwd=self.root,
+                                env={"PATH": f"{self.bin}:/usr/bin:/bin"}, check=True,
+                                capture_output=True, text=True)
+        self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("-- ")], [
+            "-- observation_queue", "-- discovery", "-- admin_auth", "-- later",
+            "-- observation_queue", "-- discovery", "-- legacy", "-- admin_auth", "-- later",
+        ])
+
+    def test_admin_diff_failure_stops_before_services_and_reaches_summary(self):
+        self.stub("git", "exit 0")
+        self.stub("npm", "exit 0")
+        self.stub("node", "exit 0")
+        self.stub("docker", "exit 1")
+        self.stub("openapi-diff", 'echo "$2"; if [[ $2 == */admin.json ]]; then exit 17; fi')
+        summary = self.root / "summary"
+        result = subprocess.run(["bash", Path("ci/application.sh").resolve()], cwd=self.root,
+                                env={"BASE_SHA": "a" * 40, "GITHUB_STEP_SUMMARY": str(summary),
+                                     "PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 17, result.stderr)
+        self.assertIn("packages/contracts/player.json", result.stdout)
+        self.assertRegex(summary.read_text(), r"Contracts and design \| \d+ \| 17 \|")

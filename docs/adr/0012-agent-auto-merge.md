@@ -1,5 +1,7 @@
 # 项目代理的 PR 在独立评审和验证后自动合并
 
+**补充**　[工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 将验收信息预检从代码验证中分开。合入须同时通过 [verification 和 pr-metadata](../engineering/pr-verification.md#合入前的两项检查)，合入后复核两项结果。
+
 **补充**　[ADR 0013](0013-issue-acceptance.md) 规定项目代理 PR 合并后的验收和关单流程。
 
 **2026-12-17 UTC · 已确认**　[交付决定 #117](https://github.com/lovelybowen/DarwinDex/issues/117) 更新 [ADR 0011](0011-master-and-releases.md) 和 [工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42) 第 5 节中逐张确认 PR 的要求。并行开发时，维护者无需等每轮 CI 结束后再操作合并。

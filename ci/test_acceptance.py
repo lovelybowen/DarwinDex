@@ -27,6 +27,7 @@ class AcceptanceTests(unittest.TestCase):
                           issue_dependencies_summary=dict(blocked_by=0))
         self.run = dict(id=15, display_title="Verify PR #120", head_repository=dict(full_name=ac.REPO),
                         head_sha=SHA, head_branch="ci/119-test", conclusion="success")
+        self.metadata = dict(self.run, id=17, display_title="Metadata PR #120")
         self.job = dict(name="verification", conclusion="success", head_sha=SHA)
         self.comments = []
         self.calls = []
@@ -46,6 +47,8 @@ class AcceptanceTests(unittest.TestCase):
                 "issues/78": {"state": "closed"},
                 "pulls/120": self.pr, "issues/119": self.issue,
                 "actions/workflows/verification.yml/runs": {"workflow_runs": [self.run]},
+                "actions/workflows/pr-metadata.yml/runs": {"workflow_runs": [self.metadata]},
+                "actions/runs/17/jobs": {"jobs": [dict(self.job, name="pr-metadata")]},
                 "actions/runs/15/jobs": {"jobs": [self.job]},
                 "issues/119/comments": [self.comments],
                 "issues/119/dependencies/blocking": [[dict(number=121, state="open",
@@ -63,11 +66,43 @@ class AcceptanceTests(unittest.TestCase):
             self.fail(args)
         return ""
 
+    def test_preflight_is_read_only_and_optional(self):
+        for body in (None, "暂缓关单", BODY):
+            ac.preflight(dict(PR, body=body, merged=False))
+        for change in (dict(body=BODY.replace(SHA, "b" * 40)), dict(title="#119 #77"),
+                       dict(body=ac.END), dict(body=BODY.replace("待验范围", "其他"))):
+            with self.assertRaises(RuntimeError):
+                ac.preflight(dict(PR, **change))
+        self.issue.update(state="closed")
+        with self.assertRaises(RuntimeError):
+            ac.preflight(PR)
+        self.assertFalse(self.calls)
+
+    def test_native_closing_directives_cannot_bypass_acceptance(self):
+        for directive in ("Closes #94", "FIXED: lovelybowen/DarwinDex#94",
+                          "resolves https://github.com/lovelybowen/DarwinDex/issues/119"):
+            with self.subTest(directive=directive), self.assertRaises(RuntimeError):
+                ac.preflight(dict(PR, body=BODY + "\n" + directive))
+        self.assertFalse(self.calls)
+
+    def test_retarget_requires_fresh_code_checks_even_without_acceptance(self):
+        pr = dict(PR, body=None, merged=False)
+        ac.preflight(pr, changes={"body": {"from": BODY}})
+        with self.assertRaisesRegex(RuntimeError, "reopen"):
+            ac.preflight(pr, changes={"base": {"ref": {"from": "other"}}})
+        self.assertFalse(self.calls)
+
+    def test_metadata_success_cannot_replace_a_failed_code_run(self):
+        self.run["conclusion"] = "failure"
+        with self.assertRaises(RuntimeError):
+            ac.accept(PR)
+        self.assertFalse(self.calls)
+
     def test_comment_before_close_and_replay(self):
         ac.accept(PR)
         ac.accept(PR)
         self.assertEqual(self.calls, ["comment", "close"])
-        for value in ("#120", SHA, PR["merge_commit_sha"], "actions/runs/15", "待验范围", "#94"):
+        for value in ("#120", SHA, PR["merge_commit_sha"], "actions/runs/15", "actions/runs/17", "待验范围", "#94"):
             self.assertIn(value, self.comments[0]["body"])
         self.assertNotIn("另见", self.comments[0]["body"])
         self.assertEqual(self.reports, 2)
@@ -132,7 +167,8 @@ class AcceptanceTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_wrong_commit_failed_or_missing_verification(self):
-        for obj, key, value in ((self.run, "display_title", "Verify PR #121"),
+        for obj, key, value in ((self.metadata, "conclusion", "failure"),
+                                (self.run, "display_title", "Verify PR #121"),
                                 (self.run, "head_repository", dict(full_name="fork/example")),
                                 (self.run, "head_sha", "c" * 40), (self.run, "conclusion", "cancelled"),
                                 (self.job, "name", "baseline"), (self.job, "conclusion", "failure")):

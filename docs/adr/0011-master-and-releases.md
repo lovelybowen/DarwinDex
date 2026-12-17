@@ -1,5 +1,7 @@
 # 单主干开发，官网与业务应用分开发布
 
+**补充**　[工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 将验收信息预检从代码验证中分开。合入须同时通过 [verification 和 pr-metadata](../engineering/pr-verification.md#合入前的两项检查)，合入后复核两项结果。
+
 **更新**　[ADR 0012](0012-agent-auto-merge.md) 替代下文对项目代理 PR 逐张确认的要求，[ADR 0014](0014-shared-vercel-team.md) 取消首次部署时官网等待隔离授权的条件。其他交付和发布约定继续有效。
 
 **2026-12-16 · 已确认**　长期维护两套云服务会重复配置身份、存储、凭据和调度。官网需要随时更新内容，玩家端和后台则共用 API 与数据结构，需要明确哪次变更进入生产。具体实施和验收见[技术方案第 8 节](../engineering/darwindex-1.0-architecture.md#ops)与 [#89](https://github.com/lovelybowen/DarwinDex/issues/89)。

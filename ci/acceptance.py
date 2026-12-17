@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 REPO = "lovelybowen/DarwinDex"
 URL = f"https://github.com/{REPO}"
@@ -30,14 +31,20 @@ def pages(path):
 
 
 def evidence(pr):
+    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
+            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
     body = pr["body"].replace("\r\n", "\n")
+    # A native close would run before the acceptance comment, even for a second task.
+    require(not re.search(r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b\s*:?\s*"
+                          r"(?:(?:[\w.-]+/[\w.-]+)?#|https?://github\.com/[\w.-]+/[\w.-]+/issues/)\d+",
+                          pr["title"] + "\n" + body, re.I), "Remove GitHub closing keywords")
     require(body.count(START) == body.count(END) == 1, "Expected a single acceptance block")
     # An example in a code fence or a quote is never an opt-in.
     match = re.match(r"<!-- darwindex-accept #([1-9][0-9]*) ([a-f0-9]{40}) -->\n"
                      r"(.+?)\n<!-- /darwindex-accept -->$", body, re.M | re.S)
     require(match, "Invalid acceptance block")
     issue, sha, summary = match.groups()
-    require(sha == pr["head"]["sha"], "Review does not match the merged PR head")
+    require(sha == pr["head"]["sha"], "Review does not match the PR head")
     require(re.findall(r"#([0-9]+)", pr["title"]) == [issue]
             and re.search(rf"(?:^|[\s(（])#{issue}(?!\w)", pr["title"]),
             "Expected one local task in the PR title")
@@ -51,17 +58,31 @@ def evidence(pr):
     return issue, summary
 
 
-def verification(number, head):
+def preflight(pr, *, changes=None):
+    require("base" not in (changes or {}),
+            "Base branch changed. Close and reopen this PR or push a new commit to verify against master.")
+    body = pr.get("body") or ""
+    if START not in body and END not in body:
+        print("No automatic acceptance requested")
+        return
+    issue, _ = evidence(pr)
+    require(eligible(issue), "Acceptance task already closed")
+    print(f"Acceptance evidence checked for #{issue}")
+
+
+def verification(number, head, *, metadata=False):
     sha = head["sha"]
-    runs = api(f"actions/workflows/verification.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
-    require(runs["workflow_runs"], "No verification run for the reviewed head")
+    workflow, title, check = (("pr-metadata", "Metadata", "pr-metadata") if metadata
+                              else ("verification", "Verify", "verification"))
+    runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
+    require(runs["workflow_runs"], f"No {check} run for the reviewed head")
     run = runs["workflow_runs"][0]
     # GitHub can return an empty pull_requests array after deleting the source branch.
-    require(run["display_title"] == f"Verify PR #{number}" and run["head_repository"]["full_name"] == REPO
+    require(run["display_title"] == f"{title} PR #{number}" and run["head_repository"]["full_name"] == REPO
             and run["head_sha"] == sha and run["head_branch"] == head["ref"]
             and run["conclusion"] == "success", "Latest PR checks did not pass for this head")
     jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
-    require([j["conclusion"] for j in jobs if j["name"] == "verification"
+    require([j["conclusion"] for j in jobs if j["name"] == check
              and j["head_sha"] == sha] == ["success"], "Required verification missing or unsuccessful")
     return f"{URL}/actions/runs/{run['id']}"
 
@@ -96,8 +117,6 @@ def comments(issue):
 def accept(pr):
     if not pr["merged"] or START not in (pr["body"] or ""):
         return
-    require(pr["base"]["ref"] == "master" and pr["base"]["repo"]["full_name"] == REPO
-            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
     issue, summary = evidence(pr)
     number = pr["number"]
     current = api(f"pulls/{number}")
@@ -111,9 +130,10 @@ def accept(pr):
         print(f"#{issue} closed separately")
         return
     checks = verification(number, pr["head"])
+    metadata = verification(number, pr["head"], metadata=True)
     comment = (f"## 交付验收通过\n\n[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
                f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
-               f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 通过。"
+               f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。"
                f"\n\n{summary}\n\n{marker}")
     if not previous:
         gh("issue", "comment", issue, "--repo", REPO, "--body-file", "-", body=comment)
@@ -132,6 +152,9 @@ def accept(pr):
 
 if __name__ == "__main__":
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    require(event["action"] == "closed" and event["repository"]["full_name"] == REPO,
-            "Expected a closed PR in DarwinDex")
-    accept(event["pull_request"])
+    if sys.argv[1:] == ["preflight"]:
+        preflight(event["pull_request"], changes=event.get("changes"))
+    else:
+        require(len(sys.argv) == 1 and event["action"] == "closed"
+                and event["repository"]["full_name"] == REPO, "Expected a closed PR in DarwinDex")
+        accept(event["pull_request"])
