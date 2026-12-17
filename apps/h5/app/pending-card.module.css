@@ -56,7 +56,6 @@
 }
 .names h1:lang(en) {
   font: var(--heading-en);
-  font-size: 0.8125rem;
 }
 .names i {
   font: var(--caption-en);
@@ -179,7 +178,7 @@ nav button.discard:disabled:lang(en) {
   max-height: none;
 }
 .viewer nav {
-  grid-template-columns: 80px minmax(0, 1fr) 80px;
+  grid-template-columns: 80px minmax(0, 1fr) minmax(80px, max-content);
 }
 .viewer button[data-key='side'][aria-pressed='true'] {
   background: var(--gold);
@@ -187,7 +186,7 @@ nav button.discard:disabled:lang(en) {
 }
 @media (max-height: 500px) and (min-width: 540px) {
   .viewer nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
 }
 .slide {
@@ -264,6 +263,28 @@ nav button.discard:disabled:lang(en) {
   }
 }
 @media (max-height: 500px) and (min-width: 540px) {
+  .modal[open] {
+    width: min(580px, calc(100% - 32px));
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-items: center;
+    gap: var(--gap);
+  }
+  .thumbnail {
+    margin-bottom: auto;
+  }
+  .modal > section {
+    margin-top: 32px;
+  }
+  .modal > section > img {
+    width: 56px;
+    height: 56px;
+    top: -28px;
+  }
+  .viewer nav button[data-key='side']:lang(zh) {
+    font-size: .875rem;
+  }
   .slide img {
     max-height: calc(100dvh - 175px);
   }
