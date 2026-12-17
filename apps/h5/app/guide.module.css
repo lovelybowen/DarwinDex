@@ -158,7 +158,7 @@
   outline-color: var(--speaker);
 }
 .copy span:first-child:lang(zh) {
-  font-family: VT323, monospace;
+  font: var(--body-en);
   font-size: 1.25em;
   line-height: 1;
 }
