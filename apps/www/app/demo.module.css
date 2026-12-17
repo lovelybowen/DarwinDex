@@ -274,3 +274,26 @@
     color: var(--ink);
   }
 }
+.screen .collect .side {
+  fill: var(--edge);
+}
+.demo .screen:lang(zh) text,
+.demo .card:lang(zh) text:not(.latin) {
+  font: var(--body-zh);
+}
+.demo .card:lang(zh) text:not(.rarity, .latin) {
+  font-size: 24px;
+}
+.demo .screen:lang(zh) text {
+  font-size: 17px;
+}
+.demo .screen:lang(zh) .side,
+.demo .screen:lang(zh) .badge {
+  font-size: 14px;
+}
+.demo .card .latin {
+  font: var(--body-en);
+  font-size: 26px;
+  font-style: italic;
+  fill: var(--muted);
+}

@@ -13,10 +13,21 @@ const silhouettes = [
   'M23 62L47 38L67 29L83 43L99 38L88 57L82 74L91 85H65L59 71H41L37 85H13Z',
 ]
 
-function Screen() {
+function Screen({ zh }: { zh: boolean }) {
+  const common = zh ? '普通' : 'COMMON'
+  const uncommon = zh ? '不常见' : 'UNCOMMON'
+  const rare = zh ? '稀有' : 'RARE'
   return (
     <svg viewBox="0 0 390 884" className={s.screen}>
       <defs>
+        <linearGradient id="top" x2="0" y2="1">
+          <stop stopColor="var(--raised)" />
+          <stop offset="1" stopColor="var(--surface)" />
+        </linearGradient>
+        <radialGradient id="tile">
+          <stop stopColor="var(--body-copy)" />
+          <stop offset="1" stopColor="var(--check-border)" />
+        </radialGradient>
         <clipPath id="portrait">
           <circle cx="317" cy="517" r="38" />
         </clipPath>
@@ -27,12 +38,13 @@ function Screen() {
         </linearGradient>
       </defs>
       <rect width="390" height="884" fill="var(--surface)" />
-      <circle cx="24" cy="28" r="6" fill="var(--primary-top)" />
-      <circle cx="366" cy="28" r="6" fill="var(--canvas)" />
+      <rect width="390" height="57" fill="url(#top)" />
+      <circle stroke="var(--edge)" strokeWidth="2" cx="24" cy="28" r="6" fill="var(--primary-top)" />
+      <circle stroke="var(--edge)" strokeWidth="2" cx="366" cy="28" r="6" fill="var(--canvas)" />
       <image href="/tabby.webp" y="57" width="390" height="653" preserveAspectRatio="xMidYMid slice" />
       <g className={s.discover}>
         <text x="195" y="32">
-          SCANNER
+          {zh ? '取景器' : 'SCANNER'}
         </text>
         <path
           d="M16 96V74h22M352 74h22v22M16 672v22h22M352 694h22v-22"
@@ -49,28 +61,44 @@ function Screen() {
         </text>
         <rect x="56" y="645" width="278" height="33" rx="8" />
         <text x="195" y="667" className={s.body}>
-          SCAN takes and sends one photo.
+          {zh ? '扫描将拍摄并发送一张照片。' : 'SCAN takes and sends one photo.'}
         </text>
       </g>
       <g className={s.collect}>
         <text x="195" y="32">
-          MY DEX
+          {zh ? '我的图鉴' : 'MY DEX'}
         </text>
         <rect y="57" width="390" height="653" fill="var(--surface)" />
-        <text x="96" y="103" className={s.body}>
-          All species<tspan x="292">Recent ↓</tspan>
+        <g fill="none" stroke="var(--check-border)" strokeWidth="2">
+          <rect x="12" y="70" width="178" height="46" rx="8" />
+          <rect x="200" y="70" width="178" height="46" rx="8" />
+          <path d="M26 85h18M26 93h18M26 101h18M31 82v6M38 90v6M31 98v6" />
+        </g>
+        <text x="108" y="101" className={s.body}>
+          {zh ? '全部物种' : 'All species'}
+          <tspan x="292">{zh ? '最近 ↓' : 'Recent ↓'}</tspan>
         </text>
         {silhouettes.map((shape, i) => (
           <g key={shape} transform={`translate(${12 + (i % 3) * 126} ${127 + Math.floor(i / 3) * 184})`}>
             <rect width="114" height="172" rx="8" />
-            <rect width="114" height="114" rx="8" fill="var(--muted)" />
+            <rect width="114" height="114" rx="8" fill="url(#tile)" />
             {i === 0 ? (
-              <image href="/card-art.webp" width="114" height="114" />
+              <>
+                <image href="/card-art.webp" width="114" height="114" />
+                <rect x="4" y="5" width="30" height="23" rx="4" fill="var(--gold)" />
+                <text className={s.badge} x="19" y="22">
+                  {zh ? '新' : 'NEW'}
+                </text>
+                <rect x="78" y="5" width="32" height="23" rx="4" />
+                <text className={s.body} x="94" y="22">
+                  ×1
+                </text>
+              </>
             ) : (
               <path d={shape} fill="var(--surface)" />
             )}
             <text x="57" y="136" className={s.body}>
-              {i === 0 ? 'Domestic Cat' : '???'}
+              {i === 0 ? (zh ? '家猫' : 'Domestic Cat') : '???'}
             </text>
             <rect
               x="25"
@@ -81,9 +109,12 @@ function Screen() {
               fill={i > 5 ? 'var(--info)' : i % 2 ? 'var(--primary-top)' : 'var(--muted)'}
             />
             <text x="57" y="161" className={s.badge}>
-              {i > 5 ? 'RARE' : i % 2 ? 'UNCOMMON' : 'COMMON'}
+              {i > 5 ? rare : i % 2 ? uncommon : common}
             </text>
           </g>
+        ))}
+        {[12, 138, 264].map((x) => (
+          <path key={x} d={`M${x} 710v-24q0-8 8-8h98q8 0 8 8v24Z`} fill="url(#tile)" />
         ))}
         <rect
           x="11"
@@ -98,20 +129,30 @@ function Screen() {
       </g>
       <rect x="16" y="728" width="70" height="66" rx="8" fill="var(--function-bottom)" />
       <rect x="304" y="728" width="70" height="66" rx="8" fill="var(--function-bottom)" />
+      <g className={s.collect}>
+        <rect x="16" y="728" width="70" height="66" rx="8" fill="var(--gold)" />
+        <circle cx="82" cy="731" r="8" fill="var(--danger-key)" stroke="var(--ink)" strokeWidth="2" />
+      </g>
       <path
         fill="currentColor"
         d="M39 739h10v10H39zM53 739h10v10H53zM39 753h10v10H39zM53 753h10v10H53zM332 739h14v12h-14zM326 754h26v10h-26z"
       />
       <text x="51" y="781" className={s.side}>
-        DEX
+        {zh ? '图鉴' : 'DEX'}
       </text>
+      <g className={s.collect}>
+        <path d="M39 739h10v10H39zM53 739h10v10H53zM39 753h10v10H39zM53 753h10v10H53z" />
+        <text x="51" y="781" className={s.side}>
+          {zh ? '图鉴' : 'DEX'}
+        </text>
+      </g>
       <text x="339" y="781" className={s.side}>
-        PROFILE
+        {zh ? '个人资料' : 'PROFILE'}
       </text>
       <rect x="108" y="728" width="174" height="62" rx="10" fill="var(--edge)" />
       <g className={s.discover}>
         <text x="195" y="749" className={s.body}>
-          SCANS LEFT
+          {zh ? '剩余次数' : 'SCANS LEFT'}
         </text>
         <text x="195" y="777" className={s.gold}>
           5/5
@@ -119,7 +160,7 @@ function Screen() {
       </g>
       <g className={s.collect}>
         <text x="195" y="749" className={s.body}>
-          SPECIES
+          {zh ? '物种' : 'SPECIES'}
         </text>
         <text x="195" y="777" className={s.gold}>
           1/200
@@ -132,11 +173,11 @@ function Screen() {
         d="M150 826h6v-3h10v3h6v13h-22zM157 829v7h8v-7z"
       />
       <text x="213" y="837" className={s.scan}>
-        SCAN
+        {zh ? '扫描' : 'SCAN'}
       </text>
       <g className={s.analyze}>
         <text x="195" y="32">
-          ANALYZING
+          {zh ? '分析中' : 'ANALYZING'}
         </text>
         <path className={s.beam} stroke="var(--primary-top)" strokeWidth="5" d="M0 0h390" />
         <rect
@@ -152,15 +193,15 @@ function Screen() {
         <circle cx="317" cy="517" r="42" fill="var(--speech)" stroke="var(--edge)" strokeWidth="3" />
         <image href="/lin.webp" width="78" height="78" x="278" y="478" clipPath="url(#portrait)" />
         <text x="75" y="552" className={s.speaker}>
-          DR. LIN
+          {zh ? '林博士' : 'DR. LIN'}
         </text>
         <text x="30" y="586" className={s.speech}>
-          It’s a domestic cat, Felis catus!
+          {zh ? '这是家猫，Felis catus！' : 'It’s a domestic cat, Felis catus!'}
           <tspan x="30" dy="25">
-            Can you spot the M in the stripes
+            {zh ? '你能在它额头的条纹里' : 'Can you spot the M in the stripes'}
           </tspan>
           <tspan x="30" dy="25">
-            on its forehead?
+            {zh ? '找到字母 M 吗？' : 'on its forehead?'}
           </tspan>
         </text>
         <rect y="710" width="390" height="174" fill="var(--surface)" />
@@ -171,14 +212,14 @@ function Screen() {
         <rect x="117" y="775" width="122" height="6" fill="var(--gold)" />
         <rect x="16" y="803" width="358" height="56" rx="9" fill="var(--raised)" />
         <text x="195" y="837">
-          ANALYZING…
+          {zh ? '分析中…' : 'ANALYZING…'}
         </text>
       </g>
     </svg>
   )
 }
 
-function Card() {
+function Card({ zh }: { zh: boolean }) {
   return (
     <svg className={s.card} viewBox="0 0 580 773">
       <rect x="10" y="10" width="560" height="753" stroke="var(--muted)" strokeWidth="20" />
@@ -189,14 +230,14 @@ function Card() {
       <path d="M286 20h8v10h8v8h10v8h-10v8h-8v10h-8V54h-8v-8h-10v-8h10v-8h8Z" fill="currentColor" />
       <image href="/brand.svg" x="66" y="69" width="180" height="38" />
       <text x="195" y="132">
-        Domestic Cat
+        {zh ? '家猫' : 'Domestic Cat'}
       </text>
-      <text className={s.body} x="123" y="163">
+      <text className={s.latin} x="123" y="163">
         Felis catus
       </text>
       <rect x="403" y="75" width="105" height="28" fill="var(--muted)" />
       <text className={s.rarity} x="455" y="96">
-        COMMON
+        {zh ? '普通' : 'COMMON'}
       </text>
       <text className={s.body} x="500" y="123">
         OVR
@@ -207,7 +248,7 @@ function Card() {
       <rect x="125" y="173" width="330" height="330" fill="var(--muted)" />
       <image href="/card-art.webp" x="130" y="178" width="320" height="320" />
       <text className={s.trait} x="290" y="534">
-        ✦ Orange stripes, white bib
+        {zh ? '✦ 橘色条纹，白色胸毛' : '✦ Orange stripes, white bib'}
       </text>
       <rect
         x="53"
@@ -218,12 +259,19 @@ function Card() {
         stroke="var(--panel-highlight)"
         strokeWidth="3"
       />
-      <text className={s.body} x="214" y="588">
-        Whiskers help cats sense
+      <path d="M72 580h6v-6h14v6h6v14h-6v6H78v-6h-6zm7 24h12v6H79z" fill="var(--gold)" />
+      <text className={s.body} x="232" y="588">
+        {zh ? '胡须帮助猫感知' : 'Whiskers help cats sense'}
         <tspan x="214" dy="25">
-          nearby obstacles.
+          {zh ? '周围的障碍物。' : 'nearby obstacles.'}
         </tspan>
       </text>
+      <path
+        d="M460 569l35 21v40l-35 21-35-21v-40ZM460 589l17 11v20l-17 11-17-11v-20Z"
+        stroke="var(--check-border)"
+        fill="none"
+        strokeWidth="2"
+      />
       <path d="M460 549l53 31v60l-53 31-53-31v-60Z" fill="none" stroke="var(--muted)" strokeWidth="2" />
       <path
         d="M460 571l33 20-10 33-23 36-31-32-4-39Z"
@@ -234,7 +282,7 @@ function Card() {
       <path d="M460 549V671M407 580L513 640M407 640L513 580" stroke="var(--muted)" strokeWidth="2" />
       <path d="M50 682H530" stroke="var(--field-border)" strokeWidth="2" />
       <text x="290" y="729" className={s.body}>
-        OFFICIAL EXAMPLE
+        {zh ? '官方样例' : 'OFFICIAL EXAMPLE'}
       </text>
     </svg>
   )
@@ -255,9 +303,9 @@ export function Demo({ zh }: { zh: boolean }) {
           <img alt="" src="/tabby.webp" />
         </div>
         <div className={s.phone}>
-          <Screen />
+          <Screen zh={zh} />
         </div>
-        <Card />
+        <Card zh={zh} />
       </div>
       <div className={s.steps}>
         <span className={s.discover}>{zh ? '发现' : 'Discover.'}</span>

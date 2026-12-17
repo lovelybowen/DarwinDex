@@ -1,5 +1,6 @@
 'use client'
 
+import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
@@ -70,8 +71,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
       : error
 
   useEffect(() => {
-    const preferred = document.cookie.match(/(?:^|; )darwindex_language=(zh|en)(?:;|$)/)?.[1]
-    setEnglish(preferred ? preferred === 'en' : !navigator.language.toLowerCase().startsWith('zh'))
+    setEnglish(!prefersChinese())
     const controller = new AbortController()
     api
       .GET('/v1/player/session', { signal: controller.signal })
@@ -197,7 +197,7 @@ function SignIn({ notifyTabs }: { notifyTabs: () => void }) {
           <button
             lang={english ? 'zh-CN' : 'en'}
             onClick={() => {
-              document.cookie = `darwindex_language=${english ? 'zh' : 'en'}; Path=/; Max-Age=31536000; SameSite=Lax`
+              saveLanguage(english ? 'zh' : 'en')
               setEnglish(!english)
             }}
           >

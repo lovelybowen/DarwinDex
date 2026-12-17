@@ -1,5 +1,6 @@
 'use client'
 
+import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import { Demo } from './demo'
 import s from './home.module.css'
@@ -144,8 +145,7 @@ export default function Home() {
     const ipad = navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)
     setDirect(mobile || ipad || matchMedia('(pointer: coarse) and (hover: none)').matches)
     function readLanguage() {
-      const saved = document.cookie.match(/(?:^|;\s*)darwindex_language=(zh|en)(?:;|$)/)?.[1]
-      const chinese = saved ? saved === 'zh' : /^zh/i.test(navigator.language)
+      const chinese = prefersChinese()
       document.documentElement.lang = chinese ? 'zh-CN' : 'en'
       setZh(chinese)
     }
@@ -154,10 +154,9 @@ export default function Home() {
     return () => window.removeEventListener('pageshow', readLanguage)
   }, [])
   function choose(chinese: boolean) {
-    const domain = location.hostname === 'www.darwindex.app' ? '; Domain=darwindex.app; Secure' : ''
     document.documentElement.lang = chinese ? 'zh-CN' : 'en'
     setZh(chinese)
-    document.cookie = `darwindex_language=${chinese ? 'zh' : 'en'}; Path=/; Max-Age=31536000; SameSite=Lax${domain}`
+    saveLanguage(chinese ? 'zh' : 'en')
   }
   return (
     <div className={s.site} data-direct={direct}>

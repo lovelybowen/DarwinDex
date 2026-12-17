@@ -121,3 +121,52 @@ test.describe('phone and tablet', () => {
     await expect(page).toHaveURL(player)
   })
 })
+
+test('www and H5 share only the language choice, replacing an older app-only value', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const www = 'https://www.darwindex.app/'
+  // Simulate distinct HTTPS origins entirely from the two local builds. Never contact production.
+  await context.addCookies([{ url: player, name: 'darwindex_language', value: 'en' }])
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/v1/player/session') {
+      return route.fulfill({
+        headers: {
+          'access-control-allow-origin': new URL(player).origin,
+          'access-control-allow-credentials': 'true',
+        },
+        json: { player: { email: 'test@example.test', nickname: 'Test', timeZone: 'UTC' } },
+      })
+    }
+    const local =
+      url.origin === new URL(www).origin
+        ? website
+        : url.origin === new URL(player).origin
+          ? baseURL
+          : undefined
+    if (!local) return route.abort()
+    const response = await page.request.get(new URL(local).origin + url.pathname + url.search)
+    await route.fulfill({ response })
+  })
+  await page.goto(www)
+  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: '简体中文' }).click()
+  await page.goto(player)
+  await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible()
+  await page.getByRole('button', { name: 'English' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await page.goto(www)
+  await expect(page.getByRole('button', { name: 'English' })).toBeVisible()
+  expect(await context.cookies([www, player])).toEqual([
+    expect.objectContaining({
+      domain: '.darwindex.app',
+      name: 'darwindex_language',
+      value: 'en',
+      secure: true,
+    }),
+  ])
+})
