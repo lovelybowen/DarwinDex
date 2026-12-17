@@ -54,6 +54,8 @@
 
 ## 恢复、跨日、隐私与适配
 
+UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/DarwinDex/issues/152)使用[并发工具](../../tests/concurrency.ts)。串行 Node 用例用 `beforeReply` 在指定数据库响应返回前重放丢弃或撤销会话。浏览器用例用 `whileHeld` 暂停多个标签的响应，断言通知后的画面再退出回调。不要在回调内等待被暂停的请求完成。
+
 | 用例 | 需求主题 | 页面清单对应编号 | 建议层次 | 重点核对 | 承接任务 |
 | --- | --- | --- | --- | --- | --- |
 | <a id="uat-27"></a>[UAT-27](../product/darwindex-1.0-prd.md#uat-27) | ID-01/UX-01 | [H105](../product/screens-1.0.md#h105)、[H106](../product/screens-1.0.md#h106) | L3/L4/L5 | 59 秒与 60 秒分界，退出和返回延续原任务 | [D15]、[D56]、[D58] |
