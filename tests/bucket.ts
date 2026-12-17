@@ -38,6 +38,7 @@ await admin
   .from('published_scan_species')
   .upsert({
     species_id: 'f883c440-473b-4983-80a0-c04a13095108',
+    category_id: 'mammals',
     release_id: '91336dbe-7ff5-48d1-b08a-70f95f300c1d',
     source_ids: ['fixture:cat'],
     scientific_name: 'Felis catus',

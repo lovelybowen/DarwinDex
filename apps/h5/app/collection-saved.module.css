@@ -1,0 +1,149 @@
+.congrats {
+  min-height: 100%;
+  padding: 30px var(--pad);
+  text-align: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      color-mix(in srgb, var(--gold) 16%, transparent),
+      transparent 54%
+    ),
+    repeating-conic-gradient(
+      from 4deg at 50% 41%,
+      color-mix(in srgb, var(--surface) 47%, transparent) 0 12deg,
+      transparent 12deg 24deg
+    );
+}
+.congrats h1 {
+  margin: 0 0 16px;
+  color: var(--gold);
+  font: var(--heading-zh);
+  font-weight: bold;
+  text-shadow: 0 4px var(--edge);
+}
+.congrats h1:lang(en) {
+  font: var(--heading-en);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+.prize {
+  width: min(283px, 90%);
+  position: relative;
+  margin: auto;
+  aspect-ratio: 1;
+}
+.prize img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 4px solid var(--muted);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px var(--edge),
+    0 0 35px color-mix(in srgb, var(--gold) 33%, transparent);
+}
+.prize svg {
+  width: 25px;
+  height: 25px;
+  position: absolute;
+  color: var(--gold);
+  filter: drop-shadow(0 2px var(--edge));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prize svg {
+    animation: gleam 550ms ease-out 2 alternate;
+  }
+}
+@keyframes gleam {
+  from {
+    transform: scale(0.65);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.congrats h2 {
+  margin: 25px 0 10px;
+  font: var(--heading-zh);
+  font-weight: bold;
+}
+.congrats h2:lang(en) {
+  font: var(--heading-en);
+  line-height: 1.15;
+}
+.tier {
+  padding: 1px 8px;
+  border-radius: 4px;
+  color: var(--edge);
+}
+.tier:lang(en) {
+  font: var(--caption-en);
+  font-size: 1.1875rem;
+  line-height: 1.1;
+}
+.reward {
+  margin: 18px auto 9px;
+  font: var(--heading-en);
+  font-size: 1.4375rem;
+  line-height: 1;
+  color: var(--gold);
+}
+.congrats p {
+  text-wrap: balance;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.congrats p:lang(en) {
+  font: var(--caption-en);
+}
+.upgrade {
+  color: var(--gold);
+}
+.progress {
+  margin: 16px auto;
+  width: min(100%, 280px);
+}
+.progress:lang(en) {
+  font-size: 1.1875rem;
+}
+.progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+.track {
+  margin-top: 6px;
+  border: var(--outline);
+  height: 13px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--raised);
+}
+.track div {
+  height: 100%;
+  background: var(--primary-top);
+}
+.nav {
+  width: min(100%, 174px);
+  margin-bottom: 6px;
+  min-height: 62px;
+}
+.nav strong {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--micro);
+}
+.nav strong svg {
+  width: 16px;
+  height: 16px;
+}
+
+.continue {
+  white-space: nowrap;
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .continue:lang(en) {
+    font-size: min(1em, 14px);
+  }
+}

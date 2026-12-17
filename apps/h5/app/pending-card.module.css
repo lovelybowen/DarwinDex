@@ -283,7 +283,7 @@ nav button.discard:disabled:lang(en) {
     top: -28px;
   }
   .viewer nav button[data-key='side']:lang(zh) {
-    font-size: .875rem;
+    font-size: 0.875rem;
   }
   .slide img {
     max-height: calc(100dvh - 175px);
@@ -291,4 +291,23 @@ nav button.discard:disabled:lang(en) {
   .slide {
     gap: var(--gap);
   }
+}
+
+.failure {
+  color: var(--danger);
+  letter-spacing: 0;
+}
+@media (max-width: 360px) {
+  .failure {
+    font-size: 0.87rem;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .countdown:lang(en) {
+    font-size: 1rem;
+  }
+}
+
+nav div:has(> .failure) {
+  background: var(--canvas);
 }

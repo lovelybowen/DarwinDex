@@ -16,7 +16,7 @@ export type PendingView = {
   fetchedAt: number
 }
 
-const tiers = {
+export const tiers = {
   common: ['普通', 'COMMON', 'muted'],
   uncommon: ['不常见', 'UNCOMMON', 'primary-top'],
   rare: ['稀有', 'RARE', 'info'],
@@ -98,7 +98,7 @@ function Countdown({ view, english }: { view: PendingView; english: boolean }) {
   )
 }
 
-function useAsset(asset: Blob) {
+export function useAsset(asset: Blob) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     const src = URL.createObjectURL(asset)
@@ -125,7 +125,29 @@ function Icon({ kind }: { kind: 'art' | 'camera' | 'save' | 'back' | 'card' | 'd
   )
 }
 
-export function PendingCard({ view, english }: { view: PendingView; english: boolean }) {
+export function PendingCard({
+  view,
+  english,
+  save,
+}: {
+  view: PendingView
+  english: boolean
+  save: () => Promise<void>
+}) {
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function submit() {
+    if (saving) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      await save()
+    } catch {
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
   const { card, identification } = view
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
@@ -161,7 +183,13 @@ export function PendingCard({ view, english }: { view: PendingView; english: boo
               {tr('卡面', 'CARD')}
             </button>
             <div className={scanner.display} role="status">
-              {title}
+              {failed ? (
+                <span className={s.failure} role="alert">
+                  {tr('保存未确认', 'UNCONFIRMED')}
+                </span>
+              ) : (
+                title
+              )}
               <strong>100%</strong>
             </div>
             <button className={s.discard} disabled aria-describedby="pending-actions">
@@ -173,9 +201,13 @@ export function PendingCard({ view, english }: { view: PendingView; english: boo
         </>
       }
       primary={
-        <button data-key="main" disabled aria-describedby="pending-actions">
+        <button data-key="main" disabled={saving} onClick={submit}>
           <Icon kind="save" />
-          {tr('保存到图鉴', 'SAVE TO DEX')}
+          {saving
+            ? tr('正在保存…', 'SAVING…')
+            : failed
+              ? tr('重试保存', 'RETRY SAVE')
+              : tr('保存到图鉴', 'SAVE TO DEX')}
         </button>
       }
     >
@@ -220,10 +252,7 @@ export function PendingCard({ view, english }: { view: PendingView; english: boo
           </div>
         </article>
         <p id="pending-actions" className={s.note}>
-          {tr(
-            '当前版本仅可查看待收藏卡，预览、保存和丢弃暂不可用。',
-            'This version lets you inspect your pending card. Preview, save and discard are unavailable.',
-          )}
+          {tr('卡面预览和丢弃暂不可用。', 'Card preview and discard are unavailable.')}
         </p>
       </div>
       <dialog

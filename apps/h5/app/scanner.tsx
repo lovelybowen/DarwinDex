@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
+import type { Receipt } from './collection-client'
 import { ScanResult } from './scan-result'
 import { Handheld } from './handheld'
 import { Icon } from './viewfinder'
@@ -18,11 +19,13 @@ export function Scanner({
   returning,
   navigate,
   stateInfo,
+  saved,
   outcome,
   dismiss,
   capture,
   failed,
 }: Props & {
+  saved?: Receipt
   stateInfo: ScannerState
   outcome?: ScanOutcome
   dismiss: () => void
@@ -40,7 +43,7 @@ export function Scanner({
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [link])
-  const [details, setDetails] = useState(!returning)
+  const [details, setDetails] = useState(!returning && !stateInfo.returning)
   const [online, setOnline] = useState(true)
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
 
@@ -82,9 +85,21 @@ export function Scanner({
     if (outcome) dismiss()
     navigate(destination, live)
   }
+  const success = saved && (
+    <span className={s.saved} role="status">
+      {tr('已保存到图鉴', 'Saved to Dex')} · {saved.commonName[english ? 'en' : 'zh']} ×{saved.copies}
+      {saved.dailyXp > 0 && ' +' + saved.dailyXp + '\u00a0XP'}
+    </span>
+  )
   const navigation = (
     <nav className={s.nav}>
-      <button type="button" data-key="side" onClick={() => leave('dex')}>
+      <button
+        type="button"
+        data-key="side"
+        onClick={() => leave('dex')}
+        className={stateInfo.unread ? s.unread : undefined}
+        aria-description={stateInfo.unread ? tr('有新收藏', 'New collection') : undefined}
+      >
         <svg aria-hidden viewBox="0 0 20 20">
           <path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z" />
         </svg>
@@ -127,15 +142,18 @@ export function Scanner({
         title={limit ? tr('今日扫描', 'TODAY’S SCANS') : tr('取景器', 'SCANNER')}
         primary={
           <button data-key="main" type="button" disabled>
-            {limit
-              ? tr('次数已用尽', 'NO SCANS LEFT')
-              : paused
-                ? tr('已暂停', 'PAUSED')
-                : tr('暂不可用', 'UNAVAILABLE')}
+            {limit ? (
+              tr('次数已用尽', 'NO SCANS LEFT')
+            ) : paused ? (
+              tr('已暂停', 'PAUSED')
+            ) : (
+              <span className={s.unavailable}>{tr('暂不可用', 'UNAVAILABLE')}</span>
+            )}
           </button>
         }
       >
         <div className={form.form}>
+          {success}
           {limit ? (
             <DailyLimit english={english} balance={stateInfo} />
           ) : (
@@ -175,7 +193,7 @@ export function Scanner({
                       : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
                   )
                 : tr(
-                    '本次未受理，个人次数不变。',
+                    '新的扫描暂不受理，个人次数不变。',
                     'Your personal balance has not changed. No new scan was accepted.',
                   )}
           </div>
@@ -255,20 +273,22 @@ export function Scanner({
               {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
             </p>
           )}
-          {details ? (
-            tr(
-              '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。',
-              'SCAN sends one photo for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged.',
-            )
-          ) : (
-            <button type="button" onClick={() => setDetails(true)}>
-              {tr('扫描会拍摄并提交一张照片。', 'SCAN takes and sends one photo.')}
-            </button>
-          )}
+          {success ??
+            (details ? (
+              tr(
+                '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。',
+                'SCAN sends one photo for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged.',
+              )
+            ) : (
+              <button type="button" onClick={() => setDetails(true)}>
+                {tr('扫描会拍摄并提交一张照片。', 'SCAN takes and sends one photo.')}
+              </button>
+            ))}
         </div>
       </div>
       {!live && (
         <div className={form.form}>
+          {success}
           <div className={`${form.spot} ${s.access}`}>
             <Icon name="camera" />
             {opening ? (
@@ -392,7 +412,16 @@ function DailyLimit({ english, balance }: { english: boolean; balance: ScannerSt
       </div>
       <section className={form.box}>
         <h2 className={s.wait}>{tr('今日收藏', 'Today’s collection')}</h2>
-        <p>{tr('暂无收藏记录', 'No collections yet.')}</p>
+        <p>
+          {balance.collectedToday === undefined
+            ? '—'
+            : balance.collectedToday === 0
+              ? tr('暂无收藏记录', 'No collections yet.')
+              : tr(
+                  balance.collectedToday + '\u00a0张卡',
+                  balance.collectedToday + (balance.collectedToday === 1 ? '\u00a0card' : '\u00a0cards'),
+                )}
+        </p>
       </section>
     </>
   )

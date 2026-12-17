@@ -4,12 +4,14 @@ import { Analyzing } from './analyzing'
 import { estimate, recallWait, rememberWait, forgetWait } from './scan-wait'
 import {
   browserId,
-  firstGuide,
+  firstPresentation,
   freeze,
   scanClient,
   type ScanOutcome,
   type ScannerState,
 } from './scan-client'
+import { CollectionSaved } from './collection-saved'
+import type { Decision, Receipt } from './collection-client'
 import { PendingCard, type PendingView } from './pending-card'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
@@ -32,11 +34,18 @@ type View =
   | { kind: 'loading' | 'unavailable' }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
-  | PendingView
+  | (PendingView & { save: () => Promise<void> })
+  | { kind: 'celebrate'; receipt: Receipt; art: Blob }
 
 export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
   const { playerId, english, signIn } = props
   const [view, setView] = useState<View>({ kind: 'loading' })
+  const [saved, setSaved] = useState<Receipt>()
+  useEffect(() => {
+    if (!saved || view.kind !== 'ready') return
+    const timer = setTimeout(() => setSaved(undefined), 4000)
+    return () => clearTimeout(timer)
+  }, [saved, view.kind])
   const [revision, retry] = useState(0)
   const capture = useRef<(video: HTMLVideoElement) => void>(() => {})
   const tr = (zh: string, en: string) => (english ? en : zh)
@@ -98,6 +107,46 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
     }
     let generation = 0
     let presented = false
+    let saving = false
+    let celebrating = false
+    async function collected(decision: Decision, illustration?: Blob) {
+      if (!decision.receipt || signal.aborted || concealed) return false
+      const { receipt, id } = decision
+      if (decision.original && receipt.method === 'manual') {
+        const celebrate = receipt.firstXp > 0 || receipt.levelUp
+        const art = celebrate ? (illustration ?? (await client.collection.art(id))) : undefined
+        if (signal.aborted || concealed) return false
+        if (await firstPresentation('collection.' + id)) {
+          if (signal.aborted || concealed) return false
+          client.collection.clear(id)
+          if (art) {
+            presented = true
+            celebrating = true
+            show({ kind: 'celebrate', receipt, art })
+            return true
+          }
+          setSaved(receipt)
+        }
+      }
+      client.collection.clear(id)
+      return false
+    }
+    async function saveCard(id: string, art: Blob) {
+      if (saving || signal.aborted || concealed) return
+      saving = true
+      try {
+        const decision = await client.collection.save(id)
+        if (signal.aborted || concealed) return
+        channel?.postMessage('collected')
+        if (!(await collected(decision, art))) retry((n) => n + 1)
+      } catch (error) {
+        const code = (error as { code?: string })?.code
+        if (code === 'forbidden' || code === 'unauthorized') return signIn()
+        throw error
+      } finally {
+        saving = false
+      }
+    }
     let guideShown = false
     let fresh = false
     async function follow(id: string, version: number) {
@@ -126,6 +175,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           forgetWait(client.waitKey(submissionId))
           show({
             kind: 'pending',
+            save: () => saveCard(card.id, art),
             id,
             art,
             photo,
@@ -145,7 +195,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
           timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 1200)
           return
         }
-        const autoplay = await firstGuide(id)
+        const autoplay = await firstPresentation(id)
         if (stale()) return
         guideShown = true
         advance(autoplay ? estimate.guide : estimate.closed)
@@ -264,6 +314,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       try {
         retryOnConnect = false
         client ??= await scanClient(playerId, await browserId(), signal)
+        const decision = await client.collection.recover()
+        if (decision?.receipt && (await collected(decision))) return
         const pending = client.pendingId()
         if (pending) {
           waiting = true
@@ -281,6 +333,7 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       running = true
       clearTimeout(timer)
       try {
+        setSaved(undefined)
         startedAt = Date.now()
         progress = estimate.queued
         photo = await freeze(video)
@@ -322,7 +375,12 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if ((waiting || retryOnConnect) && !presented) void refresh()
     }
     if (channel)
-      channel.onmessage = () => {
+      channel.onmessage = (event) => {
+        if (celebrating) return
+        if (event.data === 'collected' && presented && !saving && waiting) {
+          retry((n) => n + 1)
+          return
+        }
         if (waiting) return
         if (running) dirty = true
         else void refresh()
@@ -339,12 +397,23 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       window.removeEventListener('online', online)
     }
   }, [playerId, revision, signIn])
-  if (view.kind === 'pending') return <PendingCard key={view.id} english={english} view={view} />
+  if (view.kind === 'celebrate')
+    return (
+      <CollectionSaved
+        english={english}
+        receipt={view.receipt}
+        art={view.art}
+        done={() => retry((n) => n + 1)}
+      />
+    )
+  if (view.kind === 'pending')
+    return <PendingCard key={view.id} english={english} view={view} save={view.save} />
   if (view.kind === 'ready')
     return (
       <Scanner
         {...props}
         stateInfo={view.state}
+        saved={saved}
         outcome={view.outcome}
         dismiss={view.dismiss}
         failed={view.failed}
