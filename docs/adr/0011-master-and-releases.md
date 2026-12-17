@@ -9,6 +9,12 @@
 - 官网随 `master` 上影响官网或其依赖的变化自动发布。官网须兼容当前线上版本，不能提前开放未上线的功能入口。
 - 玩家 H5、Admin、API、后台任务和数据库迁移共用正式版本。唯一发布入口是正式 GitHub Release。各应用保留独立构建、版本核对和兼容回退能力。合入主干与发布业务应用分开操作。
 
+## 第五阶段实施记录（2026-12-17 UTC）
+
+按[生产配置记录](../engineering/production.md#resources)，正式主域名为 `darwindex.app`，API 与 Supabase 均配置在东京，生产库与旧开发库相互独立。Cloudflare 管理 DNS 与 R2 私有桶，Resend 负责验证码邮件。两组 GitHub 发布权限共用一个生产环境。
+
+四个 Vercel 项目已绑定域名。维护者决定在应用就绪前保留 404，暂不初始化占位部署，官网和业务发布开关均保持关闭。启用前仍须按[首次部署步骤](../engineering/production.md#first-deploy)建立可恢复目标。配置证据见 [#113](https://github.com/lovelybowen/DarwinDex/issues/113)，真实升级与回退继续由 #89 验收。
+
 ## 影响
 
 取消固定云端测试站后，Local 和 CI 承担集成与迁移验证。真实邮件、域名、真机和调度需要在 Production 受控验证。首次开放前限制访问并关闭公开注册，正式开放由 Sam 另行决定。恢复演练使用临时隔离副本。新增真实模型调用仍需单独授权。

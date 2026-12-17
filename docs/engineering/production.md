@@ -1,43 +1,70 @@
-# Production 接入与发布
+# Production 配置与发布
 
-[ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [实际升级与回退 #89](https://github.com/lovelybowen/DarwinDex/issues/89)
+[ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) · [验收追踪](darwindex-1.0-acceptance.md#production)
 
-**接入状态**　第四阶段交付时两个仓库开关均为 `false`。生产账号、正式域名和应用配置尚未接入。仓库已有 API 和玩家 H5，官网和 Admin 尚待实现。工作流跳过、模拟测试通过或 Release 发布成功均不能证明应用已上线。
+**2026-12-17 UTC · 基础资源已配置，首次部署暂缓。** 仓库已有玩家 H5 和 API，官网和 Admin 尚待实现。四个 Vercel 项目都没有生产部署。按维护者决定，应用就绪前保留 404，不创建占位部署。官网和业务发布开关均为 `false`，未执行生产数据库迁移、实际发信或业务验收。
 
-## 1. 准备资源
+<a id="resources"></a>
 
-只维护 Local 和 Production。GitHub 的 `production-www` 与 `production` 是同一生产环境的两组发布权限。不要复用旧 develop 的项目、凭据或测试数据。按[旧环境清单](develop-preview.md)另行处置。
+## 1. 生产资源与核验结果
 
-| 资源 | 接入前核对 |
-| --- | --- |
-| 域名与 DNS | 确定正式主域，根域跳转 www，分别绑定 www、app、admin、api，验证 HTTPS。官网跳转与分享目标应兼容当前线上应用 |
-| Vercel | 四个独立生产项目，不连接 Git 自动发布。项目根分别为 `apps/www`、`apps/h5`、`apps/admin`、`apps/api`，前三个用 Next.js，API 用 Nitro。启用根目录外源码、Node.js 22、根目录锁文件安装和各工作区的 build 脚本 |
-| Supabase | 独立正式项目，核对项目引用、Session pooler、迁移历史和备份恢复方式。按产品规则限制注册，停用匿名登录。不要将本地 Auth、测试身份、旧游客授权或样例写入生产 |
-| R2 与恢复 | 个人资产、目录素材与备份分桶，核对最小权限、上传来源、私有读取、备份和撤权重放。迁移前另做备份 |
-| 邮件、调度及监控 | 核准发件域和 SMTP，验证跨域会话。配置同环境的 Supabase Cron 与 API，核对工作流、积压、失败和费用告警。真实模型调用须单独授权 |
+| 入口 | 域名 | 工作区与配置 |
+| --- | --- | --- |
+| 根域 | `darwindex.app` | 已配置 308 跳转至 www，首次部署后再核对实际响应 |
+| 官网 | `www.darwindex.app` | `apps/www`，Next.js |
+| 玩家 H5 | `app.darwindex.app` | `apps/h5`，Next.js |
+| 管理后台 | `admin.darwindex.app` | `apps/admin`，Next.js |
+| 业务 API | `api.darwindex.app` | `apps/api`，Nitro，东京（`hnd1`） |
 
-Vercel 各项目先用无业务数据的占位部署初始化 Production 并绑定目标域名。关闭自动分配生产域名，确认无其他工具会自动切换流量。发布脚本须能从域名查到该项目已有的可恢复生产部署。首发前保留访问限制。受保护的候选地址和正式域名使用各项目自己的[自动化绕过密钥](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)，不要为通过探测而公开服务。
+- **Cloudflare 与 Vercel**　9 条记录均未启用代理，5 条站点解析和 4 条发信验证记录与公网查询相符。Vercel 确认五个域名配置正确，HTTPS HEAD 均返回 404。四个项目使用 Node.js 22，允许引用工作区外源码，按仓库根锁文件安装并在对应工作区构建。未连接 Git 自动发布，自动分配生产域名已关闭。
+- **Supabase**　生产使用维护者指定的东京项目（`ap-northeast-1`），已核对与旧 develop 项目不同。Auth 站点地址为 `https://app.darwindex.app`，公开注册与匿名登录已关闭，邮箱验证码 6 位、有效期 10 分钟。数据库连接与[业务注册开关](#registration)仍待实测。
+- **Cloudflare R2**　私人资产、目录素材和备份分别使用亚太区的三个 Standard 私有桶。均已关闭 `r2.dev`，未绑定公开域名。上传桶 CORS 仅允许 `https://app.darwindex.app` 发起带 `Content-Type` 的 PUT。用应用凭据签名 HEAD，私人资产桶返回 200，目录桶和备份桶各返回 403。尚未验证对象上传、恢复或清理。
+- **Resend**　发信区为东京，`mail.darwindex.app` 的 4 条记录均已验证。业务 API 通过 SMTP 使用限域发送密钥，发件人为 `login@mail.darwindex.app`。双语投递、费用与玩家及管理员准入由 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 验证。
 
-## 2. 填写配置
+只维护 Local 和 Production。GitHub 的 `production-www` 与 `production` 是同一生产环境的两组发布权限。旧 develop 资源按[清点记录](develop-preview.md)另行处置，不导入游客样例。
 
-仓库 Settings 中在 Environments 分别配置下表。GitHub 操作用 `gh`，例如 `gh secret set VERCEL_TOKEN --env production-www` 交互录入。不要将值写入仓库、Issue、命令参数或日志。主机名只填写小写域名，不带协议、路径或端口。
+## 2. 维护配置
+
+在仓库的 Settings → Environments 中分别维护下表配置。GitHub 操作用 `gh`，例如 `gh secret set VERCEL_TOKEN --env production-www` 交互录入。不要将值写入仓库、Issue、命令参数或日志。主机名只填写小写域名，不带协议、路径或端口。
 
 | GitHub Environment | 来源限制 | Variables | Secrets |
 | --- | --- | --- | --- |
 | `production-www` | 分支 `master` | `VERCEL_TEAM_ID`、`WWW_PROJECT_ID`、`WWW_HOST` | `VERCEL_TOKEN`、按需 `WWW_BYPASS` |
 | `production` | 标签 `v*` | `VERCEL_TEAM_ID`、`API_PROJECT_ID`、`API_HOST`、`H5_PROJECT_ID`、`H5_HOST`、`ADMIN_PROJECT_ID`、`ADMIN_HOST`、`SUPABASE_PROJECT_REF`、`DB_POOLER` | `VERCEL_TOKEN`、`DB_PASSWORD`、按需 `API_BYPASS`、`H5_BYPASS`、`ADMIN_BYPASS` |
 
-两组 `VERCEL_TOKEN` 需分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
+表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，尚未验证连接。
 
-在 Vercel 的 Production 配置应用自身的环境，修改后需重新构建。当前代码已读取以下配置，后续应用和模型接入时逐项补齐。
+两组长期 `VERCEL_TOKEN` 尚未配置。启用前分开发放，在服务端核实权限边界。若团队令牌能访问其他项目，使用独立团队或等效权限隔离。官网不授予数据库、业务项目或存储权限。`DB_POOLER` 为 Session pooler 主机名，连接固定使用 5432 和 TLS。发布版本用 `v主.次.修订`，例如 `v1.0.0`。仓库规则限制 `v*` 标签的创建、更新和删除。只从已评审的 master 提交创建，已发布版本不移签。
 
-- **API**　`H5_ORIGIN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`R2_BUCKET_URL`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`PLAYER_SMTP_URL`、`PLAYER_MAIL_FROM`。核对数据库、存储及正式来源均指向同一环境。禁止启用受控家猫样例。
+Vercel Production 已配置下列 API 和 H5 变量。轮换凭据时只更新对应项目，核对变量类型与作用域，再按发布流程重新构建并验证。临时管理令牌与运行凭据分开管理。
+
+- **API**　`H5_ORIGIN`、`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`R2_BUCKET_URL`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`PLAYER_SMTP_URL`、`PLAYER_MAIL_FROM`。其中服务角色密钥、R2 密钥对和 SMTP 连接串均为敏感变量。核对数据库、存储及正式来源均指向同一环境。禁止启用受控家猫样例。
 - **H5**　`NEXT_PUBLIC_API_URL`、`NEXT_PUBLIC_WEBSITE_URL` 为正式 HTTPS 来源。浏览器不得持有管理密钥。旧游客样例仅在本机运行。
 - **官网与 Admin**　对应工作区实现后，按实际代码确认入口、API 来源、访问保护与构建输入。官网静态内容不能依赖业务密钥。
 
-## 3. 分别启用
+<a id="first-deploy"></a>
 
-先合入生产流程和对应应用代码，完成上表与真实资源核对后，按需分别在仓库 Variables 开启。开关只控制新运行，不会主动部署或停止已经运行的任务。
+## 3. 首次部署前后
+
+1. **初始化发布目标。** 等对应应用就绪并获准后，再用无业务数据的占位部署初始化该通道的项目。核对绑定域名、根域跳转和可恢复的生产部署编号。[发布脚本](../../ci/production.py)要求已有生产目标。保留访问限制，按需配置各项目的[自动化绕过密钥](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)。
+2. **验证迁移条件。** 业务发布前验证 Session pooler 的 TLS 连接和迁移历史，确认备份可恢复、迁移兼容旧版。官网发布不访问数据库。
+3. **核对运行结果。** 首次部署后确认实际运行提交、API 和工作流、Supabase Cron、告警及回退路径。按[追踪表](darwindex-1.0-acceptance.md#production)分别提交真实邮件、真机、备份恢复和开放评审证据。真实模型调用另行授权。
+
+<a id="registration"></a>
+
+### 首次迁移时核对注册
+
+Supabase Auth 的公开注册设置与业务表 `public.player_registration.enabled` 分别生效。[玩家迁移](../../supabase/migrations/20261216000300_players.sql)将业务开关初始化为 `true`。登录函数先检查邮箱准入，再在创建新玩家时检查该开关。**首次迁移后、对外放行前，保持访问隔离，核对并确认业务注册已关闭。** 当前发布脚本不会自动关闭业务注册。获准访问生产库后，只读核对下列查询恰好返回一行且值为 `false`。若结果不符，保持隔离，按获准流程处理并回读，保留脱敏记录。
+
+```sql
+SELECT enabled FROM public.player_registration WHERE singleton IS TRUE;
+```
+
+由 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 验证新玩家不能注册、已有账号可以登录、管理员独立准入。正式开放由 Sam 另行决定。
+
+## 4. 分别启用
+
+在对应通道的应用、权限和首次部署条件齐备后，按需分别在仓库 Variables 开启。开关只控制新运行，不会主动部署或停止已经运行的任务。
 
 | 通道 | 开启命令 | 触发与预期 |
 | --- | --- | --- |
@@ -51,7 +78,7 @@ Vercel 各项目先用无业务数据的占位部署初始化 Production 并绑�
 3. 从指定提交取构建输入，写入各端 `/revision.json`，通过 [Vercel 分阶段部署](https://vercel.com/docs/cli/deploy#skip-domain)构建候选。核对元数据、版本及只读探测，依次切换 API、玩家 H5 和 Admin。已运行同一版本的端保留并复核。
 4. 核对 Actions 摘要中的新旧部署编号、各端实际 SHA 和版本。API 未登录会话应返回 401 与 `unauthorized`，前端根路径应返回 200。真实工作流调度、目录与契约版本、首卡和单端回退另按 #89 留证。首次开放前保持注册关闭，开放由 Sam 另行决定。
 
-## 4. 失败处理
+## 5. 失败处理
 
 - 任一通道可将对应仓库开关设回 `false` 以阻止后续发布。开关关闭不会撤销已经切换的版本。
 - 候选未通过时不切换流量。已开始切换时按相反顺序尝试恢复本次改动过且仍指向本次候选的端。域名被外部改动、切换结果未知、任务中断或回退失败时，逐端检查生产域名、部署编号和运行提交。必要时在 Vercel 恢复先前兼容的生产部署，再核实运行结果。
