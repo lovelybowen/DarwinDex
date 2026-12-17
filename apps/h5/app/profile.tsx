@@ -252,30 +252,24 @@ export function Profile({
   const [editing, edit] = useState<'name' | 'avatar' | 'rare'>()
   const identity = { playerId: player.id, signIn }
   const info = useProfile(identity)
-  const profile = info.data ?? {
-    nickname: player.nickname,
-    avatar: { official: 'fox' as const },
-    cards: [],
-    total: 0,
-    next: null,
-    restart: false,
-  }
+  const profile = info.data
   const editor = {
     ...identity,
     english,
-    profile,
     back: () => edit(undefined),
     saved: (updated: ProfileData) => {
       info.changed(updated)
       edit(undefined)
     },
   }
-  const nameEditor = editing === 'name' ? <Nickname {...editor} /> : null
-  const avatar = <Avatar {...identity} english={english} avatar={profile.avatar} />
-  if (editing === 'avatar') return <AvatarPicker {...editor} />
+  const nameEditor = editing === 'name' && profile ? <Nickname {...editor} profile={profile} /> : null
+  const avatar = profile && <Avatar {...identity} english={english} avatar={profile.avatar} />
+  if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
-    return <RareCards {...editor} scan={scan} unread={data?.unread ?? false} refresh={reload} />
-  if (account)
+    return (
+      <RareCards {...editor} dex={dex} scan={scan} unread={data?.unread ?? false} refresh={reload} />
+    )
+  if (account && profile)
     return (
       <Handheld
         english={english}
@@ -352,29 +346,33 @@ export function Profile({
     >
       <section className={s.profile}>
         <div className={s.panel}>
-          <div className={s.identity}>
-            <button
-              type="button"
-              className={s.portrait}
-              onClick={() => edit('avatar')}
-              aria-label={tr('选择头像', 'Choose avatar')}
-              disabled={busy}
-            >
-              {avatar}
-            </button>
-            <div>
-              <h1>{profile.nickname}</h1>
-              <button type="button" className={s.edit} onClick={() => edit('name')} disabled={busy}>
-                {tr('编辑资料 ›', 'Edit profile ›')}
+          {profile ? (
+            <div className={s.identity}>
+              <button
+                type="button"
+                className={s.portrait}
+                onClick={() => edit('avatar')}
+                aria-label={tr('选择头像', 'Choose avatar')}
+                disabled={busy}
+              >
+                {avatar}
               </button>
-              {data && (
-                <small>
-                  {tr('加入日期 ', 'Joined ')}
-                  <time dateTime={data.joinedOn}>{calendar(data.joinedOn, english, true)}</time>
-                </small>
-              )}
+              <div>
+                <h1>{profile.nickname}</h1>
+                <button type="button" className={s.edit} onClick={() => edit('name')} disabled={busy}>
+                  {tr('编辑资料 ›', 'Edit profile ›')}
+                </button>
+                {data && (
+                  <small>
+                    {tr('加入日期 ', 'Joined ')}
+                    <time dateTime={data.joinedOn}>{calendar(data.joinedOn, english, true)}</time>
+                  </small>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            !info.failed && <p role="status">{tr('正在读取个人资料…', 'Loading profile…')}</p>
+          )}
           {nameEditor}
           {info.failed && (
             <button type="button" className={s.retry} onClick={info.reload}>
@@ -440,7 +438,12 @@ export function Profile({
             {tr('语言', 'Language')}
             <span lang={english ? 'zh-CN' : 'en'}>{tr('English', '简体中文')}</span>›
           </button>
-          <button className={s.row} type="button" onClick={() => setAccount(true)} disabled={busy}>
+          <button
+            className={s.row + ' ' + s.accountLink}
+            type="button"
+            onClick={() => setAccount(true)}
+            disabled={busy || !profile}
+          >
             {tr('账号', 'Account')}
             <span>{player.email}</span>›
           </button>

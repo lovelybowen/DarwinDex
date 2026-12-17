@@ -13,6 +13,7 @@ type Options = {
   playerId: string
   slot: string
   initialId?: string
+  returnToRare?: () => void
   english: boolean
   unread: boolean
   updateUnread: (value: boolean) => void
@@ -72,6 +73,11 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       }
     >
       <div className={s.page}>
+        {props.returnToRare && (
+          <button type="button" className={s.more} onClick={props.returnToRare}>
+            {tr('返回稀有卡片', 'Back to rare cards')}
+          </button>
+        )}
         {failed ? (
           <>
             <p role="alert">{tr('无法读取这张卡片。', 'Could not load this card.')}</p>
@@ -99,7 +105,7 @@ function Opened({
   playerId,
   unread,
   updateUnread,
-  initialId,
+  returnToRare,
   back,
   scan,
   select,
@@ -151,8 +157,8 @@ function Opened({
             className={unread ? scanner.unread : undefined}
             aria-description={unread ? tr('有新收藏', 'New collection') : undefined}
           >
-            <Icon name={initialId ? 'gem' : 'grid'} />
-            {initialId ? tr('稀有卡片', 'RARE') : tr('图鉴', 'DEX')}
+            <Icon name="grid" />
+            {tr('图鉴', 'DEX')}
           </button>
           <div className={scanner.display + ' ' + s.position}>
             <span>{name}</span>
@@ -193,6 +199,11 @@ function Opened({
         </button>
       }
     >
+      {returnToRare && (
+        <button type="button" className={s.more} onClick={returnToRare}>
+          {tr('返回稀有卡片', 'Back to rare cards')}
+        </button>
+      )}
       {failed && (
         <button
           type="button"

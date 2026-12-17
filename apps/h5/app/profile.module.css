@@ -495,3 +495,40 @@
     min-height: calc(var(--console-footer-secondary) + env(safe-area-inset-bottom));
   }
 }
+.saveError,
+.selectHint {
+  display: block;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: var(--body-zh);
+  color: var(--ink);
+}
+.saveError:lang(en),
+.selectHint:lang(en) {
+  font: var(--caption-en);
+}
+.saveError {
+  background: var(--canvas);
+  color: var(--danger);
+  padding: var(--micro) var(--gap);
+  border-radius: var(--key);
+}
+.panel button.accountLink {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+}
+.accountLink span {
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  .panel button.accountLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--micro);
+  }
+  .accountLink span {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+    text-align: left;
+  }
+}

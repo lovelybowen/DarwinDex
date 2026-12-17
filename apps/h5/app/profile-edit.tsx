@@ -68,6 +68,7 @@ export function Nickname(props: Edit) {
         {failed && (
           <p role="alert">{tr('未能保存昵称，请重试。', 'Could not save your name. Retry.')}</p>
         )}
+        {!value.trim() && <p role="status">{tr('请输入昵称后保存。', 'Enter a nickname to save.')}</p>}
         <button type="submit" className={s.save} disabled={busy || !value.trim()}>
           {busy ? tr('正在保存…', 'SAVING…') : tr('保存昵称', 'SAVE NAME')}
         </button>
@@ -167,7 +168,7 @@ function Paging({ list, english }: { list: ReturnType<typeof useProfile>; englis
 export function AvatarPicker(props: Edit) {
   const { profile, english, back, saved } = props
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const list = useProfile(props, 'cards')
+  const list = useProfile(props, { section: 'cards' })
   const [selection, select] = useState<Selection>()
   const { busy, failed, save } = useProfileEdit(props, saved)
   const current = selection ?? profile.avatar
@@ -176,9 +177,22 @@ export function AvatarPicker(props: Edit) {
       english={english}
       title={tr('选择头像', 'CHOOSE AVATAR')}
       secondary={
-        <button type="button" disabled={busy} onClick={back}>
-          {tr('取消', 'Cancel')}
-        </button>
+        <>
+          {failed ? (
+            <span role="alert" className={s.saveError}>
+              {tr('未能保存头像，请重试。', 'Avatar not saved. Retry.')}
+            </span>
+          ) : (
+            !selection && (
+              <span className={s.selectHint}>
+                {tr('先选择一个头像再保存。', 'Choose an avatar to save.')}
+              </span>
+            )
+          )}
+          <button type="button" disabled={busy} onClick={back}>
+            {tr('取消', 'Cancel')}
+          </button>
+        </>
       }
       primary={
         <button
@@ -218,8 +232,9 @@ export function AvatarPicker(props: Edit) {
           <p>{tr('收藏卡片后，可以在这里选择插画。', 'Save a card to choose its illustration here.')}</p>
         )}
         <div className={s.choices}>
-          {list.data?.cards.map((card) => {
-            const label = card.commonName[english ? 'en' : 'zh'] + ' · ' + card.collectedOn
+          {list.data?.cards.map((card, index) => {
+            const label =
+              card.commonName[english ? 'en' : 'zh'] + ' · ' + card.collectedOn + ' · ' + (index + 1)
             return (
               <button
                 type="button"
@@ -241,18 +256,17 @@ export function AvatarPicker(props: Edit) {
             'We save a separate copy. Deleting the original card won’t remove your avatar.',
           )}
         </p>
-        {failed && (
-          <p role="alert">{tr('未能保存头像，请重试。', 'Could not save this avatar. Retry.')}</p>
-        )}
       </section>
     </Handheld>
   )
 }
 
-export function RareCards(props: Base & { scan: () => void; unread: boolean; refresh: () => void }) {
+export function RareCards(
+  props: Base & { dex: () => void; scan: () => void; unread: boolean; refresh: () => void },
+) {
   const { english, back, scan, playerId, signIn, refresh } = props
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const list = useProfile(props, 'rare')
+  const list = useProfile(props, { section: 'rare' })
   const { data } = list
   const [opened, open] = useState<Card>()
   if (opened)
@@ -266,7 +280,8 @@ export function RareCards(props: Base & { scan: () => void; unread: boolean; ref
         updateUnread={refresh}
         english={english}
         scan={scan}
-        back={() => open(undefined)}
+        back={props.dex}
+        returnToRare={() => open(undefined)}
       />
     )
   return (
@@ -300,7 +315,7 @@ export function RareCards(props: Base & { scan: () => void; unread: boolean; ref
               <p>
                 {tr(
                   '取得时为稀有、史诗或传说的卡片会保留在这里，即使物种后来调档。',
-                  'Cards collected at Rare, Epic or Legendary stay here even if the species changes tier.',
+                  'Rare, Epic and Legendary cards stay here even if the species changes tier.',
                 )}
               </p>
               {data.cards.map((card) => {
@@ -332,7 +347,7 @@ export function RareCards(props: Base & { scan: () => void; unread: boolean; ref
                   '共 ' + data.total + ' 张 · 按取得档',
                   data.total +
                     (data.total === 1 ? ' qualifying card' : ' qualifying cards') +
-                    ' · Tier at collection',
+                    ' · Tier when created',
                 )}
               </small>
             </>

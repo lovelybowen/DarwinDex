@@ -7,8 +7,9 @@ export type Change = paths['/v1/player/profile']['patch']['requestBody']['conten
 type Section = 'cards' | 'rare'
 export type Identity = { playerId: string; signIn: () => void }
 
+const profileChannel = (playerId: string) => 'profile.' + playerId
 function announce(playerId: string) {
-  const key = 'profile.' + playerId
+  const key = profileChannel(playerId)
   if ('BroadcastChannel' in window) {
     const channel = new BroadcastChannel(key)
     channel.postMessage('changed')
@@ -23,7 +24,10 @@ function announce(playerId: string) {
   }
 }
 
-export function useProfile({ playerId, signIn }: Identity, section?: Section, initial = true) {
+export function useProfile(
+  { playerId, signIn }: Identity,
+  { section, initial = true }: { section?: Section; initial?: boolean } = {},
+) {
   const [data, setData] = useState<ProfileData>()
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
@@ -65,7 +69,7 @@ export function useProfile({ playerId, signIn }: Identity, section?: Section, in
     }
     if (initial || revision || after) update()
     else timer = window.setTimeout(reload, 60000)
-    const key = 'profile.' + playerId
+    const key = profileChannel(playerId)
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(key) : null
     if (channel) channel.onmessage = reload
     const changed = (event: StorageEvent) => {

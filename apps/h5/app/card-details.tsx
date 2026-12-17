@@ -113,7 +113,7 @@ export function CardContent({
   copies?: number
   onIllustrated?: () => void
 } & PhotoAccess) {
-  const { data: credit } = useProfile({ playerId, signIn }, undefined, false)
+  const { data: credit } = useProfile({ playerId, signIn }, { initial: false })
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const name = identification.commonName[lang]
