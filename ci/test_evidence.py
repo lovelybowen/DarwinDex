@@ -1,0 +1,86 @@
+"""Exercise public report boundaries without a browser or live credentials."""
+import base64
+from contextlib import redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import evidence
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(redirect_stdout(io.StringIO()))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "public"
+        self.data = self.root / "browser.json"
+        self.phases = self.root / "phases.tsv"
+        self.phases.write_text("Browser tests\t4\t0\n")
+        self.result = dict(status="passed", stdout=["session=private"], annotations=[],
+                           attachments=[dict(name="trace", contentType="application/zip", body="private")])
+        spec = dict(file="website.spec.ts", line=23, title="private", tests=[dict(results=[self.result])])
+        self.raw = dict(stats=dict(expected=1, unexpected=0, flaky=0, skipped=0),
+                        suites=[dict(suites=[dict(specs=[spec])])])
+        for name in evidence.entries("www"):
+            width, height = map(int, name.split("-")[2].split("x"))
+            data = b"\x89PNG\r\n\x1a\n" + b"\0" * 8 + struct.pack(">II", width, height)
+            self.result["attachments"].append(dict(name=name, contentType="image/png",
+                                                   body=base64.b64encode(data).decode()))
+
+    def collect(self, success, status=0):
+        self.data.write_text(json.dumps(self.raw))
+        with patch.dict(os.environ, {"HEAD_SHA": "a" * 40, "GITHUB_OUTPUT": str(self.root / "outputs")},
+                        clear=True):
+            self.assertEqual(evidence.collect(self.root, self.out, "www", status), success)
+        text = (self.out / "report.json").read_text()
+        self.assertNotIn("private", text)
+        self.assertNotIn("private", (self.root / "outputs").read_text())
+        self.assertEqual(json.loads(text)["passed"], success)
+        return json.loads(text)
+
+    def test_website_only_exports_expected_images(self):
+        self.result["attachments"].append(dict(name="private", contentType="image/png", body="private"))
+        report = self.collect(True)
+        self.assertIsNone(report["node"])
+        self.assertEqual(len(report["browser"]["screenshots"]), 6)
+        self.assertEqual(len(list(self.out.iterdir())), 7)
+        self.assertEqual(report["head"], "a" * 40)
+
+    def test_absent_attachment_blocks_green_run(self):
+        removed = self.result["attachments"].pop()
+        self.assertIn(removed["name"], self.collect(False)["missing"])
+
+    def test_failed_test_reports_location_without_error_or_trace(self):
+        self.result.update(status="failed", errors=["private"])
+        self.raw["stats"].update(expected=0, unexpected=1)
+        self.phases.write_text("Browser tests\t2\t17\n")
+        report = self.collect(False, 17)
+        self.assertEqual(report["exit_code"], 17)
+        self.assertEqual(report["browser"]["failures"], ["website.spec.ts:23"])
+
+    def test_skipped_tests_block_success(self):
+        self.raw["stats"]["skipped"] = 1
+        self.assertIn("browser tests", self.collect(False)["missing"])
+
+    def test_early_failure_reports_missing_suites(self):
+        self.phases.write_text("Types\t5\t2\n")
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(evidence.collect(self.root, self.out, "application", 2))
+        report = json.loads((self.out / "report.json").read_text())
+        self.assertIsNone(report["browser"])
+        self.assertIn("card-en", report["missing"])
+        self.assertIn("Node tests", report["missing"])
+
+    def test_comparison_cannot_read_files_outside_test_results(self):
+        private = self.root / "capture-zh-diff.png"
+        private.write_bytes(b"private")
+        with self.assertRaises(ValueError):
+            evidence.image(dict(name=private.name, path=str(private), contentType="image/png"),
+                           "capture.spec.ts", {}, self.out)
