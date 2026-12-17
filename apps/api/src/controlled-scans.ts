@@ -27,11 +27,15 @@ export const illustrateFixture: Illustrate = async (input) => {
   return bytes
 }
 
+function isDrawing(ref: string) {
+  return ref.split('/')[1] === 'illustration'
+}
+
 export const controlledReceipts: Pick<Recovery, 'lookup' | 'invoice'> = {
   async lookup(ref) {
     const bytes = await fixtures().find('fixtures/receipts/' + ref)
     if (!bytes) return { state: 'unknown' }
-    if (ref.includes('/illustration')) return { state: 'illustrated', bytes }
+    if (isDrawing(ref)) return { state: 'illustrated', bytes }
     return { state: 'identified', candidate: JSON.parse(Buffer.from(bytes).toString()) }
   },
   async invoice(ref) {
@@ -40,7 +44,7 @@ export const controlledReceipts: Pick<Recovery, 'lookup' | 'invoice'> = {
     return {
       provider: 'fixture/' + ref,
       units: { requests: 1 },
-      amount: ref.includes('/illustration') ? 50000 : 1000,
+      amount: isDrawing(ref) ? 50000 : 1000,
     }
   },
 }

@@ -23,17 +23,18 @@ export function privatePhotos() {
     return owner + '/' + upload.submissionId + '/' + upload.sha256
   }
   const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/incoming/' + path(owner, upload)
+  async function find(key: string) {
+    const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
+    if (res.status === 404) return null
+    if (!res.ok) throw new Error('Private asset lookup unavailable')
+    return new Uint8Array(await res.arrayBuffer())
+  }
   return {
+    find,
     async read(key: string) {
-      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
-      if (!res.ok) throw new Error('Private asset unavailable')
-      return new Uint8Array(await res.arrayBuffer())
-    },
-    async find(key: string) {
-      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
-      if (res.status === 404) return null
-      if (!res.ok) throw new Error('Private asset lookup unavailable')
-      return new Uint8Array(await res.arrayBuffer())
+      const bytes = await find(key)
+      if (!bytes) throw new Error('Private asset unavailable')
+      return bytes
     },
     async saveFixtureReceipt(ref: string, body: Uint8Array) {
       const res = await s3.fetch(env.R2_BUCKET_URL + '/fixtures/receipts/' + ref, {

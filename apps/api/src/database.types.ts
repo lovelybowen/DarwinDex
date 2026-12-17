@@ -903,6 +903,7 @@ export type Database = {
         Args: { address_key: string; at_time: string; origin_key: string };
         Returns: string;
       };
+      review_drawing: { Args: { task: string }; Returns: boolean };
       review_scan_failure: {
         Args: { checked: boolean; task: string };
         Returns: string;

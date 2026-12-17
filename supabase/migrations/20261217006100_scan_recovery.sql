@@ -128,6 +128,37 @@ begin
     where observation_id = task and reconciled_at is null;
 end $$;
 
+-- Recheck the catalog after a suspended read, and while a drawing is unresolved.
+-- A pause is a business decision even if the original invoice is still missing.
+create function public.review_drawing(task uuid) returns boolean
+language plpgsql set search_path = '' as $$
+declare
+  job public.scan_tasks;
+  species public.published_scan_species;
+begin
+  perform from public.player_scans where id=task and released_at is null for update;
+  if not found then return false; end if;
+  select * into job from public.scan_tasks where observation_id=task and stage='identified'
+    and drawing is distinct from 'ready' for update;
+  if not found then return false; end if;
+  lock table public.scan_pauses in share mode;
+  select * into species from public.published_scan_species
+    where species_id=job.species_id and collecting for share;
+  if not found or exists(select from public.scan_pauses where species_id=job.species_id) then
+    update public.scan_calls set status='not_sent',actual_micros=0,reported_at=clock_timestamp()
+      where observation_id=task and step='illustration' and status='prepared';
+    update public.scan_tasks set stage='paused',identification=null,drawing=null where observation_id=task;
+    perform public.reconcile_scan_budget(task);
+    return false;
+  end if;
+  if public.valid_card_profile(species.card_profile) is not true or species.rarity is null
+      or species.scientific_name <> job.identification->>'scientificName' then
+    update public.scan_tasks set drawing='unknown' where observation_id=task;
+    return false;
+  end if;
+  return true;
+end $$;
+
 -- Preparation has no network side effect. Only the compare-and-set from
 -- prepared to sent allows a runner to cross the external call boundary.
 create function public.prepare_scan_call(task uuid, phase text) returns jsonb
@@ -152,8 +183,11 @@ begin
         'scientificName',job.identification->>'scientificName',
         'model',job.drawing_model,'prompt',job.drawing_prompt);
     end if;
-    if prior.status not in ('not_sent','rejected') or prior.attempt >= 3
-        or job.next_attempt_at > clock_timestamp() then return null; end if;
+    if prior.status not in ('not_sent','rejected') or prior.attempt >= 3 then return null; end if;
+    if job.next_attempt_at > clock_timestamp() then
+      return jsonb_build_object('wait',greatest(1,ceil(extract(epoch from
+        job.next_attempt_at-clock_timestamp())*1000)::integer));
+    end if;
   end if;
 
   n := coalesce(prior.attempt,0)+1;
@@ -228,6 +262,11 @@ begin
       update public.scan_tasks set stage='unknown' where observation_id=task;
     end if;
   elsif outcome='saved' then
+    -- Take the receipt lock order before issuance reads the reward version
+    -- FOR SHARE. Two simultaneous issuances must not upgrade shared locks.
+    perform from public.players p join public.player_scans s on s.player_id=p.id
+      where s.id=task for update of p;
+    perform from public.scan_policy for update;
     update public.scan_tasks set drawing='drawing' where observation_id=task;
     perform public.advance_illustration(task,'ready','illustrations/players/' || task);
   else
@@ -255,6 +294,11 @@ language plpgsql set search_path = '' as $$
 begin
   perform from public.player_scans where id=task and released_at is null for update;
   if not found then return false; end if;
+  if exists(select from public.scan_calls where observation_id=task and call_id=ref
+      and step='illustration' and status='prepared') then
+    if not public.review_drawing(task) then return false; end if;
+    update public.scan_tasks set drawing='drawing' where observation_id=task;
+  end if;
   update public.scan_calls set status='sent',sent_at=clock_timestamp()
     where observation_id=task and call_id=ref and status='prepared';
   return found;
@@ -317,8 +361,8 @@ language sql set search_path = '' as $$
     from due where due.call_id=c.call_id returning c.observation_id,c.call_id
 $$;
 revoke execute on function public.reconcile_scan_budget, public.prepare_scan_call, public.report_scan_call,
-  public.record_scan_invoice, public.send_scan_call, public.review_scan_failure, public.due_scan_tasks, public.due_scan_fees
+  public.record_scan_invoice, public.review_drawing, public.send_scan_call, public.review_scan_failure, public.due_scan_tasks, public.due_scan_fees
   from public, anon, authenticated;
 grant execute on function public.reconcile_scan_budget, public.prepare_scan_call, public.report_scan_call,
-  public.record_scan_invoice, public.send_scan_call, public.review_scan_failure, public.due_scan_tasks, public.due_scan_fees
+  public.record_scan_invoice, public.review_drawing, public.send_scan_call, public.review_scan_failure, public.due_scan_tasks, public.due_scan_fees
   to service_role;

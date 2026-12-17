@@ -2,7 +2,7 @@ import { identifyPhoto, type Identify } from '../../../packages/jobs/identificat
 import { runScanCall } from './scan-calls.js'
 
 export async function identifyScan(task: string, identify: Identify) {
-  await runScanCall(task, 'identification', (ref, photo) => identifyPhoto(task, photo, identify, ref))
+  return runScanCall(task, 'identification', (ref, photo) => identifyPhoto(task, photo, identify, ref))
 }
 
 export function controlledScansEnabled() {

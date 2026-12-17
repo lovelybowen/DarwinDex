@@ -892,8 +892,15 @@ test('only the rejected step gets two additional attempts with jitter and cannot
       attempts.push(input.callId)
       throw new RejectedUnbilled()
     })
-  await Promise.all([reject(), reject()])
-  await reject()
+  const delays = await Promise.all([reject(), reject()])
+  const first = Math.max(...delays)
+  assert.ok(first >= 2000 && first <= 2250)
+  await new Promise((resolve) => setTimeout(resolve, first))
+  const second = await reject()
+  assert.ok(second >= 5000 && second <= 5250)
+  await new Promise((resolve) => setTimeout(resolve, second))
+  assert.equal(await reject(), 0)
+  assert.equal(await reject(), 0)
   const ref = id + '/illustration'
   assert.deepEqual(attempts, [ref, ref + '/2', ref + '/3'])
   const intervals = localSql(
@@ -979,12 +986,13 @@ test('recover both lost provider receipts and a saved private illustration befor
   let draws = 0
   await recoverScan(id, null, {
     ...recovery,
-    resume: async (task) =>
-      illustrateScan(task, async (input) => {
+    resume: async (task) => {
+      await illustrateScan(task, async (input) => {
         draws++
         await illustrateFixture(input)
         throw new Error('lost illustration receipt')
-      }),
+      })
+    },
   })
   assert.equal((await (await check()).json()).drawing, 'unknown')
   await recoverScan(id, null, recovery)
@@ -1131,15 +1139,18 @@ test('a live call is checked after five minutes and a failed lookup still raises
     lookup: async (key) => {
       assert.equal(key, ref)
       lookups++
-      if (lookups > 1) throw new Error('unavailable')
-      return { state: 'unknown' }
+      throw new Error('unavailable')
     },
   }
   ageScan(id, 299)
   assert.equal(await recoverScan(id, 'running', service), 'recover')
   assert.equal(lookups, 0)
   ageScan(id, 300)
-  assert.equal(await recoverScan(id, 'running', service), 'verify')
+  await assert.rejects(recoverScan(id, 'running', service), /unavailable/)
+  assert.equal(
+    localSql("select stage from public.scan_tasks where observation_id=:'id'", { id }),
+    'unknown',
+  )
   assert.equal(lookups, 1)
   ageScan(id, 900)
   await assert.rejects(recoverScan(id, 'running', service), /unavailable/)
@@ -1184,4 +1195,35 @@ test('positive cost proof prevents retry and a late illustration cannot revive a
     localSql("select count(*) from public.scan_calls where observation_id=:'id'", { id }),
     '2',
   )
+})
+
+test('a pause during prepared or unconfirmed drawing settles without another paid call', async (t) => {
+  const species = 'f883c440-473b-4983-80a0-c04a13095108'
+  const unpause = () => {
+    localSql("delete from public.scan_pauses where species_id=:'species'", { species })
+  }
+  t.after(unpause)
+  for (const sent of [false, true]) {
+    const { id, p, check } = await acceptedScan()
+    await identifyScan(id, identifyFixture)
+    const ref = id + '/illustration'
+    await admin.rpc('prepare_scan_call', { task: id, phase: 'illustration' }).throwOnError()
+    if (sent) await admin.rpc('send_scan_call', { task: id, ref }).throwOnError()
+    localSql("insert into public.scan_pauses(species_id) values(:'species')", { species })
+    let calls = 0
+    if (sent) await recoverScan(id, 'pending', { ...recovery, active: async () => true })
+    else
+      await illustrateScan(id, async () => {
+        calls++
+        throw new Error()
+      })
+    assert.equal(calls, 0)
+    assert.equal((await (await check()).json()).stage, 'paused')
+    assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
+    assert.equal(
+      localSql(`select status,actual_micros from public.scan_calls where call_id=:'ref'`, { ref }),
+      sent ? 'sent|' : 'not_sent|0',
+    )
+    unpause()
+  }
 })

@@ -24,25 +24,22 @@ export async function runScanCall(
   execute: (ref: string, photo: Uint8Array, job: Json) => Promise<Json>,
 ) {
   const db = database()
-  for (;;) {
-    const { data } = await db.rpc('prepare_scan_call', { task, phase }).throwOnError()
-    if (!data) return
-    const { ref, key } = z.object({ ref: z.string(), key: z.string() }).parse(data)
-    let outcome: CallResult = 'not_sent'
-    let candidate: Json = null
-    try {
-      const photo = await privatePhotos().read(key)
-      const { data: claim } = await db.rpc('send_scan_call', { task, ref }).throwOnError()
-      if (!claim) return
-      outcome = 'unknown'
-      candidate = await execute(ref, photo, data)
-      outcome = 'saved'
-    } catch (error) {
-      if (error instanceof RejectedUnbilled) outcome = 'rejected'
-      if (error instanceof PermanentScanFailure) outcome = 'failed'
-    }
-    const delay = await reportCall(task, ref, outcome, candidate)
-    if (!delay) return
-    await new Promise((resolve) => setTimeout(resolve, delay))
+  const { data } = await db.rpc('prepare_scan_call', { task, phase }).throwOnError()
+  if (!data) return 0
+  if (typeof data === 'object' && 'wait' in data && typeof data.wait === 'number') return data.wait
+  const { ref, key } = z.object({ ref: z.string(), key: z.string() }).parse(data)
+  let outcome: CallResult = 'not_sent'
+  let candidate: Json = null
+  try {
+    const photo = await privatePhotos().read(key)
+    const { data: claim } = await db.rpc('send_scan_call', { task, ref }).throwOnError()
+    if (!claim) return 0
+    outcome = 'unknown'
+    candidate = await execute(ref, photo, data)
+    outcome = 'saved'
+  } catch (error) {
+    if (error instanceof RejectedUnbilled) outcome = 'rejected'
+    if (error instanceof PermanentScanFailure) outcome = 'failed'
   }
+  return reportCall(task, ref, outcome, candidate)
 }

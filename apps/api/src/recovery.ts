@@ -36,6 +36,10 @@ async function recoverStep(task: string, services: Recovery, active: boolean) {
   if (job.settled_at || job.drawing === 'ready' || job.player_scans.released_at) return
   const verifying = Date.now() - Date.parse(job.player_scans.received_at) >= 5 * 60_000
   const drawing = job.stage === 'identified'
+  if (drawing) {
+    const { data: allowed } = await db.rpc('review_drawing', { task }).throwOnError()
+    if (!allowed) return
+  }
   const { data: call } = await db
     .from('scan_calls')
     .select('status,call_id,attempt')
@@ -55,6 +59,7 @@ async function recoverStep(task: string, services: Recovery, active: boolean) {
       await services.resume(task)
     return
   }
+  if (call.status === 'sent' && (!active || verifying)) await reportCall(task, ref, 'unknown')
   // An object write may have succeeded even if the receipt/transaction failed.
   if (drawing && (await savedIllustration(task))) {
     await reportCall(task, ref, 'saved')
@@ -81,14 +86,9 @@ async function recoverStep(task: string, services: Recovery, active: boolean) {
     await reportCall(task, ref, 'saved')
   } else if (reply.state === 'rejected') {
     const delay = await reportCall(task, ref, 'rejected')
-    if (delay && !active) {
-      await new Promise((resolve) => setTimeout(resolve, delay))
-      await services.resume(task)
-    }
+    if (delay && !active) await services.resume(task)
   } else if (reply.state === 'failed') {
     await reportCall(task, ref, 'failed')
-  } else if (verifying || !active) {
-    await reportCall(task, ref, 'unknown')
   }
 }
 

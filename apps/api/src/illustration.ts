@@ -12,7 +12,7 @@ const claim = z.object({
 })
 
 export async function illustrateScan(task: string, draw: Illustrate) {
-  await runScanCall(task, 'illustration', async (callId, photo, data) => {
+  return runScanCall(task, 'illustration', async (callId, photo, data) => {
     const job = claim.parse(data)
     const bytes = await draw({
       callId,
