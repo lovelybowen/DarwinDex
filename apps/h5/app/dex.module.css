@@ -405,3 +405,10 @@ nav .position strong:lang(en) {
     font-size: 1.0625rem;
   }
 }
+button.backToRare[type='button'] {
+  display: block;
+  width: 100%;
+  color: var(--info);
+  text-decoration: underline;
+  padding-inline: var(--pad);
+}

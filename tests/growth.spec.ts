@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { summary } from './growth'
+import { defaultProfile, summary } from './growth'
 
 async function openProfile(page: Page) {
   const player = {
@@ -9,6 +9,7 @@ async function openProfile(page: Page) {
     timeZone: 'UTC',
     avatar: 'fox',
   }
+  await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await page.route('**/v1/player/session', (r) => r.fulfill({ json: { player } }))
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({

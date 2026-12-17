@@ -494,3 +494,87 @@ export const growthSummary = createRoute({
     ...failures,
   },
 })
+
+const Official = z.enum(['fox', 'rabbit', 'cat'])
+export const PlayerProfile = z
+  .object({
+    nickname: z.string(),
+    avatar: z.union([
+      z.strictObject({ official: Official }),
+      z.strictObject({ version: z.uuid(), cardId: z.uuid().nullable() }),
+    ]),
+    cards: z.array(
+      z.object({
+        id: z.uuid(),
+        speciesId: z.uuid(),
+        commonName: localized,
+        collectedOn: z.iso.date(),
+        rarity: PendingCard.shape.rarity,
+      }),
+    ),
+    total: count,
+    next: z.uuid().nullable(),
+    restart: z.boolean(),
+  })
+  .openapi('PlayerProfile')
+
+export const readProfile = createRoute({
+  method: 'get',
+  path: '/v1/player/profile',
+  security,
+  request: {
+    headers,
+    query: z.object({ section: z.enum(['rare', 'cards']).optional(), after: z.uuid().optional() }),
+  },
+  responses: {
+    200: reply('Current profile and optional page of owned cards, newest first', PlayerProfile),
+    ...failures,
+  },
+})
+export const editProfile = createRoute({
+  method: 'patch',
+  path: '/v1/player/profile',
+  security,
+  request: {
+    headers,
+    body: {
+      required: true,
+      content: json(
+        z.union([
+          z.strictObject({
+            nickname: z
+              .string()
+              .trim()
+              .min(1)
+              .refine((value) => !/[\p{Cc}]/u.test(value)),
+          }),
+          z.strictObject({
+            avatar: z.union([
+              z.strictObject({ official: Official }),
+              z.strictObject({ cardId: z.uuid() }),
+            ]),
+          }),
+        ]),
+      ),
+    },
+  },
+  responses: {
+    200: reply('Current nickname and avatar after one change', PlayerProfile),
+    404: error('No such owned illustration', 'not_found'),
+    ...failures,
+  },
+})
+export const readAvatar = createRoute({
+  method: 'get',
+  path: '/v1/player/profile/avatar/{version}',
+  security,
+  request: { headers, params: z.object({ version: z.uuid() }) },
+  responses: {
+    200: {
+      description: 'Current private avatar copy only',
+      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: error('This avatar is unavailable', 'not_found'),
+    ...failures,
+  },
+})

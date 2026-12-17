@@ -1,4 +1,4 @@
-import { summary } from './growth'
+import { defaultProfile, summary } from './growth'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import type { Decision } from '../apps/h5/app/collection-client'
@@ -20,6 +20,7 @@ async function camera(
   mode: 'denied' | 'live' | 'missing' | 'late' | 'basic' | 'unknown' | 'front',
 ) {
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
+  await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await page.route('**/v1/player/dex*', (route) =>
     route.fulfill({
@@ -287,6 +288,7 @@ for (const lost of [false, true])
       await page.unroute('**/v1/player/session')
       await page.unroute('**/v1/player/dex*')
       await page.unroute('**/v1/player/growth')
+      await page.unroute('**/v1/player/profile')
       await page.unroute('**/v1/player/scanner?*')
       await page.goto('/')
       await page.getByLabel('Email address').fill(email)
@@ -413,13 +415,28 @@ for (const lost of [false, true])
       await page.getByRole('button', { name: /Streak.*1 day/ }).click()
       await expect(page.getByRole('heading', { name: '1 day in a row' })).toBeVisible()
       await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
-      await page.getByRole('button', { name: 'DEX', exact: true }).click()
+      if (!lost) {
+        await page.getByRole('button', { name: /Edit profile/ }).click()
+        await page.getByLabel('Nickname', { exact: true }).fill('New Scout')
+        await page.getByRole('button', { name: 'SAVE NAME' }).click()
+        await expect(page.getByRole('heading', { name: 'New Scout' })).toBeVisible()
+        await page.getByRole('button', { name: 'Choose avatar' }).click()
+        await page.getByRole('button', { name: /Domestic Cat/i }).click()
+        await page.getByRole('button', { name: 'SAVE AVATAR' }).click()
+        await expect(page.getByRole('img', { name: 'Your avatar' })).toHaveJSProperty(
+          'naturalWidth',
+          256,
+        )
+        await page.getByRole('button', { name: /Species/ }).click()
+        await expect(page.getByText('Clear filters')).toBeVisible()
+      } else await page.getByRole('button', { name: 'DEX', exact: true }).click()
       await expect(page.locator('article').getByText('NEW')).toBeVisible()
       await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 1024)
       const dex = page.getByRole('button', { name: 'DEX', exact: true })
       await expect(dex).toHaveAttribute('aria-description', 'New collection')
       await page.locator('article button').first().click()
       await expect(page.getByText('1 CARD', { exact: true })).toBeVisible()
+      if (!lost) await expect(page.getByText('New Scout', { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Next card' })).toHaveCount(0)
       await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
       await dex.click()

@@ -1,0 +1,200 @@
+import { expect, test, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import type { components } from '@darwindex/contracts/player'
+import { defaultProfile, summary } from './growth'
+
+async function profile(page: Page, hasCards = true) {
+  const player = {
+    id: randomUUID(),
+    nickname: 'Scout',
+    email: 'sam@example.test',
+    avatar: 'fox',
+    timeZone: 'UTC',
+  }
+  const speciesId = randomUUID(),
+    id = randomUUID(),
+    newest = randomUUID()
+  const commonName = { en: 'Domestic Cat', zh: '家猫' }
+  const card = { id, speciesId, commonName, rarity: 'epic' as const, collectedOn: '2026-12-11' }
+  let info = defaultProfile
+  const requests: object[] = []
+  const opened: string[] = []
+  await page.route('**/v1/player/session', (r) => r.fulfill({ json: { player } }))
+  await page.route('**/v1/player/scanner?*', (r) =>
+    r.fulfill({ json: { allowance: 5, remaining: 4, restriction: null, active: null } }),
+  )
+  await page.route('**/v1/player/growth', (r) =>
+    r.fulfill({ json: { ...summary, rare: hasCards ? 1 : 0 } }),
+  )
+  await page.route('**/v1/player/profile*', (r) => {
+    const url = new URL(r.request().url())
+    expect(r.request().headers()['x-player-id']).toBe(player.id)
+    if (r.request().method() === 'PATCH') {
+      const body = r.request().postDataJSON()
+      requests.push(body)
+      info = { ...info, ...body }
+    }
+    const cards = url.searchParams.has('section') && hasCards ? [card] : []
+    return r.fulfill({ json: { ...info, total: cards.length, cards } })
+  })
+  await page.route('**/cards/*/illustration', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
+  await page.route('**/cards/*/read', (r) => r.fulfill({ json: { unread: false } }))
+  await page.route('**/dex/' + speciesId + '/cards*', (r) => {
+    const query = new URL(r.request().url()).searchParams.get('cardId')!
+    opened.push(query)
+    return r.fulfill({
+      json: {
+        id: query,
+        nickname: info.nickname,
+        foundOn: '2026-12-11',
+        rarity: 'epic',
+        introduction: commonName,
+        fact: commonName,
+        stats: [58, 62, 44, 86, 65, 70],
+        identification: {
+          scientificName: 'Felis catus',
+          commonName,
+          traits: [{ zh: '白胸毛', en: 'White bib' }],
+          guide: commonName,
+        },
+        position: 2,
+        copies: 2,
+        previous: newest,
+        next: newest,
+      } satisfies components['schemas']['DexCard'],
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: /^(PROFILE|个人资料)$/ }).click()
+  await expect(page.getByText(player.email)).toBeVisible()
+  return { id, requests, opened }
+}
+
+test('profile rare opens the selected older card and returns to its list', async ({ page }) => {
+  const { id, opened } = await profile(page)
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.getByRole('button', { name: /Domestic Cat.*EPIC/ }).click()
+  await expect(page.getByText('2/2', { exact: true })).toBeVisible()
+  await expect(page.getByText('EPIC', { exact: true })).toBeVisible()
+  expect(opened).toEqual([id])
+  await expect(page.getByRole('button', { name: 'DEX', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to rare cards' }).click()
+  await expect(page.getByRole('button', { name: /Open card/ })).toBeVisible()
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await expect(page.getByText('sam@example.test')).toBeVisible()
+})
+
+test('profile account preserves the draft on failure and offers official choices without a collection', async ({
+  page,
+}) => {
+  const { requests } = await profile(page, false)
+  await page.getByRole('button', { name: /0 Rare/ }).click()
+  await expect(page.getByText('No rare cards yet')).toBeVisible()
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await page.getByRole('button', { name: /Account/ }).click()
+  await page.getByRole('button', { name: 'Edit nickname' }).click()
+  const name = page.getByRole('textbox', { name: 'Nickname' })
+  const save = page.getByRole('button', { name: 'SAVE NAME' })
+  await name.fill('  ')
+  await expect(save).toBeDisabled()
+  await name.fill('  Sunny  ')
+  await page.route('**/v1/player/profile', (r) => r.abort(), { times: 1 })
+  await save.click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await expect(name).toHaveValue('  Sunny  ')
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Sunny' })).toBeVisible()
+  await page.getByRole('button', { name: 'Choose avatar' }).click()
+  await expect(page.getByText(/Save a card to choose/)).toBeVisible()
+  await expect(page.locator('input[type=file]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Pixel rabbit' }).click()
+  await page.getByRole('button', { name: 'SAVE AVATAR' }).click()
+  await expect(page.locator('header')).toHaveText('ACCOUNT')
+  await expect(page.getByRole('img', { name: 'Pixel rabbit' })).toBeVisible()
+  expect(requests).toEqual([{ nickname: 'Sunny' }, { avatar: { official: 'rabbit' } }])
+})
+
+for (const english of [true, false])
+  test(
+    'profile edits cancel safely in a short viewport ' + (english ? 'en' : 'zh'),
+    async ({ page, context }) => {
+      if (!english)
+        await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
+      const { requests } = await profile(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+      for (const [width, height] of [
+        [320, 568],
+        [640, 320],
+        [320, 290],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        const trigger = page.getByRole('button', { name: /Edit profile|编辑资料/ })
+        await trigger.focus()
+        await page.keyboard.press('Enter')
+        const modal = page.getByRole('dialog')
+        const input = modal.getByRole('textbox')
+        await expect(input).toBeFocused()
+        await input.fill('选中后取消')
+        const cancel = modal.getByRole('button', { name: /Cancel|取消/ })
+        await cancel.scrollIntoViewIfNeeded()
+        await expect(cancel).toBeInViewport({ ratio: 1 })
+        await cancel.click()
+        await expect(trigger).toBeFocused()
+        await expect(page.getByRole('heading', { name: 'Scout' })).toBeVisible()
+      }
+      expect(requests).toEqual([])
+    },
+  )
+
+test('profile never offers the previous session name or a default avatar as current while retrying', async ({
+  page,
+}) => {
+  const { requests } = await profile(page)
+  await page.getByRole('button', { name: /Edit profile/ }).click()
+  await page.getByRole('textbox', { name: 'Nickname' }).fill('Willow')
+  await page.getByRole('button', { name: 'SAVE NAME' }).click()
+  await expect(page.getByRole('heading', { name: 'Willow' })).toBeVisible()
+  await page.reload()
+  await page.route('**/v1/player/profile', (r) => r.abort(), { times: 1 })
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+  const retry = page.getByText('Retry profile')
+  await expect(retry).toBeVisible()
+  await expect(page.getByText('Scout')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Edit profile|Choose avatar/ })).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Pixel fox' })).toHaveCount(0)
+  await retry.click()
+  await page.getByRole('button', { name: /Edit profile/ }).click()
+  await expect(page.getByRole('textbox', { name: 'Nickname' })).toHaveValue('Willow')
+  expect(requests).toEqual([{ nickname: 'Willow' }])
+})
+
+for (const english of [true, false])
+  test(
+    'profile shows avatar failure beside the controls and keeps the selected animal ' +
+      (english ? 'en' : 'zh'),
+    async ({ page, context }) => {
+      if (!english)
+        await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
+      await profile(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+      for (const [width, height] of [
+        [320, 568],
+        [640, 320],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await page.getByRole('button', { name: /Choose avatar|选择头像/ }).click()
+        const save = page.getByRole('button', { name: /SAVE AVATAR|保存头像/ })
+        await expect(save).toBeDisabled()
+        await expect(page.getByText(/Choose an avatar to save|先选择一个头像再保存/)).toBeVisible()
+        const animal = page.getByRole('button', { name: /Pixel rabbit|像素兔子/ })
+        await animal.click()
+        await page.route('**/v1/player/profile', (r) => r.abort(), { times: 1 })
+        await save.click()
+        await expect(page.locator('footer [role=alert]')).toBeInViewport({ ratio: 1 })
+        await expect(animal).toHaveAttribute('aria-pressed', 'true')
+        await expect(save).toBeEnabled()
+        await expect(save).toBeInViewport({ ratio: 1 })
+        await page.getByRole('button', { name: /Cancel|取消/ }).click()
+      }
+    },
+  )

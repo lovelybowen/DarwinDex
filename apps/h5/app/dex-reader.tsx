@@ -12,6 +12,8 @@ type Item = { card: Card; art: Blob }
 type Options = {
   playerId: string
   slot: string
+  initialId?: string
+  returnToRare?: () => void
   english: boolean
   unread: boolean
   updateUnread: (value: boolean) => void
@@ -21,7 +23,7 @@ type Options = {
 }
 
 export function DexReader(props: Options) {
-  const [selected, select] = useState<string>()
+  const [selected, select] = useState<string | undefined>(props.initialId)
   return <Individual key={selected ?? 'latest'} {...props} selected={selected} select={select} />
 }
 
@@ -71,6 +73,11 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       }
     >
       <div className={s.page}>
+        {props.returnToRare && (
+          <button type="button" className={s.backToRare} onClick={props.returnToRare}>
+            {tr('返回稀有卡片', 'Back to rare cards')}
+          </button>
+        )}
         {failed ? (
           <>
             <p role="alert">{tr('无法读取这张卡片。', 'Could not load this card.')}</p>
@@ -98,6 +105,7 @@ function Opened({
   playerId,
   unread,
   updateUnread,
+  returnToRare,
   back,
   scan,
   select,
@@ -191,6 +199,11 @@ function Opened({
         </button>
       }
     >
+      {returnToRare && (
+        <button type="button" className={s.backToRare} onClick={returnToRare}>
+          {tr('返回稀有卡片', 'Back to rare cards')}
+        </button>
+      )}
       {failed && (
         <button
           type="button"

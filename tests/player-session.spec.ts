@@ -1,4 +1,4 @@
-import { summary } from './growth'
+import { defaultProfile, summary } from './growth'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { localSql } from './fixtures'
@@ -19,12 +19,13 @@ function gate() {
 
 async function profile(page: Page) {
   await page.route(session, (route) => route.fulfill({ json: { player: first } }))
+  await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await page.route('**/v1/player/scanner?*', (route) =>
     route.fulfill({ json: { allowance: 5, remaining: 5, restriction: null, active: null } }),
   )
   await page.goto('/')
-  await page.getByRole('button', { name: 'PROFILE' }).click()
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
   await expect(page.getByText(first.email)).toBeVisible()
   await page.evaluate((key) => {
     sessionStorage.setItem(key, 'old receipt')
@@ -71,7 +72,7 @@ test('a late session reply cannot replace the next account', async ({ page }) =>
   await started.promise
   await page.route(session, (route) => route.fulfill({ json: { player: second } }))
   await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
-  await page.getByRole('button', { name: 'PROFILE' }).click()
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
   await expect(page.getByText(second.email)).toBeVisible()
   release.resolve()
   await finished.promise
@@ -128,9 +129,9 @@ test('without BroadcastChannel, signing out and changing account clears both tab
   }
   await page.goto('/')
   const email = await login()
-  await page.getByRole('button', { name: 'PROFILE' }).click()
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
   await other.goto('/')
-  await other.getByRole('button', { name: 'PROFILE' }).click()
+  await other.getByRole('button', { name: 'PROFILE', exact: true }).click()
   for (const tab of [page, other]) {
     await expect(tab.getByText(email)).toBeVisible()
     await tab.evaluate((key) => sessionStorage.setItem(key, 'old receipt'), pending)
@@ -143,7 +144,7 @@ test('without BroadcastChannel, signing out and changing account clears both tab
   }
   const next = await login()
   for (const tab of [page, other]) {
-    await tab.getByRole('button', { name: 'PROFILE' }).click()
+    await tab.getByRole('button', { name: 'PROFILE', exact: true }).click()
     await expect(tab.getByText(next)).toBeVisible()
     await expect(tab.getByText(email)).toHaveCount(0)
   }
@@ -155,6 +156,7 @@ test('two tabs cannot race to set the shared sign-in cookie', async ({ page, con
   const release = gate()
   let attempts = 0
   let signedIn = false
+  await context.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await context.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await context.route(session, (route) =>
     route.fulfill(
@@ -191,7 +193,7 @@ test('two tabs cannot race to set the shared sign-in cookie', async ({ page, con
     release.resolve()
   }
   for (const tab of [page, other]) {
-    await tab.getByRole('button', { name: 'PROFILE' }).click()
+    await tab.getByRole('button', { name: 'PROFILE', exact: true }).click()
     await expect(tab.getByText(first.email)).toBeVisible()
   }
 })
@@ -211,7 +213,7 @@ test('a late sign-out cannot clear the next account’s pending submission', asy
   await page.getByRole('button', { name: 'Sign out' }).click()
   await started.promise
   await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
-  await page.getByRole('button', { name: 'PROFILE' }).click()
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
   await expect(page.getByText(second.email)).toBeVisible()
   await page.evaluate(() => sessionStorage.setItem('submission.two.browser', 'new'))
   release.resolve()

@@ -1,3 +1,4 @@
+import { stageAvatar, currentAvatar, clearAvatars } from './avatars.js'
 import { cleanDiscards } from './discard-cleanup.js'
 import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -28,6 +29,10 @@ import {
   ReadMarker,
   collectedOriginal,
   growthSummary,
+  PlayerProfile,
+  readProfile,
+  editProfile,
+  readAvatar,
   GrowthSummary,
   CardDecision,
   cardDecision,
@@ -68,6 +73,8 @@ export function playerScans(
     const sessionHash = digest(token)
     const sessionRead =
       c.req.path === growthSummary.path ||
+      (c.req.method === 'GET' &&
+        (c.req.path === readProfile.path || c.req.path.startsWith(readProfile.path + '/avatar/'))) ||
       c.req.path === dexPage.path ||
       c.req.path.endsWith('/illustration') ||
       (c.req.query('verify') === '1' &&
@@ -118,6 +125,44 @@ export function playerScans(
     const { data } = await db.rpc('collect_due', { owner_id: owner }).throwOnError()
     return z.object({ nextDeadline: z.string().nullable() }).parse(data).nextDeadline
   }
+  app.openapi(readProfile, async (c) => {
+    const owner = c.get('owner')
+    const { section, after } = c.req.valid('query')
+    if (section) await catchUp(owner)
+    const { data } = await db
+      .rpc('player_profile', { owner_id: owner, section, after_card: after })
+      .throwOnError()
+    if (!data) return c.json(scanError('unauthorized'), 401)
+    return c.json(PlayerProfile.parse(data), 200)
+  })
+  app.openapi(editProfile, async (c) => {
+    const owner = c.get('owner')
+    const change = c.req.valid('json')
+    const updates: { display_name?: string; official_name?: string; image_id?: string } = {}
+    if ('nickname' in change) updates.display_name = change.nickname
+    else if ('official' in change.avatar) updates.official_name = change.avatar.official
+    else {
+      const copy = await stageAvatar(owner, change.avatar.cardId)
+      if (!copy) return c.json(scanError('not_found'), 404)
+      updates.image_id = copy
+    }
+    const { data } = await db
+      .rpc('set_player_profile', { owner_id: owner, session_hash: c.get('sessionHash'), ...updates })
+      .throwOnError()
+    const result = z
+      .union([PlayerProfile, z.object({ code: z.enum(['unauthorized', 'not_found']) })])
+      .parse(data)
+    if ('code' in result)
+      return c.json(scanError(result.code), result.code === 'unauthorized' ? 401 : 404)
+    if ('avatar' in change) await clearAvatars(owner).catch(() => console.warn('Avatar cleanup pending'))
+    return c.json(result, 200)
+  })
+  app.openapi(readAvatar, async (c) => {
+    const bytes = await currentAvatar(c.get('owner'), c.req.valid('param').version)
+    if (!bytes) return c.json(scanError('not_found'), 404)
+    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
+    return c.body(bytes, 200, { 'Content-Type': 'image/png' })
+  })
   app.openapi(growthSummary, async (c) => {
     const owner = c.get('owner')
     await catchUp(owner)

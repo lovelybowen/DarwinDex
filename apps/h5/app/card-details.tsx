@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
+import { useProfile } from './profile-client'
 import { api } from './player-session'
 import { Guide, type GuideData } from './guide'
 import { Handheld } from './handheld'
@@ -112,6 +113,7 @@ export function CardContent({
   copies?: number
   onIllustrated?: () => void
 } & PhotoAccess) {
+  const { data: credit } = useProfile({ playerId, signIn }, { initial: false })
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const name = identification.commonName[lang]
@@ -168,7 +170,7 @@ export function CardContent({
             </span>
           </button>
           <div className={s.credit}>
-            {tr('发现者', 'Found by')} <span>{card.nickname}</span>
+            {tr('发现者', 'Found by')} <span>{credit?.nickname ?? card.nickname}</span>
             <br />
             {date}
             {copies && (
