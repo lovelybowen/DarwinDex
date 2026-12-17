@@ -310,6 +310,59 @@ export const collectedIllustration = createRoute({
   },
 })
 
+export const collectedOriginal = createRoute({
+  method: 'get',
+  path: '/v1/player/cards/{id}/original',
+  security,
+  request: { headers, params: cardId },
+  responses: {
+    200: {
+      description: 'Original photo belonging to the player',
+      content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: error('No collected card', 'not_found'),
+    ...failures,
+  },
+})
+export const DexCard = z
+  .object({
+    ...PendingCard.omit({ createdAt: true, expiresAt: true, serverTime: true }).shape,
+    identification: z.object(Identification.shape),
+    copies: z.number().int().positive(),
+    position: z.number().int().positive(),
+    previous: z.uuid().nullable(),
+    next: z.uuid().nullable(),
+  })
+  .openapi('DexCard')
+export const dexCard = createRoute({
+  method: 'get',
+  path: '/v1/player/dex/{speciesId}/cards',
+  security,
+  request: {
+    headers,
+    params: z.object({ speciesId: z.uuid().describe('Opaque grid key') }),
+    query: z.object({ cardId: z.uuid().optional() }),
+  },
+  responses: {
+    200: reply('Latest or selected individual and its adjacent card IDs, newest first', DexCard),
+    404: error('No such owned card in this slot', 'not_found'),
+    ...failures,
+  },
+})
+export const ReadMarker = z.object({ unread: z.boolean() }).openapi('ReadMarker')
+export const markRead = createRoute({
+  method: 'post',
+  path: '/v1/player/cards/{id}/read',
+  security,
+  request: { headers, params: cardId },
+  responses: {
+    200: reply('Idempotently acknowledge one card and return whether any remain unread', ReadMarker),
+    404: error('No owned card', 'not_found'),
+    ...failures,
+  },
+})
+
+const dexSort = z.enum(['recent', 'rarity', 'ovr'])
 const dexCursor = z.string().regex(/^[a-f0-9]{32}$/)
 export const DexPage = z
   .object({
@@ -320,13 +373,14 @@ export const DexPage = z
     collectedSpecies: z.number().int().nonnegative(),
     next: dexCursor.nullable(),
     section: z.enum(['open', 'paused']),
-    order: z.literal('recent'),
+    order: dexSort,
     pausedSpecies: z.number().int().nonnegative(),
     restart: z.boolean(),
     entries: z.array(
       z.object({
         key: z.uuid(),
         available: z.boolean(),
+        clue: localized.nullable(),
         silhouette: z.enum([
           'fish',
           'bird',
@@ -352,7 +406,28 @@ export const dexPage = createRoute({
   security,
   request: {
     headers,
-    query: z.object({ after: dexCursor.optional(), section: z.enum(['open', 'paused']).optional() }),
+    query: z.object({
+      after: dexCursor.optional(),
+      section: z.enum(['open', 'paused']).optional(),
+      q: z.string().trim().max(100).optional(),
+      collection: z.enum(['all', 'collected', 'undiscovered']).optional(),
+      rarity: PendingCard.shape.rarity.optional(),
+      category: z
+        .enum([
+          'mammals',
+          'birds',
+          'reptiles',
+          'amphibians',
+          'fish',
+          'insects',
+          'arachnids',
+          'crustaceans',
+          'mollusks',
+          'others',
+        ])
+        .optional(),
+      sort: dexSort.optional(),
+    }),
   },
   responses: {
     200: reply(

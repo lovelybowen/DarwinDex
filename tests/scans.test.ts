@@ -1685,6 +1685,13 @@ test('Dex separates paused holdings and replaces an obsolete cursor after a coll
   assert.equal(second.entries.length, 6)
   assert.ok(!JSON.stringify(first).includes('Private'))
   localSql(
+    "update public.published_scan_species set category_id='fish' where species_id=:'prefix'||'1'",
+    vars,
+  )
+  assert.equal((await (await next()).json()).restart, true)
+  const changed = await (await p.request('dex')).json()
+  assert.equal((await (await p.request('dex?sort=ovr&after=' + changed.next)).json()).restart, true)
+  localSql(
     "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
     vars,
   )
@@ -2053,4 +2060,135 @@ test('growth summary checks the current player and admission without extending i
     email: removed.id + '@example.test',
   })
   assert.equal((await removed.request('growth')).status, 401)
+})
+
+test('Dex filters and individual reads preserve both dog cards, the cat and the latest cover after a rebuild', async (t) => {
+  const p = player()
+  const dog = randomUUID()
+  const vars = { dog, owner: p.id }
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity,category_id,card_profile)
+    select :'dog',gen_random_uuid(),array[:'dog'],'Canis familiaris','家犬','Domestic Dog',true,'rare','mammals',
+      jsonb_set(card_profile,'{stats}','[10,10,10,10,10,10]') from public.published_scan_species where 'fixture:cat'=any(source_ids)`,
+    vars,
+  )
+  t.after(() => {
+    localSql("delete from public.published_scan_species where species_id=:'dog'", vars)
+  })
+  async function collect(trait: string) {
+    const card = await readyCard(p)
+    if (trait !== 'Cat')
+      localSql(
+        `update public.player_cards set species_id=:'dog' where id=:'id';
+      update public.scan_tasks set identification=jsonb_set(identification,'{traits,0,en}',to_jsonb(:'trait'::text)) where observation_id=:'task'`,
+        { dog, trait, id: card.id, task: card.observation },
+      )
+    await card.save()
+    return card.id
+  }
+  const golden = await collect('Golden retriever')
+  const corgi = await collect('Corgi')
+  const cat = await collect('Cat')
+  const list = async (filters = '') => (await p.request('dex?' + filters)).json()
+  const all = await list()
+  assert.equal(all.collectedSpecies, 2)
+  assert.deepEqual(
+    all.entries.map((e: { coverId: string }) => e.coverId),
+    [cat, corgi],
+  )
+  const dogs = all.entries[1]
+  assert.partialDeepStrictEqual(dogs, { copies: 2, rarity: 'rare', unread: true })
+  assert.deepEqual((await list('collection=collected&category=mammals&rarity=rare&q=DoG')).entries, [
+    dogs,
+  ])
+  assert.equal((await list('q=' + encodeURIComponent('家犬'))).entries.length, 1)
+  assert.equal((await list('sort=rarity')).entries[0].coverId, corgi)
+  assert.equal((await list('sort=ovr')).entries[0].coverId, cat)
+  assert.equal((await list('collection=undiscovered')).entries.length, 0)
+  assert.equal((await p.request('dex?sort=invalid')).status, 400)
+  const path = 'dex/' + dogs.key + '/cards'
+  const latest = await (await p.request(path)).json()
+  assert.partialDeepStrictEqual(latest, {
+    id: corgi,
+    position: 1,
+    copies: 2,
+    next: golden,
+    rarity: 'common',
+    stats: [10, 10, 10, 10, 10, 10],
+    identification: { commonName: { en: 'Domestic Dog' } },
+  })
+  assert.equal(latest.identification.traits[0].en, 'Corgi')
+  const older = await (await p.request(path + '?cardId=' + golden)).json()
+  assert.equal(older.identification.traits[0].en, 'Golden retriever')
+  assert.equal(older.position, 2)
+  assert.equal((await p.request(path + '?cardId=' + cat)).status, 404)
+  const other = player()
+  assert.equal((await other.request(path)).status, 404)
+  for (const action of ['illustration', 'original']) {
+    const image = 'cards/' + corgi + '/' + action
+    assert.equal((await other.request(image)).status, 404)
+    assert.equal((await p.request(image)).status, 200)
+  }
+  const read = (id: string) => p.request('cards/' + id + '/read', {})
+  assert.equal((await other.request('cards/' + corgi + '/read', {})).status, 404)
+  const count = () =>
+    localSql(
+      "select unread_count from public.dex_entries where player_id=:'owner' and species_id=:'dog'",
+      vars,
+    )
+  assert.equal(count(), '2')
+  const results = await Promise.all([read(corgi), read(corgi)])
+  for (const result of results) assert.equal(result.status, 200)
+  assert.equal(count(), '1')
+  assert.equal((await list()).entries[1].unread, true)
+  localSql(
+    `delete from public.dex_entries where player_id=:'owner'; select public.rebuild_dex(:'owner');select public.rebuild_dex(:'owner')`,
+    vars,
+  )
+  assert.equal(count(), '1')
+  assert.deepEqual((await list()).entries, all.entries)
+  await read(golden)
+  assert.equal((await list()).entries[1].unread, false)
+  assert.equal((await p.scanner()).unread, true)
+  await read(cat)
+  assert.equal((await p.scanner()).unread, false)
+  assert.equal((await list()).unread, false)
+  assert.equal(
+    localSql("select not has_function_privilege('authenticated','public.rebuild_dex(uuid)','execute')"),
+    't',
+  )
+})
+
+test('Dex anonymous search never locates a silhouette by name or leaks an unsafe clue', async (t) => {
+  const p = player()
+  const hidden = randomUUID()
+  t.after(() => {
+    localSql("delete from public.published_scan_species where species_id=:'hidden'", { hidden })
+  })
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity,category_id,card_profile)
+    select :'hidden',gen_random_uuid(),array['secret:ref'],'Example avis','金雕','Golden eagle',true,'epic','birds',
+      card_profile||'{"clue":{"zh":"金雕","en":"A golden eagle"}}'::jsonb from public.published_scan_species where 'fixture:cat'=any(source_ids)`,
+    { hidden },
+  )
+  const query = 'dex?category=birds&collection=undiscovered&rarity=epic'
+  const result = await (await p.request(query)).json()
+  assert.equal(result.entries.length, 1)
+  assert.partialDeepStrictEqual(result.entries[0], {
+    silhouette: 'bird',
+    rarity: 'epic',
+    commonName: null,
+    coverId: null,
+    unread: false,
+    copies: 0,
+  })
+  assert.ok(!JSON.stringify(result).includes(hidden))
+  assert.doesNotMatch(JSON.stringify(result), /eagle|金雕|Example avis|secret:ref/i)
+  for (const name of ['金雕', 'eagle', 'Example avis', '%', '_']) {
+    assert.deepEqual(
+      (await (await p.request(query + '&q=' + encodeURIComponent(name))).json()).entries,
+      [],
+    )
+  }
+  assert.equal((await p.request('dex/' + result.entries[0].key + '/cards')).status, 404)
 })

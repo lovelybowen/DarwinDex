@@ -22,6 +22,11 @@ import {
   ScanOutcome,
   DexPage,
   dexPage,
+  dexCard,
+  DexCard,
+  markRead,
+  ReadMarker,
+  collectedOriginal,
   growthSummary,
   GrowthSummary,
   CardDecision,
@@ -61,7 +66,12 @@ export function playerScans(
     const token = getCookie(c, 'player')
     if (!token) return c.json(scanError('unauthorized'), 401)
     const sessionHash = digest(token)
-    const sessionRead = c.req.path === growthSummary.path ? 'peek_player_session' : 'read_player_session'
+    const sessionRead =
+      c.req.path === growthSummary.path ||
+      c.req.path === dexPage.path ||
+      c.req.path.endsWith('/illustration')
+        ? 'peek_player_session'
+        : 'read_player_session'
     const { data } = await db.rpc(sessionRead, { session_hash: sessionHash }).throwOnError()
     if (!data) return c.json(scanError('unauthorized'), 401)
     const { player } = Session.parse(data)
@@ -119,11 +129,7 @@ export function playerScans(
     const owner = c.get('owner')
     await catchUp(owner)
     const { data } = await db
-      .rpc('dex_page', {
-        owner_id: owner,
-        after_key: c.req.valid('query').after,
-        section: c.req.valid('query').section,
-      })
+      .rpc('browse_dex', { owner_id: owner, filters: c.req.valid('query') })
       .throwOnError()
     return c.json(DexPage.parse(data), 200)
   })
@@ -401,18 +407,48 @@ export function playerScans(
   app.openapi(discardCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'discard'))
   app.openapi(saveCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'save'))
   app.openapi(cardDecision, (c) => decide(c, c.req.valid('param').id, c.req.valid('query'), 'check'))
-  app.openapi(collectedIllustration, async (c) => {
+  app.openapi(dexCard, async (c) => {
+    const owner = c.get('owner')
+    await catchUp(owner)
     const { data } = await db
-      .from('card_collections')
-      .select('player_cards!inner(illustration_key)')
-      .eq('card_id', c.req.valid('param').id)
-      .eq('player_id', c.get('owner'))
-      .maybeSingle()
+      .rpc('dex_card', {
+        owner_id: owner,
+        slot: c.req.valid('param').speciesId,
+        target: c.req.valid('query').cardId,
+      })
       .throwOnError()
     if (!data) return c.json(scanError('not_found'), 404)
-    return c.body(await photos.read(data.player_cards.illustration_key), 200, {
-      'Content-Type': 'image/png',
-    })
+    return c.json(DexCard.parse(data), 200)
   })
+  app.openapi(markRead, async (c) => {
+    const { data } = await db
+      .rpc('mark_card_read', { owner_id: c.get('owner'), target: c.req.valid('param').id })
+      .throwOnError()
+    if (!data) return c.json(scanError('not_found'), 404)
+    return c.json(ReadMarker.parse(data), 200)
+  })
+  async function collectedImage(c: Context<PlayerEnv>, id: string, original: boolean) {
+    const owned = () =>
+      db
+        .from('card_collections')
+        .select('player_cards!inner(illustration_key,player_scans!inner(photo_key))')
+        .eq('card_id', id)
+        .eq('player_id', c.get('owner'))
+        .maybeSingle()
+        .throwOnError()
+    const { data } = await owned()
+    if (!data) return c.json(scanError('not_found'), 404)
+    const card = data.player_cards
+    const bytes = await photos.find(original ? card.player_scans.photo_key : card.illustration_key)
+    if (!bytes || !(await owned()).data) return c.json(scanError('not_found'), 404)
+    const { data: session } = await db
+      .rpc('peek_player_session', { session_hash: c.get('sessionHash') })
+      .throwOnError()
+    if (!session || Session.parse(session).player.id !== c.get('owner'))
+      return c.json(scanError('unauthorized'), 401)
+    return c.body(bytes, 200, { 'Content-Type': original ? 'image/jpeg' : 'image/png' })
+  }
+  app.openapi(collectedIllustration, (c) => collectedImage(c, c.req.valid('param').id, false))
+  app.openapi(collectedOriginal, (c) => collectedImage(c, c.req.valid('param').id, true))
   return app
 }

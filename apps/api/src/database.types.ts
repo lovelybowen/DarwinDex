@@ -1195,6 +1195,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      browse_dex: { Args: { filters: Json; owner_id: string }; Returns: Json };
       card_decision: {
         Args: {
           browser_id: string;
@@ -1222,6 +1223,10 @@ export type Database = {
       collect_player_cards: {
         Args: { owner_id: string; target: string };
         Returns: undefined;
+      };
+      dex_card: {
+        Args: { owner_id: string; slot: string; target?: string };
+        Returns: Json;
       };
       dex_page: {
         Args: { after_key?: string; owner_id: string; section?: string };
@@ -1268,6 +1273,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      mark_card_read: {
+        Args: { owner_id: string; target: string };
+        Returns: Json;
+      };
       next_collection_check: { Args: { owner_id: string }; Returns: string };
       peek_player_session: { Args: { session_hash: string }; Returns: Json };
       pending_decision: {
@@ -1290,6 +1299,7 @@ export type Database = {
         Returns: Json;
       };
       read_player_session: { Args: { session_hash: string }; Returns: Json };
+      rebuild_dex: { Args: { owner_id: string }; Returns: undefined };
       receive_observation: {
         Args: {
           digest: string;

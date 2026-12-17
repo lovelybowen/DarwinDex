@@ -13,6 +13,9 @@ import {
   cardDecision,
   collectedIllustration,
   dexPage,
+  dexCard,
+  markRead,
+  collectedOriginal,
   growthSummary,
 } from './scans.js'
 import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
@@ -55,6 +58,9 @@ for (const route of [
   cardDecision,
   collectedIllustration,
   dexPage,
+  dexCard,
+  markRead,
+  collectedOriginal,
   growthSummary,
 ])
   api.openAPIRegistry.registerPath(route)

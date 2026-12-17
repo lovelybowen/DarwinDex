@@ -61,13 +61,14 @@ export function Guide({
   )
 }
 
-function Speech({
+export function Speech({
   english,
   data,
   close,
 }: {
   english: boolean
-  data: GuideData['identification']
+  data: Pick<GuideData['identification'], 'guide'> &
+    Partial<Pick<GuideData['identification'], 'commonName' | 'scientificName'>>
   close: React.ReactNode
 }) {
   const [initialEnglish] = useState(english)
@@ -75,10 +76,12 @@ function Speech({
   const [expanded, expand] = useState(false)
   const text = english ? data.guide.en : data.guide.zh
   const language = english ? 'en' : 'zh'
-  const name = english
-    ? 'It’s a ' + data.commonName.en.toLowerCase() + ', '
-    : '这是' + data.commonName.zh + '，学名是'
-  const end = english ? '! ' : '！'
+  const name = !data.commonName
+    ? ''
+    : english
+      ? 'It’s a ' + data.commonName.en.toLowerCase() + ', '
+      : '这是' + data.commonName.zh + '，学名是'
+  const end = !data.scientificName ? '' : english ? '! ' : '！'
   useEffect(() => {
     if (expanded) return
     if (english !== initialEnglish) {
@@ -122,10 +125,10 @@ function Speech({
         className={s.copy}
         onClick={all}
         lang={language}
-        aria-label={name + data.scientificName + end + text}
+        aria-label={name + (data.scientificName ?? '') + end + text}
       >
         {name}
-        <span>{data.scientificName}</span>
+        {data.scientificName && <span>{data.scientificName}</span>}
         {end}
         {text.slice(0, length)}
         <span aria-hidden className={s.rest}>
