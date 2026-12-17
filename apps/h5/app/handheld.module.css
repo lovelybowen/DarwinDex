@@ -134,6 +134,25 @@
   box-shadow: none;
   border-color: var(--key-disabled-edge);
 }
+.footer button[data-key='side'] {
+  flex-direction: column;
+  background: linear-gradient(var(--function-top), var(--function-bottom) 20%);
+  color: var(--ink);
+  font-size: 1rem;
+  min-height: 62px;
+  padding-inline: var(--micro);
+}
+.footer button[data-key='side']:lang(en) {
+  font-size: 0.5625rem;
+}
+.footer:has(nav) {
+  padding-block: 10px calc(7px + env(safe-area-inset-bottom));
+}
+.footer button[data-key='main']:lang(en) {
+  font-size: 0.8125rem;
+  gap: var(--micro);
+  letter-spacing: 1px;
+}
 .footer svg {
   width: 23px;
   height: 23px;
@@ -160,7 +179,7 @@
   .shell {
     --pad: var(--compact);
   }
-  .footer button:is([type='submit'], [data-key]):lang(en) {
+  .footer button:is([type='submit'], [data-key]):not([data-key='side']):lang(en) {
     font-size: 0.6875rem;
   }
 }
@@ -176,7 +195,7 @@
   .footer {
     border-top: 0;
     border-left: 3px solid var(--edge);
-    justify-content: center;
+    justify-content: safe center;
     min-height: 0;
     overflow: auto;
   }
