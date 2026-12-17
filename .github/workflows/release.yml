@@ -1,0 +1,62 @@
+name: Production business release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-business
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: >-
+      github.repository == 'lovelybowen/DarwinDex' &&
+      !github.event.release.draft && !github.event.release.prerelease &&
+      vars.BUSINESS_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Validate with master code, without loading the production environment.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 ci/production.py validate
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npm ci --prefix ci/tools --ignore-scripts --no-audit --no-fund
+      - name: Migrate, stage and promote API, H5 and Admin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          API_PROJECT_ID: ${{ vars.API_PROJECT_ID }}
+          H5_PROJECT_ID: ${{ vars.H5_PROJECT_ID }}
+          ADMIN_PROJECT_ID: ${{ vars.ADMIN_PROJECT_ID }}
+          API_HOST: ${{ vars.API_HOST }}
+          H5_HOST: ${{ vars.H5_HOST }}
+          ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+          API_BYPASS: ${{ secrets.API_BYPASS }}
+          H5_BYPASS: ${{ secrets.H5_BYPASS }}
+          ADMIN_BYPASS: ${{ secrets.ADMIN_BYPASS }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          DB_POOLER: ${{ vars.DB_POOLER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: python3 -u ci/production.py release

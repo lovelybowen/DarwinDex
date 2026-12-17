@@ -1,0 +1,8 @@
+{
+  "name": "darwindex-release-tools",
+  "private": true,
+  "dependencies": {
+    "@supabase/cli-linux-x64": "2.122.1",
+    "@vercel/vc-native-linux-x64": "69.4.0"
+  }
+}

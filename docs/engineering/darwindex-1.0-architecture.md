@@ -196,7 +196,7 @@ stateDiagram-v2
 
 ## 8. 环境、部署与恢复目标
 
-按 [ADR 0011](../adr/0011-master-and-releases.md) 只维护 Local 与 Production。当前已接入 [PR 验证](pr-verification.md)。旧测试部署已停用，[云资源清点](develop-preview.md)另行留证。以下生产发布流程待 [#89](https://github.com/lovelybowen/DarwinDex/issues/89) 接入和验证。
+按 [ADR 0011](../adr/0011-master-and-releases.md) 只维护 Local 与 Production。当前已接入 [PR 验证](pr-verification.md)。旧测试部署已停用，[云资源清点](develop-preview.md)另行留证。[生产接入与发布](production.md)记录两条工作流、配置及启用条件。实际升级与回退待 [#89](https://github.com/lovelybowen/DarwinDex/issues/89) 验证。
 
 Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 新建独立的认证、数据库、存储桶、凭据、调度与预算。官网发布权限与业务发布权限分开。旧开发资源清点、备份并处理异常后下线。API 与数据库优先新加坡，静态内容全球分发。R2 与模型服务的数据处理地点须按具体渠道确认。工作流尽量靠近业务服务，R2 优先亚太。
 
