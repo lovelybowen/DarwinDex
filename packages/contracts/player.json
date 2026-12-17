@@ -287,6 +287,11 @@
               "remaining",
               "charged"
             ]
+          },
+          "resultId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
           }
         },
         "required": [
@@ -545,6 +550,69 @@
           "commonName",
           "traits",
           "guide"
+        ]
+      },
+      "ScanOutcome": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_animal",
+              "unclear",
+              "ambiguous",
+              "outside",
+              "paused"
+            ]
+          },
+          "settlement": {
+            "type": "string",
+            "enum": [
+              "used",
+              "returned",
+              "carryover"
+            ]
+          },
+          "species": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "scientificName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "commonName": {
+                "type": "object",
+                "properties": {
+                  "zh": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "zh",
+                  "en"
+                ]
+              }
+            },
+            "required": [
+              "scientificName"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "settlement",
+          "species"
         ]
       }
     },
@@ -3450,7 +3518,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Confirmed details only for an open species in this active scan",
+            "description": "Scan stage, with identification details only for an active confirmed species",
             "content": {
               "application/json": {
                 "schema": {
@@ -3560,6 +3628,221 @@
           },
           "404": {
             "description": "No active scan here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "not_found",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Check the original submission before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unavailable",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/player/observations/{id}/result": {
+      "get": {
+        "security": [
+          {
+            "player": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "instanceId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "x-player-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Final no-card result and personal settlement for this browser",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "invalid_request",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or expired player session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "unauthorized",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong origin or player changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "submissionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "retryable"
+                  ],
+                  "example": {
+                    "code": "forbidden",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No result here",
             "content": {
               "application/json": {
                 "schema": {

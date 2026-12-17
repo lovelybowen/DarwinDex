@@ -1,7 +1,14 @@
 import { prefersChinese } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import { Guide, type GuideData } from './guide'
-import { browserId, firstGuide, freeze, scanClient, type ScannerState } from './scan-client'
+import {
+  browserId,
+  firstGuide,
+  freeze,
+  scanClient,
+  type ScanOutcome,
+  type ScannerState,
+} from './scan-client'
 import { PendingCard, type PendingView } from './pending-card'
 import { Handheld } from './handheld'
 import { Scanner, type Props } from './scanner'
@@ -20,7 +27,7 @@ type Waiting = {
 
 type View =
   | { kind: 'loading' | 'unavailable' }
-  | { kind: 'ready'; state: ScannerState; failed: boolean }
+  | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
   | PendingView
 
@@ -64,6 +71,10 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         if (!stale()) interrupted(error)
       })
       if (!state || stale() || !navigator.onLine) return
+      if (state.stage === 'outside' || state.stage === 'paused' || state.stage === 'unconfirmed') {
+        await refresh()
+        return
+      }
       if (state.stage === 'identified' && state.identification) {
         if (state.drawing === 'ready' && state.cardId && photo && (!fresh || guideShown)) {
           const fetchedAt = performance.now()
@@ -139,11 +150,19 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       if (!signal.aborted && !concealed && navigator.onLine)
         timer = window.setTimeout(() => void follow(id, version).catch(interrupted), 400)
     }
-    async function load(failed = false) {
+    async function load(failed = false): Promise<void> {
       const state = await client.current()
       if (state.active) {
         waiting = true
-        photo = await client.restore(state.active.id)
+        try {
+          photo = await client.restore(state.active.id)
+        } catch (error) {
+          // A terminal result can revoke the photo between these two reads.
+          if ((error as { code?: string })?.code !== 'not_found') throw error
+          const latest = await client.current()
+          if (latest.resultId !== state.active.id) throw error
+          return load()
+        }
         accepted(state.active.id)
       } else {
         photo = undefined
@@ -158,7 +177,16 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
             : midnight
         if (Number.isFinite(nextCheck))
           timer = window.setTimeout(() => void refresh(), Math.max(1000, nextCheck - now))
-        show({ kind: 'ready', state, failed })
+        const outcome = state.resultId ? await client.outcome(state.resultId) : undefined
+        function dismiss() {
+          if (!outcome || signal.aborted) return
+          client.dismiss(outcome.id)
+          channel?.postMessage('dismissed')
+          show({ kind: 'loading' })
+          if (running) dirty = true
+          else void refresh()
+        }
+        show({ kind: 'ready', state, failed, outcome, dismiss })
       }
     }
     async function receive(recover: boolean) {
@@ -266,6 +294,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
       <Scanner
         {...props}
         stateInfo={view.state}
+        outcome={view.outcome}
+        dismiss={view.dismiss}
         failed={view.failed}
         capture={(video) => capture.current(video)}
       />

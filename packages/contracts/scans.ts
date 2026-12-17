@@ -45,6 +45,7 @@ export const ScannerState = z
     remaining: z.number().int().nonnegative(),
     restriction: z.enum(['exhausted', 'paused', 'budget']).nullable(),
     active: z.object(ScanReceipt.shape).nullable(),
+    resultId: z.uuid().nullable().optional(),
   })
   .openapi('ScannerState')
 export const scanner = createRoute({
@@ -167,6 +168,29 @@ export const pendingCard = createRoute({
   },
 })
 
+export const ScanOutcome = z
+  .object({
+    id: z.uuid(),
+    reason: z.enum(['no_animal', 'unclear', 'ambiguous', 'outside', 'paused']),
+    settlement: z.enum(['used', 'returned', 'carryover']),
+    species: z
+      .object({ scientificName: z.string().min(1), commonName: localized.optional() })
+      .nullable(),
+  })
+  .openapi('ScanOutcome')
+
+export const scanOutcome = createRoute({
+  method: 'get',
+  path: '/v1/player/observations/{id}/result',
+  security,
+  request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
+  responses: {
+    200: reply('Final no-card result and personal settlement for this browser', ScanOutcome),
+    404: error('No result here', 'not_found'),
+    ...failures,
+  },
+})
+
 export const DrawingStage = z.enum(['drawing', 'unknown', 'ready'])
 export const ScanStage = z.enum([
   'queued',
@@ -184,7 +208,7 @@ export const scanProgress = createRoute({
   request: { headers, params: z.object({ id: z.uuid() }), query: z.object({ instanceId: z.uuid() }) },
   responses: {
     200: reply(
-      'Confirmed details only for an open species in this active scan',
+      'Scan stage, with identification details only for an active confirmed species',
       z
         .object({
           id: z.uuid(),

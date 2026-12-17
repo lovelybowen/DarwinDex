@@ -1,6 +1,7 @@
 import createFetch from 'openapi-fetch'
 import type { components, paths } from '@darwindex/contracts/player'
 
+export type ScanOutcome = components['schemas']['ScanOutcome']
 export type ScannerState = components['schemas']['ScannerState']
 type Submission = components['schemas']['Upload'] & { instanceId: string }
 
@@ -43,6 +44,11 @@ export function freeze(video: HTMLVideoElement) {
   )
 }
 
+async function digestHex(bytes: ArrayBuffer) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function scanClient(playerId: string, instanceId: string, lifetime: AbortSignal) {
   const api = createFetch<paths>({
     baseUrl: process.env.NEXT_PUBLIC_API_URL,
@@ -59,6 +65,33 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
       signal: signal(),
     })
     if (error) throw error
+    return data
+  }
+  // The marker contains no player id, species, photo or balance.
+  let outcomeKey: string | undefined
+  let lastDismissed: string | undefined
+  function dismiss(id: string) {
+    lastDismissed = id
+    try {
+      if (outcomeKey) localStorage.setItem(outcomeKey, id)
+    } catch {
+      // Allow retaking a photo even when persistent storage is unavailable.
+    }
+  }
+  async function outcome(id: string) {
+    if (lastDismissed === id) return
+    try {
+      outcomeKey ??= 'scan-result.' + (await digestHex(new TextEncoder().encode(key).buffer))
+      if (localStorage.getItem(outcomeKey) === id) return
+    } catch {
+      // The current view can still show the authoritative result.
+    }
+    const { data, error } = await api.GET('/v1/player/observations/{id}/result', {
+      params: { header, query: { instanceId }, path: { id } },
+      signal: signal(),
+    })
+    if (error) throw error
+    if (data.id !== id) throw new Error('Unexpected result')
     return data
   }
   async function progress(id: string) {
@@ -108,8 +141,7 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
     return data
   }
   async function upload(photo: Blob) {
-    const digest = await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())
-    const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+    const sha256 = await digestHex(await photo.arrayBuffer())
     const body = { submissionId: crypto.randomUUID(), sha256, bytes: photo.size }
     const ticket = await api.POST('/v1/player/uploads', { params: { header }, body, signal: signal() })
     if (ticket.error) throw ticket.error
@@ -152,6 +184,8 @@ export function scanClient(playerId: string, instanceId: string, lifetime: Abort
   }
   return {
     current,
+    outcome,
+    dismiss,
     progress,
     restore,
     illustration,

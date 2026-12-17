@@ -650,3 +650,167 @@ test('a broken published profile cannot start a pending deadline or trigger anot
   assert.equal((await p.request('observations/' + id + '/card?instanceId=' + p.instanceId)).status, 404)
   assert.equal((await p.scanner()).used, 0)
 })
+
+test('each no-card reason consumes once, frees the slot and exposes no private photo or guide', async () => {
+  const p = player()
+  const { photo } = await sample()
+  const panda = { scientificName: 'Ailurus fulgens', commonName: { zh: '小熊猫', en: 'Red panda' } }
+  const cat = await controlledIdentification({ photo })
+  for (const [index, [reason, answer]] of (
+    [
+      ['no_animal', { clear: false, reason: 'no_animal' }],
+      ['unclear', { clear: false }],
+      ['unclear', { ...cat, subject: 'multiple' }],
+      ['ambiguous', { ...cat, scientificName: 'Felis silvestris' }],
+      ['outside', { ...cat, ...panda, sourceId: 'fixture:red-panda' }],
+    ] as const
+  ).entries()) {
+    const upload = await p.put(photo)
+    const receipt = await (await p.request('observations', upload)).json()
+    const id = receipt.id
+    const path = 'observations/' + id + '/result?instanceId='
+    assert.equal((await p.request(path + p.instanceId)).status, 404)
+    await identifyScan(id, async () => answer)
+    await identifyScan(id, controlledIdentification)
+    await illustrateScan(id, async () => {
+      throw new Error('No art for a terminal result')
+    })
+    assert.deepEqual(await (await p.request(path + p.instanceId)).json(), {
+      id,
+      reason,
+      settlement: 'used',
+      species: reason === 'outside' ? panda : null,
+    })
+    assert.equal((await p.request(path + randomUUID())).status, 404)
+    assert.equal((await player().request(path + p.instanceId)).status, 404)
+    assert.equal(
+      (await p.request('observations/' + id + '/photo?instanceId=' + p.instanceId)).status,
+      404,
+    )
+    assert.deepEqual(await (await p.request('observations', upload)).json(), receipt)
+    assert.partialDeepStrictEqual(await p.scanner(), {
+      remaining: 4 - index,
+      used: index + 1,
+      active: null,
+      resultId: id,
+      restriction: index === 4 ? 'exhausted' : null,
+    })
+    assert.equal(
+      localSql(
+        `select count(*) from public.scan_tasks t join public.player_scans s on t.observation_id=s.id
+     where s.id=:'id' and t.drawing is null and t.identification is null and s.released_at=t.settled_at
+       and not exists(select from public.player_cards where observation_id=s.id)`,
+        { id },
+      ),
+      '1',
+    )
+  }
+})
+
+for (const mode of ['free', 'extra', 'carryover'] as const)
+  test(
+    'a paused species returns exactly one ' + mode + ' credit despite duplicate delivery',
+    async (t) => {
+      const species = randomUUID()
+      const name = 'Fixture ' + species
+      const release = randomUUID()
+      localSql(
+        `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting)
+  values(:'species',:'release',array[:'species'],:'name','家猫','Domestic cat',false)`,
+        { species, release, name },
+      )
+      t.after(() => {
+        localSql("delete from public.published_scan_species where species_id=:'species'", { species })
+      })
+      const { p, id } = await acceptedScan()
+      if (mode === 'carryover')
+        localSql(
+          "update public.player_scans set game_day=game_day-1,received_at=received_at-interval '1 day' where id=:'id'",
+          { id },
+        )
+      if (mode === 'extra')
+        localSql(
+          `insert into public.scan_credits(player_id,game_day,source,source_id,quantity)
+ select player_id,game_day,'manual',gen_random_uuid(),1 from public.player_scans where id=:'id';
+ update public.player_scans set allowance_kind='extra' where id=:'id'`,
+          { id },
+        )
+      const run = () =>
+        identifyScan(id, async (input) => ({
+          ...(await controlledIdentification(input)),
+          scientificName: name,
+          sourceId: species,
+        }))
+      await Promise.all([run(), run()])
+      localSql(
+        `select public.record_identification(:'id','{"clear":false}');
+ update public.scan_tasks set stage='paused' where observation_id=:'id'`,
+        { id },
+      )
+      const state = await p.scanner()
+      assert.partialDeepStrictEqual(state, {
+        active: null,
+        resultId: id,
+        remaining: mode === 'free' ? 5 : 6,
+        dailyRemaining: 5,
+        extraRemaining: mode === 'free' ? 0 : 1,
+        used: 0,
+      })
+      const result = await p.request('observations/' + id + '/result?instanceId=' + p.instanceId)
+      assert.deepEqual(await result.json(), {
+        id,
+        reason: 'paused',
+        settlement: mode === 'carryover' ? 'carryover' : 'returned',
+        species: { scientificName: name, commonName: { zh: '家猫', en: 'Domestic cat' } },
+      })
+      assert.equal(
+        localSql(
+          "select count(*) from public.scan_credits where source_id=:'id' and source='carryover'",
+          { id },
+        ),
+        mode === 'carryover' ? '1' : '0',
+      )
+      assert.equal(
+        localSql("select count(*) from public.scan_reservations where observation_id=:'id'", { id }),
+        '1',
+      )
+      const next = player(
+        p.id,
+        createApp(undefined, () => Date.parse(state.resetAt)),
+      )
+      assert.partialDeepStrictEqual(await next.scanner(), {
+        remaining: 5,
+        extraRemaining: 0,
+        active: null,
+        resultId: null,
+      })
+    },
+  )
+
+test('empty provider replies stay unresolved, invalid external species names never reach the player', async () => {
+  const cat = await controlledIdentification({ photo: Uint8Array.of(1) })
+  for (const reply of [
+    null,
+    {},
+    { error: 'unavailable' },
+    { clear: false, error: 'timeout' },
+    { ...cat, sourceId: 'outside', scientificName: '?' },
+    { ...cat, sourceId: 'outside', scientificName: 'Unknown species' },
+  ]) {
+    const { p, id, check } = await acceptedScan()
+    await identifyScan(id, async () => reply)
+    const result = await p.request('observations/' + id + '/result?instanceId=' + p.instanceId)
+    if (reply && 'scientificName' in reply) {
+      assert.deepEqual(await result.json(), { id, reason: 'unclear', species: null, settlement: 'used' })
+    } else {
+      assert.deepEqual(await (await check()).json(), { id, stage: 'unknown', identification: null })
+      assert.equal(result.status, 404)
+      assert.partialDeepStrictEqual(await p.scanner(), {
+        used: 0,
+        remaining: 4,
+        active: { id },
+        resultId: null,
+      })
+    }
+  }
+})

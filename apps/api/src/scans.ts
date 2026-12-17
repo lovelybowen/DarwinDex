@@ -16,6 +16,8 @@ import {
   PendingCard,
   DrawingStage,
   scanProgress,
+  scanOutcome,
+  ScanOutcome,
   ScanStage,
   Identification,
   ScanReceipt,
@@ -90,22 +92,17 @@ export function playerScans(
     const owner = c.get('owner')
     const serverTime = new Date(now()).toISOString()
     const { data } = await db
-      .rpc('scan_availability', {
+      .rpc('scanner_state', {
         owner_id: owner,
+        browser_id: c.req.valid('query').instanceId,
         zone: c.get('zone'),
         decision: serverTime,
       })
-      .throwOnError()
-    const { data: active } = await scans(owner)
-      .eq('instance_id', c.req.valid('query').instanceId)
-      .is('released_at', null)
-      .maybeSingle()
       .throwOnError()
     return c.json(
       ScannerState.parse({
         ...(typeof data === 'object' ? data : {}),
         serverTime,
-        active: active && receipt(active),
       }),
       200,
     )
@@ -198,6 +195,30 @@ export function playerScans(
       .maybeSingle()
       .throwOnError()
   }
+  function settledScan(owner: string, id: string, instance: string) {
+    return db
+      .from('player_scans')
+      .select('id,scan_tasks!inner(stage,result_reason,result_species,settlement)')
+      .eq('id', id)
+      .eq('instance_id', instance)
+      .eq('player_id', owner)
+      .not('scan_tasks.settled_at', 'is', null)
+      .maybeSingle()
+      .throwOnError()
+  }
+  app.openapi(scanOutcome, async (c) => {
+    const { data } = await settledScan(
+      c.get('owner'),
+      c.req.valid('param').id,
+      c.req.valid('query').instanceId,
+    )
+    if (!data) return c.json(scanError('not_found'), 404)
+    const { result_reason, settlement, result_species } = data.scan_tasks
+    return c.json(
+      ScanOutcome.parse({ id: data.id, reason: result_reason, settlement, species: result_species }),
+      200,
+    )
+  })
   app.openapi(scanProgress, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
@@ -205,7 +226,20 @@ export function playerScans(
       c.req.valid('query').instanceId,
       'id,scan_tasks!inner(stage,identification,drawing),player_cards(id)',
     )
-    if (!data) return c.json(scanError('not_found'), 404)
+    if (!data) {
+      // Terminal outcomes release the camera slot and revoke the photo. A final
+      // poll still needs to signal completion to the observing browser.
+      const { data: ended } = await settledScan(
+        c.get('owner'),
+        c.req.valid('param').id,
+        c.req.valid('query').instanceId,
+      )
+      if (!ended) return c.json(scanError('not_found'), 404)
+      return c.json(
+        { id: ended.id, stage: ScanStage.parse(ended.scan_tasks.stage), identification: null },
+        200,
+      )
+    }
     const { stage, identification, drawing } = data.scan_tasks
     return c.json(
       {
