@@ -131,7 +131,7 @@
 | 跨场景故事 | 关联验收 | 承接任务 |
 | --- | --- | --- |
 | 54 · 离线恢复与核账 | UAT-07、UAT-14、UAT-35 | [D16]、[D19]、[D54]、[D57]、[D58] |
-| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) |
+| 55 · 兼容升级与回退 | UAT-02、UAT-30、UAT-31 | [D04]、[D51]、[D60]、[交付约定 #107](https://github.com/lovelybowen/DarwinDex/issues/107)、[隔离验证 #109](https://github.com/lovelybowen/DarwinDex/issues/109)、[生产发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111)、[配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113)、[代理自动合并 #117](https://github.com/lovelybowen/DarwinDex/issues/117) |
 | 56 · 删除、撤权和恢复 | UAT-23、UAT-31、UAT-33、UAT-39 | [D37]、[D57]、[D60] |
 | 57 · 发布决策 | UAT-24、UAT-25、UAT-36、UAT-51 | [D52]、[D55]、[D56]、[D58]、[D59]、[D60] |
 
