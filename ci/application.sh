@@ -23,7 +23,14 @@ if [[ -z ${GITHUB_ACTIONS:-} ]]; then
   exec {application_lock}>"$common/darwindex-application.lock"
   if ! flock -n "$application_lock"; then
     echo "Waiting for another local application check to finish"
+    wait_started=
+    if [[ -n ${DARWINDEX_ISSUE:-} ]]; then
+      wait_started=$(python3 ci/local_event.py lock_start) || echo "Could not record lock wait" >&2
+    fi
     flock "$application_lock"
+    if [[ -n $wait_started ]]; then
+      python3 ci/local_event.py lock_end "$wait_started" || echo "Could not record lock duration" >&2
+    fi
     if [[ -n ${HEAD_SHA:-} && $(git rev-parse HEAD) != "$HEAD_SHA" ]]; then
       echo "HEAD changed while waiting. Restart verification." >&2
       exit 1
@@ -32,6 +39,9 @@ if [[ -z ${GITHUB_ACTIONS:-} ]]; then
 fi
 # Direct local runs must also retire earlier results, even if startup fails.
 if [[ $profile == application && -z ${GITHUB_ACTIONS:-} ]]; then
+  if [[ $part == all && -n ${DARWINDEX_ISSUE:-} ]]; then
+    python3 ci/local_event.py full_start || echo "Could not record full check" >&2
+  fi
   cache=$(git rev-parse --git-path darwindex-full.json)
   rm -f -- "$cache"
 fi

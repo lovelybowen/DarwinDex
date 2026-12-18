@@ -167,6 +167,32 @@ bash ci/metrics/run.sh
 - `critical_path` 按现有依赖图列出最后完成的上游及前后检查。Runner 分钟数按实际执行区间相加，含并行消耗，不含排队和计费取整。
 - `total` 与 `scopes` 的中位数和 P90（最近秩）只统计首次成功运行。每次尝试均计入状态分布，失败率为失败次数除以成功与失败次数之和，取消另列。验收时另核对连续性、重跑、不同头提交和未分类记录。
 
+## 交付时间线
+
+[V1 #239](https://github.com/lovelybowen/DarwinDex/issues/239) 分开记录交付等待与机器用量。项目代理在对应任务的工作树设置 `DARWINDEX_ISSUE`，只填本仓 Issue 编号。验证命令仍按[本地复验](#本地复验)选一次。以下用 #239 示意，评审和推送标记在对应动作实际发生时单独执行。
+
+```bash
+export DARWINDEX_ISSUE=239
+bash ci/local.sh --full
+```
+
+- 本地入口按 UTC 记录开始和完成、退出码、实际启动的全量应用检查、发生争用时的锁等待。单机耗时以单调时钟计毫秒。未设置编号时不记。记录失败不改变检查结论。
+- 开始和结束独立评审时，分别用 `python3 ci/local_event.py review_start` 和 `python3 ci/local_event.py review_end`。实际推送成功后用 `python3 ci/local_event.py push`。事件只记录时间与提交，不能代替评审结论。
+- 用 `git rev-parse --git-path "darwindex-$DARWINDEX_ISSUE.jsonl"` 定位本工作树的事件文件。保留到复盘完成。结束该任务后执行 `unset DARWINDEX_ISSUE`，避免下一个任务误记。跨工作树时只合并同一任务的原始记录，每个文件只读一次。
+
+关单后用 [cycle.py](../../ci/cycle.py) 只读查询。历史任务缺少本地记录时省略 `--events`。下例回放 #210，当前票使用自己的编号、PR 和工作流运行号。
+
+```bash
+report=$(mktemp)
+python3 ci/timing.py --run 50286948849 --artifacts > "$report"
+python3 ci/cycle.py --issue 210 --pr 220 --timing "$report"
+```
+
+- 多 PR 重复传 `--pr`。本地事件通过 `--events 文件路径` 读取。首次 `local_start` 表示候选就绪，之后的失败或补交不重置。领取至关闭、首次就绪至关闭、最终提交至关闭各自取时间差。未关闭时另列在途秒数，不能把缺失时间算成零。
+- `accepted_at` 只认能匹配所列 PR、合并提交和评审提交的机器人记录。只读统计不替代[验收核验](../agents/issue-tracker.md#acceptance)。历史提交时间可能受变基影响，不能代替首次就绪或编码时长。
+- 可选的 `--artifacts` 只读产物元数据。每次运行的 `run_artifact_bytes` 只在最后一次尝试记录一次。缺少可核对的清单时为 `null`。可见产物大小不等于网络流量或计费量。
+- `observed_runner_min` 只统计输入报告能匹配的代码检查，含并行作业、重跑和取消。复盘时用 `--run` 列齐各 PR 所有版本的运行号。缺少运行或只传最终成功记录会低估成本。不要将代码检查时间再次加到 PR 等待时间中。统计查询不接入必需检查。
+
 ## 回放交付与发布保护
 
 在仓库根目录运行下列离线检查。它们使用合成事件，不写 GitHub 或生产环境。

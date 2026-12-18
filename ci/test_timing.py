@@ -60,3 +60,22 @@ class TimingTests(unittest.TestCase):
         with patch.object(timing, "api", return_value={"jobs": [], "total_count": 1}):
             with self.assertRaises(ValueError):
                 timing.read_attempt(RUN)
+
+    def test_invalid_dates_and_partial_runner_costs_are_unknown(self):
+        partial = dict(job("browser", 15, 20), completed_at=None)
+        row = timing.measure(dict(RUN, updated_at="invalid", display_title="Verify PR #220"),
+                             [job("baseline", 2, 9), partial], "application")
+        self.assertEqual((row["pr"], row["started_at"]), (220, stamp(0)))
+        self.assertIsNone(row["ended_at"])
+        self.assertIsNone(row["elapsed_s"])
+        self.assertIsNone(row["runner_min"])
+        self.assertEqual(timing.stats([row])["samples"], 0)
+
+    def test_artifacts_count_once_for_a_retried_run(self):
+        artifacts = dict(total_count=2, artifacts=[dict(size_in_bytes=4), dict(size_in_bytes=11)])
+        with patch.object(timing, "api", side_effect=[RUN, artifacts]), patch.object(
+                timing, "read_attempt", side_effect=lambda r: timing.measure(r, [], "unknown")):
+            rows = timing.report([dict(RUN, run_attempt=2)], artifacts=True)["attempts"]
+        self.assertEqual([r.get("run_artifact_bytes") for r in rows], [None, 15])
+        with patch.object(timing, "api", return_value=dict(artifacts, total_count=3)):
+            self.assertIsNone(timing.artifact_bytes(123))
