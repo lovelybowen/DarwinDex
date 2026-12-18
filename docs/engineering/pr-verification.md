@@ -1,6 +1,6 @@
 # PR 验证与合并
 
-每张 Issue 在一次开发会话中从最新 `origin/master` 新建独立分支。本地验证、评审通过后推送，向 `master` 创建一个 PR。禁止直接推送、强推或删除主干。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按目标分支和 PR 最新提交的完整差异选择检查。
+每张 Issue 在一次会话内按可验证变更交付一个或多个 PR。能独立合入就从最新 `origin/master` 建分支。仅同一任务内存在真实代码依赖时使用原生堆叠。每层分别完成本地验证和独立评审后推送。禁止直接推送、强推或删除主干。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按最终主干与 PR 最新提交的完整差异选择检查。
 
 ## 合入前的两项检查
 
@@ -32,13 +32,15 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 ### 原生堆叠的检查范围和发布来源
 
-按 [ADR 0017](../adr/0017-small-pull-requests.md)，[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 验收前仍按单 PR 交付。[GitHub 原生堆叠](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests)按整组目标分支触发 Actions。工作流保留 `master` 过滤，每层都要求 `verification` 和 `pr-metadata`。普通 PR 仍直接以 `master` 为目标。
+按 [ADR 0017](../adr/0017-small-pull-requests.md)，[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 启用按依赖选择分支的规则。[GitHub 原生堆叠](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests)按整组目标分支触发 Actions。工作流保留 `master` 过滤，每层都要求 `verification` 和 `pr-metadata`。普通 PR 仍直接以 `master` 为目标。
 
 - **逐层评审**　以事件中直接父层的 `pull_request.base.sha` 为起点，执行 `git diff <直接父层提交>...<本层头提交>`。例如下层修改 API，上层仅调用新接口时，上层评审只看调用方，CI 仍需跑全量。
 - **累计验证**　[目标核对脚本](../../ci/stack_target.py)按原生 [REST 字段](https://github.com/github/gh-stack/blob/v0.3.0/docs/src/content/docs/reference/rest-api.md)核对事件、当前 PR、同仓有序成员、直接父层和主干。基线用 Git 逐层核实祖先关系。基线、选取范围、依赖评审、契约兼容、应用检查和回执统一用 `pull_request.stack.base.sha` 作为 `BASE_SHA`。元数据预检和最终汇总再次只读核对。缺少可信关系、接口不可用或主干与下层发生变化时停止合入，按 ADR 更新分支并重验。
 - **发布来源**　[官网与业务发布检查](../../ci/release_check.py)从目标提交找到唯一对应 PR。对原生堆叠，从底层到该 PR 逐层核对仓库、分支、头提交和两项必需检查。各层的堆叠编号、可用的 ID 和主干指针必须一致。首个 Squash 的父提交必须等于底层原始基准，逐层核实评审提交的祖先关系。合入后的堆叠指针若已前移，须指向合入提交或包含它的当前主干。若已合并的 PR 明确返回 `stack.base.sha = null`，则须核对原生堆叠底层记录、底层 PR 原始主干与首个 Squash 父提交三者一致。字段缺失、未合入或关联无法证实时拒绝。每层在主干上保留一个独立、连续、单父的合并提交，文件树与该层评审提交一致。业务正式发布仍需最近一次已完成的夜间核心回归成功。缺少原生记录或无法追溯时停止发布。
 
-只读核实仓库支持情况可执行 `gh api repos/lovelybowen/DarwinDex/stacks --jq length`，再用 `gh api repos/lovelybowen/DarwinDex/pulls/<编号> --jq .stack` 核对具体 PR。空列表仅说明当前没有返回堆叠记录。离线复验用 `PYTHONPATH=ci python3 -m unittest test_stack_target test_release_check`。真实事件、整组合入和异常恢复由 [#209](https://github.com/lovelybowen/DarwinDex/issues/209) 单独核实。
+只读核实仓库支持情况可执行 `gh api repos/lovelybowen/DarwinDex/stacks --jq length`，再用 `gh api repos/lovelybowen/DarwinDex/pulls/<编号> --jq .stack` 核对具体 PR。空列表仅说明当前没有返回堆叠记录。离线复验用 `PYTHONPATH=ci python3 -m unittest test_stack_target test_release_check`。实测与夹具的验证边界见 [#209](https://github.com/lovelybowen/DarwinDex/issues/209)。
+
+使用官方 `gh stack` 扩展管理原生关系。对已用 Git 建立的线性分支，按自底向上顺序执行 `gh stack init --base master <下层分支> <上层分支>`。先核对每层的本地提交和评审记录，再执行 `gh stack submit --auto` 创建草稿。取得全部 PR 编号后按[交付清单](../agents/issue-tracker.md#多-pr-交付清单)登记并更新各层正文。逐个用 `gh pr ready` 转为可评审状态，确认最新两项检查均已触发。主干或下层变化后先停顶层自动合并，更新整条受影响分支链，重新验证、评审并更新同一份登记和各层正文。
 
 ### 按差异选取应用检查
 
@@ -144,7 +146,7 @@ bash ci/metrics/run.sh
 按 [ADR 0012](../adr/0012-agent-auto-merge.md)，提交 PR 的项目代理负责启用自动合并。维护者已授权协调会话接手时，沿用同一 PR 和验证要求。其他 PR 仍由维护者确认。
 
 1. **评审**　独立审查实际变更，在 PR 中记录评审范围、结论、本地验证及待验事项。满足本项验收条件时，按[自动关单格式](../agents/issue-tracker.md#acceptance)将记录与已评审的头提交绑定。草稿、明确暂缓、评审未完成或阻塞问题未解决时不启用。已启用但需要暂停时，对仍开放的 PR 执行 `gh pr merge "$pr" --disable-auto` 并核实状态。
-2. **启用**　确认 PR 来自本仓库的任务分支、目标为 `master`，且远端头提交与已评审的本地提交一致。在任务分支执行下列命令，`pr` 为当前 PR 编号。检查已满足时可能立即合并。检查尚未完成时由 GitHub 等待。禁止绕过保护。
+2. **启用**　只为本仓库自己交付的 PR 操作。独立 PR 分别以 `master` 为目标。原生堆叠须逐层确认同仓、同一任务、最终主干为 `master`、评审 SHA 与远端一致。整组就绪后仅在顶层执行，禁止逐个为下层启用。在任务分支执行下列命令，`pr` 为当前 PR 编号。检查已满足时可能立即合并。检查尚未完成时由 GitHub 等待。禁止绕过保护。
 
    ```bash
    reviewed=$(git rev-parse HEAD)
@@ -152,7 +154,7 @@ bash ci/metrics/run.sh
    ```
 
 3. **变更与失败**　主干前进时同步最新 `origin/master` 并处理冲突。检查失败时从首个异常任务排查。更新已启用的 PR 前先取消自动合并。复核差异、重做受影响的独立评审和本地验证，推送后对新提交重新启用。若发现其他人推送，先暂停并复核，不能沿用旧的评审结论。
-4. **核验**　跟进到合并或具体阻塞。用 `gh pr view "$pr" --json state,headRefOid,autoMergeRequest,statusCheckRollup,mergeCommit` 核对实际状态、已评审的头提交、必需的 `verification`、`pr-metadata` 和合并提交。只有范围外的任务可跳过。合并后由仓库删除远程工作分支。
+4. **核验**　对每层跟进到合并或具体阻塞。用 `gh pr view "$pr" --json state,headRefOid,autoMergeRequest,statusCheckRollup,mergeCommit` 核对实际状态、已评审的头提交、必需的 `verification`、`pr-metadata` 和合并提交。只有范围外的任务可跳过。合并后由仓库删除远程工作分支。
 5. **验收**　已填写验收记录的 PR，合并后跟进 [Issue 验收](../agents/issue-tracker.md#acceptance)，在交付结果中附评论链接、关闭原因与直接解锁的任务。若没有评论或状态仍为开放，查明原因并处理，不以 PR 合入代替完成关单。
 
 按[发布规则](darwindex-1.0-architecture.md#ops)分别核对官网变更和业务应用的正式 GitHub Release。部署需查实际运行版本，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。

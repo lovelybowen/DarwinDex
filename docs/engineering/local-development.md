@@ -6,7 +6,7 @@
 
 先按[代码架构](codebase-architecture.md)查业务归属和复用范围。移动文件前先核对[测试发现与证据路径](codebase-architecture.md#测试如何迁移)。单独调试组件见[本地 Storybook](#本地-storybook)。
 
-从最新 `origin/master` 新建任务分支。首次安装依赖和下载镜像需要联网。只使用合成数据、本地凭据、邮件捕获和受控模型。
+独立改动从最新 `origin/master` 新建分支，同一任务内有真实代码依赖时才从[直接父层](pr-verification.md#原生堆叠的检查范围和发布来源)继续。首次安装依赖和下载镜像需要联网。只使用合成数据、本地凭据、邮件捕获和受控模型。
 
 ```bash
 npm ci
