@@ -1,6 +1,6 @@
 # 是否为按需验证自管 GitHub App
 
-**建议暂不建设。** [#253](https://github.com/lovelybowen/DarwinDex/issues/253) 只评估方案。按需选测由[主干选择器](../../ci/verify.py)完成。独立应用要回答的另一个问题是，合并前如何证明候选没有替换负责验证自己的工作流。当前样本中受益范围小，新增检查会影响所有 PR。保留[本地分级](pr-verification.md#本地复验)和现行远端范围，[#242](https://github.com/lovelybowen/DarwinDex/issues/242) 继续只输出建议。
+**2026-12-18，维护者决定暂不创建 GitHub App。** [#253](https://github.com/lovelybowen/DarwinDex/issues/253) 只评估方案。按需选测由[主干选择器](../../ci/verify.py)完成。独立应用要回答的另一个问题是，合并前如何证明候选没有替换负责验证自己的工作流。当前样本中受益范围小，新增检查会影响所有 PR。保留[本地分级](pr-verification.md#本地复验)和现行远端范围，[#242](https://github.com/lovelybowen/DarwinDex/issues/242) 继续只输出建议。
 
 ## 现有保护能证明什么
 
@@ -26,9 +26,9 @@
 
 ## 何时值得重新考虑
 
-先用现有计时记录复查实际命中率与等待。若可节省的时间足以覆盖维护成本，优先评估已有可信服务。若仍考虑自管，按以下顺序分别确认。
+只有当实际命中率和等待成本足以覆盖维护开销时，才值得重评。以下是重评时要验证的条件，当前不启动试验。
 
-1. **安装前确认。** 先提交托管位置、费用、维护人、密钥保管和权限清单。仅限本仓库。拟读取[内容](https://docs.github.com/en/rest/git/trees#get-a-tree)、[PR](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)和[运行作业](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)，用 [Checks 写权限](https://docs.github.com/en/rest/checks/runs#create-a-check-run)报告独立结果。GitHub 的[指定来源说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging)还要求 `statuses:write`、近期检查记录及已有必需项关联。两种写权限分别列明用途和风险。不授予代码写入、合并、管理或部署权限。
+1. **安装前确认。** 先提交托管位置、费用、维护人、密钥保管和权限清单。仅限本仓库。拟读取[内容](https://docs.github.com/en/rest/git/trees#get-a-tree)、[PR](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)和[运行作业](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)，用 [Checks 写权限](https://docs.github.com/en/rest/checks/runs#create-a-check-run)报告独立结果。GitHub 的[指定来源说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-status-checks-to-pass-before-merging)还要求 `statuses:write`、近期检查记录及已有必需项关联。两种写权限都涉及对外报告状态，须分别核对授权范围及凭据泄露后的影响。不授予代码写入、合并、管理或部署权限。
 2. **先做旁路试验。** 若安装获批，密钥留在受控服务，校验[事件签名和重复投递](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks)。服务只读候选数据，绝不执行候选代码。独立发布的规则核对仓库、PR、主干、头提交、预览父层、完整差异、工作流及调用链、计划版本、运行号和尝试次数。核对实际分项和用例。仅凭候选提供的成功文本或摘要不能放行。修改验证链时须由可信旧流程执行全量，来源不明则阻止合并。
 3. **修改保护前另行确认。** 先证明同名替代、同头不同 PR、主干前进、漏项、重试错绑、事件丢失和服务中断均不能错误放行。实测[预览与头提交的检查优先级](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks#conflicts-between-head-commit-and-test-merge-commit)，不能用 `neutral` 或 `skipped` 表示拒绝。给出实际应用 ID、规则差异和回滚步骤。保留两项必需检查和严格同步，新增来源不得有接受任意应用的过渡窗口。无法安全绑定时停止。同步评估[关单](../../ci/acceptance.py)和[发布核验](../../ci/release_check.py)如何追溯第三项，目前两处仅验证原有两项。
 4. **单独验收减量。** 独立来源生效且反例通过后，再按 #242 核对非抽样真实 PR 的零应用作业、保留检查、时长和成本。若服务失效，暂停合并，停用裁剪，核对在途旧成功结果能否失效。恢复后重新读取当前候选、补核遗漏事件、按原范围复验。不能证明旧结果已失效时继续阻止合并。移除必需项仍须维护者确认，不能自动绕过。
