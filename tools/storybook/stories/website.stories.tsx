@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Demo } from '../../../apps/www/app/demo'
+import home from '../../../apps/www/app/home.module.css'
 import appCss from '../../../apps/www/app/global.css?inline'
 
 // W101 · apps/www/app/page.tsx
@@ -9,6 +10,7 @@ const meta = {
   parameters: { appCss },
   render: ({ zh }) => (
     <div
+      className={home.site}
       lang={zh ? 'zh-CN' : 'en'}
       style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}
     >

@@ -29,7 +29,7 @@ npm run build:storybook
 npm run test:storybook
 ```
 
-[配置](../../tools/storybook/.storybook/main.ts)只收录 [stories](../../tools/storybook/stories) 下的 `*.stories.tsx`。静态产物在 `tools/storybook/storybook-static/`，每次检查前重新构建。工具栏可切换 100% 和 125% 根字号。用 320 × 568 视口、减少动效和键盘复查下表，[Chromium 检查](../../tools/storybook/check.ts)自动验证七个示例。
+[配置](../../tools/storybook/.storybook/main.ts)只收录 [stories](../../tools/storybook/stories) 下的 `*.stories.tsx`。静态产物在 `tools/storybook/storybook-static/`，每次检查前重新构建。工具栏可切换 100% 和 125% 根字号。用 320 × 568 视口、减少动效和键盘复查下表，[Chromium 检查](../../tools/storybook/check.ts)自动验证七个示例。新增示例时同步补检查，脚本会对照构建目录的 `index.json` 核对实跑集合。
 
 | 分组 | 调用处和检查点 |
 | --- | --- |

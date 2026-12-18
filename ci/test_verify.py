@@ -14,9 +14,6 @@ class VerificationTests(unittest.TestCase):
     def test_scope(self):
         for paths, expected in [
             ("docs/README.md\0", []),
-            ("tools/storybook/.storybook/main.ts\0", ["application"]),
-            ("tools/storybook/stories/admin.stories.tsx\0", ["application"]),
-            ("packages/ui/button.tsx\0", ["application"]),
             ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
             ("examples/package-lock.json\0docs/notes.md\0", ["application"]),
             ("examples/example.py\0apps/h5/app/page.tsx\0", ["application"]),
@@ -41,6 +38,7 @@ class VerificationTests(unittest.TestCase):
             ("apps/h5/app/a.ts\0apps/h5/app/b.ts", ["application"]),
             ("apps/www/app/foo.ts\0\0", ["application"]),
             ("tools/storybook/.storybook/main.ts\0", ["application"]),
+            ("tools/storybook/stories/admin.stories.tsx\0", ["application"]),
             ("packages/ui/button.tsx\0", ["application"]),
             ("ci/architecture-exceptions.json\0", ["application"]),
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),

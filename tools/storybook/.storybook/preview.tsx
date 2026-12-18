@@ -2,7 +2,11 @@ import type { Preview } from '@storybook/react-vite'
 import '@darwindex/design/tokens.css'
 
 const preview: Preview = {
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', throwPlayFunctionExceptions: true },
+  // The first visible frame can precede a failing play function.
+  afterEach({ canvasElement, id }) {
+    canvasElement.dataset.completedStory = id
+  },
   globalTypes: {
     fontSize: {
       toolbar: {

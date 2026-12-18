@@ -36,22 +36,28 @@ try {
       return route.abort()
     })
 
+    const checked = new Set<string>()
     async function open(id: string, text: string) {
       await page.goto(`iframe.html?viewMode=story&id=${id}&globals=fontSize:large`)
+      await expect(page.locator('#storybook-root')).toHaveAttribute('data-completed-story', id)
       await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       await expect(page.locator('html')).toHaveCSS('font-size', '20px')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, id)
       assert.deepEqual(errors, [], id)
+      checked.add(id)
       console.log(id)
     }
 
     await open('shared-ui-design-tokens--typography', '开始探索')
+    await expect(page.getByText('开始探索')).toHaveCSS('font-weight', '700')
     await expect(page.getByText('Start exploring')).toBeVisible()
     for (const lang of ['english', 'chinese']) {
       const en = lang === 'english'
       await open('website-w101-demo--' + lang, en ? 'Discover.' : '发现')
-      await page.locator('#storybook-root img').evaluate((image: HTMLImageElement) => image.decode())
+      const photo = page.locator('#storybook-root img')
+      await photo.evaluate((image: HTMLImageElement) => image.decode())
+      await expect(photo.locator('..')).not.toHaveCSS('box-shadow', 'none')
       await open('h5-h101-handheld--' + lang, en ? 'SIGN IN' : '登录')
       await expect(
         page.getByRole('button', { name: en ? 'EMAIL ME A CODE' : '发送验证码' }),
@@ -70,6 +76,9 @@ try {
     await expect(page.getByRole('button', { name: '发送验证码' })).toBeEnabled()
     await page.getByRole('textbox').clear()
     await expect(page.getByRole('alert')).toHaveCount(0)
+    const { entries } = await (await fetch(new URL('index.json', baseURL))).json()
+    const examples = Object.keys(entries).filter((id) => entries[id].type === 'story')
+    assert.deepEqual(checked, new Set(examples), 'Check every story in the build')
     assert.deepEqual(await page.context().cookies(), [])
     assert.deepEqual(errors, [])
   } finally {

@@ -15,7 +15,7 @@ const meta = {
         borderRadius: 'var(--panel)',
       }}
     >
-      <h1 lang="zh-CN" style={{ font: 'var(--heading-zh)' }}>
+      <h1 lang="zh-CN" style={{ font: 'var(--heading-zh)', fontWeight: 'bold' }}>
         开始探索
       </h1>
       <p lang="zh-CN" style={{ font: 'var(--body-zh)' }}>
