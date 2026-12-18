@@ -1,6 +1,6 @@
 """PR scope and final decision. Inputs come from git and GitHub Actions."""
 import json
-from pathlib import PurePosixPath
+from pathlib import Path
 import sys
 
 REQUIRED = {"baseline", "dependencies"}
@@ -11,6 +11,22 @@ FOCUSED_FILES = {
 }
 
 
+def browser_owner(file):
+    # Direct ownership matters: H5 runs the www tests too, but does not own them.
+    from inventory import CASES
+
+    if not file.name.endswith(".spec.ts") or file.is_symlink() or not file.is_file():
+        return None
+    name = file.relative_to("tests").as_posix()
+    owners = [app for app in FRONTENDS if name in CASES[app]]
+    if len(owners) != 1 or not CASES[owners[0]][name]:
+        return None
+    app = owners[0]
+    if "/" in name and not name.startswith(f"e2e/{app}/"):
+        return None
+    return app
+
+
 def scope(raw):
     # Empty or incomplete diff, shared config and unrecognised paths run everything.
     if not raw.endswith("\0"):
@@ -18,7 +34,9 @@ def scope(raw):
     apps = set()
     paths = raw[:-1].split("\0")
     for path in paths:
-        file = PurePosixPath(path)
+        file = Path(path)
+        if file.as_posix() != path or ".." in file.parts:
+            return ["application"]
         name = file.name
         if name.endswith((".lock", ".lockb")) or name in {
             "package.json", "package-lock.json", "npm-shrinkwrap.json",
@@ -27,9 +45,15 @@ def scope(raw):
             return ["application"]
         if path.startswith("docs/") or path in {"AGENTS.md", "GLOSSARY.md", "README.md"}:
             continue
+        if path.startswith("tests/"):
+            owner = browser_owner(file)
+            if owner is None:
+                return ["application"]
+            apps.add(owner)
+            continue
         parts = path.split("/")
         if (len(parts) < 4 or parts[0] != "apps" or parts[1] not in FRONTENDS
-                or file.suffix not in FOCUSED_FILES.get(parts[2], ()) or not all(parts)):
+                or file.suffix not in FOCUSED_FILES.get(parts[2], ())):
             return ["application"]
         if ({"test", "tests", "__tests__"}.intersection(parts[3:-1])
                 or {"test", "spec", "config"}.intersection(file.stem.split("."))):
