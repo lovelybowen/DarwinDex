@@ -4,7 +4,7 @@
 
 ## 合入前的两项检查
 
-- **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 的 application 摘要查看各阶段的秒数和退出码。部分阶段同时执行，耗时不能相加。评估合入等待时用整个 PR checks 从创建到完成的时长，另记排队和 npm 安装时间。
+- **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 各分项摘要查看各阶段的秒数和退出码。部分阶段同时执行，耗时不能相加。评估合入等待时用整个 PR checks 从创建到完成的时长，另记排队和 npm 安装时间。
 - **[pr-metadata](../../.github/workflows/pr-metadata.yml)** 只读核对[可选验收记录](../agents/issue-tracker.md#acceptance)。只有信息预检监听编辑事件。只改标题或正文时，正在运行或已完成的 verification 保持有效。若从其他目标分支改投 master，预检会提示关闭再重新打开该 PR，或推送新提交，以触发针对 master 的代码验证。验收信息错误只需更正描述，代码检查失败仍须修复代码或排查原运行。
 - **仓库设置**　master 规则集要求分支最新，以上两项均由 GitHub Actions 提供。保持依赖图和 Dependabot 告警开启。[CodeQL](../../.github/workflows/codeql.yml) 在主干更新和每周一 UTC 05:17 扫描 Actions、JavaScript/TypeScript 和 Python，也可手动运行。在 Security 查看结果，扫描不占用 PR 必需检查时间。
 
@@ -46,7 +46,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
-非空范围都要求远端 application 成功。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
+非空范围都要求 build 与 browser 成功，除官网外还要求 data 成功。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
 ### 测试发现与迁移核对
 
@@ -61,13 +61,15 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | 全量浏览器 | 11 个文件，122 条 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
 | 夜间 | 1 个文件，14 条 | nightly.ts 的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
 
-除官网外，应用回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)、Node 和浏览器。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
+除官网外，数据回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)及 Node。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
 
 安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
 
 ### 并行准备与缓存
 
-[应用脚本](../../ci/application.sh)在安装 Chromium 的同时检查契约，随后让隔离环境启动与静态检查、独立构建并行。H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
+PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和 Node，全量时还核对发现夹具和浏览器清单。browser 自行构建所需应用并运行端到端用例。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
+
+H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
 
 主干的根锁文件或[缓存工作流](../../.github/workflows/npm-cache.yml)变更时预热 npm 下载缓存。PR 按根锁文件恢复，始终执行 `npm ci --prefer-offline`。未命中时正常下载。缓存不包含 node_modules、测试数据或服务凭据。
 
@@ -91,9 +93,9 @@ bash ci/metrics/run.sh
 
 ## 读取 CI 证据
 
-打开 PR checks 的 verification 摘要，先核对头提交、合并预览、范围和必需任务。基线报告脚本测试数。应用检查实际启动后，application 摘要记录各阶段耗时、退出码和测试统计。正常完成或失败时从 Actions 下载 `evidence-运行号-尝试次数`，保留 7 天。只改文档、启动前失败或取消时可能没有应用产物，须核对任务状态。
+打开 PR checks 的 verification 摘要，先核对头提交、合并预览、范围和必需任务。基线报告脚本测试数。应用检查实际启动后，各分项摘要记录阶段耗时、退出码和测试统计。每个选中作业必须通过本地证据核验、交付独立产物，并向 verification 返回相同运行号、基准、头提交、合并预览和范围下对应分项的成功记录。正常完成或失败时从 Actions 下载 `evidence-分项-运行号-尝试次数`，保留 7 天。只改文档、启动前失败或取消时可能没有应用产物，须核对任务状态。
 
-[报告生成器](../../ci/evidence.py)写入 `report.json`。其中 `passed` 仅针对本次应用范围，`exit_code` 是生成报告前的脚本退出码。核对 `missing`、`phases`、`node` 和 `browser`。未运行的套件记为 null。失败定位按阶段退出码、浏览器用例文件和行号查原任务。缺少要求的截图或回归记录会使应用检查失败。测试统计和工程截图可供填写[验收记录](../agents/issue-tracker.md#acceptance)，业务实得、独立评审和待验范围仍需逐项核实。
+[报告生成器](../../ci/evidence.py)写入 `report.json`。其中 `passed` 仅针对本次应用范围及 `part` 分项（本地与夜间为 all），`exit_code` 是生成报告前的脚本退出码。核对 `missing`、`phases`、`node` 和 `browser`。未运行的套件记为 null。失败定位按阶段退出码、浏览器用例文件和行号查原任务。缺少要求的截图或回归记录会使应用检查失败。测试统计和工程截图可供填写[验收记录](../agents/issue-tracker.md#acceptance)，业务实得、独立评审和待验范围仍需逐项核实。
 
 | 范围 | 双语工程截图 | 游客像素回归 |
 | --- | --- | --- |

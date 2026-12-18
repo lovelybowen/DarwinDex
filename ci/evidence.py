@@ -125,21 +125,54 @@ def node_counts(path):
         r"^# (tests|pass|fail|skipped) (\d+)$", path.read_text(), re.M)}
 
 
-def check_results(profile, node, browser, phases):
+def required_phases(profile, part):
+    if part == "build":
+        phases = ["Contracts and design", "Lint", "Types", "Storybook build"]
+        if profile == "application":
+            phases.append("Vercel API build")
+        return [*phases, "Storybook examples"]
+    if part == "data" and profile != "www":
+        phases = ["Supabase and storage startup"]
+        if profile == "application":
+            phases += ["Discovery fixtures", "Browser inventory"]
+        return phases + ["Generated database types", "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"]
+    if part == "browser":
+        phases = []
+        if profile != "www":
+            phases += ["Supabase and storage startup", "API build"]
+        if profile != "admin":
+            phases += ["Website build", "H5 build"]
+        if profile in ("application", "admin"):
+            phases.append("Admin build")
+        return phases + ["Browser tests"]
+    raise ValueError("Invalid job and profile")
+
+
+def check_results(profile, node, browser, phases, part="all"):
     def positive(count):
         return type(count) is int and count > 0
 
     missing = []
-    if profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
+    if part in ("all", "data") and profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
                              or node["tests"] != node["pass"] or node.get("fail") != 0 or node.get("skipped") != 0):
         missing.append("Node tests")
-    if not browser or not positive(browser["expected"]) or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
-        missing.append("browser tests")
-    images = browser["screenshots"] if browser else []
-    missing.extend(name for name in entries(profile) if name + ".png" not in images)
-    if profile in ("application", "h5"):
-        missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
+    if part in ("all", "browser"):
+        if not browser or not positive(browser["expected"]) or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
+            missing.append("browser tests")
+        images = browser["screenshots"] if browser else []
+        missing.extend(name for name in entries(profile) if name + ".png" not in images)
+        if profile in ("application", "h5"):
+            missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
+    if part != "all":
+        required = required_phases(profile, part)
+        # Startup and app builds overlap. Chromium installation also runs in parallel.
+        names = [row["name"] for row in phases if row["name"] != "Chromium"]
+        if sorted(names) != sorted(required) or (part != "browser" and names != required):
+            missing.append("test phases or order")
+        if part == "browser" and names[-1:] != ["Browser tests"]:
+            missing.append("browser test order")
+        return failed, missing
     data = ["Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"]
     web = ["Storybook examples", "Browser tests"]
     ordered = ["Storybook build", *data, *web]
@@ -149,7 +182,7 @@ def check_results(profile, node, browser, phases):
     return failed, missing
 
 
-def collect(work, output, profile, status):
+def collect(work, output, profile, status, part="all"):
     output.mkdir()
     phases = []
     for line in (work / "phases.tsv").read_text().splitlines():
@@ -159,9 +192,9 @@ def collect(work, output, profile, status):
     path = work / "browser.json"
     raw = json.loads(path.read_text()) if path.exists() else None
     browser = browser_results(raw, profile, output) if raw else None
-    failed, missing = check_results(profile, node, browser, phases)
+    failed, missing = check_results(profile, node, browser, phases, part)
     log = work / "migration.log"
-    required = inventory.CASES["migration"] if profile != "www" else []
+    required = inventory.CASES["migration"] if profile != "www" and part in ("all", "data") else []
     migrations = [line for line in log.read_text().splitlines() if line in required] if log.exists() else []
     if migrations != required:
         missing.append("migration inventory")
@@ -173,13 +206,18 @@ def collect(work, output, profile, status):
         if not inventory.node_matches(rows, node.get("tests")):
             missing.append("Node inventory")
     ok = not status and not failed and not missing
-    report = dict(profile=profile, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
+    report = dict(profile=profile, part=part, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),
                   passed=ok, exit_code=status, phases=phases, node=node, browser=browser,
                   missing=missing, migrations=migrations, manual=["visual review", "new baseline approval", "production UAT"])
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     publish(report, output, failed)
     return ok
+
+
+def identity(profile, part):
+    return dict(profile=profile, part=part, head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
+                merge=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"])
 
 
 def publish(report, output, failed):
@@ -201,6 +239,8 @@ def publish(report, output, failed):
             print("\n" + text, file=stream)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+            if report["passed"] and report["part"] != "all":
+                print("receipt=" + json.dumps(identity(report["profile"], report["part"])), file=stream)
             print(f"evidence={summary[1]}", file=stream)
             print("files<<END", output / "report.json", sep="\n", file=stream)
             for name in browser["screenshots"] if browser else []:
@@ -209,4 +249,4 @@ def publish(report, output, failed):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if collect(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4])) else 1)
+    sys.exit(0 if collect(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), *sys.argv[5:]) else 1)

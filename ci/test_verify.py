@@ -116,52 +116,61 @@ class VerificationTests(unittest.TestCase):
             check("application", "tests/website.spec.ts")
             check("application", "tests/website.spec.ts", "tests/e2e/www/admin.spec.ts")
 
-    def test_only_unselected_application_can_be_skipped(self):
-        needs = {
-            "dependencies": {"result": "success"},
-            "baseline": {"result": "success", "outputs": {"scope": "[]"}},
-            "application": {"result": "skipped"},
-        }
-        self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
-        needs["baseline"]["result"] = "skipped"
-        self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
 
-    def test_focused_scopes_require_application_success(self):
-        for app in ("www", "h5", "admin"):
-            needs = {
-                "baseline": {"result": "success", "outputs": {"scope": json.dumps([app])}},
-                "dependencies": {"result": "success"},
-                "application": {"result": "success"},
-            }
-            self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
-            for result in ("skipped", "failure", "cancelled"):
-                needs["application"]["result"] = result
-                self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
+    def test_all_scopes_require_exactly_the_selected_jobs(self):
+        for profile in ("www", "h5", "admin", "application", None):
+            needs = self.results(profile)
+            self.assertEqual(self.gate(needs).returncode, 0)
+            for job in needs:
+                for result in ("success", "failure", "skipped", "cancelled", None):
+                    with self.subTest(profile=profile, job=job, result=result):
+                        if result == needs[job]["result"]:
+                            continue
+                        changed = needs.copy()
+                        if result is None:
+                            del changed[job]
+                        else:
+                            changed[job] = {**changed[job], "result": result}
+                        self.assertNotEqual(self.gate(changed).returncode, 0)
 
-    def test_report_requires_each_selected_result(self):
-        needs = {
-            "dependencies": {"result": "success"},
-            "baseline": {"result": "success", "outputs": {"scope": '["application"]'}},
-            "application": {"result": "success"},
-        }
-        self.assertEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
-        for job in needs:
-            for result in ("failure", "cancelled", None, "skipped"):
-                with self.subTest(job=job, result=result):
-                    changed = needs.copy()
-                    if result is None:
-                        del changed[job]
-                    else:
-                        changed[job] = {**changed[job], "result": result}
-                    check = verify("report", stdin=json.dumps(changed))
-                    self.assertNotEqual(check.returncode, 0)
-                    self.assertIn(job, check.stdout + check.stderr)
+    def results(self, profile):
+        needs = {"baseline": {"result": "success", "outputs": {"scope": json.dumps([profile] if profile else [])}},
+                 "dependencies": {"result": "success"}}
+        for job in ("build", "data", "browser"):
+            if not profile or (profile == "www" and job == "data"):
+                needs[job] = {"result": "skipped"}
+                continue
+            receipt = dict(profile=profile, part=job, run="123", head="H", base="B", merge="M")
+            needs[job] = {"result": "success", "outputs": {"receipt": json.dumps(receipt), "artifact": job}}
+        return needs
+
+    def gate(self, needs):
+        from unittest.mock import patch
+        import os
+        with patch.dict(os.environ, HEAD_SHA="H", BASE_SHA="B", GITHUB_SHA="M", GITHUB_RUN_ID="123"):
+            return verify("report", stdin=json.dumps(needs))
+
+    def test_gate_rejects_missing_duplicate_or_mismatched_evidence(self):
+        for key in ("profile", "part", "run", "base", "head", "merge"):
+            needs = self.results("application")
+            outputs = needs["data"]["outputs"]
+            receipt = json.loads(outputs["receipt"])
+            receipt[key] = "unexpected"
+            outputs["receipt"] = json.dumps(receipt)
+            self.assertNotEqual(self.gate(needs).returncode, 0)
+        for outputs in ({}, {"artifact": "build"}, {"artifact": ""}, {"receipt": ""}):
+            needs = self.results("application")
+            if not outputs:
+                del needs["data"]["outputs"]
+            else:
+                needs["data"]["outputs"].update(outputs)
+            self.assertNotEqual(self.gate(needs).returncode, 0)
+        needs = self.results("application")
+        needs["extra"] = needs["data"]
+        self.assertNotEqual(self.gate(needs).returncode, 0)
 
     def test_invalid_scope_cannot_authorize_skips(self):
         for scope in (None, "", "null", "{}", '["unknown"]', '["www","h5"]'):
-            needs = {
-                "dependencies": {"result": "success"},
-                "baseline": {"result": "success", "outputs": {"scope": scope}},
-                "application": {"result": "skipped"},
-            }
-            self.assertNotEqual(verify("report", stdin=json.dumps(needs)).returncode, 0)
+            needs = self.results(None)
+            needs["baseline"]["outputs"]["scope"] = scope
+            self.assertNotEqual(self.gate(needs).returncode, 0)

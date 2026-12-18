@@ -191,3 +191,43 @@ class EvidenceTests(unittest.TestCase):
             self.spec["file"] = file
             report = evidence.browser_results(self.raw, "admin", self.out)
             self.assertEqual(report["failures"], [f"{public}:23"])
+
+
+class PartTests(unittest.TestCase):
+    def test_each_phase_required_once_and_terminal_failure_blocks(self):
+        for profile in evidence.PROFILES:
+            for part in ("build", "browser", "data"):
+                if part == "data" and profile == "www":
+                    continue
+                with self.subTest(profile=profile, part=part):
+                    def check(phases):
+                        node = {"tests": 1, "pass": 1, "skipped": 0, "fail": 0} if part == "data" else None
+                        browser = None
+                        if part == "browser":
+                            browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],
+                                           screenshots=[n + ".png" for n in evidence.entries(profile)],
+                                           guest_matches=sorted(evidence.GUEST))
+                        return evidence.check_results(profile, node, browser, phases, part)
+
+                    rows = [dict(name=n, exit_code=0) for n in evidence.required_phases(profile, part)]
+                    self.assertEqual(check(rows), ([], []))
+                    for i in range(len(rows)):
+                        self.assertTrue(check(rows[:i] + rows[i+1:])[1])
+                        self.assertTrue(check(rows + [rows[i]])[1])
+                    rows[-1]["exit_code"] = 1
+                    self.assertTrue(check(rows)[0])
+
+    def test_receipt_requires_validated_build(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            output = work / "output"
+            phases = evidence.required_phases("application", "build")
+            with patch.dict(os.environ, GITHUB_OUTPUT=str(output), BASE_SHA="B", HEAD_SHA="H",
+                            GITHUB_SHA="M", GITHUB_RUN_ID="123"), redirect_stdout(io.StringIO()):
+                for expected in (False, True):
+                    names = phases if expected else phases[:-1]
+                    (work / "phases.tsv").write_text("".join(f"{name}\t1\t0\n" for name in names))
+                    self.assertEqual(evidence.collect(work, work / str(expected), "application", 0, "build"), expected)
+                    lines = [line for line in output.read_text().splitlines() if line.startswith("receipt=")]
+                    self.assertEqual(len(lines), int(expected))
+                self.assertEqual(json.loads(lines[0].split("=", 1)[1]), evidence.identity("application", "build"))
