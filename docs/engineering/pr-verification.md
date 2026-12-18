@@ -50,7 +50,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 ### 按差异选取应用检查
 
-[V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) 在 PR 摘要中列出必跑范围 `Required` 和建议范围 `shadow only`。作业只用必跑范围。建议、抽样标记和夜间对照均不减免检查。本地 [scope](../../ci/verify.py) 仍按下表估计基本范围，推送前仍须独立判断风险。
+[V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) 在 PR 摘要中列出必跑范围 `Required` 和建议范围 `shadow only`。作业只用必跑范围。建议、抽样标记和夜间对照均不减免检查。[本地入口](#本地复验)独立选取推送前的验证，不能用本地结果缩小 PR 范围。
 
 [验证工作流](../../.github/workflows/verification.yml) 在检出目录外读取当前主干规则，核对累计差异和合并预览。首次升级先确认旧规则要求全量，再按固定摘要加载升级脚本。汇总时重算计划并核对提交、运行、尝试次数、阶段和用例回执。缺失主干场景、身份不一致或混用重跑回执均失败。修改工作流本身仍需独立评审，现有分支保护不能锁定工作流定义。未建立独立可信约束前，不启用新的裁剪。
 
