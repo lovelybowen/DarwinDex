@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import acceptance as ac
 import issue_queue as queue
+import release_check
 from test_acceptance import BODY, PR, SHA
 
 FIRST = "c" * 40
@@ -181,6 +182,67 @@ class DeliveryTests(unittest.TestCase):
                                                                               merge_base_commit=dict(sha=base))
         self.endpoints["stacks/7"] = dict(number=7, id=77, base=dict(ref="master"), pull_requests=layers)
         return layers
+
+    def test_mixed_delivery_from_pause_to_release_and_interrupted_acceptance(self):
+        # The standalone PR lands first. The dependent pair stays open together.
+        layers = self.make_stack(merged=False)
+        self.recent.extend([self.final, self.second, self.first])
+        for item in self.recent:
+            item.setdefault("created_at", self.first["created_at"])
+        with patch.dict(self.first, state="open", merged=False, merged_at=None):
+            with self.assertRaisesRegex(RuntimeError, "Independent deliveries"):
+                ac.preflight(self.final)
+            self.assertEqual(queue.resume(119)["pause"], "resume existing thread")
+        ac.preflight(self.second)
+        ac.preflight(self.final)
+        with patch.dict(layers[0]["head"], sha="9" * 40), self.assertRaises(RuntimeError):
+            ac.preflight(self.final)
+        for item in self.recent:
+            ac.accept(item)
+        self.actions.assert_not_called()
+
+        self.make_stack(merged=True)
+        # Neither a failed lower check nor a withdrawn acceptance may close the task.
+        with patch.dict(self.final, body="Acceptance postponed"):
+            ac.accept(self.final)
+        self.checks.side_effect = self.fail_lower
+        with self.assertRaisesRegex(RuntimeError, "lower metadata"):
+            ac.accept(self.final)
+        self.actions.assert_not_called()
+        self.checks.side_effect = None
+
+        def interrupted(*args, **kwargs):
+            self.write(*args, **kwargs)
+            raise TimeoutError("lost confirmation")
+
+        self.actions.side_effect = interrupted
+        with self.assertRaises(TimeoutError):
+            ac.accept(self.final)
+        self.assertEqual(self.item["state"], "open")
+        self.actions.side_effect = self.write
+        ac.accept(self.final)
+        ac.accept(self.final)
+        self.assertEqual([c.args[1] for c in self.actions.call_args_list], ["comment", "close"])
+        result = queue.verify(119, 120, SHA)
+        self.assertEqual(result["merge"], self.final["merge_commit_sha"])
+
+        # Deployment must independently verify both checks of each native layer.
+        self.checks.reset_mock()
+        with patch.object(release_check, "pages", return_value=[self.final]), \
+                patch.object(release_check, "api", side_effect=self.endpoints.__getitem__), \
+                patch.object(release_check, "verification", self.checks), patch.object(release_check, "report"):
+            release_check.check(result["merge"], business=False)
+            self.assertEqual([(c.args[0], c.kwargs["metadata"]) for c in self.checks.call_args_list],
+                             [(118, False), (118, True), (120, False), (120, True)])
+            self.checks.side_effect = self.fail_lower
+            with self.assertRaisesRegex(RuntimeError, "lower metadata"):
+                release_check.check(result["merge"], business=False)
+
+    @staticmethod
+    def fail_lower(number, head, *, metadata=False, **options):
+        if number == 118 and metadata:
+            raise RuntimeError("lower metadata failed")
+        return "checks"
 
     def test_mixed_stack_requires_trusted_target_and_exact_lower_commit(self):
         layers = self.make_stack(merged=False)

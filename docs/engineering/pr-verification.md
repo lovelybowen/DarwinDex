@@ -164,3 +164,22 @@ bash ci/metrics/run.sh
 - `attempts` 按运行列出每次尝试。首次耗时从创建到最后更新，包含首次排队。重跑从该次开始计时。首个 Job 启动前的间隔记为 queue_s。各 Job 的 setup_s 只统计初始化、检出、Node 设置和 npm 安装步骤，脚本内部准备时间查阶段报告。
 - `critical_path` 按现有依赖图列出最后完成的上游及前后检查。Runner 分钟数按实际执行区间相加，含并行消耗，不含排队和计费取整。
 - `total` 与 `scopes` 的中位数和 P90（最近秩）只统计首次成功运行。每次尝试均计入状态分布，失败率为失败次数除以成功与失败次数之和，取消另列。验收时另核对连续性、重跑、不同头提交和未分类记录。
+
+## 回放交付与发布保护
+
+在仓库根目录运行下列离线检查。它们使用合成事件，不写 GitHub 或生产环境。
+
+```bash
+PYTHONPATH=ci python3 -B -m unittest test_acceptance test_stack_target test_delivery test_issue_queue test_release_check
+```
+
+混合交付场景让一个独立 PR 先合入，再核对真实依赖形态的两层提交。下层变化或检查失败时不得关单，任务暂停后应能读回所有层。模拟验收评论已写但确认超时时，重试只补关单。发布前另行检查两层的文件树、合并父链和每层的两项检查。
+
+核对本仓历史交付时，先从评审记录取得最终 PR 的头提交和实际合并提交，再用下列只读入口。对比验收评论、关单原因和官网来源，不能据此认定官网已部署。业务发布另查夜间核心结果。
+
+```bash
+python3 ci/issue_queue.py verify "$issue" "$pr" "$reviewed"
+GITHUB_REPOSITORY=lovelybowen/DarwinDex GITHUB_SHA="$merged" python3 ci/release_check.py website
+```
+
+无法核对原生堆叠时，暂停受影响的自动合并并保留任务。按[多 PR 交付清单](../agents/issue-tracker.md#多-pr-交付清单)核对已合入部分，余下的改动依次基于最新主干提交、复验和评审。仅关闭本次任务中自己提交且确认废弃的未合入 PR 并更新同一份登记，已合入层须继续留证。不得以改投主干为由沿用旧提交的验证结果。
