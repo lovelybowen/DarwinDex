@@ -10,6 +10,7 @@ function project(t) {
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   for (const path of [
     'DESIGN.md',
+    'ci/font-fallbacks.json',
     'packages/design',
     ...['h5', 'admin', 'www'].flatMap((app) => [`apps/${app}/app`, `apps/${app}/public/licenses`]),
   ])
@@ -85,4 +86,45 @@ test('numeric JSX character references are checked as rendered text', (t) => {
   const fixture = project(t)
   fixture.write('apps/h5/app/_ui/button.tsx', 'export const label = <button>&#x4e13;</button>')
   fixture.rejects(/button.tsx.*FieldPixel.otf.*专/)
+})
+
+test('named JSX entities are checked as rendered text', (t) => {
+  const fixture = project(t)
+  fixture.write('apps/admin/app/button.tsx', 'export const label = <button>&hearts;</button>')
+  fixture.rejects(/button.tsx.*FieldPixel.otf.*♥/)
+})
+
+test('a stylesheet outside the root layout cannot add the other subset', (t) => {
+  const fixture = project(t)
+  fixture.write('apps/h5/app/other.css', '@import "@darwindex/design/fonts/www.css";')
+  fixture.rejects(/other.css.*www.css/)
+})
+
+test('a type query cannot load the required stylesheet', (t) => {
+  const fixture = project(t)
+  const layout = 'apps/h5/app/layout.tsx'
+  fixture.write(
+    layout,
+    readFileSync(layout, 'utf8').replace(
+      "import '@darwindex/design/fonts/field.css'",
+      "type Face = typeof import('@darwindex/design/fonts/field.css')",
+    ),
+  )
+  fixture.rejects(/layout.tsx.*field.css/)
+})
+
+test('reject obsolete face exceptions even when their file still exists', (t) => {
+  const fixture = project(t)
+  const path = 'ci/font-fallbacks.json'
+  const fallback = JSON.parse(readFileSync(path, 'utf8'))
+  fallback['apps/admin/app/page.tsx'].OldFace = '切'
+  fixture.write(path, JSON.stringify(fallback))
+  fixture.rejects(/Stale font fallbacks.*page.tsx/)
+})
+
+test('the shared Latin stylesheet must not pull in a Chinese subset', (t) => {
+  const fixture = project(t)
+  const file = 'packages/design/fonts/latin.css'
+  fixture.write(file, '@import "./www.css";\n' + readFileSync(file, 'utf8'))
+  fixture.rejects(/latin.css.*font-face/)
 })

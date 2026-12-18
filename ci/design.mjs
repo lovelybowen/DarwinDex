@@ -23,7 +23,10 @@ function checkFaces(name, expected) {
   if (entries['./fonts/' + name + '.css'] !== './fonts/' + name + '.css')
     throw new Error('Missing public export for ' + file)
   const css = postcss.parse(readFileSync(file, 'utf8'), { from: file })
-  css.walkAtRules('font-face', (face) => {
+  for (const face of css.nodes) {
+    if (face.type === 'comment') continue
+    if (face.type !== 'atrule' || face.name !== 'font-face')
+      throw new Error(file + ' must only contain font-face declarations')
     const declarations = Object.fromEntries(face.nodes.map((d) => [d.prop, d.value]))
     const family = declarations['font-family']?.replace(/['"]/g, '')
     const path = expected[family]
@@ -37,7 +40,7 @@ function checkFaces(name, expected) {
     if (font.names.fontFamily.en !== family) throw new Error('Wrong font family in ' + path)
     fonts.set(path, { font, entry: name })
     delete expected[family]
-  })
+  }
   if (Object.keys(expected).length) throw new Error('Missing font-face in ' + file)
 }
 
@@ -47,27 +50,42 @@ checkFaces('latin', { 'Press Start 2P': 'PressStart2P-Regular.ttf', VT323: 'VT32
 
 const subsets = { h5: 'field', admin: 'field', www: 'www' }
 for (const [app, subset] of Object.entries(subsets)) {
-  for (const family of ['FieldPixel', 'PressStart2P', 'VT323']) {
+  for (const [file, { font, entry }] of fonts) {
+    if (entry !== 'latin' && entry !== subset) continue
+    const family = font.names.fontFamily.en.replaceAll(' ', '')
     const license = `apps/${app}/public/licenses/${family}-OFL.txt`
-    const source = family === 'FieldPixel' && subset === 'www' ? 'FieldPixel-www' : family
+    const source = file.replace(/(-Regular)?\.[ot]tf$/, '')
     const original = readFileSync(join(designRoot, 'fonts', source + '-OFL.txt'))
     if (!original.equals(readFileSync(license))) throw new Error('Wrong license: ' + license)
   }
   const layout = `apps/${app}/app/layout.tsx`
-  const styles = imports(layout, readFileSync(layout, 'utf8')).map(([name]) => name)
+  const text = readFileSync(layout, 'utf8')
+  const styles = ts
+    .createSourceFile(layout, text, ts.ScriptTarget.Latest)
+    .statements.filter((node) => ts.isImportDeclaration(node) && !node.importClause)
+    .map((node) => node.moduleSpecifier.text)
   const required = ['latin', subset].map((entry) => `@darwindex/design/fonts/${entry}.css`)
   for (const name of required) {
     if (!styles.includes(name)) throw new Error(layout + ' must import ' + name)
   }
-  for (const name of styles) {
-    if (name.startsWith('@darwindex/design/fonts/') && !required.includes(name))
-      throw new Error(layout + ' must not import ' + name)
+  for (const name of fontImports(layout, text)) {
+    if (!required.includes(name)) throw new Error(layout + ' must not import ' + name)
   }
+}
+
+function fontImports(path, text) {
+  return imports(path, text)
+    .map(([name]) => name)
+    .filter((name) => name.startsWith('@darwindex/design/fonts/'))
 }
 
 // Static literal text includes accessible names, both branches of translations and template fragments.
 function staticText(path) {
   const text = readFileSync(path, 'utf8')
+  if (!/^apps\/[^/]+\/app\/layout\.tsx$/.test(path)) {
+    const [unexpected] = fontImports(path, text)
+    if (unexpected) throw new Error(path + ' must not import ' + unexpected)
+  }
   let copy = ''
   if (path.endsWith('.css')) {
     const css = postcss.parse(text, { from: path })
@@ -92,19 +110,25 @@ function staticText(path) {
         copy += node.text
       ts.forEachChild(node, visit)
     }
-    visit(ts.createSourceFile(path, text, ts.ScriptTarget.Latest))
+    // Let the JSX compiler decode named and numeric entities, but only in JSX.
+    const source =
+      /&#?\w+;/.test(text) && /\.[jt]sx$/.test(path)
+        ? ts.transpileModule(text, {
+            fileName: path,
+            compilerOptions: { target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.ReactJSX },
+          }).outputText
+        : text
+    visit(ts.createSourceFile(path, source, ts.ScriptTarget.Latest))
   }
-  return copy.replace(/&#(x[\da-f]+|\d+);/gi, (_, code) =>
-    String.fromCodePoint(Number(/^x/i.test(code) ? '0' + code : code)),
-  )
+  return copy
 }
 
 // Only the exact source, face and character combinations recorded in #193 may fall back.
-const fallbacks = JSON.parse(readFileSync(new URL('./font-fallbacks.json', import.meta.url), 'utf8'))
+const fallbacks = JSON.parse(readFileSync('ci/font-fallbacks.json', 'utf8'))
 const roots = ['packages/ui/**/*', ...Object.keys(subsets).map((app) => 'apps/' + app + '/app/**/*')]
 for (const path of ts.sys.readDirectory(
   '.',
-  ['.css', '.tsx', '.ts', '.jsx', '.js'],
+  ['.css', '.tsx', '.ts', '.jsx', '.js', '.mts', '.cts', '.cjs', '.mjs'],
   ['**/node_modules/**', '**/dist/**'],
   roots,
 )) {
@@ -120,7 +144,8 @@ for (const path of ts.sys.readDirectory(
     const known = fallbacks[path]?.[family] ?? ''
     if (missing.sort().join('') !== [...known].sort().join(''))
       throw new Error(`${path}: ${file} missing "${missing.join('')}", expected "${known}"`)
+    if (known) delete fallbacks[path][family]
   }
-  delete fallbacks[path]
+  if (!Object.keys(fallbacks[path] ?? {}).length) delete fallbacks[path]
 }
 if (Object.keys(fallbacks).length) throw new Error('Stale font fallbacks: ' + Object.keys(fallbacks))
