@@ -8,7 +8,14 @@ import struct
 import sys
 import zlib
 
-SCREENS = {"W101": "website.spec.ts", "H101": "sign-in-layout.spec.ts", "A101": "admin-session.spec.ts"}
+import inventory
+
+SCREENS = {
+    "W101": ("website.spec.ts", "e2e/www/website.spec.ts"),
+    "H101": ("sign-in-layout.spec.ts", "e2e/h5/sign-in-layout.spec.ts"),
+    "A101": ("admin-session.spec.ts", "e2e/admin/admin-session.spec.ts"),
+}
+CAPTURE = ("capture.spec.ts", "e2e/h5/capture.spec.ts")
 PROFILES = {"www": ["W101"], "h5": ["W101", "H101"], "admin": ["A101"], "application": list(SCREENS)}
 GUEST = {"card-en", "card-zh", "capture-en", "capture-zh"}
 
@@ -22,12 +29,6 @@ def entries(profile):
             for size in sizes:
                 images[f"{screen}-{lang}-{size}"] = SCREENS[screen]
     return images
-
-
-def specs(suite):
-    yield from suite.get("specs", [])
-    for child in suite.get("suites", []):
-        yield from specs(child)
 
 
 def check_png(data):
@@ -64,15 +65,15 @@ def image(attachment, source, allowed, output):
     if attachment["contentType"] != "image/png":
         return
     size = None
-    if name in allowed and allowed[name] == source and "body" in attachment:
+    if name in allowed and source in allowed[name] and "body" in attachment:
         data = base64.b64decode(attachment["body"], validate=True)
         size = tuple(map(int, name.split("-")[2].split("x")))
         name += ".png"
-    elif source == "capture.spec.ts" and re.fullmatch(
+    elif source in CAPTURE and re.fullmatch(
             r"(card|capture)-(en|zh)-(actual|expected|diff)\.png", name):
         path = Path(attachment["path"]).resolve(strict=True)
         if name.endswith("-expected.png"):
-            expected = Path("tests/capture.spec.ts-snapshots").absolute() / name.replace("-expected", "-linux")
+            expected = (Path("tests").absolute() / (source + "-snapshots")) / name.replace("-expected", "-linux")
             if path != expected:
                 raise ValueError("Unexpected snapshot path")
         elif not path.is_relative_to(Path("test-results").absolute()) or path.name != name:
@@ -89,16 +90,18 @@ def image(attachment, source, allowed, output):
 
 def browser_results(raw, profile, output):
     allowed = entries(profile)
+    locations = {file for file, _ in inventory.expected(profile)
+                 if re.fullmatch(r"(?:[\w-]+/)*[\w-]+\.spec\.ts", file)}
     images, comparisons, failures = set(), set(), []
-    for spec in specs(raw):
+    for _, spec in inventory.specs(raw):
         source = spec["file"]
         for test in spec["tests"]:
             for result in test["results"]:
                 if result["status"] not in ("passed", "skipped"):
                     # Never serialize error text, DOM, request URLs, titles, stdout or traces.
-                    filename = source if re.fullmatch(r"[\w-]+\.spec\.ts", source) else "unknown"
+                    filename = source if source in locations else "unknown"
                     failures.append(f"{filename}:{int(spec['line'])}")
-                if source == "capture.spec.ts":
+                if source in CAPTURE:
                     for mark in result["annotations"]:
                         if mark["type"] == "guest-snapshot" and mark.get("description") in GUEST:
                             comparisons.add(mark["description"])
@@ -137,8 +140,10 @@ def check_results(profile, node, browser, phases):
     if profile in ("application", "h5"):
         missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
-    if not any(row["name"] == "Browser tests" for row in phases):
-        missing.append("browser phase")
+    ordered = ["Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests"]
+    required = ["Browser tests"] if profile == "www" else ordered
+    if [row["name"] for row in phases if row["name"] in ordered] != required:
+        missing.append("test phases or order")
     return failed, missing
 
 
@@ -150,13 +155,26 @@ def collect(work, output, profile, status):
         phases.append(dict(name=name, seconds=int(seconds), exit_code=int(code)))
     node = node_counts(work / "node.tap")
     path = work / "browser.json"
-    browser = browser_results(json.loads(path.read_text()), profile, output) if path.exists() else None
+    raw = json.loads(path.read_text()) if path.exists() else None
+    browser = browser_results(raw, profile, output) if raw else None
     failed, missing = check_results(profile, node, browser, phases)
+    log = work / "migration.log"
+    required = inventory.CASES["migration"] if profile != "www" else []
+    migrations = [line for line in log.read_text().splitlines() if line in required] if log.exists() else []
+    if migrations != required:
+        missing.append("migration inventory")
+    if raw and not inventory.browser_matches(raw, profile):
+        missing.append("browser inventory")
+    if node:
+        cases = work / "node.jsonl"
+        rows = [json.loads(line) for line in cases.read_text().splitlines()] if cases.exists() else []
+        if not inventory.node_matches(rows, node.get("tests")):
+            missing.append("Node inventory")
     ok = not status and not failed and not missing
     report = dict(profile=profile, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),
                   passed=ok, exit_code=status, phases=phases, node=node, browser=browser,
-                  missing=missing, manual=["visual review", "new baseline approval", "production UAT"])
+                  missing=missing, migrations=migrations, manual=["visual review", "new baseline approval", "production UAT"])
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     publish(report, output, failed)
     return ok

@@ -6,7 +6,9 @@ export default defineConfig({
   testMatch: 'nightly.ts',
   forbidOnly: true,
   workers: 1,
-  reporter: 'list',
+  reporter: process.env.DARWINDEX_NIGHTLY_REPORT
+    ? [['list'], ['json', { outputFile: process.env.DARWINDEX_NIGHTLY_REPORT }]]
+    : 'list',
   use: { viewport: { width: 390, height: 884 }, reducedMotion: 'reduce', locale: 'en-US' },
   projects: [
     { name: 'firefox', use: { browserName: 'firefox' }, grep: /entry/ },

@@ -12,6 +12,7 @@ import zlib
 from unittest.mock import patch
 
 import evidence
+import inventory
 
 
 def png(width, height):
@@ -34,9 +35,11 @@ class EvidenceTests(unittest.TestCase):
         self.phases.write_text("Browser tests\t4\t0\n")
         self.result = dict(status="passed", stdout=["session=private"], annotations=[],
                            attachments=[dict(name="trace", contentType="application/zip", body="private")])
-        spec = dict(file="website.spec.ts", line=23, title="private", tests=[dict(results=[self.result])])
+        self.enterContext(patch.dict(inventory.CASES, www={"website.spec.ts": ["group › private"]}))
+        self.spec = dict(file="website.spec.ts", line=23, title="private",
+                         tests=[dict(projectName="", expectedStatus="passed", results=[self.result])])
         self.raw = dict(stats=dict(expected=1, unexpected=0, flaky=0, skipped=0),
-                        suites=[dict(suites=[dict(specs=[spec])])])
+                        suites=[dict(suites=[dict(title="group", specs=[self.spec])])])
         for name in evidence.entries("www"):
             width, height = map(int, name.split("-")[2].split("x"))
             data = png(width, height)
@@ -53,6 +56,10 @@ class EvidenceTests(unittest.TestCase):
         self.assertNotIn("private", (self.root / "outputs").read_text())
         self.assertEqual(json.loads(text)["passed"], success)
         return json.loads(text)
+
+    def test_missing_case_with_all_screenshots_and_green_stats_blocks_report(self):
+        inventory.CASES["www"]["website.spec.ts"].append("missing case")
+        self.assertIn("browser inventory", self.collect(False)["missing"])
 
     def test_website_only_exports_expected_images(self):
         self.result["attachments"].append(dict(name="private", contentType="image/png", body="private"))
@@ -81,7 +88,7 @@ class EvidenceTests(unittest.TestCase):
     def test_failed_guest_test_preserves_first_successful_comparison(self):
         self.result.update(status="failed", attachments=[], annotations=[
             {"type": "guest-snapshot", "description": "capture-zh"}])
-        self.raw["suites"][0]["suites"][0]["specs"][0]["file"] = "capture.spec.ts"
+        self.spec["file"] = "capture.spec.ts"
         report = evidence.browser_results(self.raw, "application", self.out)
         self.assertEqual(report["guest_matches"], ["capture-zh"])
         self.assertEqual(report["failures"], ["capture.spec.ts:23"])
@@ -117,3 +124,69 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evidence.image(dict(name=private.name, path=str(private), contentType="image/png"),
                            "capture.spec.ts", {}, self.out)
+
+    def test_omissions_in_upgrade_checks_and_guest_snapshots_block_full_run(self):
+        phases = [dict(name=name, exit_code=0) for name in
+                  ("Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests")]
+        node = {"tests": 1, "pass": 1, "fail": 0, "skipped": 0}
+        browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],
+                       guest_matches=["capture-en", "capture-zh", "card-en", "card-zh"],
+                       screenshots=[name + ".png" for name in evidence.entries("application")])
+
+        def missing(rows):
+            return evidence.check_results("application", node, browser, rows)[1]
+
+        self.assertEqual(missing(phases), [])
+        for phase in phases:
+            self.assertTrue(missing([row for row in phases if row != phase]), phase)
+        self.assertTrue(missing(phases[::-1]))
+        browser["guest_matches"].remove("card-zh")
+        self.assertIn("card-zh", missing(phases))
+
+    def test_nested_evidence_requires_the_exact_owner_path(self):
+        self.out.mkdir()
+        item = self.result["attachments"][-1]
+        for other in ("e2e/admin/website.spec.ts", "e2e/www/other/website.spec.ts", "../website.spec.ts"):
+            self.assertIsNone(evidence.image(item, other, evidence.entries("www"), self.out))
+        self.assertEqual(evidence.image(item, "e2e/www/website.spec.ts", evidence.entries("www"), self.out),
+                         item["name"] + ".png")
+        self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")])
+        for source, expected in [("e2e/admin/capture.spec.ts", []), ("e2e/h5/capture.spec.ts", ["card-en"])]:
+            self.spec["file"] = source
+            self.assertEqual(evidence.browser_results(self.raw, "h5", self.out)["guest_matches"], expected)
+
+    def test_entry_names_cover_each_language_size_and_profile(self):
+        mobile = ["390x884-100", "320x568-125", "640x320-125"]
+        desktop = ["1440x960-100", "800x420-125"]
+        for profile, screens in [("www", ["W101"]), ("admin", ["A101"]),
+                                 ("h5", ["W101", "H101"]), ("application", ["W101", "H101", "A101"])]:
+            names = {f"{screen}-{lang}-{size}" for lang in ("zh", "en") for screen in screens
+                     for size in (desktop if screen == "A101" else mobile)}
+            self.assertEqual(set(evidence.entries(profile)), names)
+
+    def test_missing_node_case_report_blocks_green_tap(self):
+        (self.root / "node.tap").write_text("# tests 1\n# pass 1\n# fail 0\n# skipped 0\n")
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(evidence.collect(self.root, self.out, "application", 0))
+        self.assertIn("Node inventory", json.loads((self.out / "report.json").read_text())["missing"])
+
+    def test_each_migration_rehearsal_needs_its_own_result(self):
+        self.phases.write_text("Migration rehearsals\t1\t0\n")
+        for completed in (["clean-install"], ["guest-upgrade"], ["clean-install", "guest-upgrade"]):
+            output = self.root / completed[-1] / str(len(completed))
+            output.parent.mkdir(exist_ok=True)
+            (self.root / "migration.log").write_text("\n".join(["private", *completed]))
+            with patch.dict(os.environ, {}, clear=True):
+                evidence.collect(self.root, output, "application", 0)
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual(report["migrations"], completed)
+            self.assertEqual("migration inventory" in report["missing"], len(completed) < 2)
+
+    def test_nested_failure_locations_only_publish_reviewed_paths(self):
+        self.result.update(status="failed", attachments=[])
+        source = "e2e/admin/website.spec.ts"
+        inventory.CASES["admin"] = {source: ["test"]}
+        for file, public in [(source, source), ("e2e/admin/private.spec.ts", "unknown")]:
+            self.spec["file"] = file
+            report = evidence.browser_results(self.raw, "admin", self.out)
+            self.assertEqual(report["failures"], [f"{public}:23"])

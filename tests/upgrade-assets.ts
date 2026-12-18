@@ -40,7 +40,12 @@ try {
     digest: upload.sha256,
     size: String(upload.bytes),
   })
-  await verify(output.split('\n'))
+  const [clean, legacy, ...keys] = output.split('\n')
+  assert.equal(clean, 'clean-install')
+  assert.equal(legacy, 'guest-upgrade')
+  await verify(keys)
+  console.log(clean)
+  console.log(legacy)
   console.log('Guest cutover verified with six private photos and one illustration')
 } finally {
   for (const key of [...originals, image]) {

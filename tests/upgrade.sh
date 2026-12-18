@@ -44,6 +44,7 @@ begin
     raise exception 'Application role can control guest cutover';
   end if;
 end $$;
+select 'clean-install';
 rollback;
 SQL
 

@@ -42,18 +42,15 @@ cleanup() {
       docker stop "$project-storage" >/dev/null || status=1
     fi
   fi
-  if [[ -n "${EVIDENCE_DIR:-}" ]]; then
-    python3 ci/evidence.py "$workdir" "$EVIDENCE_DIR" "$profile" "$status" || {
-      if [[ $status == 0 ]]; then status=1; fi
-    }
-  fi
+  python3 ci/evidence.py "$workdir" "${EVIDENCE_DIR:-$workdir/evidence}" "$profile" "$status" || {
+    if [[ $status == 0 ]]; then status=1; fi
+  }
   rm -rf -- "$workdir"
   exit "$status"
 }
 trap cleanup EXIT
-if [[ -n "${EVIDENCE_DIR:-}" ]]; then
-  export DARWINDEX_BROWSER_REPORT="$workdir/browser.json"
-fi
+export DARWINDEX_BROWSER_REPORT="$workdir/browser.json"
+export DARWINDEX_NODE_REPORT="$workdir/node.jsonl"
 
 contracts() {
   git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
@@ -146,9 +143,13 @@ if [[ $profile != admin ]]; then
   h5_pid=$!
 fi
 if [[ $profile != www ]]; then
+  if [[ $profile == application ]]; then
+    timed "Discovery fixtures" python3 ci/discovery_test.py
+    timed "Browser inventory" python3 ci/inventory.py --list
+  fi
   timed "Generated database types" database_types
   timed "Queue and cutover" queue
-  timed "Migration rehearsals" bash tests/upgrade.sh
+  timed "Migration rehearsals" bash tests/upgrade.sh | tee "$workdir/migration.log"
   timed "Guest API" node --import tsx tests/guest-api.ts
   timed "Node tests" npm test | tee "$workdir/node.tap"
 fi

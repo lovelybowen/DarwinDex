@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from evidence import check_results
+from inventory import CASES, expected
 
 
 def matches(raw):
@@ -17,7 +18,9 @@ def matches(raw):
             and report["run"] is None and report["merge"] is None
             and report["head"] == os.environ["HEAD_SHA"] and report["base"] == os.environ["BASE_SHA"]
             and check_results("application", report["node"], report["browser"], report["phases"]) == ([], [])
-            and {"Browser tests", "Node tests"} <= {phase["name"] for phase in report["phases"]}
+            and report["migrations"] == CASES["migration"]
+            and report["node"]["tests"] == expected("node").total()
+            and report["browser"]["expected"] == expected("application").total()
         )
     except (ValueError, TypeError, KeyError, AttributeError):
         return False

@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test'
 
 const profile = process.env.DARWINDEX_E2E ?? 'application'
-const adminSpecs = ['admin.spec.ts', 'admin-session.spec.ts']
+// Match legacy names only at the root. Nested suites belong to their directory.
+const root = import.meta.dirname + '/tests/'
+const wwwSpecs = [root + 'website.spec.ts', root + 'e2e/www/**/*.spec.ts']
+const adminSpecs = [root + 'admin.spec.ts', root + 'admin-session.spec.ts', root + 'e2e/admin/**/*.spec.ts']
 const servers = {
   www: { command: 'npm run start -w @darwindex/www -- --hostname 127.0.0.1 --port 3043', port: 3043 },
   api: { command: 'npm run start -w @darwindex/api', port: 56324, env: { CONTROLLED_DRAW_MS: '2200' } },
@@ -11,7 +14,7 @@ const servers = {
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: profile === 'www' ? 'website.spec.ts' : profile === 'admin' ? adminSpecs : '*.spec.ts',
+  testMatch: profile === 'www' ? wwwSpecs : profile === 'admin' ? adminSpecs : '*.spec.ts',
   testIgnore: profile === 'h5' ? adminSpecs : [],
   workers: 1,
   updateSnapshots: 'none',
