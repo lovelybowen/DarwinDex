@@ -44,6 +44,23 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 非空范围都要求远端 application 成功。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
+### 测试发现与迁移核对
+
+[逐例清单](../../ci/test-cases.json)从 #164 开始记录相对路径和断言场景。对照基准为 [dec9f0b 的 tests](https://github.com/lovelybowen/DarwinDex/tree/dec9f0b3a3d30a72226fb4cf0de2201bcedfda10/tests)。该次迁移前后沿用相同文件和用例，跳过项为零。后续增删、改名或拆分时，逐项更新清单，在 PR 说明原场景和新断言的对应关系。不要按最新输出批量覆盖清单。
+
+| 范围 | 基准文件和用例 | 发现与核对 |
+| --- | --- | --- |
+| Node | 11 个文件，99 条 | [npm test](../../ci/node-tests.mjs) 递归选取 tests、apps、packages 下的 `*.test.ts`，排除隐藏目录、node_modules 和 dist。核对仓库相对路径、名称、次数和 TAP 统计 |
+| 官网 | 1 个文件，6 条 | 根目录 website.spec.ts 和 e2e/www，保留官网与 H5 语言联动 |
+| H5 | 9 个文件，114 条 | 官网 6 条及 H5 108 条，排除后台 |
+| 后台 | 2 个文件，8 条 | 根目录 admin.spec.ts、admin-session.spec.ts 和 e2e/admin |
+| 全量浏览器 | 11 个文件，122 条 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
+| 夜间 | 1 个文件，14 条 | nightly.ts 的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
+
+除官网外，应用回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)、Node 和浏览器。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
+
+安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
+
 ### 并行准备与缓存
 
 [应用脚本](../../ci/application.sh)在安装 Chromium 的同时检查契约，随后让隔离环境启动与静态检查、独立构建并行。H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
@@ -65,7 +82,7 @@ npm ci --prefer-offline
 npm ci --prefix ci/metrics --ignore-scripts --no-audit --no-fund
 node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
 NEXT_PUBLIC_API_URL=http://127.0.0.1:56324 npm run build -w @darwindex/www -w @darwindex/h5 -w @darwindex/admin
-node_modules/.bin/playwright test -c ci/metrics/playwright.config.ts
+bash ci/metrics/run.sh
 ```
 
 ## 读取 CI 证据

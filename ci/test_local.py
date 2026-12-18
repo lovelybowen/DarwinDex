@@ -95,6 +95,7 @@ class ApplicationChecks(unittest.TestCase):
 echo "$*"
 if [[ $* == "$FAIL" ]]; then exit 17; fi
 if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
+        self.stub("python3", '[[ $1 == ci/evidence.py ]]')
         self.stub("playwright", 'if [[ $FAIL == install ]]; then exit 18; fi')
         for failure, code in [("run lint", 17), ("run build -w @darwindex/www", 17),
                               ("run build -w @darwindex/h5", 17), ("install", 18), ("none", 0)]:
@@ -124,7 +125,8 @@ class LocalTierTests(unittest.TestCase):
             (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
             (root / "ci/baseline.sh").write_text('echo baseline\n')
             (root / "ci/local_report.py").write_bytes(Path("ci/local_report.py").read_bytes())
-            (root / "ci/evidence.py").write_bytes(Path("ci/evidence.py").read_bytes())
+            for name in ("evidence.py", "inventory.py", "test-cases.json"):
+                (root / "ci" / name).write_bytes((Path("ci") / name).read_bytes())
             (root / "ci/application.sh").write_text('''echo "full $1"
 mkdir "$EVIDENCE_DIR"
 PYTHONPATH=ci python3 - <<'PYTHON'
@@ -136,7 +138,8 @@ report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.enviro
               browser=dict(expected=1, unexpected=0, flaky=0, skipped=0, failures=[],
                            screenshots=[s+".png" for s in evidence.entries("application")],
                            guest_matches=list(evidence.GUEST)),
-              phases=[dict(name=n, exit_code=0) for n in ("Node tests", "Browser tests")])
+              phases=[dict(name=n, exit_code=0) for n in (
+                  "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests")])
 (Path(os.environ["EVIDENCE_DIR"]) / "report.json").write_text(json.dumps(report))
 PYTHON
 [[ ! -f .git/fail ]]

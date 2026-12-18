@@ -45,7 +45,7 @@
 
 ## 测试如何迁移
 
-先保存各范围的文件、用例、断言场景、跳过项及证据清单。当前根 [Node 测试脚本](../../package.json)仅选择 `tests/*.test.ts`，浏览器按[配置](../../playwright.config.ts)分端，[证据脚本](../../ci/evidence.py)和[夜间配置](../../ci/metrics/playwright.config.ts)也引用文件名或路径。
+先对照[逐例清单](../../ci/test-cases.json)和[测试发现与迁移核对](pr-verification.md#测试发现与迁移核对)，保存各范围的文件、用例、断言场景、跳过项及证据清单。[Node 测试](../../ci/node-tests.mjs)递归发现集成与就近测试，浏览器按[配置](../../playwright.config.ts)分端。移动文件时同时核对[证据脚本](../../ci/evidence.py)和[夜间配置](../../ci/metrics/playwright.config.ts)。
 
 1. **先兼容两种布局。** 对根目录、嵌套、就近测试和重名文件验证发现、去重、失败传播。分别核对官网、H5、后台、全量与夜间范围，保留所需服务和运行顺序。
 2. **按行为归组。** 接口集成放 `tests/api/<业务>/`，浏览器场景放 `tests/e2e/{www,h5,admin}/`，夹具、测试工具和迁移演练分别归入 `tests/fixtures/`、`tests/helpers/`、`tests/migration/`。简单纯规则可就近测试。测试从调用方使用的公开入口验证结果。

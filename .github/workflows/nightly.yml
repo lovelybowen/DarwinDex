@@ -73,7 +73,7 @@ jobs:
       - run: npm ci --prefix ci/metrics --ignore-scripts --no-audit --no-fund
       - run: node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run build -w @darwindex/www -w @darwindex/h5 -w @darwindex/admin
-      - run: node_modules/.bin/playwright test -c ci/metrics/playwright.config.ts
+      - run: bash ci/metrics/run.sh
 
   track:
     if: >-
