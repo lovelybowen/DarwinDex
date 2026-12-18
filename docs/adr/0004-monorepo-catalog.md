@@ -1,5 +1,7 @@
 # 一个仓库，H5、Admin、API 各自部署，物种目录独立发布
 
+> 共享设计与 UI 的归属见 [ADR 0016](0016-codebase-architecture.md)。
+
 > 2026-12-15 · 部署范围已由 [ADR 0005](0005-application-boundaries-and-recovery.md) 更新为四个应用。目录内容改由 Admin 和数据库维护，见 [ADR 0009](0009-catalog-publication.md)。下文保留历史依据。
 
 **2026-12-12 · 修订并确认**　DarwinDex 采用 Monorepo。MVP 建立 H5、Admin、API 三个独立部署项目，各自构建、配置、发布和回滚。官网使用 www 命名，本期只预留位置。此决定取代[第十轮](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/engineering/mvp-review-decisions.md)及初版 ADR 中后台随 H5 部署的安排，管理功能和原照访问权限不变。

@@ -4,6 +4,8 @@
 
 ## 首次准备
 
+先按[代码架构](codebase-architecture.md)查业务归属和复用范围。移动文件前先核对[测试发现与证据路径](codebase-architecture.md#测试如何迁移)。[Storybook 工作区](ui-development.md#storybook-工作区)由 [#166](https://github.com/lovelybowen/DarwinDex/issues/166) 建设，启动与构建命令在该任务实测后补入。
+
 从最新 `origin/master` 新建任务分支。首次安装依赖和下载镜像需要联网。只使用合成数据、本地凭据、邮件捕获和受控模型。
 
 ```bash
