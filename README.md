@@ -26,4 +26,4 @@ npm run typecheck
 
 ## 参与开发
 
-从[工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)下的子任务开始。从最新 `origin/master` 创建任务分支，本地评审后提交 PR。合入主干与业务发版的关系见[环境与发布](docs/engineering/darwindex-1.0-architecture.md#ops)。按任务里的 UAT 编号查[验收追踪表](docs/engineering/darwindex-1.0-acceptance.md)，提交 PR 前按[验证指南](docs/engineering/pr-verification.md)检查受影响的范围。
+从[工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42)下的子任务开始。按[可独立验证的变更](docs/adr/0017-small-pull-requests.md)提交 PR。独立改动从最新 `origin/master` 建分支，同一任务内有真实代码依赖时才堆叠。合入主干与业务发版的关系见[环境与发布](docs/engineering/darwindex-1.0-architecture.md#ops)。按任务里的 UAT 编号查[验收追踪表](docs/engineering/darwindex-1.0-acceptance.md)，提交 PR 前按[验证指南](docs/engineering/pr-verification.md)检查受影响的范围。
