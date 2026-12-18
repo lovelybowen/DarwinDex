@@ -66,6 +66,20 @@ test('a new admin label cannot inherit the sign-in fallback', (t) => {
   fixture.rejects(/link.tsx.*FieldPixel.otf.*切/)
 })
 
+test('reusing a missing character in the same file needs review', (t) => {
+  const fixture = project(t)
+  const path = 'apps/admin/app/page.tsx'
+  fixture.write(path, readFileSync(path, 'utf8') + '\nexport const hint = "切换"')
+  fixture.rejects(/page.tsx.*FieldPixel.otf.*"切":2/)
+})
+
+test('removing a repeated symbol leaves a stale occurrence', (t) => {
+  const fixture = project(t)
+  const path = 'apps/www/app/demo.tsx'
+  fixture.write(path, readFileSync(path, 'utf8').replace('Recent ↓', 'Recent'))
+  fixture.rejects(/demo.tsx.*VT323-Regular.ttf.*expected.*"↓":2/)
+})
+
 test('cannot import both Chinese subsets in one app', (t) => {
   const fixture = project(t)
   const layout = 'apps/admin/app/layout.tsx'
@@ -117,7 +131,7 @@ test('reject obsolete face exceptions even when their file still exists', (t) =>
   const fixture = project(t)
   const path = 'ci/font-fallbacks.json'
   const fallback = JSON.parse(readFileSync(path, 'utf8'))
-  fallback['apps/admin/app/page.tsx'].OldFace = '切'
+  fallback['apps/admin/app/page.tsx'].OldFace = { 切: 1 }
   fixture.write(path, JSON.stringify(fallback))
   fixture.rejects(/Stale font fallbacks.*page.tsx/)
 })
