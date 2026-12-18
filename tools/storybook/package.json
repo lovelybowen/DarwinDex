@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@darwindex/design": "*",
+    "@darwindex/ui": "*",
     "@storybook/react-vite": "11.0.7",
     "react": "^19",
     "react-dom": "^19",

@@ -9,6 +9,7 @@
   "dependencies": {
     "@darwindex/contracts": "*",
     "@darwindex/design": "*",
+    "@darwindex/ui": "*",
     "next": "^16",
     "openapi-fetch": "^0.15",
     "react": "^19",

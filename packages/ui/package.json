@@ -1,0 +1,7 @@
+{
+  "name": "@darwindex/ui",
+  "private": true,
+  "exports": {
+    "./action.module.css": "./action.module.css"
+  }
+}

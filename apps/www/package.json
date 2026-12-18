@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@darwindex/design": "*",
+    "@darwindex/ui": "*",
     "next": "^16",
     "react": "^19",
     "react-dom": "^19"

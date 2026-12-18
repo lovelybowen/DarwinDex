@@ -1,5 +1,6 @@
 'use client'
 
+import action from '@darwindex/ui/action.module.css'
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import { Demo } from './demo'
@@ -127,7 +128,9 @@ function Entry({ zh }: { zh: boolean }) {
         </div>
       </div>
       <div className={s.direct}>
-        <a href="https://app.darwindex.app/">{zh ? '开始探索' : 'Start Exploring'}</a>
+        <a className={action.primary} href="https://app.darwindex.app/">
+          {zh ? '开始探索' : 'Start Exploring'}
+        </a>
         <span>
           {free} · {download}
         </span>
