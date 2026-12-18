@@ -13,9 +13,10 @@ PROOF = f"Verified {BASE} {HEAD} {MERGE}"
 class ReadyEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.env = dict(GITHUB_EVENT_NAME="pull_request", GITHUB_RUN_ID="42",
-                        BASE_SHA=BASE, HEAD_SHA=HEAD, GITHUB_SHA=MERGE)
+                        BASE_SHA=BASE, HEAD_SHA=HEAD, GITHUB_SHA=MERGE, DARWINDEX_DRAFT_TRIAL_PR=f"7@{BASE}")
         repo = dict(full_name=REPO)
         pr = dict(number=7, state="open", draft=False, merge_commit_sha=MERGE,
+                  body="<!-- darwindex-ready-proof -->",
                   base=dict(ref="master", sha=BASE, repo=repo), head=dict(ref=BRANCH, sha=HEAD, repo=repo))
         self.event = dict(number=7, action="ready_for_review", repository=repo, pull_request=pr)
         self.live = copy.deepcopy(pr)
@@ -60,12 +61,12 @@ class ReadyEvidenceTests(unittest.TestCase):
             self.reject(pr["base"], ref="release")
             self.reject(pr["head"], repo=dict(full_name="other/fork"))
 
-    def test_other_branch_is_ineligible_even_with_matching_proof(self):
+    def test_disabled_without_explicit_pr_base_and_live_opt_in(self):
+        for value in (None, "", "7", f"8@{BASE}", f"7@{MERGE}"):
+            self.reject(self.env, DARWINDEX_DRAFT_TRIAL_PR=value)
         for pr in (self.live, self.event["pull_request"]):
-            pr["head"]["ref"] = "ci/other"
-        self.previous["head_branch"] = self.current["head_branch"] = self.job["head_branch"] = "ci/other"
-        with self.assertRaises(RuntimeError):
-            self.check()
+            self.reject(pr, body="")
+            self.reject(pr, body=None)
 
     def test_no_fallback_to_an_older_success(self):
         self.reject(self.runs, workflow_runs=[self.current])

@@ -18,10 +18,12 @@ def prior_run(event, env, read):
             and event["repository"]["full_name"] == REPO and positive(number)
             and all(valid_sha(sha) for sha in (base, head, merge)), "Unexpected ready event")
     branch = event["pull_request"]["head"]["ref"]
-    require(branch == "ci/248-draft-verification", "Not the approved pilot branch")
+    require(env.get("DARWINDEX_DRAFT_TRIAL_PR") == f"{number}@{base}",
+            "No trial approved for this PR and base")
     for pr in (event["pull_request"], read(f"pulls/{number}")):
         require(pr["number"] == number and pr["state"] == "open" and pr["draft"] is False
                 and same_repo(pr) and pr.get("stack") is None and project_target(pr)
+                and "<!-- darwindex-ready-proof -->" in (pr.get("body") or "")
                 and pr["base"]["sha"] == base and pr["head"]["sha"] == head
                 and branch and pr["head"]["ref"] == branch and pr["merge_commit_sha"] == merge,
                 "Ready PR or merge preview changed")
