@@ -63,6 +63,7 @@ def scope(raw):
 
 
 def report(needs):
+    import os
     from evidence import identity
 
     parts = {"build", "data", "browser"}
@@ -86,7 +87,9 @@ def report(needs):
             continue
         outputs = job.get("outputs", {})
         artifact = outputs.get("artifact")
+        prefix = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/artifacts/"
         if (job["result"] != "success" or not artifact or artifact in links
+                or not artifact.startswith(prefix) or not artifact[len(prefix):].isdecimal()
                 or json.loads(outputs.get("receipt") or "null") != identity(selected[0], part)):
             sys.exit(f"Missing or inconsistent evidence: {part}")
         links.add(artifact)

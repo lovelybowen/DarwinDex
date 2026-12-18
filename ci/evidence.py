@@ -104,6 +104,8 @@ def browser_results(raw, profile, output):
                 if source in CAPTURE:
                     for mark in result["annotations"]:
                         if mark["type"] == "guest-snapshot" and mark.get("description") in GUEST:
+                            if mark["description"] in comparisons:
+                                failures.append("duplicate guest snapshot")
                             comparisons.add(mark["description"])
                 for item in result["attachments"]:
                     try:
@@ -112,6 +114,8 @@ def browser_results(raw, profile, output):
                         failures.append("invalid PNG")
                         continue
                     if name:
+                        if name in images:
+                            failures.append("duplicate screenshot")
                         images.add(name)
     stats = raw["stats"]
     counts = {key: int(stats[key]) for key in ("expected", "unexpected", "flaky", "skipped")}
@@ -165,6 +169,8 @@ def check_results(profile, node, browser, phases, part="all"):
             missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
     if part != "all":
+        if (node is not None and part != "data") or (browser is not None and part != "browser"):
+            missing.append("unexpected suite")
         required = required_phases(profile, part)
         # Startup and app builds overlap. Chromium installation also runs in parallel.
         names = [row["name"] for row in phases if row["name"] != "Chromium"]
@@ -190,20 +196,28 @@ def collect(work, output, profile, status, part="all"):
         phases.append(dict(name=name, seconds=int(seconds), exit_code=int(code)))
     node = node_counts(work / "node.tap")
     path = work / "browser.json"
-    raw = json.loads(path.read_text()) if path.exists() else None
-    browser = browser_results(raw, profile, output) if raw else None
+    try:
+        raw = json.loads(path.read_text()) if path.exists() else None
+        browser = browser_results(raw, profile, output) if raw else None
+        browser_valid = not path.exists() or bool(raw and inventory.browser_matches(raw, profile))
+    except (ValueError, TypeError, AttributeError, KeyError, OSError):
+        browser, browser_valid = None, False
     failed, missing = check_results(profile, node, browser, phases, part)
     log = work / "migration.log"
     required = inventory.CASES["migration"] if profile != "www" and part in ("all", "data") else []
     migrations = [line for line in log.read_text().splitlines() if line in required] if log.exists() else []
     if migrations != required:
         missing.append("migration inventory")
-    if raw and not inventory.browser_matches(raw, profile):
+    if not browser_valid:
         missing.append("browser inventory")
     if node:
         cases = work / "node.jsonl"
-        rows = [json.loads(line) for line in cases.read_text().splitlines()] if cases.exists() else []
-        if not inventory.node_matches(rows, node.get("tests")):
+        try:
+            rows = [json.loads(line) for line in cases.read_text().splitlines()] if cases.exists() else []
+            valid = inventory.node_matches(rows, node.get("tests"))
+        except (ValueError, TypeError, KeyError, OSError):
+            valid = False
+        if not valid:
             missing.append("Node inventory")
     ok = not status and not failed and not missing
     report = dict(profile=profile, part=part, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),

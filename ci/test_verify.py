@@ -141,13 +141,15 @@ class VerificationTests(unittest.TestCase):
                 needs[job] = {"result": "skipped"}
                 continue
             receipt = dict(profile=profile, part=job, run="123", head="H", base="B", merge="M")
-            needs[job] = {"result": "success", "outputs": {"receipt": json.dumps(receipt), "artifact": job}}
+            url = f"https://github.com/example/project/actions/runs/123/artifacts/{len(needs)}"
+            needs[job] = {"result": "success", "outputs": {"receipt": json.dumps(receipt), "artifact": url}}
         return needs
 
     def gate(self, needs):
         from unittest.mock import patch
         import os
-        with patch.dict(os.environ, HEAD_SHA="H", BASE_SHA="B", GITHUB_SHA="M", GITHUB_RUN_ID="123"):
+        with patch.dict(os.environ, HEAD_SHA="H", BASE_SHA="B", GITHUB_SHA="M", GITHUB_RUN_ID="123",
+                        GITHUB_SERVER_URL="https://github.com", GITHUB_REPOSITORY="example/project"):
             return verify("report", stdin=json.dumps(needs))
 
     def test_gate_rejects_missing_duplicate_or_mismatched_evidence(self):
@@ -158,7 +160,9 @@ class VerificationTests(unittest.TestCase):
             receipt[key] = "unexpected"
             outputs["receipt"] = json.dumps(receipt)
             self.assertNotEqual(self.gate(needs).returncode, 0)
-        for outputs in ({}, {"artifact": "build"}, {"artifact": ""}, {"receipt": ""}):
+        duplicate = self.results("application")["build"]["outputs"]["artifact"]
+        for outputs in ({}, {"artifact": duplicate}, {"artifact": duplicate.replace("/123/", "/999/")},
+                        {"artifact": ""}, {"receipt": ""}):
             needs = self.results("application")
             if not outputs:
                 del needs["data"]["outputs"]

@@ -93,6 +93,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(report["guest_matches"], ["capture-zh"])
         self.assertEqual(report["failures"], ["capture.spec.ts:23"])
 
+    def test_duplicate_attachment_and_guest_marker_fail(self):
+        self.result["attachments"].append(self.result["attachments"][-1])
+        self.assertIn("duplicate screenshot", self.collect(False)["browser"]["failures"])
+        self.spec["file"] = "capture.spec.ts"
+        self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")] * 2)
+        self.assertIn("duplicate guest snapshot", evidence.browser_results(self.raw, "h5", self.out)["failures"])
+
+    def test_broken_browser_json_retains_safe_failure(self):
+        self.data.write_text('{"private"')
+        self.assertFalse(evidence.collect(self.root, self.out, "www", 1))
+        report = (self.out / "report.json").read_text()
+        self.assertNotIn("private", report)
+        self.assertIn("browser inventory", json.loads(report)["missing"])
+
     def test_absent_attachment_blocks_green_run(self):
         removed = self.result["attachments"].pop()
         self.assertIn(removed["name"], self.collect(False)["missing"])
@@ -216,6 +230,15 @@ class PartTests(unittest.TestCase):
                         self.assertTrue(check(rows + [rows[i]])[1])
                     rows[-1]["exit_code"] = 1
                     self.assertTrue(check(rows)[0])
+
+    def test_partition_has_disjoint_suites(self):
+        self.assertEqual(evidence.required_phases("application", "data"), [
+            "Supabase and storage startup", "Discovery fixtures", "Browser inventory", "Generated database types",
+            "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"])
+        self.assertCountEqual(evidence.required_phases("application", "browser"), [
+            "Supabase and storage startup", "H5 build", "API build", "Website build", "Admin build", "Browser tests"])
+        for node, browser in (({}, None), (None, {})):
+            self.assertIn("unexpected suite", evidence.check_results("www", node, browser, [], "build")[1])
 
     def test_receipt_requires_validated_build(self):
         with tempfile.TemporaryDirectory() as folder:
