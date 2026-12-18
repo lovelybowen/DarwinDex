@@ -230,7 +230,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan["suggested_jobs"], [])
         self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_timing"])
         plan = self.preview(".agents/skills/issue-queue/SKILL.md")
-        self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "offline"))
         self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_delivery", "test_issue_queue", "test_timing"])
         plan = self.preview("apps/www/app/site.css")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
@@ -268,8 +268,13 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("management", plan["checks"])
                 self.assertIn("test_issue_queue", plan["baseline_modules"])
 
-    def test_queue_docs_keep_website_checks_and_respect_both_stops(self):
+    def test_queue_docs_only_suggest_website_checks_with_website_changes(self):
         plan = self.preview(".agents/skills/issue-queue/references/execution.md", "README.md")
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "docs"))
+        self.assertEqual(plan["suggested_jobs"], [])
+        self.assertEqual(plan["baseline_modules"], ["test_delivery", "test_issue_queue"])
+        self.assertIn("management", plan["checks"])
+        plan = self.preview("apps/www/app/site.css")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
         self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
         for group in ("www", "queue"):
@@ -300,7 +305,7 @@ class PlanTests(unittest.TestCase):
 
     def test_group_and_global_stops_and_retry_sampling(self):
         plan = self.preview(".agents/skills/issue-queue/SKILL.md")
-        self.assertEqual(plan["suggested"], "www")
+        self.assertEqual(plan["suggested"], "docs")
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
         with patch.object(selector, "STOP", frozenset({"offline"})):
             self.assertEqual(selector.plan(evidence.candidate()), plan)
