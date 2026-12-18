@@ -1,0 +1,18 @@
+{
+  "apps/admin/app/page.tsx": { "FieldPixel": "▾切字工指秒英话", "Press Start 2P": "▾", "VT323": "▾" },
+  "apps/h5/app/card-details.tsx": { "FieldPixel": "\u00a0\u3000" },
+  "apps/h5/app/collection-saved.tsx": { "FieldPixel": "\u00a0—！" },
+  "apps/h5/app/dex-filters.tsx": { "FieldPixel": "×" },
+  "apps/h5/app/dex-reader.tsx": { "FieldPixel": "‹›" },
+  "apps/h5/app/dex.tsx": { "FieldPixel": "\u00a0×—›↓", "VT323": "↓" },
+  "apps/h5/app/guide.tsx": { "FieldPixel": "！" },
+  "apps/h5/app/pending-card.tsx": { "FieldPixel": "\u00a0" },
+  "apps/h5/app/profile-edit.tsx": { "FieldPixel": "›" },
+  "apps/h5/app/profile.tsx": { "FieldPixel": "\u00a0–—›" },
+  "apps/h5/app/scan-result.tsx": { "FieldPixel": "\u00a0" },
+  "apps/h5/app/scanner.tsx": { "FieldPixel": "\u00a0×—" },
+  "apps/h5/app/species-map.tsx": { "FieldPixel": "■◆", "Press Start 2P": "■◆", "VT323": "■◆" },
+  "apps/www/app/demo.tsx": { "Press Start 2P": "✦", "VT323": "↓✦" },
+  "apps/www/app/home.module.css": { "FieldPixel": "✓", "Press Start 2P": "✓", "VT323": "↓✓" },
+  "apps/www/app/page.tsx": { "VT323": "▼" }
+}

@@ -9,6 +9,7 @@ colors:
   edge: "#06090e"
   ink: "#ffffff"
   muted: "#c4cedb"
+  key-highlight: "#ffffff26"
   panel-highlight: "#526071"
   field-border: "#66788f"
   check-border: "#8594a6"
@@ -69,6 +70,10 @@ typography:
     fontFamily: "Press Start 2P"
     fontSize: 0.8rem
     lineHeight: 1.5
+  admin-action-en:
+    fontFamily: "Press Start 2P"
+    fontSize: 0.625rem
+    lineHeight: 1.4
   stage-en:
     fontFamily: "Press Start 2P"
     fontSize: 0.6875rem

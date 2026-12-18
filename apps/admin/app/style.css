@@ -1,18 +1,3 @@
-@font-face {
-  font-family: FieldPixel;
-  src: url('../../h5/app/FieldPixel.otf');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Press Start 2P';
-  src: url('../../h5/app/PressStart2P-Regular.ttf');
-  font-display: swap;
-}
-@font-face {
-  font-family: VT323;
-  src: url('../../h5/app/VT323-Regular.ttf');
-  font-display: swap;
-}
 * {
   box-sizing: border-box;
 }
@@ -134,9 +119,7 @@ small {
   border-color: currentColor;
 }
 .primary {
-  font:
-    0.625rem/1.4 'Press Start 2P',
-    monospace;
+  font: var(--admin-action-en);
   letter-spacing: -0.3px;
   background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
   color: var(--on-primary);
@@ -144,7 +127,7 @@ small {
   border-radius: var(--key);
   box-shadow:
     0 var(--micro) var(--edge),
-    inset 0 2px #ffffff26;
+    inset 0 2px var(--key-highlight);
   min-height: var(--action-min);
   padding: 10px 14px;
 }
