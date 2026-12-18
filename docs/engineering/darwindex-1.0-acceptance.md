@@ -2,7 +2,7 @@
 
 按 [#42](https://github.com/lovelybowen/DarwinDex/issues/42) 的故事编号查表。01–53 对应同号 UAT，54–57 见[跨场景故事](#跨场景故事)。点 UAT 编号查操作和预期，点页面编号查[界面状态](../product/screens-1.0.md)，点 D 编号查负责该场景的子 Issue。任务关联只表示覆盖范围，执行结果和证据记录在对应 Issue。
 
-[工程技术方案](darwindex-1.0-architecture.md) · [架构专项](#architecture) · [设备和测量目标](#verification) · [发布规则](darwindex-1.0-architecture.md#release) · [画布索引](../product/screen-map.md#v1-canvas)
+[工程技术方案](darwindex-1.0-architecture.md) · [架构专项](#architecture) · [工程效率](#efficiency) · [设备和测量目标](#verification) · [发布规则](darwindex-1.0-architecture.md#release) · [画布索引](../product/screen-map.md#v1-canvas)
 
 - L1 单元、L2 契约、L3 集成、L4 浏览器、L5 真实环境、L6 产品体验。一次自动化通过只能证明所执行的范围。真机、实际模型、真实费用和恢复演练分别出具证据。
 - Local 和临时 CI 资源承担集成与兼容迁移验证。按[部署规则](darwindex-1.0-architecture.md#ops)在 Production 受控验证真实邮件、真机和调度，分别记录官网运行提交与业务 Release、各端运行提交。恢复演练使用隔离副本。
@@ -96,6 +96,16 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | <a id="uat-51"></a>[UAT-51](../product/darwindex-1.0-prd.md#uat-51) | CAT-01/BIO-01 | [A109](../product/screens-1.0.md#a109)、[A115](../product/screens-1.0.md#a115)、[A116](../product/screens-1.0.md#a116)、[A117](../product/screens-1.0.md#a117)、[A118](../product/screens-1.0.md#a118) | L4/L5/L6 | 素材独立绘图、授权、相似种证据和缺地图降级 | [D45]、[D46]、[D55]、[D59] |
 | <a id="uat-52"></a>[UAT-52](../product/darwindex-1.0-prd.md#uat-52) | CAT-01 | [A111](../product/screens-1.0.md#a111)、[A117](../product/screens-1.0.md#a117)、[A118](../product/screens-1.0.md#a118)、[A119](../product/screens-1.0.md#a119) | L3/L4/L5 | 单选多选发布、结果未知、整版失败及差异回滚 | [D47]、[D48]、[D50]、[D55] |
 | <a id="uat-53"></a>[UAT-53](../product/darwindex-1.0-prd.md#uat-53) | CAT-01/RAR-01 | [A112](../product/screens-1.0.md#a112)、[A113](../product/screens-1.0.md#a113)、[A120](../product/screens-1.0.md#a120) | L1/L3/L4 | 分类停用、历史去重、调档发布与旧卡取得档 | [D42]、[D49]、[D55]、[D59] |
+
+<a id="efficiency"></a>
+
+## 工程效率专项
+
+[专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 对应 #42 第 5 节。核对 [UAT-01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) 的工程证据和完整回归清单。各任务记录运行编号、基准、评审提交与实测结果，业务与生产验收仍由原任务承接。
+
+- CI 验证：[耗时统计 #201](https://github.com/lovelybowen/DarwinDex/issues/201)、[单端范围 #202](https://github.com/lovelybowen/DarwinDex/issues/202)、[并行证据 #203](https://github.com/lovelybowen/DarwinDex/issues/203)、[Node 分片 #204](https://github.com/lovelybowen/DarwinDex/issues/204)、[浏览器准备 #205](https://github.com/lovelybowen/DarwinDex/issues/205)。
+- 交付规则：[决策 #206](https://github.com/lovelybowen/DarwinDex/issues/206)、[堆叠和发布 #207](https://github.com/lovelybowen/DarwinDex/issues/207)、[统一验收 #208](https://github.com/lovelybowen/DarwinDex/issues/208)、[兼容验证 #209](https://github.com/lovelybowen/DarwinDex/issues/209)。
+- [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 核对最近五次有效全量运行中位数不超过 300 秒、连续三次稳定、逐例覆盖、失败保护和夜间回归。按[计时口径](pr-verification.md#比较-pr-检查耗时)保存前后对照。
 
 <a id="architecture"></a>
 
