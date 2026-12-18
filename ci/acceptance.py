@@ -88,7 +88,10 @@ def verification(number, head, *, metadata=False, expected_repo=REPO):
 
 
 def eligible(issue):
-    item = api(f"issues/{issue}")
+    return eligible_item(api(f"issues/{issue}"))
+
+
+def eligible_item(item):
     require("pull_request" not in item and item["sub_issues_summary"]["total"] == 0,
             "Cannot close a PR or parent issue")
     if item["state"] == "closed":

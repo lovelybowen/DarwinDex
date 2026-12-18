@@ -11,11 +11,33 @@ class QueueTests(unittest.TestCase):
     def setUp(self):
         self.item = dict(state="open", state_reason=None, assignees=[],
                          labels=[dict(name="ready-for-agent")], body="Part of #42",
-                         sub_issues_summary=dict(total=0), issue_dependencies_summary=dict(blocked_by=0))
+                         sub_issues_summary=dict(total=0), issue_dependencies_summary=dict(blocked_by=0, blocking=0))
         self.item["title"] = "leaf"
-        self.endpoints = {"issues/119": self.item, "pulls/120": PR}
+        self.endpoints = {"issues/43": {}, "issues/119": self.item, "pulls/120": PR}
         self.api = self.enterContext(patch.object(queue.ac, "api", side_effect=self.endpoints.__getitem__))
         self.pages = self.enterContext(patch.object(queue.ac, "pages", return_value=[]))
+
+    def test_ready_includes_nested_siblings_and_respects_priority_after_filtering(self):
+        parent = dict(self.item, number=161, sub_issues_summary=dict(total=3))
+        child = dict(self.item, number=165, body="Part of #161 · 阶段 3")
+        sibling = dict(child, number=166, body="", parent_issue_url=f"https://api.github.com/repos/{queue.ac.REPO}/issues/161")
+        items = [parent, child, sibling, dict(child, number=167, issue_dependencies_summary=dict(blocked_by=2)),
+                 dict(self.item, number=51, issue_dependencies_summary=dict(blocked_by=0, blocking=8)),
+                 dict(self.item, number=119), dict(self.item, number=120, pull_request={}),
+                 dict(self.item, number=122, assignees=["me"]), dict(self.item, number=123, labels=[]),
+                 dict(self.item, number=124, body="Part of #42\nBlocked by: #165"),
+                 dict(self.item, number=125, state_reason="reopened")]
+        self.endpoints.update({"issues/161": parent, "issues/165": child})
+        self.pages.side_effect = lambda path: [PR] if path.startswith("pulls") else items
+        result = queue.ready()
+        self.assertEqual([task["number"] for task in result["ready"]], [51, 165, 166])
+        self.assertEqual(set(result["excluded"]), {119, 122, 123, 124, 125, 167})
+        result = queue.ready(parent=161, priority=[167, 166])
+        self.assertEqual([task["number"] for task in result["ready"]], [166, 165])
+        self.assertEqual(set(result["excluded"]), {167})
+        self.assertEqual(queue.advance([165])["next"], 165)
+        with self.assertRaises(RuntimeError):
+            queue.ready(parent=43)
 
     def test_pauses_before_reaching_github(self):
         for options in (dict(active=119), dict(deadline=datetime(2020, 1, 1, tzinfo=timezone.utc)),

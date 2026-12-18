@@ -1,6 +1,6 @@
 interface:
-  display_name: "DarwinDex 串行开发"
-  short_description: "按实时依赖逐票启动新线程，在合并和验收后继续或暂停队列"
-  default_prompt: "使用 $issue-queue 检查我指定的 DarwinDex 任务并按要求串行执行。"
+  display_name: "DarwinDex 任务选择"
+  short_description: "按实时依赖和优先级列出可做的 Issue，推荐并行组合并说明阻塞"
+  default_prompt: "使用 $issue-queue 查询 DarwinDex 接下来能做哪些 Issue，按优先级推荐可并行组合。"
 policy:
   allow_implicit_invocation: false

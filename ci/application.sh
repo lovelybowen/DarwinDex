@@ -7,6 +7,20 @@ case "$profile" in
   application|www|h5|admin) ;;
   *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
 esac
+# Worktrees share both the host's ports and its memory budget. Keep the lock
+# through cleanup, including for direct runs outside ci/local.sh.
+if [[ -z ${GITHUB_ACTIONS:-} ]]; then
+  common=$(git rev-parse --git-common-dir)
+  exec {application_lock}>"$common/darwindex-application.lock"
+  if ! flock -n "$application_lock"; then
+    echo "Waiting for another local application check to finish"
+    flock "$application_lock"
+    if [[ -n ${HEAD_SHA:-} && $(git rev-parse HEAD) != "$HEAD_SHA" ]]; then
+      echo "HEAD changed while waiting. Restart verification." >&2
+      exit 1
+    fi
+  fi
+fi
 # Direct local runs must also retire earlier results, even if startup fails.
 if [[ $profile == application && -z ${GITHUB_ACTIONS:-} ]]; then
   cache=$(git rev-parse --git-path darwindex-full.json)
