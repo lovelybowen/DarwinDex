@@ -24,7 +24,7 @@ class RepositoryTests(unittest.TestCase):
         self.assertNotEqual(self.run_check().returncode, 0)
         (self.root / "说明 文档.md").write_text("# 开头")
         self.assertEqual(self.run_check().returncode, 0)
-        for path in ["poc/ai-cards/private/data.json", ".env.local", "key.pem"]:
+        for path in ["samples/private/data.json", ".env.local", "key.pem"]:
             target = self.root / path
             target.parent.mkdir(exist_ok=True, parents=True)
             target.touch()
@@ -33,9 +33,10 @@ class RepositoryTests(unittest.TestCase):
             self.assertIn(path, result.stderr)
             target.unlink()
 
-    def test_experiment_content_does_not_gate_a_pr(self):
-        poc = self.root / "poc"
-        poc.mkdir()
-        (poc / "README.md").write_text("[scratch](missing.md)")
-        (poc / "example.html").write_text("<script>let x = </script>")
-        self.assertEqual(self.run_check().returncode, 0)
+    def test_broken_link_in_nested_markdown(self):
+        folder = self.root / "examples"
+        folder.mkdir()
+        (folder / "README.md").write_text("[example](missing.md)")
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("examples/README.md: broken link to missing.md", result.stderr)

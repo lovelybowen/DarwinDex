@@ -15,10 +15,8 @@ class VerificationTests(unittest.TestCase):
         for paths, expected in [
             ("docs/README.md\0", []),
             ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
-            ("poc/ai-cards/example.mjs\0poc/card-detail/index.html\0", []),
-            ("poc/experiment/package-lock.json\0docs/notes.md\0", []),
-            ("poc/card-detail/fonts/file.ttf\0poc/card-detail/art/01D.png\0", []),
-            ("poc/example.py\0apps/h5/app/page.tsx\0", ["h5"]),
+            ("examples/package-lock.json\0docs/notes.md\0", ["application"]),
+            ("examples/example.py\0apps/h5/app/page.tsx\0", ["application"]),
             ("docs/a.md\0apps/www/app/foo.tsx\0apps/www/public/a.png\0", ["www"]),
             ("apps/admin/app/views/x.ts\0", ["admin"]),
             ("apps/h5/public/a.png\0apps/admin/app/x.ts\0", ["application"]),

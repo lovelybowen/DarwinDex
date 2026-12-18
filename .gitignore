@@ -18,3 +18,5 @@ supabase/.branches/
 .output/
 .workflow-data/
 .workflow/
+# Protect local experiment data left in older checkouts.
+/poc/

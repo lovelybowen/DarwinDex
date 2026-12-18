@@ -132,6 +132,8 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 
 ## 跨场景故事
 
+故事 55 的[旧原型清理 #159](https://github.com/lovelybowen/DarwinDex/issues/159)核对验证范围、文档链接和官网构建判断，保留私有资料防护。
+
 故事 55 的[本地验证复用 #153](https://github.com/lovelybowen/DarwinDex/issues/153)核对同一版本的全量结果、基准变化和失败重跑。UAT-02、30、31 的升级与回退证据仍按原场景提交。
 
 按各任务承担的部分留证。D59 汇总界面核对结果，D60 汇总开放评审证据。仍需分别执行各项验收。
