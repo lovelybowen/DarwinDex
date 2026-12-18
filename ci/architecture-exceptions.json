@@ -1,7 +1,4 @@
 {
-  "cross-app apps/admin/app/style.css apps/h5/app/FieldPixel.otf": "#165",
-  "cross-app apps/admin/app/style.css apps/h5/app/PressStart2P-Regular.ttf": "#165",
-  "cross-app apps/admin/app/style.css apps/h5/app/VT323-Regular.ttf": "#165",
   "cycle apps/api/src/controlled-scans.ts apps/api/src/recovery.ts": "#181",
   "cycle apps/api/src/discard-cleanup.ts apps/api/src/controlled-scans.ts": "#181",
   "cycle apps/api/src/recovery.ts apps/api/src/discard-cleanup.ts": "#181",
