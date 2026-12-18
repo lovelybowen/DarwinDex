@@ -37,6 +37,13 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(row["jobs"][0]["setup_s"], 1)
         self.assertIsNone(timing.measure(RUN, [], "unknown")["queue_s"])
 
+    def test_partial_retry_only_lists_jobs_that_ran(self):
+        retry = dict(RUN, run_attempt=2)
+        gate = job("verification", 27, 49)
+        row = timing.measure(retry, [job("application", 3, 25), gate], "unknown")
+        self.assertEqual(row["critical_path"], ["application", "verification"])
+        self.assertEqual(timing.measure(retry, [gate], "unknown")["critical_path"], ["verification"])
+
     def test_rerun_does_not_erase_failure_or_change_first_pass_times(self):
         initial = dict(RUN, conclusion="failure")
         with patch.object(timing, "api", return_value=initial), patch.object(

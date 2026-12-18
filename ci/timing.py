@@ -45,11 +45,11 @@ def measure(run, jobs, scope):
     last = max(upstream, key=lambda j: j["completed_at"], default=None)
     path = []
     if last:
-        if last["name"] not in ("baseline", "dependencies"):
+        if last["name"] not in ("baseline", "dependencies") and any(j["name"] == "baseline" for j in active):
             path.append("baseline")
         path.append(last["name"])
-        if len(active) > len(upstream):
-            path.append("verification")
+    if len(active) > len(upstream):
+        path.append("verification")
     return dict(run=run["id"], head=run["head_sha"], attempt=run["run_attempt"], scope=scope,
                 result=run["conclusion"], elapsed_s=seconds(start, run["updated_at"]),
                 queue_s=seconds(start, min(j["started_at"] for j in active)) if active else None,
