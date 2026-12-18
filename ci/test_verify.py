@@ -1,19 +1,24 @@
 """Public contract used by the PR workflow. Run from the repository root."""
 import json
+from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
-def verify(*args, stdin=""):
+def verify(*args, stdin="", cwd=None):
     return subprocess.run([sys.executable, "ci/verify.py", *args],
-                          input=stdin, text=True, capture_output=True)
+                          input=stdin, cwd=cwd, text=True, capture_output=True)
 
 
 class VerificationTests(unittest.TestCase):
     def test_scope(self):
         for paths, expected in [
             ("docs/README.md\0", []),
+            ("docs/../tests/fixtures.ts\0", ["application"]),
+            ("apps/h5/app//page.tsx\0", ["application"]),
             ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
             ("examples/package-lock.json\0docs/notes.md\0", ["application"]),
             ("examples/example.py\0apps/h5/app/page.tsx\0", ["application"]),
@@ -22,7 +27,11 @@ class VerificationTests(unittest.TestCase):
             ("apps/h5/public/a.png\0apps/admin/app/x.ts\0", ["application"]),
             ("apps/www/app/old.tsx\0apps/h5/app/new.tsx\0", ["application"]),
             ("apps/www/app/x.ts\0apps/api/src/index.ts\0", ["application"]),
-            ("apps/www/app/x.ts\0tests/website.spec.ts\0", ["application"]),
+            ("apps/www/app/x.ts\0tests/fixtures.ts\0", ["application"]),
+            ("apps/h5/app/x.ts\0tests/login.test.ts\0", ["application"]),
+            ("apps/admin/app/x.ts\0tests/unregistered.spec.ts\0", ["application"]),
+            ("tests/e2e/admin/unregistered.spec.ts\0", ["application"]),
+            ("apps/www/app/x.ts\0ci/test-cases.json\0", ["application"]),
             ("apps/admin/app/x.ts\0packages/design/tokens.css\0", ["application"]),
             ("apps/www/app/x.ts\0apps/www/next.config.mjs\0", ["application"]),
             ("apps/h5/app/FieldPixel.otf\0", ["h5"]),
@@ -60,6 +69,52 @@ class VerificationTests(unittest.TestCase):
                 result = verify("scope", stdin=paths)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_each_reviewed_browser_file_with_its_frontend(self):
+        groups = json.loads(Path("ci/test-cases.json").read_text())
+        for app in ("www", "h5", "admin"):
+            for name in groups[app]:
+                with self.subTest(app=app, name=name):
+                    result = verify("scope", stdin=f"apps/{app}/app/page.tsx\0tests/{name}\0")
+                    self.assertEqual(json.loads(result.stdout), [app])
+
+    def test_browser_scope_requires_unique_owner_and_existing_spec(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ci").mkdir()
+            for script in ("verify.py", "inventory.py"):
+                shutil.copy(Path("ci") / script, root / "ci")
+            groups = {
+                "www": ["website.spec.ts", "e2e/www/admin.spec.ts", "duplicate.spec.ts"],
+                "admin": ["admin-session.spec.ts", "e2e/admin/website.spec.ts", "duplicate.spec.ts"],
+                "h5": ["login.spec.ts", "e2e/h5/nav/admin.spec.ts", "e2e/www/mismatch.spec.ts"],
+            }
+            cases = {app: {name: ["case"] for name in names} for app, names in groups.items()}
+            (root / "ci/test-cases.json").write_text(json.dumps(cases))
+            for names in groups.values():
+                for name in names:
+                    path = root / "tests" / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.touch()
+
+            def check(expected, *paths):
+                with self.subTest(paths=paths):
+                    result = verify("scope", stdin="\0".join(paths) + "\0", cwd=root)
+                    self.assertEqual(json.loads(result.stdout), [expected])
+
+            check("www", "docs/a.md", "tests/website.spec.ts", "apps/www/app/x.ts")
+            check("www", "tests/e2e/www/admin.spec.ts")
+            check("admin", "tests/admin-session.spec.ts", "tests/e2e/admin/website.spec.ts")
+            check("h5", "tests/e2e/h5/nav/admin.spec.ts", "tests/login.spec.ts")
+            check("application", "tests/duplicate.spec.ts")
+            check("application", "tests/e2e/www/mismatch.spec.ts")
+            check("application", "tests/website.spec.ts", "apps/h5/app/x.ts")
+            check("application", "tests/website.spec.ts", "tests/login.spec.ts")
+            check("application", "tests/website.spec.ts", "ci/test-cases.json")
+            check("application", "tests/website.spec.ts", "tests/fixtures.ts")
+            (root / "tests/website.spec.ts").unlink()
+            check("application", "tests/website.spec.ts")
+            check("application", "tests/website.spec.ts", "tests/e2e/www/admin.spec.ts")
 
     def test_only_unselected_application_can_be_skipped(self):
         needs = {
