@@ -22,6 +22,12 @@ env:
 
 jobs:
   baseline:
+    if: &run_checks >-
+      github.event.action != 'ready_for_review' ||
+      github.head_ref != 'ci/248-draft-verification' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.event.pull_request.stack != null ||
+      !contains(github.event.pull_request.body, '<!-- darwindex-ready-proof -->')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -69,7 +75,7 @@ jobs:
 
   build:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope != '[]' }}
+    if: ${{ needs.baseline.result == 'success' && needs.baseline.outputs.scope != '[]' }}
     uses: ./.github/workflows/application.yml
     with:
       part: build
@@ -77,7 +83,7 @@ jobs:
 
   data:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope != '[]' && needs.baseline.outputs.scope != '["www"]' }}
+    if: ${{ needs.baseline.result == 'success' && needs.baseline.outputs.scope != '[]' && needs.baseline.outputs.scope != '["www"]' }}
     uses: ./.github/workflows/application.yml
     with:
       part: data
@@ -85,7 +91,7 @@ jobs:
 
   node:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope != '[]' && needs.baseline.outputs.scope != '["www"]' }}
+    if: ${{ needs.baseline.result == 'success' && needs.baseline.outputs.scope != '[]' && needs.baseline.outputs.scope != '["www"]' }}
     uses: ./.github/workflows/application.yml
     with:
       part: node
@@ -93,7 +99,7 @@ jobs:
 
   browser:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope != '[]' }}
+    if: ${{ needs.baseline.result == 'success' && needs.baseline.outputs.scope != '[]' }}
     uses: ./.github/workflows/application.yml
     with:
       part: browser
@@ -101,7 +107,7 @@ jobs:
 
   camera:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope == '["h5"]' || needs.baseline.outputs.scope == '["application"]' }}
+    if: ${{ needs.baseline.result == 'success' && (needs.baseline.outputs.scope == '["h5"]' || needs.baseline.outputs.scope == '["application"]') }}
     uses: ./.github/workflows/application.yml
     with:
       part: camera
@@ -109,13 +115,14 @@ jobs:
 
   management:
     needs: baseline
-    if: ${{ needs.baseline.outputs.scope == '["application"]' }}
+    if: ${{ needs.baseline.result == 'success' && needs.baseline.outputs.scope == '["application"]' }}
     uses: ./.github/workflows/application.yml
     with:
       part: management
       profile: application
 
   dependencies:
+    if: *run_checks
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -130,6 +137,10 @@ jobs:
 
   verification:
     if: always()
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     needs: [baseline, build, data, node, browser, camera, management, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -139,7 +150,22 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - *rules
-      - name: Require every selected check
+      - name: Recheck the original draft verification
+        id: previous
+        if: needs.baseline.result == 'skipped' && needs.dependencies.result == 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          rules="$RUNNER_TEMP/trunk/ci"
+          if [[ ! -f "$rules/ready_evidence.py" ]]; then
+            git show "$GITHUB_SHA:ci/ready_evidence.py" > "$rules/ready_evidence.py"
+            echo "fd261aefbc681841cc51635b79ce9f54d75a0d1032d57e4f309989beb9df39d6  $rules/ready_evidence.py" | sha256sum --check
+          fi
+          prior=$(python3 "$rules/ready_evidence.py")
+          echo "Confirmed [draft verification]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$prior) for $HEAD_SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verified ${{ env.BASE_SHA }} ${{ env.HEAD_SHA }} ${{ github.sha }}
+        if: steps.previous.outcome != 'success'
         shell: bash
         env:
           RESULTS: ${{ toJSON(needs) }}
