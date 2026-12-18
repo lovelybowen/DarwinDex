@@ -186,7 +186,7 @@ class LocalTierTests(unittest.TestCase):
             (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
             (root / "ci/baseline.sh").write_text('echo baseline\n')
             (root / "ci/local_report.py").write_bytes(Path("ci/local_report.py").read_bytes())
-            for name in ("evidence.py", "inventory.py", "test-cases.json"):
+            for name in ("evidence.py", "inventory.py", "test-cases.json", "local_event.py"):
                 (root / "ci" / name).write_bytes((Path("ci") / name).read_bytes())
             (root / "ci/application.sh").write_text('''echo "full $1"
 mkdir "$EVIDENCE_DIR"
@@ -216,10 +216,10 @@ PYTHON
             git("commit", "-qm", "base")
             git("update-ref", "refs/remotes/origin/master", "HEAD")
 
-            def run(*args):
+            def run(*args, issue=""):
                 return subprocess.run(["bash", Path("ci/local.sh").resolve(), *args], cwd=root,
-                                      env={"PATH": f"{root}:/usr/bin:/bin"}, text=True,
-                                      capture_output=True, check=True).stdout
+                                      env={"PATH": f"{root}:/usr/bin:/bin", "DARWINDEX_ISSUE": issue},
+                                      text=True, capture_output=True, check=True).stdout
 
             for path, expected in [("README.md", "Baseline complete"), ("apps/www/app/x.tsx", "run typecheck"),
                                    ("apps/api/src/x.ts", "full application")]:
@@ -234,6 +234,16 @@ PYTHON
                 if path.startswith("apps/www"):
                     self.assertNotIn("full application", output)
                     self.assertIn("full application", run("--full"))
+
+            events = root / ".git/darwindex-239.jsonl"
+            self.assertFalse(events.exists())
+            self.assertIn("Reused full", run("--full", "--reuse", issue="239"))
+            start, end = [json.loads(line) for line in events.read_text().splitlines()]
+            self.assertEqual((start["issue"], start["event"], end["event"], end["result"]),
+                             (239, "local_start", "local_end", 0))
+            self.assertEqual(start["head"], end["head"])
+            self.assertGreaterEqual(end["elapsed_ms"], 0)
+            self.assertIn("Reused full", run("--full", "--reuse", issue="../bad"))
 
             hit = run("--full", "--reuse")
             self.assertIn("baseline", hit)
@@ -259,7 +269,8 @@ PYTHON
             fail = root / ".git/fail"
             fail.touch()
             with self.assertRaises(subprocess.CalledProcessError):
-                run("--full")
+                run("--full", issue="239")
+            self.assertNotEqual(json.loads(events.read_text().splitlines()[-1])["result"], 0)
             fail.unlink()
             self.assertIn("full application", run("--reuse"))
             self.assertIn("Reused full", run("--reuse"))

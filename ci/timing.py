@@ -2,7 +2,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 from math import ceil
 import re
@@ -13,8 +13,24 @@ from acceptance import REPO, api
 from verify import FRONTENDS
 
 
+def parse_time(value):
+    try:
+        date = datetime.fromisoformat(value)
+        if date.tzinfo:
+            return date.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def utc(value):
+    if date := parse_time(value):
+        return date.isoformat().replace("+00:00", "Z")
+
+
 def seconds(start, end):
-    return int((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds())
+    start, end = parse_time(start), parse_time(end)
+    if start and end and start <= end:
+        return int((end - start).total_seconds())
 
 
 def profile(log, head):
@@ -30,15 +46,16 @@ def profile(log, head):
 
 
 def measure(run, jobs, scope):
-    start = run["created_at"] if run["run_attempt"] == 1 else run["run_started_at"]
-    active = [j for j in jobs if j["conclusion"] != "skipped" and j["started_at"] and j["completed_at"]]
+    start = utc(run.get("created_at" if run["run_attempt"] == 1 else "run_started_at"))
+    end = utc(run.get("updated_at"))
+    requested = [j for j in jobs if j["conclusion"] != "skipped"]
+    active = [j for j in requested if seconds(j.get("started_at"), j.get("completed_at")) is not None]
     timings = []
     for job in active:
-        steps = [s for s in job["steps"] if s["started_at"] and s["completed_at"]]
-        setup = sum(seconds(s["started_at"], s["completed_at"]) for s in steps
-                    if s["name"].startswith(("Set up job", "Run actions/checkout@", "Run actions/setup-node@",
-                                             "Run npm ci", "Install dependencies")))
-        timings.append(dict(name=job["name"], setup_s=setup,
+        setup = [seconds(s.get("started_at"), s.get("completed_at")) for s in job["steps"]
+                 if s["name"].startswith(("Set up job", "Run actions/checkout@", "Run actions/setup-node@",
+                                          "Run npm ci", "Install dependencies"))]
+        timings.append(dict(name=job["name"], setup_s=sum(setup) if None not in setup else None,
                             elapsed_s=seconds(job["started_at"], job["completed_at"])))
     # The final gate waits for baseline and dependencies plus every selected application job.
     upstream = [j for j in active if j["name"] != "verification"]
@@ -50,10 +67,13 @@ def measure(run, jobs, scope):
         path.append(last["name"])
     if len(active) > len(upstream):
         path.append("verification")
+    title = re.fullmatch(r"Verify PR #([1-9][0-9]*)", run.get("display_title") or "")
+    cost = round(sum(t["elapsed_s"] for t in timings) / 60, 2) if len(active) == len(requested) else None
     return dict(run=run["id"], head=run["head_sha"], attempt=run["run_attempt"], scope=scope,
-                result=run["conclusion"], elapsed_s=seconds(start, run["updated_at"]),
+                pr=int(title[1]) if title else None, started_at=start, ended_at=end,
+                result=run["conclusion"], elapsed_s=seconds(start, end),
                 queue_s=seconds(start, min(j["started_at"] for j in active)) if active else None,
-                critical_path=path, runner_min=round(sum(t["elapsed_s"] for t in timings) / 60, 2), jobs=timings)
+                critical_path=path, runner_min=cost, jobs=timings)
 
 
 def read_attempt(run):
@@ -73,27 +93,39 @@ def read_attempt(run):
     return measure(run, jobs, scope)
 
 
-def history(run):
+def artifact_bytes(run):
+    try:
+        data = api(f"actions/runs/{run}/artifacts?per_page=100")
+        if data["total_count"] and len(data["artifacts"]) == data["total_count"]:
+            return sum(item["size_in_bytes"] for item in data["artifacts"])
+    except (subprocess.CalledProcessError, KeyError, TypeError, ValueError):
+        return None
+
+
+def history(run, artifacts=False):
     rows = []
     for number in range(1, run["run_attempt"] + 1):
         attempt = run if number == run["run_attempt"] else api(f"actions/runs/{run['id']}/attempts/{number}")
         rows.append(read_attempt(attempt))
+    if artifacts:
+        rows[-1]["run_artifact_bytes"] = artifact_bytes(run["id"])
     return rows
 
 
 def stats(rows):
     outcomes = Counter(r["result"] for r in rows)
     finished = outcomes["success"] + outcomes["failure"]
-    times = sorted(r["elapsed_s"] for r in rows if r["attempt"] == 1 and r["result"] == "success")
+    times = sorted(r["elapsed_s"] for r in rows if r["attempt"] == 1 and r["result"] == "success"
+                   and r["elapsed_s"] is not None)
     return dict(outcomes=outcomes, reruns=sum(r["attempt"] > 1 for r in rows),
                 failure_rate=round(outcomes["failure"] / finished, 4) if finished else None,
                 samples=len(times), median_s=median(times) if times else None,
                 p90_s=times[ceil(len(times) * 0.9) - 1] if times else None)
 
 
-def report(runs):
+def report(runs, artifacts=False):
     with ThreadPoolExecutor(max_workers=3) as pool:
-        rows = [row for attempts in pool.map(history, runs) for row in attempts]
+        rows = [row for attempts in pool.map(lambda run: history(run, artifacts), runs) for row in attempts]
     groups = {key: stats([r for r in rows if r["scope"] == key]) for key in sorted({r["scope"] for r in rows})}
     return dict(total=stats(rows), scopes=groups, attempts=rows)
 
@@ -102,6 +134,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=15)
     parser.add_argument("--run", type=int, action="append", help="explicit verification run ID, repeatable")
+    parser.add_argument("--artifacts", action="store_true", help="include visible artifact bytes once per run")
     args = parser.parse_args()
     if not 1 <= args.limit <= 100:
         parser.error("--limit must be between 1 and 100")
@@ -113,4 +146,4 @@ if __name__ == "__main__":
     if not runs or any(r["event"] != "pull_request" or r["status"] != "completed"
                        or r["path"] != ".github/workflows/verification.yml" for r in runs):
         parser.error("Expected completed PR verification runs")
-    print(json.dumps(report(runs), indent=2))
+    print(json.dumps(report(runs, args.artifacts), indent=2))

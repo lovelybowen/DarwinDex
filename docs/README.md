@@ -24,6 +24,7 @@
 | 如何定位原稿并验收界面 | [界面开发与视觉验收](engineering/visual-verification.md) · [共享视觉规范](../DESIGN.md) |
 | 如何拆分 PR，何时采用堆叠 | [ADR 0017](adr/0017-small-pull-requests.md) · [CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) · [多 PR 清单](agents/issue-tracker.md#多-pr-交付清单) |
 | 怎么启动和交付 | [本地开发](engineering/local-development.md) · [PR 验证与自动合并](engineering/pr-verification.md) · [CI 证据](engineering/pr-verification.md#读取-ci-证据) · [夜间检查](engineering/pr-verification.md#夜间检查) · [验收与自动关单](agents/issue-tracker.md#acceptance) · [环境与发布](engineering/darwindex-1.0-architecture.md#ops) · [ADR 0011](adr/0011-master-and-releases.md) · [官网与业务共用团队](adr/0014-shared-vercel-team.md) |
+| 如何减少重复验证（分项实施） | [ADR 0018](adr/0018-verification-strategy.md) · [实施与验收清单](engineering/verification-rollout.md) |
 | 生产已配置什么，首次部署前还缺什么 | [资源与权限](engineering/production.md#resources) · [首次部署与注册检查](engineering/production.md#first-deploy) · [后续验收](engineering/darwindex-1.0-acceptance.md#production) |
 | 哪些任务共同覆盖一个场景 | [验收追踪表](engineering/darwindex-1.0-acceptance.md) · [设备和测量目标](engineering/darwindex-1.0-acceptance.md#verification) · [开放条件](engineering/darwindex-1.0-architecture.md#release) |
 
