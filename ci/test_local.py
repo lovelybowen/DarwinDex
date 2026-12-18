@@ -378,6 +378,25 @@ PYTHON
                         self.assertNotIn("full application", output)
                         self.assertEqual(self.cache.read_text(), "newer report")
 
+    def test_direct_report_waiter_cannot_invalidate_a_new_candidate(self):
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+        env = dict(self.env, HEAD_SHA=head, BASE_SHA=head, EVIDENCE_DIR=self.root.parent / "report")
+        command = ["bash", Path("ci/application.sh").resolve(), "application", "build"]
+        with (self.root / ".git/darwindex-application.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with subprocess.Popen(command, cwd=self.root, env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+                try:
+                    self.assertIn("Waiting for another", run.stdout.readline())
+                    self.git("commit", "--allow-empty", "-qm", "new candidate")
+                    self.cache.write_text("newer report")
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+                output, error = run.communicate(timeout=10)
+                self.assertNotEqual(run.returncode, 0, error)
+                self.assertNotIn("Application profile", output)
+                self.assertEqual(self.cache.read_text(), "newer report")
+
     def test_running_candidate_cannot_publish_after_commit_changes(self):
         with subprocess.Popen([*self.command, "--full"], cwd=self.root, env={**self.env, "PAUSE": "1"},
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as run:

@@ -7,7 +7,6 @@ acquire_application_lock() {
     [[ $DARWINDEX_APPLICATION_LOCK =~ ^[0-9]+$ && /dev/fd/$DARWINDEX_APPLICATION_LOCK -ef "$path" ]] ||
       { echo "Missing inherited application lock" >&2; return 1; }
     flock -n "$DARWINDEX_APPLICATION_LOCK"
-    verify_candidate
     return
   fi
   exec {application_lock}>"$path"
@@ -26,7 +25,8 @@ acquire_application_lock() {
 verify_candidate() {
   local changes
   changes=$(git status --porcelain) || return 1
-  if [[ -n $changes || $(git rev-parse HEAD) != "$HEAD_SHA" || $(git rev-parse origin/master) != "$BASE_SHA" ]]; then
+  if [[ -n $changes || $(git rev-parse HEAD) != "$HEAD_SHA" ||
+        ( -n ${BASE_SHA:-} && $(git rev-parse origin/master) != "$BASE_SHA" ) ]]; then
     echo "Commit, base or working tree changed. Restart verification." >&2
     return 1
   fi

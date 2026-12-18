@@ -16,9 +16,19 @@ case "$profile" in
   application|www|h5|admin) ;;
   *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
 esac
+verify_application_input() {
+  if [[ -n ${HEAD_SHA:-} ]]; then
+    verify_candidate
+  elif [[ $(git rev-parse HEAD) != "$local_head" ]]; then
+    echo "HEAD changed. Restart verification." >&2
+    return 1
+  fi
+}
 if [[ -z ${GITHUB_ACTIONS:-} ]]; then
   source "$(dirname "${BASH_SOURCE[0]}")/application_lock.sh"
+  local_head=$(git rev-parse HEAD)
   acquire_application_lock
+  verify_application_input
 fi
 # Direct local runs must also retire earlier results, even if startup fails.
 if [[ $profile == application && -z ${GITHUB_ACTIONS:-} ]]; then
@@ -60,8 +70,8 @@ cleanup() {
       docker stop "$project-storage" >/dev/null || status=1
     fi
   fi
-  if [[ -z ${GITHUB_ACTIONS:-} && -n ${DARWINDEX_APPLICATION_LOCK:-} ]]; then
-    verify_candidate || status=1
+  if [[ -z ${GITHUB_ACTIONS:-} ]]; then
+    verify_application_input || status=1
   fi
   python3 ci/evidence.py "$workdir" "${EVIDENCE_DIR:-$workdir/evidence}" "$profile" "$status" "$part" || {
     if [[ $status == 0 ]]; then status=1; fi
