@@ -224,19 +224,77 @@ def collect(work, output, profile, status, part="all"):
             valid = False
         if not valid:
             missing.append("Node inventory")
+    nightly = (profile == "application" and part == "all" and os.environ.get("GITHUB_ACTIONS") and
+               os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"})
+    if nightly:
+        import verify
+        plan = verify.nightly_plan()
+        expected = plan["checks"]["regression"]
+        actual = sorted(row["name"] for row in phases if row["name"] != "Chromium")
+        if (actual != expected["phases"] or not node or not browser or
+                node.get("pass") != expected["node"] or browser["expected"] != expected["browser"]):
+            missing.append("nightly inventory")
     ok = not status and not failed and not missing
     report = dict(profile=profile, part=part, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),
                   passed=ok, exit_code=status, phases=phases, node=node, browser=browser,
                   missing=missing, migrations=migrations, manual=["visual review", "new baseline approval", "production UAT"])
+    if part != "all" and ok and os.environ.get("GITHUB_OUTPUT"):
+        report["receipt"] = identity(execution(candidate(), profile), part)
+    if nightly:
+        report["verification"] = plan
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+            print(verify.summary(plan), file=stream)
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     publish(report, output, failed)
     return ok
 
 
-def identity(profile, part):
-    return dict(profile=profile, part=part, head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
-                merge=os.environ["GITHUB_SHA"], run=os.environ["GITHUB_RUN_ID"])
+def candidate():
+    pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["pull_request"]
+    if type(pull["number"]) is not int or pull["number"] < 1:
+        raise ValueError("Missing PR identity")
+    return dict(repository=os.environ["GITHUB_REPOSITORY"], pr=pull["number"],
+                parent=pull["base"]["sha"], head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
+                merge=os.environ["GITHUB_SHA"])
+
+
+def checks(profile, cases=inventory.CASES):
+    if profile in ("docs", "offline"):
+        return {}
+    parts = ["build", *inventory.BROWSER_JOBS[profile]]
+    if profile != "www":
+        parts.extend(("data", "node"))
+    jobs = {}
+    for part in parts:
+        job = inventory.manifest(profile, part, cases)
+        job["phases"] = required_phases(profile, part)
+        if part in inventory.BROWSER_JOBS[profile]:
+            suite = job["suite"]
+            job["screens"] = sorted(entries(suite))
+            job["guest"] = sorted(GUEST) if suite == "player" else []
+        jobs[part] = job
+    return jobs
+
+
+def execution(target, profile, cases=inventory.CASES, *, nightly=False):
+    jobs = checks(profile, cases)
+    if nightly:
+        jobs = {"regression": dict(
+            phases=sorted({phase for job in jobs.values() for phase in job["phases"]}),
+            node=inventory.expected("node", cases).total(),
+            browser=inventory.expected(profile, cases).total(),
+            screens=sorted(entries(profile)), migrations=cases["migration"],
+            cases=inventory.digest(cases),
+        )}
+    plan = dict(version=2, candidate=target, required=profile, checks=jobs)
+    return dict(plan, id=inventory.digest(plan))
+
+
+def identity(plan, part):
+    return dict(**plan["candidate"], profile=plan["required"], part=part, plan=plan["id"],
+                run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                inventory=plan["checks"][part])
 
 
 def publish(report, output, failed):
@@ -259,7 +317,7 @@ def publish(report, output, failed):
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
             if report["passed"] and report["part"] != "all":
-                print("receipt=" + json.dumps(identity(report["profile"], report["part"])), file=stream)
+                print("receipt=" + json.dumps(report["receipt"]), file=stream)
             print(f"evidence={summary[1]}", file=stream)
             print("files<<END", output / "report.json", sep="\n", file=stream)
             for name in browser["screenshots"] if browser else []:

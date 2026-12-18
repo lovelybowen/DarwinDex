@@ -1,11 +1,21 @@
 """Public contract used by the PR workflow. Run from the repository root."""
+from contextlib import chdir, redirect_stdout
+from copy import deepcopy
+import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from textwrap import dedent
 import unittest
+from unittest.mock import patch
+
+import evidence
+import inventory
+import verify as selector
 
 
 def verify(*args, stdin="", cwd=None):
@@ -117,10 +127,192 @@ class VerificationTests(unittest.TestCase):
             check("application", "tests/website.spec.ts", "tests/e2e/www/admin.spec.ts")
 
 
+class PlanTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}:
+            cls.legacy = None
+            return
+        base = os.environ.get("BASE_SHA") or "HEAD"
+        blob = subprocess.check_output(["git", "rev-parse", f"{base}:ci/verify.py"], text=True).strip()
+        cls.legacy = (subprocess.check_output(["git", "cat-file", "blob", blob], text=True)
+                      if blob == "efcb3eab17069d6003f20ea1a311b52869deea13" else None)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.script = Path("ci/verify.py").resolve()
+        self.enterContext(chdir(self.root))
+        self.git("init", "-q")
+        self.write("ci/test-cases.json", json.dumps(inventory.CASES))
+        self.write("apps/www/app/site.css")
+        self.write("docs/old.md")
+        self.base = self.commit("base")
+        self.event = self.root / ".git/event"
+        self.output = self.root / ".git/output"
+        self.enterContext(patch.dict(os.environ, BASE_SHA=self.base, GITHUB_EVENT_PATH=str(self.event),
+                                     GITHUB_SERVER_URL="https://github.com", GITHUB_REPOSITORY="example/project",
+                                     GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1", GITHUB_OUTPUT=str(self.output)))
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                                        "-c", "commit.gpgsign=false", *args], text=True).strip()
+
+    def write(self, name, text="test"):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def commit(self, message):
+        self.git("add", ".")
+        self.git("commit", "--allow-empty", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def preview(self, *paths, message="candidate", parent=None):
+        for path in paths:
+            self.write(path, message)
+        head = self.commit(message)
+        parent = parent or self.base
+        self.event.write_text(json.dumps(dict(pull_request=dict(number=7, base=dict(sha=parent)))))
+        merge = self.git("commit-tree", "HEAD^{tree}", "-p", parent, "-p", head, "-m", "preview")
+        os.environ.update(HEAD_SHA=head, GITHUB_SHA=merge)
+        return selector.plan(evidence.candidate())
+
+    def test_workflow_loads_only_master_or_the_pinned_full_upgrade(self):
+        source = self.script.parents[1]
+        workflow = (source / ".github/workflows/verification.yml").read_text()
+        shell = dedent(workflow.split("      - &rules", 1)[1].split("        run: |\n", 1)[1]
+                       .split("      - name:", 1)[0])
+        for script in ("verify", "inventory", "evidence", "stack_target", "acceptance", "delivery"):
+            shutil.copy(source / f"ci/{script}.py", "ci")
+        master = self.commit("reviewed rules")
+        repo = dict(full_name="lovelybowen/DarwinDex")
+        self.write("ci/verify.py", 'raise SystemExit("candidate executed")')
+        self.write("ci/stack_target.py", 'raise SystemExit("candidate executed")')
+        self.write(".github/workflows/verification.yml", "run: true")
+        self.base = master
+        self.preview()
+
+        def load(base, current):
+            head = os.environ["HEAD_SHA"]
+            pull = dict(number=7, base=dict(ref="master", sha=base, repo=repo), head=dict(sha=head))
+            self.event.write_text(json.dumps(dict(pull_request=pull, repository=repo)))
+            with tempfile.TemporaryDirectory() as runner:
+                command = 'gh() { echo "$CURRENT"; }\n' + shell + '\npython3 "$rules/verify.py" plan'
+                return subprocess.run(["bash", "-eo", "pipefail", "-c", command], text=True, capture_output=True,
+                                      env=dict(os.environ, BASE_SHA=base, CURRENT=current, RUNNER_TEMP=runner))
+
+        actual = load(master, master)
+        self.assertEqual(actual.returncode, 0, actual.stderr)
+        self.assertIn('additional checks ["application"]', actual.stdout)
+        self.assertNotEqual(load(master, "a" * 40).returncode, 0)
+
+        # Only the first rollout has a pre-plan base. Later PRs may change the three pinned files.
+        if self.legacy:
+            self.write("ci/verify.py", self.legacy)
+            shutil.copy(source / "ci/stack_target.py", "ci")
+            self.base = self.commit("legacy rules")
+            self.preview("docs/guide.md")
+            self.assertNotEqual(load(self.base, self.base).returncode, 0)
+            shutil.copy(self.script, "ci")
+            self.preview()
+            actual = load(self.base, self.base)
+            self.assertEqual(actual.returncode, 0, actual.stderr)
+            self.assertIn('additional checks ["application"]', actual.stdout)
+            self.preview("ci/verify.py", message="print('[]')")
+            self.assertNotEqual(load(self.base, self.base).returncode, 0)
+
+    def test_shadow_cannot_shrink_mixed_or_offline_changes(self):
+        plan = self.preview("ci/timing.py", ".agents/skills/issue-queue/SKILL.md", "docs/notes.md")
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "offline"))
+        self.assertIn("management", plan["checks"])
+        self.assertEqual(plan["suggested_jobs"], [])
+        plan = self.preview("apps/www/app/site.css")
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
+        self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
+        plan = self.preview("ci/verify.py", ".github/workflows/verification.yml", message='print("[]")')
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+
+    def test_deletion_and_move_retain_source(self):
+        Path("apps/www/app/site.css").rename("docs/site.md")
+        plan = self.preview()
+        self.assertEqual(plan["required"], "application")
+        self.assertEqual({row[0] for row in plan["reasons"]}, {"docs/site.md", "apps/www/app/site.css"})
+
+    def test_symlink_and_partial_input(self):
+        Path("docs/link.md").symlink_to("old.md")
+        self.assertEqual(self.preview()["required"], "application")
+        diff = selector.git("diff", "--raw", "--no-renames", "--no-abbrev", "-z", self.base, "HEAD")
+        self.assertTrue(selector.change_set(diff))
+        for raw in (b"", diff[:-1], diff + b"broken\0", diff + diff):
+            self.assertFalse(selector.change_set(raw))
+
+    def test_stop_rejects_pending_plan_even_when_the_required_profile_was_full(self):
+        needs = self.results("application")
+        self.assertTrue(self.gate(needs))
+        with patch.object(selector, "STOP", frozenset({"all"})):
+            self.result = selector.plan(evidence.candidate())
+            self.assertFalse(self.gate(needs))
+
+    def test_group_and_global_stops_and_retry_sampling(self):
+        plan = self.preview(".agents/skills/issue-queue/SKILL.md")
+        self.assertEqual(plan["suggested"], "docs")
+        os.environ["GITHUB_RUN_ATTEMPT"] = "2"
+        with patch.object(selector, "STOP", frozenset({"offline"})):
+            self.assertEqual(selector.plan(evidence.candidate()), plan)
+        for stop in (frozenset({"all"}), frozenset({"queue"}), frozenset({"typo"}), None):
+            with patch.object(selector, "STOP", stop):
+                current = selector.plan(evidence.candidate())
+                self.assertTrue(current["stopped"])
+                self.assertEqual(current["suggested"], "application")
+                self.assertEqual(current["sampled"], plan["sampled"])
+
+    def test_stack_parent_and_review_escalation(self):
+        self.write("apps/www/app/site.css", "lower")
+        parent = self.commit("lower")
+        plan = self.preview("docs/notes.md", parent=parent)
+        self.assertEqual(plan["required"], "www")
+        with self.assertRaises(SystemExit):
+            selector.plan(dict(plan["candidate"], parent=self.base))
+        with patch.object(selector, "STOP", frozenset({"www"})):
+            self.assertEqual(selector.plan(evidence.candidate())["required"], "application")
+        new = self.preview(message="Verification-Risk: full")
+        self.assertEqual(new["required"], "application")
+        self.assertNotEqual(plan["id"], new["id"])
+
+    def test_high_risk_path(self):
+        for path in ("apps/h5/app/player-session.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
+                     "apps/h5/app/dex-reader.tsx"):
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview(path)
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+                self.assertIn("management", plan["checks"])
+
+    def test_unknown_test(self):
+        self.assertEqual(self.preview("tests/new.spec.ts")["suggested"], "application")
+
+    def test_inventory_removal_with_unchanged_total_blocks_plan(self):
+        cases = json.loads(Path("ci/test-cases.json").read_text())
+        tests = cases["www"]["website.spec.ts"]
+        tests[0] = tests[1]
+        self.write("ci/test-cases.json", json.dumps(cases))
+        with self.assertRaises(ValueError):
+            self.preview()
+
+    def test_nightly_reports_full_profile_and_shadow(self):
+        self.preview("ci/issue_queue.py")
+        result = selector.nightly_plan()
+        self.assertEqual((result["required"], result["suggested"]), ("application", "offline"))
+        job = result["checks"]["regression"]
+        self.assertEqual(job["node"], inventory.expected("node").total())
+        self.assertEqual(job["browser"], inventory.expected("application").total())
+
     def test_all_scopes_require_exactly_the_selected_jobs(self):
         for profile in ("www", "h5", "admin", "application", None):
             needs = self.results(profile)
-            self.assertEqual(self.gate(needs).returncode, 0)
+            self.assertTrue(self.gate(needs))
             for job in needs:
                 for result in ("success", "failure", "skipped", "cancelled", None):
                     with self.subTest(profile=profile, job=job, result=result):
@@ -131,10 +323,15 @@ class VerificationTests(unittest.TestCase):
                             del changed[job]
                         else:
                             changed[job] = {**changed[job], "result": result}
-                        self.assertNotEqual(self.gate(changed).returncode, 0)
+                        self.assertFalse(self.gate(changed))
 
     def results(self, profile):
-        needs = {"baseline": {"result": "success", "outputs": {"scope": json.dumps([profile] if profile else [])}},
+        self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+        path = {None: "docs/notes.md", "application": "ci/verify.py"}.get(profile, f"apps/{profile}/app/style.css")
+        self.result = self.preview(path)
+        self.assertEqual(self.result["required"], profile or "docs")
+        outputs = dict(scope=json.dumps([profile] if profile else []), stamp=selector.stamp(self.result))
+        needs = {"baseline": {"result": "success", "outputs": outputs},
                  "dependencies": {"result": "success"}}
         required = {
             None: (),
@@ -147,41 +344,67 @@ class VerificationTests(unittest.TestCase):
             if job not in required[profile]:
                 needs[job] = {"result": "skipped"}
                 continue
-            receipt = dict(profile=profile, part=job, run="123", head="H", base="B", merge="M")
+            receipt = evidence.identity(evidence.execution(evidence.candidate(), profile), job)
             url = f"https://github.com/example/project/actions/runs/123/artifacts/{len(needs)}"
             needs[job] = {"result": "success", "outputs": {"receipt": json.dumps(receipt), "artifact": url}}
         return needs
 
     def gate(self, needs):
-        from unittest.mock import patch
-        import os
-        with patch.dict(os.environ, HEAD_SHA="H", BASE_SHA="B", GITHUB_SHA="M", GITHUB_RUN_ID="123",
-                        GITHUB_SERVER_URL="https://github.com", GITHUB_REPOSITORY="example/project"):
-            return verify("report", stdin=json.dumps(needs))
+        with redirect_stdout(io.StringIO()):
+            try:
+                selector.report(needs, self.result)
+            except (SystemExit, ValueError, TypeError):
+                return False
+        return True
+
+    def test_cli_recomputes_and_rejects_stale_receipts(self):
+        needs = self.results("application")
+
+        def run(command):
+            return subprocess.run([sys.executable, self.script, command], input=json.dumps(needs),
+                                  text=True, capture_output=True)
+
+        result = run("plan")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('additional checks ["application"]', result.stdout)
+        needs["baseline"]["outputs"] = dict(row.split("=", 1) for row in self.output.read_text().splitlines())
+        result = run("report")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with patch.dict(os.environ, GITHUB_RUN_ATTEMPT="2"):
+            self.assertNotEqual(run("report").returncode, 0)
+        forged = deepcopy(needs)
+        receipt = json.loads(forged["browser"]["outputs"]["receipt"])
+        receipt["inventory"]["count"] -= 1
+        forged["browser"]["outputs"]["receipt"] = json.dumps(receipt)
+        self.assertFalse(self.gate(forged))
+        needs["baseline"]["outputs"]["scope"] = "[]"
+        self.assertNotEqual(run("report").returncode, 0)
 
     def test_gate_rejects_missing_duplicate_or_mismatched_evidence(self):
-        for key in ("profile", "part", "run", "base", "head", "merge"):
-            needs = self.results("application")
+        valid = self.results("application")
+        for key in ("profile", "part", "run", "base", "head", "merge", "repository", "pr", "parent",
+                    "attempt", "plan", "inventory"):
+            needs = deepcopy(valid)
             outputs = needs["data"]["outputs"]
             receipt = json.loads(outputs["receipt"])
             receipt[key] = "unexpected"
             outputs["receipt"] = json.dumps(receipt)
-            self.assertNotEqual(self.gate(needs).returncode, 0)
-        duplicate = self.results("application")["build"]["outputs"]["artifact"]
+            self.assertFalse(self.gate(needs))
+        duplicate = valid["build"]["outputs"]["artifact"]
         for outputs in ({}, {"artifact": duplicate}, {"artifact": duplicate.replace("/123/", "/999/")},
                         {"artifact": ""}, {"receipt": ""}):
-            needs = self.results("application")
+            needs = deepcopy(valid)
             if not outputs:
                 del needs["data"]["outputs"]
             else:
                 needs["data"]["outputs"].update(outputs)
-            self.assertNotEqual(self.gate(needs).returncode, 0)
-        needs = self.results("application")
+            self.assertFalse(self.gate(needs))
+        needs = deepcopy(valid)
         needs["extra"] = needs["data"]
-        self.assertNotEqual(self.gate(needs).returncode, 0)
+        self.assertFalse(self.gate(needs))
 
     def test_invalid_scope_cannot_authorize_skips(self):
+        needs = self.results(None)
         for scope in (None, "", "null", "{}", '["unknown"]', '["www","h5"]'):
-            needs = self.results(None)
             needs["baseline"]["outputs"]["scope"] = scope
-            self.assertNotEqual(self.gate(needs).returncode, 0)
+            self.assertFalse(self.gate(needs))

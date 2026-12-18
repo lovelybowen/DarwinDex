@@ -1,5 +1,8 @@
 """PR scope and final decision. Inputs come from git and GitHub Actions."""
 import json
+import os
+import re
+import subprocess
 from pathlib import Path
 import sys
 
@@ -62,32 +65,169 @@ def scope(raw):
     return sorted(apps) if len(apps) <= 1 else ["application"]
 
 
-def report(needs):
-    import os
-    from evidence import identity
-    from inventory import BROWSER_JOBS
+STOP = frozenset()
+PROPOSALS = {
+    "queue": {".agents/skills/issue-queue/SKILL.md", ".agents/skills/issue-queue/references/execution.md"},
+    "offline": {"ci/timing.py", "ci/test_timing.py", "ci/issue_queue.py", "ci/test_issue_queue.py",
+                "ci/test_delivery.py"},
+}
+BEHAVIOR = {
+    "docs": "links and instructions", "offline": "timing and queue replay", "queue": "queue instructions",
+    "www": "WEB-01 and H5 entry", "h5": "ACC-01, player and camera", "admin": "ADM-01 and isolation",
+    "application": "all applications, contracts and migrations",
+}
+WRITE_ENTRYPOINTS = {
+    "apps/h5/app/page.tsx",
+    "apps/admin/app/page.tsx",
+    "apps/h5/app/dex-reader.tsx",
+}
+RISK = re.compile(r"(?:^|[-/.])(session|auth|login|sign-in|scan|billing|refund|privacy|permission|"
+                  r"observations|profile-client|collection-client|discard)(?:[-/.]|$)", re.I)
 
-    parts = {"build", "data", "node", "browser", "camera", "management"}
-    expected = REQUIRED | parts
+
+def change_set(raw):
+    if not raw.endswith(b"\0"):
+        return {}
+    fields = raw[:-1].split(b"\0")
+    if len(fields) % 2:
+        return {}
+    paths = {}
+    for meta, name in zip(fields[::2], fields[1::2]):
+        match = re.fullmatch(rb":(\d{6}) (\d{6}) [a-f0-9]{40} [a-f0-9]{40} ([AMDT])", meta)
+        if not match or not name or os.fsdecode(name) in paths:
+            return {}
+        old, new, status = match.groups()
+        path = os.fsdecode(name)
+        if {old, new} - {b"100644", b"100755", b"000000"}:
+            reason = "non-regular file"
+        elif status == b"D":
+            reason = "deleted or moved source"
+        elif path in WRITE_ENTRYPOINTS or (path.startswith("apps/") and RISK.search(path)):
+            reason = "identity, privacy or write risk"
+        elif path.startswith("docs/") and Path(path).suffix not in {".md", ".png", ".svg", ".webp", ".jpg", ".pdf"}:
+            reason = "unknown document type"
+        else:
+            reason = None
+        paths[path] = reason
+    return paths
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def cumulative_changes(target, nightly):
+    base, head, merge = target["base"], target["head"], target["merge"]
+    if not nightly:
+        parents = git("show", "-s", "--format=%P", merge).decode().split()
+        if parents != [target["parent"], head]:
+            sys.exit("Preview parents changed")
+    diff = ("diff", "--raw", "--no-renames", "--no-abbrev", "-z")
+    paths = change_set(git(*diff, base, merge))
+    if not nightly:
+        original = change_set(git(*diff, f"{base}...{head}"))
+        if not original or not paths:
+            paths = {}
+        else:
+            for path, risk in original.items():
+                paths[path] = risk or paths.get(path)
+    return paths
+
+
+def profile_for(paths):
+    selected = scope("".join(path + "\0" for path in paths))
+    return selected[0] if selected else "docs"
+
+
+def plan(target, *, nightly=False):
+    from evidence import checks, execution
+    from inventory import digest, reviewed_cases
+
+    base, head, merge = target["base"], target["head"], target["merge"]
+    cases = reviewed_cases(git("show", f"{merge}:ci/test-cases.json"))
+    paths = cumulative_changes(target, nightly)
+    reasons = []
+    groups = set()
+    remaining = []
+    for path, risk in paths.items():
+        group = next((key for key, files in PROPOSALS.items() if path in files), None)
+        if not group:
+            remaining.append(path)
+            group = profile_for([path])
+        groups.add(group)
+        reasons.append([path, group, risk or BEHAVIOR[group]])
+    if not paths:
+        reasons.append(["*", "application", "empty or incomplete diff"])
+    escalation = git("log", "-1", "--format=%H", "--grep=^Verification-Risk:", "-i", f"{base}..{head}")
+    if escalation:
+        reasons.append(["*", "application", "review requested full verification"])
+    stopped = (not isinstance(STOP, frozenset) or not STOP <= BEHAVIOR.keys() | {"all"}
+               or "all" in STOP or bool(groups & STOP))
+    if stopped:
+        reasons.append(["*", "application", "stop switch"])
+    if not paths or any(paths.values()) or escalation or stopped:
+        required = suggested = "application"
+    else:
+        required = profile_for(paths)
+        suggested = profile_for(remaining) if remaining else "docs"
+        if suggested == "docs" and "offline" in groups:
+            suggested = "offline"
+    if nightly:
+        required = "application"
+    result = execution(target, required, cases, nightly=nightly)
+    proposal = result["checks"] if suggested == required and not nightly else checks(suggested, cases)
+    return dict(result, suggested=suggested, suggested_jobs=sorted(proposal), reasons=reasons,
+                stopped=stopped, sampled=int(digest(target), 16) % 10 == 0)
+
+
+def nightly_plan():
+    return plan(dict(base=os.environ["BASE_SHA"], head=os.environ["HEAD_SHA"],
+                     merge=os.environ["GITHUB_SHA"]), nightly=True)
+
+
+def summary(result):
+    lines = [f"#### Verification v{result['version']} · {result['id']}",
+             f"Required **{result['required']}** · shadow only **{result['suggested']}** · "
+             f"sample {result['sampled']} · stopped {result['stopped']}",
+             "Baseline and dependency review remain mandatory on PRs.",
+             "Shadow application jobs: " + (", ".join(result["suggested_jobs"]) or "none")]
+    for part, job in result["checks"].items():
+        count = job.get("count", job.get("node", 0) + job.get("browser", 0))
+        lines.append(f"- {part} · {', '.join(job['phases'])} · {count} cases · "
+                     f"{len(job.get('screens', []))} PNG")
+    for path, group, reason in result["reasons"][:80]:
+        name = re.sub(r"[^a-zA-Z0-9_./*-]", "?", path)[:160]
+        lines.append(f"- `{name}` · {group} · {reason}")
+    if len(result["reasons"]) > 80:
+        lines.append(f"- {len(result['reasons']) - 80} further paths included")
+    return "\n".join(lines)
+
+
+def stamp(result):
+    from inventory import digest
+
+    return digest([result, os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]])
+
+
+def report(needs, result):
+    from evidence import identity
+
+    expected = REQUIRED | {"build", "data", "node", "browser", "camera", "management"}
     if needs.keys() != expected:
         sys.exit(f"Missing or unexpected jobs: {sorted(expected ^ needs.keys())}")
     for name in REQUIRED:
         if needs[name]["result"] != "success":
             sys.exit(f"Required job failed: {name}")
-    selected = json.loads(needs["baseline"]["outputs"]["scope"])
-    if selected != [] and not any(selected == [p] for p in FRONTENDS | {"application"}):
-        sys.exit("Invalid scope")
-    selected_parts = set()
-    if selected:
-        selected_parts.update(BROWSER_JOBS[selected[0]])
-        selected_parts.add("build")
-        if selected != ["www"]:
-            selected_parts.update(("data", "node"))
+    baseline = needs["baseline"]["outputs"]
+    profile = result["required"]
+    if (baseline.get("stamp") != stamp(result) or
+            json.loads(baseline["scope"]) != ([] if profile == "docs" else [profile])):
+        sys.exit("Stale or inconsistent verification plan")
     links = set()
-    for part in sorted(parts):
+    for part in sorted(expected - REQUIRED):
         job = needs[part]
         print(f"{part}: {job['result']}")
-        if part not in selected_parts:
+        if part not in result["checks"]:
             if job["result"] != "skipped":
                 sys.exit(f"Unexpected job: {part}")
             continue
@@ -96,7 +236,7 @@ def report(needs):
         prefix = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/artifacts/"
         if (job["result"] != "success" or not artifact or artifact in links
                 or not artifact.startswith(prefix) or not artifact[len(prefix):].isdecimal()
-                or json.loads(outputs.get("receipt") or "null") != identity(selected[0], part)):
+                or json.loads(outputs.get("receipt") or "null") != identity(result, part)):
             sys.exit(f"Missing or inconsistent evidence: {part}")
         links.add(artifact)
         print(f"{outputs.get('evidence', '')} · [Report]({artifact})")
@@ -105,7 +245,20 @@ def report(needs):
 if __name__ == "__main__":
     if sys.argv[1] == "scope":
         print(json.dumps(scope(sys.stdin.read())))
-    elif sys.argv[1] == "report":
-        report(json.load(sys.stdin))
+    elif sys.argv[1] in ("plan", "report"):
+        from evidence import candidate
+
+        result = plan(candidate())
+        print(summary(result))
+        if sys.argv[1] == "report":
+            report(json.load(sys.stdin), result)
+        else:
+            target = result["candidate"]
+            profile = result["required"]
+            selected = json.dumps([] if profile == "docs" else [profile])
+            print(f"Head {target['head']}, base {target['base']}, merge {target['merge']}, additional checks {selected}")
+            with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                print("scope=" + selected, file=output)
+                print("stamp=" + stamp(result), file=output)
     else:
-        sys.exit("Expected scope or report")
+        sys.exit("Expected scope, plan or report")
