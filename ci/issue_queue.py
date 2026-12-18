@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 import re
 import subprocess
 import sys
@@ -115,6 +116,38 @@ def advance(remaining, active=None, deadline=None, stop_after=None, completed=()
     return result
 
 
+def integration(heads):
+    """Inspect committed snapshots in coordinator order, without changing any refs."""
+    def git(*args):
+        return subprocess.check_output(["git", *args])
+
+    def paths(base, tip):
+        raw = git("diff", "--no-renames", "--name-only", "-z", base, tip, "--")
+        return {os.fsdecode(path) for path in raw.split(b"\0") if path}
+
+    ac.require(heads and len(set(heads)) == len(heads), "Expected distinct task commits")
+    master = git("rev-parse", "--verify", "refs/remotes/origin/master^{commit}").decode().strip()
+    queue, owners = [], {}
+    for head in heads:
+        ac.require(re.fullmatch(r"[0-9a-f]{40}", head), "Expected full task commit SHA")
+        ac.require(git("cat-file", "-t", head).strip() == b"commit", "Expected commit")
+        bases = git("merge-base", "--all", master, head).decode().splitlines()
+        ac.require(len(bases) == 1, f"Ambiguous merge base for {head}")
+        base = bases[0]
+        changed = paths(base, head)
+        ac.require(changed, f"No task changes for {head}")
+        behind = base != master
+        if behind:
+            ac.require(changed & paths(master, head), f"Task paths already match master for {head}")
+        for path in sorted(changed):
+            owners.setdefault(path, []).append(head)
+        overlap = changed & paths(base, master) if behind else set()
+        queue.append({"head": head, "behind": behind, "master_overlap": sorted(overlap),
+                      "step": "wait" if queue else ("sync" if behind else "review")})
+    return {"master": master, "queue": queue,
+            "shared_paths": {p: refs for p, refs in owners.items() if len(refs) > 1}}
+
+
 def verify(number, pr_number, head):
     pr = ac.api(f"pulls/{pr_number}")
     ac.require(pr["merged"] and pr["head"]["sha"] == head, "Not merged at the reviewed head")
@@ -141,12 +174,14 @@ def main():
     plan.add_argument("--deadline", type=datetime.fromisoformat)
     plan.add_argument("--stop-after", type=int)
     plan.add_argument("--completed", nargs="+", type=int, default=[])
+    inspect = commands.add_parser("integration", help="Inspect local task commits in proposed merge order")
+    inspect.add_argument("heads", nargs="+", metavar="SHA")
     check = commands.add_parser("verify")
     check.add_argument("number", metavar="issue", type=int)
     check.add_argument("pr_number", metavar="pr", type=int)
     check.add_argument("head")
     args = vars(parser.parse_args())
-    action = {"ready": ready, "next": advance, "verify": verify}[args.pop("command")]
+    action = {"ready": ready, "next": advance, "integration": integration, "verify": verify}[args.pop("command")]
     try:
         print(json.dumps(action(**args), ensure_ascii=False))
     except (RuntimeError, subprocess.CalledProcessError, KeyError, ValueError) as exc:
