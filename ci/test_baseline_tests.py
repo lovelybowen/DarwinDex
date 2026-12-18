@@ -25,12 +25,15 @@ class Checks(unittest.TestCase):
             for module in ("test_timing", "test_cycle", "test_delivery", "test_issue_queue", "test_other"):
                 (root / f"ci/{module}.py").write_text(passing)
 
-            def run():
+            def run(**extra):
                 return subprocess.run([sys.executable, "-B", "ci/baseline_tests.py"],
-                                      env=dict(os.environ, GITHUB_OUTPUT=str(output)), cwd=root,
+                                      env={**os.environ, "BASE_SHA": "", "GITHUB_OUTPUT": str(output), **extra}, cwd=root,
                                       text=True, capture_output=True)
 
-            result = run()
+            (root / "ci/test_other.py").write_text(
+                "import os\nassert 'GITHUB_OUTPUT' not in os.environ and 'GITHUB_STEP_SUMMARY' not in os.environ\n"
+                + passing)
+            result = run(GITHUB_STEP_SUMMARY=str(root / "test-summary"))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(output.read_text(), "baseline_tests=10\n")
             path = root / "ci/test_delivery.py"
@@ -51,3 +54,13 @@ def load_tests(loader, tests, pattern):
             (root / "ci/test_other.py").write_text(passing.replace("True)", "False)"))
             self.assertNotEqual(run().returncode, 0)
             self.assertEqual(output.read_text(), "baseline_tests=10\n")
+            (root / "ci/test_other.py").write_text(passing)
+            for args in (["init", "-q"], ["add", "ci"], ["commit", "-qm", "original"]):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], cwd=root, check=True)
+            path.write_text(passing.split("    def test_second")[0])
+            summary = root / "summary"
+            result = run(BASE_SHA="HEAD", GITHUB_STEP_SUMMARY=str(summary))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("test_delivery.Checks.test_second", summary.read_text())
+            self.assertNotIn("test_first", summary.read_text())

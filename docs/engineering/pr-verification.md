@@ -83,9 +83,9 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | `ci/test_timing.py`、`ci/test_issue_queue.py`、`ci/test_delivery.py` | 相应模块用固定输入或模拟接口执行，含交付、关单和发布拒绝场景 | `offline` |
 | `.agents/skills/issue-queue/SKILL.md`、`.agents/skills/issue-queue/references/execution.md` | 本地链接、`test_issue_queue` 和 `test_delivery`。独立评审按只读示例核对操作条款 | 至少 `www`，保留官网构建和浏览器检查 |
 
-[基线](../../ci/baseline_tests.py)只发现和运行一次 Python 测试。对上述四个测试模块，按候选源码的类名和方法名逐例核对开始和成功记录。未发现、重复、跳过或失败均不通过。方法名无法证明断言等价。删改测试时，评审须逐项核对主干原断言和候选断言。未确认时暂停合并。
+[基线](../../ci/baseline_tests.py)只发现和运行一次 Python 测试。对上述四个测试模块，按候选源码的类名和方法名逐例核对开始和成功记录。未发现、重复、跳过或失败均不通过。基线对比基准提交，将移除或改名的用例列在日志与摘要中。方法名无法证明断言等价。删改测试时，评审须逐项核对主干原断言和候选断言。未确认时暂停合并。
 
-官网发布已开启。[发布判定](../../ci/production.py)对队列说明仍返回可能变化。验证计划不能授权发布或跳过发布。独立可信的工作流约束、每类前五个有效对照、故障检出和[其他启用条件](verification-rollout.md#判断是否值得启用)满足前，保持原范围。
+官网发布已开启。[队列说明与发布范围 #246](https://github.com/lovelybowen/DarwinDex/issues/246) 单独跟踪。[发布判定](../../ci/production.py)对队列说明仍返回可能变化。验证计划不能授权发布或跳过发布。独立可信的工作流约束、每类前五个有效对照、故障检出和[其他启用条件](verification-rollout.md#判断是否值得启用)满足前，保持原范围。
 
 ### 测试发现与迁移核对
 
