@@ -224,15 +224,58 @@ class PlanTests(unittest.TestCase):
             self.assertNotEqual(load(self.base, self.base).returncode, 0)
 
     def test_shadow_cannot_shrink_mixed_or_offline_changes(self):
-        plan = self.preview("ci/timing.py", ".agents/skills/issue-queue/SKILL.md", "docs/notes.md")
+        plan = self.preview("ci/timing.py", "docs/notes.md")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "offline"))
         self.assertIn("management", plan["checks"])
         self.assertEqual(plan["suggested_jobs"], [])
+        self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_timing"])
+        plan = self.preview(".agents/skills/issue-queue/SKILL.md")
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
+        self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_delivery", "test_issue_queue", "test_timing"])
         plan = self.preview("apps/www/app/site.css")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
         self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
         plan = self.preview("ci/verify.py", ".github/workflows/verification.yml", message='print("[]")')
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+
+    def test_offline_shadow_is_not_a_skip_receipt(self):
+        needs = self.results(None)
+        self.result = self.preview("ci/test_delivery.py")
+        self.assertEqual(self.result["baseline_modules"], ["test_delivery"])
+        self.assertEqual(self.result["suggested_jobs"], [])
+        self.assertIn("review previous and new assertions", selector.summary(self.result))
+        needs["baseline"]["outputs"]["stamp"] = selector.stamp(self.result)
+        self.assertFalse(self.gate(needs))
+        with patch.object(selector, "STOP", frozenset({"offline"})):
+            self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
+
+    def test_offline_mixed_changes_keep_the_larger_scope(self):
+        for path, expected in [
+            ("ci/test_timing.py", "offline"), ("ci/test_issue_queue.py", "offline"),
+            ("ci/test_delivery.py", "offline"), ("apps/www/app/site.css", "www"),
+            ("apps/admin/app/layout.tsx", "admin"), ("apps/h5/app/styles.css", "h5"),
+            ("apps/h5/app/login.tsx", "application"), ("ci/test_cycle.py", "application"),
+            ("ci/new.py", "application"), ("docs/example.sh", "application"),
+            (".agents/skills/issue-queue/references/other.md", "application"),
+            (".github/workflows/website.yml", "application"), ("ci/production.py", "application"),
+            ("ci/acceptance.py", "application"), ("ci/release_check.py", "application"),
+            ("ci/delivery.py", "application"), ("ci/verify.py", "application"),
+        ]:
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview("ci/issue_queue.py", path)
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", expected))
+                self.assertIn("management", plan["checks"])
+                self.assertIn("test_issue_queue", plan["baseline_modules"])
+
+    def test_queue_docs_keep_website_checks_and_respect_both_stops(self):
+        plan = self.preview(".agents/skills/issue-queue/references/execution.md", "README.md")
+        self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
+        self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
+        for group in ("www", "queue"):
+            with patch.object(selector, "STOP", frozenset({group})):
+                self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
+        self.assertEqual(self.preview("apps/admin/app/layout.tsx")["suggested"], "application")
 
     def test_deletion_and_move_retain_source(self):
         Path("apps/www/app/site.css").rename("docs/site.md")
@@ -257,7 +300,7 @@ class PlanTests(unittest.TestCase):
 
     def test_group_and_global_stops_and_retry_sampling(self):
         plan = self.preview(".agents/skills/issue-queue/SKILL.md")
-        self.assertEqual(plan["suggested"], "docs")
+        self.assertEqual(plan["suggested"], "www")
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
         with patch.object(selector, "STOP", frozenset({"offline"})):
             self.assertEqual(selector.plan(evidence.candidate()), plan)

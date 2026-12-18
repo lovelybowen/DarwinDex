@@ -69,6 +69,37 @@
 - [ ] 用 [website_changed](../../ci/production.py) 对 #220 的父提交与合入提交做只读比较。当前判为官网可能变化。发布判定单独登记，验证范围不能直接作为发布许可或跳过依据。需要改动发布逻辑时另立专项，不在此 PR 部署。若官网发布已开启且误触发尚未排除，这类路径先保留官网检查。
 - [ ] 对比原全量的作业数。命中上述纯说明与离线工具的非抽样 PR，应用作业数必须为零，基线、依赖审查、汇总、元数据检查均成功。按相应类别预算验收。
 
+### V4 路径回放与历史基线
+
+按[建议范围矩阵](pr-verification.md#队列说明与离线工具对照)回放。历史列按当次 Actions 的成功应用作业计数。现行和建议列按当前作业划分计算，均不含基线、依赖审查、汇总和元数据。基线列对照该合入提交中已有的离线测试方法与日志中的成功记录，每例一次。
+
+| PR 与基线日志 | 历史实跑 | 现行必跑 | 建议 | 当时的基线实跑 |
+| --- | --- | --- | --- | --- |
+| [#212](https://github.com/lovelybowen/DarwinDex/actions/runs/50263353087/job/155027217518) | 1 | 6 | `offline` 0 | 计时 5、队列 6 |
+| [#219](https://github.com/lovelybowen/DarwinDex/actions/runs/50283178699/job/155094344539) | 6 | 6 | `offline` 0 | 计时 5、队列 6、交付 14 |
+| [#220](https://github.com/lovelybowen/DarwinDex/actions/runs/50286948849/job/155107165369) | 6 | 6 | `www` 2 | 计时 5、队列 6、交付 14 |
+
+从 `f3980a2` 回放最近 50 个第一父提交。原路径分类的 46 次全量中，仅表中三次改变建议，其余 43 次含 #213、#217 仍为全量。另有 3 次文档，1 次 H5 因扫描写入风险升级全量。以下只读比较提交与父提交，不重建当时的 PR 预览。
+
+```bash
+PYTHONPATH=ci python3 -B - <<'PYTHON'
+from collections import Counter
+from production import website_changed
+from verify import change_set, git, profile_for, selection
+
+counts = Counter()
+for sha in git("rev-list", "-50", "--first-parent", "f3980a2").decode().split():
+    paths = change_set(git("diff", "--no-renames", "--raw", "--no-abbrev", "-z", sha+"^", sha))
+    plan = selection(paths, escalation=False)
+    counts[profile_for(paths), plan["required"], plan["suggested"]] += 1
+    if plan["required"] != plan["suggested"]:
+        print(sha[:7], plan["suggested"], website_changed(sha+"^", sha))
+print(counts)
+PYTHON
+```
+
+三次历史运行均早于当前计划回执和 `test_cycle`。只用于核对路径和历史执行，不计为启用所需的五个有效对照。零应用作业、交付耗时和成本仍待实测。
+
 ## V5 · 用官网验证业务选取
 
 - [ ] 等 V3、V4。改动限选取与消费关系、[应用作业](../../.github/workflows/application.yml)、清单、证据和验证夹具。首组只处理已明确归属的官网局部修改，复用已有 `www` 范围，先检查哪些阶段仍有无关开销。不改官网行为。
