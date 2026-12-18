@@ -66,10 +66,17 @@ def scope(raw):
 
 
 STOP = frozenset()
+QUEUE_TESTS = {"test_issue_queue", "test_delivery"}
+OFFLINE_TESTS = {
+    "ci/timing.py": {"test_timing", "test_cycle"},
+    "ci/issue_queue.py": QUEUE_TESTS,
+    "ci/test_timing.py": {"test_timing"},
+    "ci/test_issue_queue.py": {"test_issue_queue"},
+    "ci/test_delivery.py": {"test_delivery"},
+}
 PROPOSALS = {
     "queue": {".agents/skills/issue-queue/SKILL.md", ".agents/skills/issue-queue/references/execution.md"},
-    "offline": {"ci/timing.py", "ci/test_timing.py", "ci/issue_queue.py", "ci/test_issue_queue.py",
-                "ci/test_delivery.py"},
+    "offline": set(OFFLINE_TESTS),
 }
 BEHAVIOR = {
     "docs": "links and instructions", "offline": "timing and queue replay", "queue": "queue instructions",
@@ -139,26 +146,28 @@ def profile_for(paths):
     return selected[0] if selected else "docs"
 
 
-def plan(target, *, nightly=False):
-    from evidence import checks, execution
-    from inventory import digest, reviewed_cases
-
-    base, head, merge = target["base"], target["head"], target["merge"]
-    cases = reviewed_cases(git("show", f"{merge}:ci/test-cases.json"))
-    paths = cumulative_changes(target, nightly)
+def selection(paths, escalation):
     reasons = []
     groups = set()
-    remaining = []
+    modules = set()
     for path, risk in paths.items():
         group = next((key for key, files in PROPOSALS.items() if path in files), None)
-        if not group:
-            remaining.append(path)
+        if group == "offline":
+            modules.update(OFFLINE_TESTS[path])
+        elif group == "queue":
+            modules.update(QUEUE_TESTS)
+        else:
             group = profile_for([path])
         groups.add(group)
-        reasons.append([path, group, risk or BEHAVIOR[group]])
+        behavior = BEHAVIOR[group]
+        if group == "offline" and path.startswith("ci/test_"):
+            behavior = "review previous and new assertions"
+        reasons.append([path, group, risk or behavior])
     if not paths:
         reasons.append(["*", "application", "empty or incomplete diff"])
-    escalation = git("log", "-1", "--format=%H", "--grep=^Verification-Risk:", "-i", f"{base}..{head}")
+    if "queue" in groups:
+        groups.add("www")
+        reasons.append(["*", "www", "queue instructions may trigger website publication"])
     if escalation:
         reasons.append(["*", "application", "review requested full verification"])
     stopped = (not isinstance(STOP, frozenset) or not STOP <= BEHAVIOR.keys() | {"all"}
@@ -169,15 +178,29 @@ def plan(target, *, nightly=False):
         required = suggested = "application"
     else:
         required = profile_for(paths)
-        suggested = profile_for(remaining) if remaining else "docs"
-        if suggested == "docs" and "offline" in groups:
-            suggested = "offline"
-    if nightly:
-        required = "application"
+        profiles = groups - PROPOSALS.keys() - {"docs"}
+        if not profiles:
+            suggested = "offline" if "offline" in groups else "docs"
+        else:
+            suggested = next(iter(profiles)) if len(profiles) == 1 else "application"
+    return dict(required=required, suggested=suggested, reasons=reasons,
+                baseline_modules=sorted(modules), stopped=stopped)
+
+
+def plan(target, *, nightly=False):
+    from evidence import checks, execution
+    from inventory import digest, reviewed_cases
+
+    base, head, merge = target["base"], target["head"], target["merge"]
+    cases = reviewed_cases(git("show", f"{merge}:ci/test-cases.json"))
+    paths = cumulative_changes(target, nightly)
+    escalation = git("log", "-1", "--format=%H", "--grep=^Verification-Risk:", "-i", f"{base}..{head}")
+    selected = selection(paths, escalation)
+    required = "application" if nightly else selected["required"]
     result = execution(target, required, cases, nightly=nightly)
+    suggested = selected["suggested"]
     proposal = result["checks"] if suggested == required and not nightly else checks(suggested, cases)
-    return dict(result, suggested=suggested, suggested_jobs=sorted(proposal), reasons=reasons,
-                stopped=stopped, sampled=int(digest(target), 16) % 10 == 0)
+    return dict(selected, **result, suggested_jobs=sorted(proposal), sampled=int(digest(target), 16) % 10 == 0)
 
 
 def nightly_plan():
@@ -191,6 +214,8 @@ def summary(result):
              f"sample {result['sampled']} · stopped {result['stopped']}",
              "Baseline and dependency review remain mandatory on PRs.",
              "Shadow application jobs: " + (", ".join(result["suggested_jobs"]) or "none")]
+    if result["baseline_modules"]:
+        lines.append("Expected in baseline: " + ", ".join(result["baseline_modules"]))
     for part, job in result["checks"].items():
         count = job.get("count", job.get("node", 0) + job.get("browser", 0))
         lines.append(f"- {part} · {', '.join(job['phases'])} · {count} cases · "

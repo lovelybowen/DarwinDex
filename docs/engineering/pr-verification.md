@@ -50,7 +50,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 ### 按差异选取应用检查
 
-[V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) 在 PR 摘要中列出必跑范围 `Required` 和建议范围 `shadow only`。作业只用必跑范围。建议、抽样标记和夜间对照均不减免检查。本地 [scope](../../ci/verify.py) 仍按下表估计基本范围，推送前仍须独立判断风险。
+[V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) 在 PR 摘要中列出必跑范围 `Required` 和建议范围 `shadow only`。作业只用必跑范围。建议、抽样标记和夜间对照均不减免检查。[本地入口](#本地复验)独立选取推送前的验证，不能用本地结果缩小 PR 范围。
 
 [验证工作流](../../.github/workflows/verification.yml) 在检出目录外读取当前主干规则，核对累计差异和合并预览。首次升级先确认旧规则要求全量，再按固定摘要加载升级脚本。汇总时重算计划并核对提交、运行、尝试次数、阶段和用例回执。缺失主干场景、身份不一致或混用重跑回执均失败。修改工作流本身仍需独立评审，现有分支保护不能锁定工作流定义。未建立独立可信约束前，不启用新的裁剪。
 
@@ -71,6 +71,21 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
 非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。H5 和全量还要通过 camera，全量另需 management。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
+
+### 队列说明与离线工具对照
+
+[V4 #242](https://github.com/lovelybowen/DarwinDex/issues/242) 只改变建议范围。下表各行实际仍跑全量。摘要的 `Expected in baseline` 列出要核对的模块。混改时合并模块，保留受影响端的检查。跨端、未登记脚本、验证规则、验收写入或发布保护仍建议全量。
+
+| 精确路径 | 基线内证据 | 单独变更时的建议 |
+| --- | --- | --- |
+| `ci/timing.py` | 只读统计运行与重试，`test_timing` 及其调用方测试 `test_cycle` | `offline` |
+| `ci/issue_queue.py` | 只读查询任务和交付记录，`test_issue_queue`、`test_delivery` 核对阻塞、暂停与恢复 | `offline` |
+| `ci/test_timing.py`、`ci/test_issue_queue.py`、`ci/test_delivery.py` | 相应模块用固定输入或模拟接口执行，含交付、关单和发布拒绝场景 | `offline` |
+| `.agents/skills/issue-queue/SKILL.md`、`.agents/skills/issue-queue/references/execution.md` | 本地链接、`test_issue_queue` 和 `test_delivery`。独立评审按只读示例核对操作条款 | 至少 `www`，保留官网构建和浏览器检查 |
+
+[基线](../../ci/baseline_tests.py)只发现和运行一次 Python 测试。对上述四个测试模块，按候选源码的类名和方法名逐例核对开始和成功记录。未发现、重复、跳过或失败均不通过。基线对比基准提交，将移除或改名的用例列在日志与摘要中。方法名无法证明断言等价。删改测试时，评审须逐项核对主干原断言和候选断言。未确认时暂停合并。
+
+官网发布已开启。[队列说明与发布范围 #246](https://github.com/lovelybowen/DarwinDex/issues/246) 单独跟踪。[发布判定](../../ci/production.py)对队列说明仍返回可能变化。验证计划不能授权发布或跳过发布。独立可信的工作流约束、每类前五个有效对照、故障检出和[其他启用条件](verification-rollout.md#判断是否值得启用)满足前，保持原范围。
 
 ### 测试发现与迁移核对
 

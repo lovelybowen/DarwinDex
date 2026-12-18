@@ -12,8 +12,8 @@
 | V2 | 无 | 可信规则计算最低范围，并行输出候选计划 | 核对旧规则、失败保护和风险升级 |
 | V3 | V1、V2 | 本地只做能提供新证据的验证 | 维护者确认推送前职责和恢复条件 |
 | V4 | V1、V2 | 启用说明与离线工具的精确范围 | 逐类核验允许列表，演练回退 |
-| V5 | V3、V4 | 试验首个业务范围，先从官网开始 | 维护者复核首组漏测对照和视觉证据 |
-| V6 | V3，按需 | 消除草稿转正式的重复运行，允许评审与 CI 并行 | 维护者确认推送时机，真实事件验证通过 |
+| [V5 #247](https://github.com/lovelybowen/DarwinDex/issues/247) | V3、V4 | 试验首个业务范围，先从官网开始 | 维护者复核首组漏测对照和视觉证据 |
+| [V6 #248](https://github.com/lovelybowen/DarwinDex/issues/248) | V3，按需 | 消除草稿转正式的重复运行，允许评审与 CI 并行 | 维护者确认推送时机，真实事件验证通过 |
 | V7 | 已启用的各项 | 按实测收口规则，保留停用入口 | 维护者确认质量、总耗时与资源成本 |
 
 每项仍须独立评审、两项必需检查和本项验收。启用行为的 PR 同步修改对应规则及入口，不能等到 V7 才补。阶段收益已达标时停止增加机制。V5 不恢复任何业务开发，V6 没有实测等待问题就跳过。
@@ -68,6 +68,37 @@
 - [ ] 重放 #212、#219、#220。按上述文件名与普通说明组合的路径原型中，三项从全量转为离线专项或文档，另 43 项仍全量。#213 的选择器与 #217 的工作流仍须全量。逐例核对实际基线已包含的离线测试，不重复调用。
 - [ ] 用 [website_changed](../../ci/production.py) 对 #220 的父提交与合入提交做只读比较。当前判为官网可能变化。发布判定单独登记，验证范围不能直接作为发布许可或跳过依据。需要改动发布逻辑时另立专项，不在此 PR 部署。若官网发布已开启且误触发尚未排除，这类路径先保留官网检查。
 - [ ] 对比原全量的作业数。命中上述纯说明与离线工具的非抽样 PR，应用作业数必须为零，基线、依赖审查、汇总、元数据检查均成功。按相应类别预算验收。
+
+### V4 路径回放与历史基线
+
+按[建议范围矩阵](pr-verification.md#队列说明与离线工具对照)回放。历史列按当次 Actions 的成功应用作业计数。现行和建议列按当前作业划分计算，均不含基线、依赖审查、汇总和元数据。基线列对照该合入提交中已有的离线测试方法与日志中的成功记录，每例一次。
+
+| PR 与基线日志 | 历史实跑 | 现行必跑 | 建议 | 当时的基线实跑 |
+| --- | --- | --- | --- | --- |
+| [#212](https://github.com/lovelybowen/DarwinDex/actions/runs/50263353087/job/155027217518) | 1 | 6 | `offline` 0 | 计时 5、队列 6 |
+| [#219](https://github.com/lovelybowen/DarwinDex/actions/runs/50283178699/job/155094344539) | 6 | 6 | `offline` 0 | 计时 5、队列 6、交付 14 |
+| [#220](https://github.com/lovelybowen/DarwinDex/actions/runs/50286948849/job/155107165369) | 6 | 6 | `www` 2 | 计时 5、队列 6、交付 14 |
+
+从 `f3980a2` 回放最近 50 个第一父提交。原路径分类的 46 次全量中，仅表中三次改变建议，其余 43 次含 #213、#217 仍为全量。另有 3 次文档，1 次 H5 因扫描写入风险升级全量。以下只读比较提交与父提交，不重建当时的 PR 预览。
+
+```bash
+PYTHONPATH=ci python3 -B - <<'PYTHON'
+from collections import Counter
+from production import website_changed
+from verify import change_set, git, profile_for, selection
+
+counts = Counter()
+for sha in git("rev-list", "-50", "--first-parent", "f3980a2").decode().split():
+    paths = change_set(git("diff", "--no-renames", "--raw", "--no-abbrev", "-z", sha+"^", sha))
+    plan = selection(paths, escalation=False)
+    counts[profile_for(paths), plan["required"], plan["suggested"]] += 1
+    if plan["required"] != plan["suggested"]:
+        print(sha[:7], plan["suggested"], website_changed(sha+"^", sha))
+print(counts)
+PYTHON
+```
+
+三次历史运行均早于当前计划回执和 `test_cycle`。只用于核对路径和历史执行，不计为启用所需的五个有效对照。零应用作业、交付耗时和成本仍待实测。
 
 ## V5 · 用官网验证业务选取
 
