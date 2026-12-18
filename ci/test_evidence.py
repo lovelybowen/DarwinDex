@@ -100,6 +100,7 @@ class EvidenceTests(unittest.TestCase):
         self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")] * 2)
         self.assertIn("duplicate guest snapshot", evidence.browser_results(self.raw, "h5", self.out)["failures"])
 
+    @patch.dict(os.environ, GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="schedule")
     def test_broken_browser_json_retains_safe_failure(self):
         self.data.write_text('{"private"')
         self.assertFalse(evidence.collect(self.root, self.out, "www", 1))

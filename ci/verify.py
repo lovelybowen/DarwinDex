@@ -76,6 +76,11 @@ BEHAVIOR = {
     "www": "WEB-01 and H5 entry", "h5": "ACC-01, player and camera", "admin": "ADM-01 and isolation",
     "application": "all applications, contracts and migrations",
 }
+WRITE_ENTRYPOINTS = {
+    "apps/h5/app/page.tsx",
+    "apps/admin/app/page.tsx",
+    "apps/h5/app/dex-reader.tsx",
+}
 RISK = re.compile(r"(?:^|[-/.])(session|auth|login|sign-in|scan|billing|refund|privacy|permission|"
                   r"observations|profile-client|collection-client|discard)(?:[-/.]|$)", re.I)
 
@@ -97,7 +102,7 @@ def change_set(raw):
             reason = "non-regular file"
         elif status == b"D":
             reason = "deleted or moved source"
-        elif path.startswith("apps/") and RISK.search(path):
+        elif path in WRITE_ENTRYPOINTS or (path.startswith("apps/") and RISK.search(path)):
             reason = "identity, privacy or write risk"
         elif path.startswith("docs/") and Path(path).suffix not in {".md", ".png", ".svg", ".webp", ".jpg", ".pdf"}:
             reason = "unknown document type"

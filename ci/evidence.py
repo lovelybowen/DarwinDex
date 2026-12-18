@@ -224,7 +224,7 @@ def collect(work, output, profile, status, part="all"):
             valid = False
         if not valid:
             missing.append("Node inventory")
-    nightly = (part == "all" and os.environ.get("GITHUB_ACTIONS") and
+    nightly = (profile == "application" and part == "all" and os.environ.get("GITHUB_ACTIONS") and
                os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"})
     if nightly:
         import verify

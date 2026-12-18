@@ -53,9 +53,9 @@ jobs:
               git show "$GITHUB_SHA:ci/$script.py" > "$rules/$script.py"
             done
             (cd "$rules" && sha256sum --check <<'SUMS'
-          871f4483300a5bf0f20550cf3562c5efb6ca9b3e57229df4e952a519e5fa4973  verify.py
+          0325a41c76b472ed3084ddd18ea94c25bbb7b5c303eb7ea65d834777a342ad36  verify.py
           b449de426251bb2ca2e52bda3078ec2ae6f215cdfc6ec607d5a32b58023e14ae  inventory.py
-          44daa9b6ae25044c08ba160605b949a664b765124f51b3151dec39c492fb1542  evidence.py
+          a154b37eef1547bb66a260f4291b43d9b9facfd8edad91a5e950d2e214d84ef5  evidence.py
           SUMS
             )
           fi

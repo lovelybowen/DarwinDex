@@ -130,6 +130,9 @@ class VerificationTests(unittest.TestCase):
 class PlanTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}:
+            cls.legacy = None
+            return
         base = os.environ.get("BASE_SHA") or "HEAD"
         blob = subprocess.check_output(["git", "rev-parse", f"{base}:ci/verify.py"], text=True).strip()
         cls.legacy = (subprocess.check_output(["git", "cat-file", "blob", blob], text=True)
@@ -279,7 +282,13 @@ class PlanTests(unittest.TestCase):
         self.assertNotEqual(plan["id"], new["id"])
 
     def test_high_risk_path(self):
-        self.assertEqual(self.preview("apps/h5/app/player-session.ts")["required"], "application")
+        for path in ("apps/h5/app/player-session.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
+                     "apps/h5/app/dex-reader.tsx"):
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview(path)
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+                self.assertIn("management", plan["checks"])
 
     def test_unknown_test(self):
         self.assertEqual(self.preview("tests/new.spec.ts")["suggested"], "application")
@@ -318,7 +327,7 @@ class PlanTests(unittest.TestCase):
 
     def results(self, profile):
         self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
-        path = {None: "docs/notes.md", "application": "ci/verify.py"}.get(profile, f"apps/{profile}/app/page.tsx")
+        path = {None: "docs/notes.md", "application": "ci/verify.py"}.get(profile, f"apps/{profile}/app/style.css")
         self.result = self.preview(path)
         self.assertEqual(self.result["required"], profile or "docs")
         outputs = dict(scope=json.dumps([profile] if profile else []), stamp=selector.stamp(self.result))
