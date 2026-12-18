@@ -50,6 +50,7 @@ class ApplicationChecks(unittest.TestCase):
         self.root = Path(tmp.name)
         self.bin = self.root / "node_modules/.bin"
         self.bin.mkdir(parents=True)
+        self.stub("git", 'if [[ $2 == --git-common-dir ]]; then echo .; fi')
 
     def stub(self, command, script):
         path = self.bin / command
@@ -74,8 +75,26 @@ class ApplicationChecks(unittest.TestCase):
             "-- observation_queue", "-- discovery", "-- legacy", "-- admin_auth", "-- later",
         ])
 
+    def test_shared_lock_delays_local_checks_until_release(self):
+        import fcntl
+
+        self.stub("npm", "exit 17")
+        self.stub("python3", "exit 0")
+        with (self.root / "darwindex-application.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with subprocess.Popen(["bash", Path("ci/application.sh").resolve(), "www"],
+                                  cwd=self.root, env={"PATH": "/usr/bin:/bin"},
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as run:
+                try:
+                    self.assertIn("Waiting for another", run.stdout.readline())
+                    self.assertIsNone(run.poll())
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+                stdout, stderr = run.communicate(timeout=10)
+                self.assertIn("Application profile: www", stdout)
+                self.assertEqual(run.returncode, 17, stderr)
+
     def test_admin_diff_failure_stops_before_services_and_reaches_summary(self):
-        self.stub("git", "exit 0")
         self.stub("npm", "exit 0")
         self.stub("node", "exit 0")
         self.stub("docker", "exit 1")
@@ -89,7 +108,6 @@ class ApplicationChecks(unittest.TestCase):
         self.assertRegex(summary.read_text(), r"Contracts and design \| \d+ \| 17 \|")
 
     def test_parallel_failures_stop_website_before_browser_tests(self):
-        self.stub("git", "exit 0")
         self.stub("node", "exit 0")
         self.stub("npm", '''
 echo "$*"

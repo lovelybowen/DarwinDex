@@ -9,20 +9,90 @@ import sys
 import acceptance as ac
 
 
-def candidate(number):
-    item = ac.api(f"issues/{number}")
-    parent = item.get("parent_issue_url")
-    ac.require(parent == f"https://api.github.com/repos/{ac.REPO}/issues/42"
-               or (not parent and re.search(r"(?im)^Part of #42\s*$", item.get("body") or "")),
-               "Outside the 1.0 engineering specification")
+def parent_number(item):
+    url = item.get("parent_issue_url")
+    if url:
+        match = re.fullmatch(rf"https://api\.github\.com/repos/{ac.REPO}/issues/(\d+)", url)
+    else:
+        match = re.search(r"(?im)^Part of #(\d+)(?:[ \t]+·.*)?\s*$", item.get("body") or "")
+    return int(match[1]) if match else None
+
+
+def ancestors(item, lookup):
+    parents = set()
+    while (number := parent_number(item)) is not None:
+        ac.require(number not in parents, "Circular parent relationship")
+        parents.add(number)
+        if number == 42:
+            break
+        item = lookup(number)
+    return parents
+
+
+def check_task(number, item, pulls):
     ac.require(not item["assignees"], "Already assigned, reconcile the existing thread")
     ac.require("ready-for-agent" in {label["name"] for label in item["labels"]}, "Not ready for agent")
-    ac.require(ac.eligible(number), "Not an open, unblocked child task")
-    pulls = ac.pages("pulls?state=open&per_page=100")
+    ac.require(ac.eligible_item(item), "Not an open, unblocked child task")
     ac.require(not any(re.search(rf"#{number}\b", pr["title"]) or
                        f"{ac.START} #{number} " in (pr.get("body") or "") for pr in pulls),
                "An open PR already references this task")
+
+
+def open_tasks():
+    items = {item["number"]: item for item in ac.pages("issues?state=open&per_page=100")
+             if "pull_request" not in item}
+    # GitHub's sub_issues_summary cannot see children linked only by "Part of".
+    parents = {parent_number(item) for item in items.values()}
+    return items, parents
+
+
+def candidate(number):
+    item = ac.api(f"issues/{number}")
+    parents = ancestors(item, lambda n: ac.api(f"issues/{n}"))
+    ac.require(42 in parents, "Outside the 1.0 engineering specification")
+    _, parent_tasks = open_tasks()
+    ac.require(number not in parent_tasks, "Cannot assign a parent task")
+    check_task(number, item, ac.pages("pulls?state=open&per_page=100"))
     return {"next": number, "title": item["title"]}
+
+
+def ready(parent=42, priority=()):
+    """List the whole frontier. One unavailable task must not hide its siblings."""
+    items, parent_tasks = open_tasks()
+    pulls = ac.pages("pulls?state=open&per_page=100")
+
+    def lookup(number):
+        if number not in items:
+            items[number] = ac.api(f"issues/{number}")
+        return items[number]
+
+    ac.require(parent == 42 or 42 in ancestors(lookup(parent), lookup), "Outside the 1.0 specification")
+    rank = {number: index for index, number in enumerate(priority)}
+    available, excluded = [], {}
+    for number, item in list(items.items()):
+        if number in parent_tasks or item["sub_issues_summary"]["total"]:
+            continue
+        try:
+            if parent not in ancestors(item, lookup):
+                continue
+            blocked = item["issue_dependencies_summary"]["blocked_by"]
+            ac.require(not blocked, f"{blocked} open native dependencies")
+            check_task(number, item, pulls)
+        except RuntimeError as exc:
+            excluded[number] = str(exc)
+            continue
+        except subprocess.CalledProcessError as exc:
+            # A stale textual reference must not mask unrelated ready tasks.
+            # Other errors (including rate limits) invalidate the whole query.
+            if not re.search(r'"status"\s*:\s*"?404\b', exc.output or ""):
+                raise
+            excluded[number] = "Unresolved parent or dependency"
+            continue
+        available.append({"number": number, "title": item["title"], "parent": parent_number(item),
+                          "blocking": item["issue_dependencies_summary"]["blocking"]})
+    # Direct successors may still have other prerequisites. This is a tie-breaker only.
+    available.sort(key=lambda task: (rank.get(task["number"], len(rank)), -task["blocking"], task["number"]))
+    return {"ready": available, "excluded": excluded}
 
 
 def advance(remaining, active=None, deadline=None, stop_after=None, completed=()):
@@ -62,6 +132,9 @@ def verify(number, pr_number, head):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
+    query = commands.add_parser("ready", help="List eligible tasks without starting work")
+    query.add_argument("--parent", type=int, default=42)
+    query.add_argument("--priority", nargs="+", type=int, default=[])
     plan = commands.add_parser("next")
     plan.add_argument("remaining", nargs="*", type=int)
     plan.add_argument("--active", type=int)
@@ -73,7 +146,7 @@ def main():
     check.add_argument("pr_number", metavar="pr", type=int)
     check.add_argument("head")
     args = vars(parser.parse_args())
-    action = advance if args.pop("command") == "next" else verify
+    action = {"ready": ready, "next": advance, "verify": verify}[args.pop("command")]
     try:
         print(json.dumps(action(**args), ensure_ascii=False))
     except (RuntimeError, subprocess.CalledProcessError, KeyError, ValueError) as exc:
