@@ -30,7 +30,7 @@
 
 ### 多 PR 交付清单
 
-按 [ADR 0017](../adr/0017-small-pull-requests.md)，[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 验收通过后才启用。单 PR 保留原格式。以下以任务 #119、独立 PR #120 和最终 PR #121 为例，编号及提交均为示例。
+按 [ADR 0017](../adr/0017-small-pull-requests.md)，[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 合入后，所有新任务适用。单 PR 保留原格式。以下以任务 #119、独立 PR #120 和最终 PR #121 为例，编号及提交均为示例。
 
 1. 在同一开发会话中记录每项变更、直接依赖、分支与评审提交。先创建各 PR 取得编号，暂不启用自动合并。标题都只关联任务 `(#119)`，不用自动关单关键词。
 2. 仓库所有者、成员或协作者在任务下用 `gh issue comment 119 --body-file <文件>` 登记唯一一条两行评论。列出所有 PR 及各自已评审的 40 位头提交，父层在前，最终验收 PR 排在末尾。保留原任务正文。

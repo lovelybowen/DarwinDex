@@ -105,7 +105,7 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 
 - CI 验证：[耗时统计 #201](https://github.com/lovelybowen/DarwinDex/issues/201)、[单端范围 #202](https://github.com/lovelybowen/DarwinDex/issues/202)、[并行证据 #203](https://github.com/lovelybowen/DarwinDex/issues/203)、[Node 分片 #204](https://github.com/lovelybowen/DarwinDex/issues/204)、[浏览器准备 #205](https://github.com/lovelybowen/DarwinDex/issues/205)。
 - 交付规则：[决策 #206](https://github.com/lovelybowen/DarwinDex/issues/206)、[堆叠和发布 #207](https://github.com/lovelybowen/DarwinDex/issues/207)、[统一验收 #208](https://github.com/lovelybowen/DarwinDex/issues/208)、[兼容验证 #209](https://github.com/lovelybowen/DarwinDex/issues/209)。
-- [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 核对最近五次有效全量运行中位数不超过 300 秒、连续三次稳定、逐例覆盖、失败保护和夜间回归。按[计时口径](pr-verification.md#比较-pr-检查耗时)保存前后对照。
+- [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 按[补充决定](https://github.com/lovelybowen/DarwinDex/issues/210#issuecomment-7838546605)核对有效全量运行中位数、连续三次稳定、逐例覆盖、失败保护和夜间回归。持续跟踪最近五次全量中位数，目标不超过 300 秒。按[计时口径](pr-verification.md#比较-pr-检查耗时)保存前后对照。
 
 <a id="architecture"></a>
 

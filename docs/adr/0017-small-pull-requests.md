@@ -1,6 +1,6 @@
 # 按可验证的变更拆分 PR，只在同一 Issue 内按代码依赖堆叠
 
-**2026-12-18 · 已决定，待启用**　[工程效率专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 的 [#206](https://github.com/lovelybowen/DarwinDex/issues/206) 记录本决定。[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 验收通过前仍按[现行交付规则](../engineering/pr-verification.md)执行，一张 Issue、一次开发会话、一个短期分支、一个 PR。通过后新领取的任务立即采用下述规则，在途任务可按原规则完成。
+**2026-12-18 · 正式启用**　[工程效率专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 的 [#206](https://github.com/lovelybowen/DarwinDex/issues/206) 记录本决定。[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 合入后新领取的任务立即采用下述规则及[验证指南](../engineering/pr-verification.md)。在途任务可按原规则完成。
 
 ## 如何选择分支
 
@@ -22,6 +22,6 @@
 
 ## 影响与代价
 
-启用后替代 [ADR 0011](0011-master-and-releases.md) 的单 PR 限制，补充 [ADR 0012](0012-agent-auto-merge.md) 的自动合并范围、[ADR 0013](0013-issue-acceptance.md) 的多 PR 留证和 [ADR 0015](0015-nightly-verification.md) 的检查范围。保留单主干、夜间回归、视觉基线人工确认及官网与业务分开发布的约定。
+本决定替代 [ADR 0011](0011-master-and-releases.md) 的单 PR 限制，补充 [ADR 0012](0012-agent-auto-merge.md) 的自动合并范围、[ADR 0013](0013-issue-acceptance.md) 的多 PR 留证和 [ADR 0015](0015-nightly-verification.md) 的检查范围。保留单主干、夜间回归、视觉基线人工确认及官网与业务分开发布的约定。
 
 独立变更可以并行交付，依赖层可以提前评审。每层都要运行 CI，下层返工会增加上层同步和重验的成本。若拆开后无法单独证明行为正确，应把相关改动放在同一个 PR。

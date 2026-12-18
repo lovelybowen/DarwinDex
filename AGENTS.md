@@ -25,7 +25,8 @@
 - 修改官网、H5、分享图片或后台前先读 [DESIGN.md](DESIGN.md)，再从目标版本的页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收条件归产品规格。私有稿件、玩家素材、凭据和签名地址留在仓库外。
 - 所有界面变更按[界面开发与视觉验收](docs/engineering/visual-verification.md)执行。先从 Stitch 画布实例核对各状态原稿，再独立检查[原稿自身的一致性](docs/engineering/visual-verification.md#source-review)。原稿缺失或冲突未决时暂停对应界面。独立审查规范、业务和视觉，逐状态交付三图对照，人工确认后再建立回归基线。
 - 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
-- 每张 Issue 从最新 `origin/master` 新建独立分支，一次开发会话提交一个 PR。本地验证和独立评审通过后再推送。本项目代理为自己提交的 PR [启用自动合并](docs/engineering/pr-verification.md#auto-merge)。分支跟上主干且最新提交的 `verification` 和 `pr-metadata` 通过后自动 Squash 合入 `master`，无需逐张确认。明确要求暂缓时停止自动合并。
-- 代理提交 PR 时逐项核验交付证据，按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)填写唯一任务及已评审提交。合并后核实验收评论、关闭状态与后续依赖。明确暂缓或本项仍有待验条件时保持开放。
+- 一张 Issue 对应一个交付目标和一次开发会话。每个 PR 完成一个可独立验证、安全合入的变更，简单任务保留单 PR。独立改动均从最新 `origin/master` 创建分支。只有同一任务内真正依赖尚未合入的代码时才用[原生堆叠](docs/adr/0017-small-pull-requests.md)，跨任务遵守原生阻塞。
+- 各层本地验证、独立评审通过后再推送。按直接父层评审，按主干累计差异验证。项目代理为自己提交的独立 PR 分别[启用自动合并](docs/engineering/pr-verification.md#auto-merge)，依赖链整组就绪后只在顶层启用。跟上主干，每层最新提交的 `verification` 和 `pr-metadata` 通过后 Squash 合入 `master`，每个 PR 保留一个提交。明确暂缓时停止自动合并。
+- 多 PR 任务先[登记清单](docs/agents/issue-tracker.md#多-pr-交付清单)，中间 PR 不关单。单 PR 或最终验收 PR 逐项核验全部交付证据，按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)填写唯一任务及已评审提交。合并后核实验收评论、关闭状态与后续依赖。明确暂缓或本项仍有待验条件时保持开放。
 - 推送前按[验证指南](docs/engineering/pr-verification.md#本地复验)选择一次本地验证并做任务专项。普通改动用 `bash ci/local.sh`，高风险或不明范围直接用 `bash ci/local.sh --full`。同一提交和基准复查可加 `--reuse`。核对最新提交的 `verification` 和 `pr-metadata`，分别报告本地验证、部署与业务验收。
 - 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。
