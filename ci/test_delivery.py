@@ -159,24 +159,72 @@ class DeliveryTests(unittest.TestCase):
             ac.accept(self.final)
         self.actions.assert_not_called()
 
+    def make_stack(self, *, merged):
+        root = dict(PR["base"], sha="1" * 40)
+        self.second["base"] = root
+        self.final["base"] = copy.deepcopy(self.second["head"])
+        layers = []
+        for index, item in enumerate((self.second, self.final), 1):
+            stack_base = dict(ref="master", sha=None if merged else root["sha"])
+            item.update(state="closed" if merged else "open", merged=merged,
+                        merged_at=PR["merged_at"] if merged else None,
+                        stack=dict(number=7, size=2, id=77, position=index, base=stack_base))
+            layers.append(dict(number=item["number"], state=item["state"], merged_at=item["merged_at"],
+                               head=copy.deepcopy(item["head"]), base=copy.deepcopy(item["base"])))
+            if merged:
+                parent = root["sha"] if index == 1 else self.second["merge_commit_sha"]
+                merge, head, base = item["merge_commit_sha"], item["head"]["sha"], item["base"]["sha"]
+                tree = dict(sha=str(index)*40)
+                self.endpoints[f"git/commits/{merge}"] = dict(sha=merge, parents=[dict(sha=parent)], tree=tree)
+                self.endpoints[f"git/commits/{head}"] = dict(sha=head, tree=tree)
+                self.endpoints[f"compare/{base}...{head}?per_page=1"] = dict(status="ahead",
+                                                                              merge_base_commit=dict(sha=base))
+        self.endpoints["stacks/7"] = dict(number=7, id=77, base=dict(ref="master"), pull_requests=layers)
+        return layers
+
     def test_mixed_stack_requires_trusted_target_and_exact_lower_commit(self):
-        self.final["base"] = dict(PR["base"], ref=self.second["head"]["ref"], sha=SECOND)
-        self.second.update(merged=False, state="open")
-        with self.assertRaisesRegex(RuntimeError, "origin or target"):
-            ac.preflight(self.final)
-        # #207 supplies native metadata verification. Model only its trusted result here.
-        with patch.object(ac, "project_target", return_value=True):
-            ac.preflight(self.final)
-            with patch.dict(self.final["base"], sha=FIRST), self.assertRaisesRegex(RuntimeError, "parent"):
+        layers = self.make_stack(merged=False)
+        ac.preflight(self.second)
+        ac.preflight(self.final)
+        for obj, change in [
+            (self.final, dict(stack=None)), (self.final["base"], dict(sha=FIRST)),
+            (self.first, dict(merged=False, state="open")), (layers[0], dict(number=999)),
+            (self.second, dict(stack=None)), (self.second["stack"], dict(id=99)),
+            (self.final["stack"]["base"], dict(sha=None)),
+        ]:
+            with self.subTest(change=change), patch.dict(obj, change), self.assertRaises(RuntimeError):
                 ac.preflight(self.final)
-            with patch.dict(self.first, merged=False, state="open"), self.assertRaisesRegex(RuntimeError, "Independent"):
-                ac.preflight(self.final)
-            with self.assertRaisesRegex(RuntimeError, "merge"):
+        with patch.dict(self.final["head"], sha="0" * 40), self.assertRaises(RuntimeError):
+            ac.preflight(self.final)
+        self.actions.assert_not_called()
+
+    def test_merged_native_membership_and_squash_proof_are_required_to_close(self):
+        layers = self.make_stack(merged=True)
+        squash = self.endpoints[f"git/commits/{self.second['merge_commit_sha']}"]
+        for obj, change in [
+            (self.second, dict(merged=False)), (layers[0], dict(number=999)),
+            (layers[0]["base"], dict(sha="8"*40)), (squash, dict(parents=[dict(sha="9"*40)])),
+            (self.final["stack"], dict(id=99)),
+        ]:
+            with self.subTest(change=change), patch.dict(obj, change), self.assertRaises(RuntimeError):
                 ac.accept(self.final)
-            self.actions.assert_not_called()
-            self.second["merged"] = True
-            ac.accept(self.final)
-            self.assertEqual(self.item["state"], "closed")
+        self.actions.assert_not_called()
+        ac.accept(self.final)
+        self.assertEqual(self.item["state"], "closed")
+
+    def test_stack_bottom_cannot_close_as_single_or_as_final_of_a_partial_manifest(self):
+        self.make_stack(merged=True)
+        body = BODY.replace(SHA, SECOND)
+        bottom = dict(self.second, body=body)
+        self.comments.clear()
+        for check in (ac.preflight, ac.accept):
+            with self.assertRaisesRegex(RuntimeError, "complete delivery list"):
+                check(bottom)
+        listing = self.listing.replace(" #120@" + SHA, "")
+        bottom["body"] = body.replace(ac.END, listing + "\n" + ac.END)
+        with self.assertRaisesRegex(RuntimeError, "Only the stack top"):
+            ac.preflight(bottom)
+        self.actions.assert_not_called()
 
     def test_existing_delivery_pauses_queue_and_resume_preserves_all_heads(self):
         with self.assertRaisesRegex(RuntimeError, "existing delivery"):

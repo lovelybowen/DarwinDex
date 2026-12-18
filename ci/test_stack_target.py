@@ -152,6 +152,34 @@ class NativeStackTests(unittest.TestCase):
             with patch.dict(self.data[key], status="diverged"), self.assertRaises(RuntimeError):
                 release_check.merged_layers(self.top)
 
+    def test_explicit_null_only_after_merge_with_proven_original_base(self):
+        # github/gh-stack #580. The commits/{sha}/pulls summary omits merged,
+        # but still provides a closed state, merged_at and explicit null.
+        tip = self.merged()
+        for item, layer in zip((self.lower, self.top), self.layers):
+            item.update(state="closed")
+            item["stack"]["base"]["sha"] = None
+            layer["base"] = copy.deepcopy(item["base"])
+        self.assertEqual(release_check.merged_layers(self.top), [self.lower, self.top])
+        with patch.object(release_check, "verification") as checks:
+            release_check.check(tip, business=False)
+            self.assertEqual(checks.call_count, 4)
+        first = self.lower["merge_commit_sha"]
+        for obj, change in [
+            (self.top, dict(state="open")), (self.top, dict(merged=False)),
+            (self.top, dict(merged_at=None)), (self.top["stack"], dict(base=dict(ref="master"))),
+            (self.layers[0], dict(base=None)), (self.layers[0], dict(state="open")),
+            (self.layers[0]["base"], dict(sha="8" * 40)), (self.lower["base"], dict(sha="8" * 40)),
+            (self.data[f"git/commits/{first}"]["parents"][0], dict(sha="8" * 40)),
+        ]:
+            with self.subTest(change=change), patch.dict(obj, change), self.assertRaises(RuntimeError):
+                release_check.merged_layers(self.top)
+
+    def test_open_event_rejects_explicit_null(self):
+        self.top["stack"]["base"]["sha"] = None
+        with self.assertRaises(RuntimeError):
+            check_event(self.top, self.read, ancestry=False)
+
     def test_trunk_pointer_can_advance_after_merge_without_changing_the_review_base(self):
         tip = self.merged()
         for item in (self.lower, self.top):

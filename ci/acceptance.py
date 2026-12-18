@@ -79,8 +79,10 @@ def evidence(pr):
     if len(lines) == len(FIELDS) + 1:
         entries = delivery.manifest(lines.pop())
         require(entries[-1] == (pr["number"], sha), "Final PR must end the delivery list")
+        if pr.get("stack"):
+            require(pr["stack"]["position"] == pr["stack"]["size"], "Only the stack top may accept a task")
     else:
-        require(pr["base"]["ref"] == "master", "A stack requires a complete delivery list")
+        require(not pr.get("stack"), "A stack requires a complete delivery list")
     require(len(lines) == len(FIELDS), "Incomplete acceptance summary")
     for name, line in zip(FIELDS, lines):
         prefix = f"- {name}："
@@ -144,8 +146,11 @@ def delivery_pulls(pr, issue, summary, *, merged):
         pulls.append(part)
     pulls.append(pr)
     delivery.check_chain(pulls, merged=merged)
+    delivery.check_stacks(pulls, api, REPO, merged=merged)
     if merged:
         for item in pulls:
+            if item.get("stack"):
+                continue  # Already proved consecutive squashes through the deployable tip.
             commit = item["merge_commit_sha"]
             comparison = api(f"compare/{commit}...master?per_page=1")
             require(comparison["status"] in {"ahead", "identical"}
@@ -159,7 +164,9 @@ def preflight(pr, *, changes=None):
     body = pr.get("body") or ""
     if delivery.PART in body:
         issue = part_issue(pr)
-        require((pr["number"], pr["head"]["sha"]) in registered(issue)[:-1],
+        entries = registered(issue)
+        delivery.check_prefix(pr, entries, api)
+        require((pr["number"], pr["head"]["sha"]) in entries[:-1],
                 "Intermediate PR missing from delivery record")
         require(eligible(issue), "Intermediate task already closed")
         print(f"Intermediate PR for #{issue}; no automatic acceptance")
@@ -260,6 +267,10 @@ def accept(pr):
             and current["merge_commit_sha"] == pr["merge_commit_sha"]
             and current["head"]["sha"] == pr["head"]["sha"] and evidence(current) == (issue, summary),
             "PR or acceptance evidence changed after merge")
+    event_stack, live_stack = pr.get("stack") or {}, current.get("stack") or {}
+    require(all(event_stack.get(key) == live_stack.get(key) for key in ("number", "position", "size"))
+            and ("id" not in event_stack or event_stack["id"] == live_stack.get("id")),
+            "Stack membership changed after merge")
     open_task = eligible(issue)
     marker = acceptance_marker(number)
     previous = acceptance_records(issue)
