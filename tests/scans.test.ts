@@ -15,9 +15,16 @@ import { controlledIdentification } from '../packages/ai/controlled-identificati
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac, createHash } from 'node:crypto'
-import { test } from 'node:test'
+import { test as runTest } from 'node:test'
 import { createApp } from '../apps/api/src/app.js'
 import { admin, localSql, reference, sample, storage, seedStorage, bucket, catalogBucket } from './fixtures.js'
+
+// Unregistered cases still run on the data runner so inventory drift fails CI.
+const part = process.env.DARWINDEX_NODE_PART
+const late = new Set<string>(JSON.parse(process.env.DARWINDEX_LATE_SCANS ?? '[]'))
+function test(name: string, check: runTest.TestFn) {
+  if (!part || late.has(name) === (part === 'node')) return runTest(name, check)
+}
 
 const app = createApp()
 

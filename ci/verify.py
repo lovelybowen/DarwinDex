@@ -66,7 +66,7 @@ def report(needs):
     import os
     from evidence import identity
 
-    parts = {"build", "data", "browser"}
+    parts = {"build", "data", "node", "browser"}
     expected = REQUIRED | parts
     if needs.keys() != expected:
         sys.exit(f"Missing or unexpected jobs: {sorted(expected ^ needs.keys())}")
@@ -79,7 +79,7 @@ def report(needs):
     links = set()
     for part in sorted(parts):
         job = needs[part]
-        required = bool(selected) and not (part == "data" and selected == ["www"])
+        required = bool(selected) and not (part in ("data", "node") and selected == ["www"])
         print(f"{part}: {job['result']}")
         if not required:
             if job["result"] != "skipped":

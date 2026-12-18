@@ -46,7 +46,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
-非空范围都要求 build 与 browser 成功，除官网外还要求 data 成功。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
+非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
 ### 测试发现与迁移核对
 
@@ -65,9 +65,15 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
 
+### Node 分片
+
+[首次并行检查](https://github.com/lovelybowen/DarwinDex/actions/runs/50268875910)中 Node 占 204 秒。按用例耗时将 scans.test.ts 从丢弃回执场景开始的后半组分给 node。data 运行其余场景并继续递归发现所有文件。新名称默认进入 data，未登记就会阻止合入。两个分项在独立服务中运行，分别核对 TAP 与[清单](../../ci/inventory.py)中的文件、标题和次数，交集为空、并集为完整套件。失去分界场景时中止。迁移测试目录时按 [#182](https://github.com/lovelybowen/DarwinDex/issues/182) 改为按文件分片。
+
+本地和夜间默认一次运行所有用例。需要复现 PR 的单片时，在隔离环境分别执行 `bash ci/application.sh application data` 和 `bash ci/application.sh application node`。单片结果不能替代全量。
+
 ### 并行准备与缓存
 
-PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和 Node，全量时还核对发现夹具和浏览器清单。browser 自行构建所需应用并运行端到端用例。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
+PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和第一片 Node，全量时还核对发现夹具和浏览器清单。node 独立初始化服务并运行第二片 Node。browser 自行构建所需应用并运行端到端用例。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
 
 H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
 

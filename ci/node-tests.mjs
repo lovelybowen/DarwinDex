@@ -13,7 +13,9 @@ function discover(dir) {
   return files
 }
 
-const files = ['tests', 'apps', 'packages'].flatMap(discover).sort()
+const files = process.env.DARWINDEX_NODE_PART === 'node'
+  ? ['tests/scans.test.ts']
+  : ['tests', 'apps', 'packages'].flatMap(discover).sort()
 if (!files.length) throw new Error('No Node tests discovered')
 const options = ['--import', 'tsx', '--test']
 const report = process.env.DARWINDEX_NODE_REPORT

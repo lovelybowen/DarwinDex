@@ -136,8 +136,8 @@ class VerificationTests(unittest.TestCase):
     def results(self, profile):
         needs = {"baseline": {"result": "success", "outputs": {"scope": json.dumps([profile] if profile else [])}},
                  "dependencies": {"result": "success"}}
-        for job in ("build", "data", "browser"):
-            if not profile or (profile == "www" and job == "data"):
+        for job in ("build", "data", "node", "browser"):
+            if not profile or (profile == "www" and job in ("data", "node")):
                 needs[job] = {"result": "skipped"}
                 continue
             receipt = dict(profile=profile, part=job, run="123", head="H", base="B", merge="M")

@@ -1,5 +1,6 @@
 """Check omissions against the reviewed, pre-migration inventory."""
 import unittest
+from unittest.mock import patch
 
 import inventory
 
@@ -11,6 +12,23 @@ class InventoryTests(unittest.TestCase):
         self.assertTrue(inventory.node_matches(cases, len(cases)))
         cases[0] = cases[1]
         self.assertFalse(inventory.node_matches(cases, len(cases)))
+
+    def test_node_partitions_cover_each_reviewed_occurrence(self):
+        data, node = (inventory.node_expected(part) for part in ("data", "node"))
+        self.assertFalse(data & node)
+        self.assertEqual(data + node, inventory.expected("node"))
+        for part, expected in (("data", data), ("node", node)):
+            cases = [dict(file=file, title=title, passed=True) for file, title in expected.elements()]
+            self.assertTrue(inventory.node_matches(cases, len(cases), part))
+            for invalid in (cases[:-1], cases + [cases[0]], cases + [dict(cases[0], title="new")],
+                            [dict(cases[0], passed=False)] + cases[1:]):
+                self.assertFalse(inventory.node_matches(invalid, len(invalid), part))
+
+    def test_boundary_must_exist_and_cannot_separate_identical_names(self):
+        for titles in (["first"], ["first", inventory.BOUNDARY, "first"]):
+            with patch.dict(inventory.CASES, node={inventory.SCAN_FILE: titles}):
+                with self.assertRaises(ValueError):
+                    inventory.node_expected("data")
 
     def test_nightly_needs_both_browsers_and_budgets_even_with_green_stats(self):
         specs = []
