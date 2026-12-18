@@ -8,6 +8,7 @@
 
 | 需要核对的内容 | 技术方案 | 决策依据 |
 | --- | --- | --- |
+| 应用内怎样拆分，跨应用怎样复用 | [代码架构与迁移](codebase-architecture.md) · [专项追踪](darwindex-1.0-acceptance.md#architecture) | [ADR 0016](../adr/0016-codebase-architecture.md) |
 | 谁可以读写哪些数据 | [应用边界](#apps) · [身份与归属](#identity) | [ADR 0005](../adr/0005-application-boundaries-and-recovery.md) · [ADR 0006](../adr/0006-identity-and-sessions.md) |
 | 一次扫描何时扣次、成卡、发奖 | [观察与入鉴](#scan) · [故障与对账](#recovery) | [ADR 0007](../adr/0007-collection-history-and-assets.md) · [ADR 0008](../adr/0008-scan-recovery-and-settlement.md) |
 | 资料更新怎样影响收藏 | [物种与历史](#catalog) · [界面与导出](#client) | [ADR 0009](../adr/0009-catalog-publication.md) · [设计规范](../../DESIGN.md) |

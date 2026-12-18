@@ -18,6 +18,7 @@
 
 | 要解决的问题 | 入口 |
 | --- | --- |
+| 新功能放在哪里，怎样复用和迁移 | [代码架构](engineering/codebase-architecture.md) · [前端](engineering/frontend-architecture.md) · [UI 与 Storybook](engineering/ui-development.md) · [后端](engineering/backend-architecture.md) · [专项追踪](engineering/darwindex-1.0-acceptance.md#architecture) |
 | 哪一端负责，如何从游客样例升级 | [技术方案与相关 ADR](engineering/darwindex-1.0-architecture.md) · [迁移边界](engineering/darwindex-1.0-architecture.md#current) |
 | 识别、绘图和费用如何验证 | [模型选型与验证](engineering/player-models.md) · [用量与成本](engineering/player-models.md#cost) · [外部待核验项](product/darwindex-1.0-prd.md#open) |
 | 如何定位原稿并验收界面 | [界面开发与视觉验收](engineering/visual-verification.md) · [共享视觉规范](../DESIGN.md) |
