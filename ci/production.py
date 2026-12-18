@@ -97,7 +97,7 @@ def website_changed(previous, sha):
         return True
     paths = git("diff", "--no-renames", "--name-only", "-z", previous, sha)
     for path in paths.split("\0"):
-        if not path or path.startswith(("docs/", "tests/", "supabase/", ".github/", "ci/")):
+        if not path or path.startswith(("docs/", "tests/", "supabase/", ".github/", "ci/", "tools/storybook/")):
             continue
         if path in ("README.md", "AGENTS.md", "GLOSSARY.md", "LICENSE", "playwright.config.ts"):
             continue

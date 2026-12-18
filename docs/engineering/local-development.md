@@ -4,7 +4,7 @@
 
 ## 首次准备
 
-先按[代码架构](codebase-architecture.md)查业务归属和复用范围。移动文件前先核对[测试发现与证据路径](codebase-architecture.md#测试如何迁移)。[Storybook 工作区](ui-development.md#storybook-工作区)由 [#166](https://github.com/lovelybowen/DarwinDex/issues/166) 建设，启动与构建命令在该任务实测后补入。
+先按[代码架构](codebase-architecture.md)查业务归属和复用范围。移动文件前先核对[测试发现与证据路径](codebase-architecture.md#测试如何迁移)。单独调试组件见[本地 Storybook](#本地-storybook)。
 
 从最新 `origin/master` 新建任务分支。首次安装依赖和下载镜像需要联网。只使用合成数据、本地凭据、邮件捕获和受控模型。
 
@@ -16,6 +16,31 @@ bash tests/local.sh --start
 [启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
 
 RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用仅取得 observations 对象读写删除和 catalog 对象只读两套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/storage.test.ts` 复验权限。
+
+## 本地 Storybook
+
+从根目录运行。只看示例无需 Docker、应用服务、环境变量或登录。使用根锁文件，先执行一次 `npm ci --prefer-offline`。
+
+```bash
+npm run storybook
+# 在 http://127.0.0.1:6006/ 查看，按 Ctrl+C 退出。
+npm run build:storybook
+# 首次运行浏览器检查时按下节安装 Chromium。
+npm run test:storybook
+```
+
+[配置](../../tools/storybook/.storybook/main.ts)只收录 [stories](../../tools/storybook/stories) 下的 `*.stories.tsx`。静态产物在 `tools/storybook/storybook-static/`，每次检查前重新构建。工具栏可切换 100% 和 125% 根字号。用 320 × 568 视口、减少动效和键盘复查下表，[Chromium 检查](../../tools/storybook/check.ts)自动验证七个示例。新增示例时同步补检查，脚本会对照构建目录的 `index.json` 核对实跑集合。
+
+| 分组 | 调用处和检查点 |
+| --- | --- |
+| Shared UI / Design tokens | 三端布局引用的 [设计包](../../packages/design/tokens.css)，核对双语标题和正文。共享组件通过包的公开导出接入示例 |
+| Website / W101 Demo | [官网入口](../../apps/www/app/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
+| H5 / H101 Handheld | [玩家登录](../../apps/h5/app/page.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
+| Admin / A101 Sign in | [管理入口](../../apps/admin/app/page.tsx)空表单禁用发送。Unavailable 切到中文并提交合成邮箱，显示可重试错误。[本地替身](../../tools/storybook/.storybook/admin-session.ts)不读写会话、不发邮件 |
+
+按[示例约定](ui-development.md#storybook-工作区)只使用公开素材、合成数据和本地响应。按[应用布局](ui-development.md#字体加载与静态检查)选择字体，默认加载 H5 与后台的 FieldPixel，官网通过 `parameters.fieldPixel` 指定官网子集。全局 CSS 用 `?inline` 传给当前示例的 `parameters.appCss`，避免切换应用后残留样式。不要加载会话、后端、模型或生产服务。示例不作为页面视觉基线。
+
+根目录 `npm run typecheck` 和 `BASE_SHA=$(git rev-parse origin/master) npm run lint` 检查隐藏配置目录、示例与共享 TSX。每个非空 [PR 范围](pr-verification.md#按差异选取应用检查)都单独构建示例及其依赖，再运行浏览器检查。可临时在示例中添加 `import './missing.css'`，确认 `npm run build:storybook` 失败，移除后重新构建。根 `npm run build` 仍只构建四个应用。[发布归档](../../ci/production.py)不含 tools，示例不部署。
 
 ## 隔离复验 PR
 

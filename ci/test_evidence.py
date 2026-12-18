@@ -32,7 +32,7 @@ class EvidenceTests(unittest.TestCase):
         self.out = self.root / "public"
         self.data = self.root / "browser.json"
         self.phases = self.root / "phases.tsv"
-        self.phases.write_text("Browser tests\t4\t0\n")
+        self.phases.write_text("Storybook build\t1\t0\nStorybook examples\t1\t0\nBrowser tests\t4\t0\n")
         self.result = dict(status="passed", stdout=["session=private"], annotations=[],
                            attachments=[dict(name="trace", contentType="application/zip", body="private")])
         self.enterContext(patch.dict(inventory.CASES, www={"website.spec.ts": ["group › private"]}))
@@ -127,7 +127,8 @@ class EvidenceTests(unittest.TestCase):
 
     def test_omissions_in_upgrade_checks_and_guest_snapshots_block_full_run(self):
         phases = [dict(name=name, exit_code=0) for name in
-                  ("Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests")]
+                  ("Storybook build", "Queue and cutover", "Migration rehearsals", "Guest API",
+                   "Node tests", "Storybook examples", "Browser tests")]
         node = {"tests": 1, "pass": 1, "fail": 0, "skipped": 0}
         browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],
                        guest_matches=["capture-en", "capture-zh", "card-en", "card-zh"],

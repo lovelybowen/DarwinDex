@@ -43,7 +43,10 @@ class EventTests(unittest.TestCase):
     def test_website_uses_whole_diff_from_live_commit(self):
         for path, expected in [("playwright.config.ts", False), ("docs/page.md", False), ("apps/admin/index.ts", False),
                                ("apps/api/index.ts", False), ("supabase/schema.sql", False),
-                               ("apps/www/page.ts", True), ("packages/design/tokens.css", True),
+                               ("tools/storybook/stories/admin.stories.tsx", False),
+                               ("tools/storybook/.storybook/main.ts", False),
+                               ("tools/storybook/package.json\0package-lock.json", True),
+                               ("packages/ui/button.tsx", True), ("apps/www/page.ts", True), ("packages/design/tokens.css", True),
                                ("apps/h5/a\0package-lock.json", True), ("unknown", True)]:
             with patch.object(prod, "git", return_value=path + "\0") as git:
                 self.assertEqual(prod.website_changed(OLD, SHA), expected)
@@ -57,7 +60,7 @@ class EventTests(unittest.TestCase):
             self.assertEqual(json.loads((root / "apps/api/public/revision.json").read_text()),
                              {"app": "api", "sha": sha})
             self.assertTrue((root / "package-lock.json").is_file())
-            for name in ("ci", ".git", "node_modules", "tests", "supabase", "docs"):
+            for name in ("ci", ".git", "node_modules", "tests", "supabase", "docs", "tools"):
                 self.assertFalse((root / name).exists())
 
     def test_migration_plan_first_and_no_cloud_tokens_in_child(self):

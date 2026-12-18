@@ -140,8 +140,10 @@ def check_results(profile, node, browser, phases):
     if profile in ("application", "h5"):
         missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
-    ordered = ["Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests"]
-    required = ["Browser tests"] if profile == "www" else ordered
+    data = ["Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"]
+    web = ["Storybook examples", "Browser tests"]
+    ordered = ["Storybook build", *data, *web]
+    required = ["Storybook build", *web] if profile == "www" else ordered
     if [row["name"] for row in phases if row["name"] in ordered] != required:
         missing.append("test phases or order")
     return failed, missing

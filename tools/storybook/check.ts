@@ -1,0 +1,95 @@
+import { strict as assert } from 'node:assert'
+import { chromium, expect } from '@playwright/test'
+import { preview } from 'vite'
+
+// Test the built iframe, including the real asset paths and the admin session replacement.
+const server = await preview({
+  configFile: false,
+  build: { outDir: 'storybook-static' },
+  preview: { host: '127.0.0.1', port: 0 },
+})
+try {
+  const baseURL = server.resolvedUrls!.local[0]!
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({
+      baseURL,
+      viewport: { width: 320, height: 568 },
+      reducedMotion: 'reduce',
+    })
+    const errors: string[] = []
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (event) => {
+        throw new Error('Blocked by Storybook CSP: ' + event.violatedDirective)
+      })
+    })
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('response', (response) => {
+      if (!response.ok()) errors.push(new URL(response.url()).pathname)
+    })
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url())
+      if (url.origin === new URL(baseURL).origin && !url.pathname.startsWith('/v1/')) {
+        return route.continue()
+      }
+      errors.push('Unexpected network request')
+      return route.abort()
+    })
+
+    const checked = new Set<string>()
+    async function open(id: string, text: string) {
+      await page.goto(`iframe.html?viewMode=story&id=${id}&globals=fontSize:large`)
+      await expect(page.locator('#storybook-root')).toHaveAttribute('data-completed-story', id)
+      await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
+      const fonts = await page.evaluate(async () => {
+        const names = ['FieldPixel', 'Press Start 2P', 'VT323']
+        return Promise.all(
+          names.map(async (name) => (await document.fonts.load('16px "' + name + '"')).length),
+        )
+      })
+      assert.deepEqual(fonts, [1, 1, 1], id)
+      await expect(page.locator('html')).toHaveCSS('font-size', '20px')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, id)
+      assert.deepEqual(errors, [], id)
+      checked.add(id)
+      console.log(id)
+    }
+
+    await open('shared-ui-design-tokens--typography', '开始探索')
+    await expect(page.getByText('开始探索')).toHaveCSS('font-weight', '700')
+    await expect(page.getByText('Start exploring')).toBeVisible()
+    for (const lang of ['english', 'chinese']) {
+      const en = lang === 'english'
+      await open('website-w101-demo--' + lang, en ? 'Discover.' : '发现')
+      const photo = page.locator('#storybook-root img')
+      await photo.evaluate((image: HTMLImageElement) => image.decode())
+      await expect(photo.locator('..')).not.toHaveCSS('box-shadow', 'none')
+      await open('h5-h101-handheld--' + lang, en ? 'SIGN IN' : '登录')
+      await expect(
+        page.getByRole('button', { name: en ? 'EMAIL ME A CODE' : '发送验证码' }),
+      ).toBeDisabled()
+      await expect(page.getByRole('img', { name: en ? 'Available' : '可操作' })).toBeVisible()
+      const policy = page.getByRole('link', { name: en ? 'Privacy Policy' : '隐私政策' })
+      await policy.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(policy).toBeFocused()
+    }
+    await open('admin-a101-sign-in--signed-out', 'Admin sign-in')
+    await expect(page.getByRole('button', { name: 'Send code' })).toBeDisabled()
+    await open('admin-a101-sign-in--unavailable', '服务暂不可用，请重试。')
+    await expect(page.getByRole('button', { name: '发送验证码' })).toBeEnabled()
+    await page.getByRole('textbox').clear()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const { entries } = await (await fetch(new URL('index.json', baseURL))).json()
+    const examples = Object.keys(entries).filter((id) => entries[id].type === 'story')
+    assert.deepEqual(checked, new Set(examples), 'Check every story in the build')
+    assert.deepEqual(await page.context().cookies(), [])
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+} finally {
+  await server.close()
+}

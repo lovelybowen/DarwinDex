@@ -41,6 +41,7 @@ class VerificationTests(unittest.TestCase):
             ("apps/h5/app/a.ts\0apps/h5/app/b.ts", ["application"]),
             ("apps/www/app/foo.ts\0\0", ["application"]),
             ("tools/storybook/.storybook/main.ts\0", ["application"]),
+            ("tools/storybook/stories/admin.stories.tsx\0", ["application"]),
             ("packages/ui/button.tsx\0", ["application"]),
             ("ci/architecture-exceptions.json\0", ["application"]),
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
