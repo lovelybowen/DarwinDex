@@ -8,7 +8,7 @@
 
 工程规格、任务、依赖与证据在 GitHub Issues。领取、拆分、更新或关闭任务时读 [Issue 约定](docs/agents/issue-tracker.md)。GitHub 操作用 `gh`，API 用 `gh api`，代码和分支用 Git。
 
-查询下一批可做的 Issue、推荐并行组合或准备云端分工时，参照 [`$issue-queue`](.agents/skills/issue-queue/SKILL.md)。默认只读，明确要求开发后才分派。
+查询候选、安排并行开发或云端分工时，参照 [`$issue-queue`](.agents/skills/issue-queue/SKILL.md)。默认只读，明确要求开发后才分派。同批并行任务按[合入顺序](docs/engineering/pr-verification.md#parallel)逐票进入最终验证、推送与自动合并。[多主机交接](docs/engineering/pr-verification.md#multi-host)须核对 GitHub 共享记录。
 
 ### Triage labels
 
