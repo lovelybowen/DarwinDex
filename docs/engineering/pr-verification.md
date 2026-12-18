@@ -2,6 +2,15 @@
 
 每张 Issue 在一次会话内按可验证变更交付一个或多个 PR。能独立合入就从最新 `origin/master` 建分支。仅同一任务内存在真实代码依赖时使用原生堆叠。每层分别完成本地验证和独立评审后推送。禁止直接推送、强推或删除主干。[验证工作流](../../.github/workflows/verification.yml)在 PR 合并预览上运行，按最终主干与 PR 最新提交的完整差异选择检查。
 
+## 草稿验证试验记录
+
+[一次性授权](https://github.com/lovelybowen/DarwinDex/issues/248#issuecomment-7846179293)已用于 [PR #251](https://github.com/lovelybowen/DarwinDex/pull/251)。该次提前推送例外已结束。所有新任务继续执行本地验证和独立评审通过后推送的规定。
+
+- 候选 `389ab89` 在基线和敏感信息检查通过后开草稿。本地全量 407 秒，独立评审 86 秒，[远端全量](https://github.com/lovelybowen/DarwinDex/actions/runs/50337762394) 305 秒全部重叠。编辑正文只增加[信息预检](https://github.com/lovelybowen/DarwinDex/actions/runs/50337935283)。三项均通过后转为正式。
+- [转正式核验](https://github.com/lovelybowen/DarwinDex/actions/runs/50339705270)用时 11 秒，汇总作业实际执行 7 秒。它核对原运行号、当前主干、头提交、合并预览和汇总步骤，未重跑六个应用作业。[信息预检](https://github.com/lovelybowen/DarwinDex/actions/runs/50339705131)独立通过。网络超时延迟了结果读取。重叠时间不能直接作为整票净收益。
+- 已移除临时分支例外和首次加载脚本。后续复用默认关闭。本次没有设置 `DARWINDEX_DRAFT_TRIAL_PR`。再次试验需另获授权，且仓库配置精确匹配 `PR编号@主干完整提交号`，同仓非堆叠 PR 的正文须含 `<!-- darwindex-ready-proof -->` 标记。该配置不授权提前推送。
+- 只在转正式时允许复核草稿证据。缺失、取消、失败、尝试不符、主干或预览变化均不得复用。停止合并，核实原因，必要时同步最新主干并重验。移除试验标记后关闭再重新打开可触发常规验证。普通新提交、重新打开、其他 PR 和原生堆叠仍执行原流程。
+
 ## 合入前的两项检查
 
 - **verification** 汇总代码检查。基线和 GitHub Dependency Review 并行，每次代码验证都必须成功。依赖图发现新增高危或严重漏洞时阻止合入，覆盖运行、开发和未知范围。存量风险在 Dependabot 告警中跟踪。应用检查按完整差异选取。在 Actions 各分项摘要查看各阶段的秒数和退出码。部分阶段同时执行，耗时不能相加。评估合入等待时用整个 PR checks 从创建到完成的时长，另记排队和 npm 安装时间。
