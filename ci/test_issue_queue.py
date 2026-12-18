@@ -1,5 +1,6 @@
 """Offline queue exercises. No live claims, threads, PRs or writes."""
 from datetime import datetime, timezone
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -38,6 +39,25 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(queue.advance([165])["next"], 165)
         with self.assertRaises(RuntimeError):
             queue.ready(parent=43)
+
+    def test_textual_parent_is_not_a_task_and_bad_links_do_not_hide_siblings(self):
+        items = [dict(self.item, number=119), dict(self.item, number=121, body="Part of #119"),
+                 dict(self.item, number=122, body="Part of #122"),
+                 dict(self.item, number=123, body="Part of #122"),
+                 dict(self.item, number=124, body="Part of #999"),
+                 dict(self.item, number=125, body="Part of #42\nBlocked by: #999")]
+        self.pages.side_effect = lambda path: [] if path.startswith("pulls") else items
+        error = subprocess.CalledProcessError(1, ["gh"], output='{"status":"404"}')
+        self.api.side_effect = error
+        result = queue.ready()
+        self.assertEqual([task["number"] for task in result["ready"]], [121])
+        self.assertEqual(set(result["excluded"]), {123, 124, 125})
+        error.output = '{"status":"403"}'
+        with self.assertRaises(subprocess.CalledProcessError):
+            queue.ready()
+        self.api.side_effect = self.endpoints.__getitem__
+        with self.assertRaisesRegex(RuntimeError, "parent task"):
+            queue.advance([119])
 
     def test_pauses_before_reaching_github(self):
         for options in (dict(active=119), dict(deadline=datetime(2020, 1, 1, tzinfo=timezone.utc)),

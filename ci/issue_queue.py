@@ -38,18 +38,27 @@ def check_task(number, item, pulls):
                "An open PR already references this task")
 
 
+def open_tasks():
+    items = {item["number"]: item for item in ac.pages("issues?state=open&per_page=100")
+             if "pull_request" not in item}
+    # GitHub's sub_issues_summary cannot see children linked only by "Part of".
+    parents = {parent_number(item) for item in items.values()}
+    return items, parents
+
+
 def candidate(number):
     item = ac.api(f"issues/{number}")
     parents = ancestors(item, lambda n: ac.api(f"issues/{n}"))
     ac.require(42 in parents, "Outside the 1.0 engineering specification")
+    _, parent_tasks = open_tasks()
+    ac.require(number not in parent_tasks, "Cannot assign a parent task")
     check_task(number, item, ac.pages("pulls?state=open&per_page=100"))
     return {"next": number, "title": item["title"]}
 
 
 def ready(parent=42, priority=()):
     """List the whole frontier. One unavailable task must not hide its siblings."""
-    items = {item["number"]: item for item in ac.pages("issues?state=open&per_page=100")
-             if "pull_request" not in item}
+    items, parent_tasks = open_tasks()
     pulls = ac.pages("pulls?state=open&per_page=100")
 
     def lookup(number):
@@ -61,16 +70,23 @@ def ready(parent=42, priority=()):
     rank = {number: index for index, number in enumerate(priority)}
     available, excluded = [], {}
     for number, item in list(items.items()):
-        if item["sub_issues_summary"]["total"] or parent not in ancestors(item, lookup):
-            continue
-        blocked = item["issue_dependencies_summary"]["blocked_by"]
-        if blocked:
-            excluded[number] = f"{blocked} open native dependencies"
+        if number in parent_tasks or item["sub_issues_summary"]["total"]:
             continue
         try:
+            if parent not in ancestors(item, lookup):
+                continue
+            blocked = item["issue_dependencies_summary"]["blocked_by"]
+            ac.require(not blocked, f"{blocked} open native dependencies")
             check_task(number, item, pulls)
         except RuntimeError as exc:
             excluded[number] = str(exc)
+            continue
+        except subprocess.CalledProcessError as exc:
+            # A stale textual reference must not mask unrelated ready tasks.
+            # Other errors (including rate limits) invalidate the whole query.
+            if not re.search(r'"status"\s*:\s*"?404\b', exc.output or ""):
+                raise
+            excluded[number] = "Unresolved parent or dependency"
             continue
         available.append({"number": number, "title": item["title"], "parent": parent_number(item),
                           "blocking": item["issue_dependencies_summary"]["blocking"]})
