@@ -124,7 +124,7 @@ function staticText(path) {
   return copy
 }
 
-// Count each occurrence so new copy cannot reuse a fallback in the same file (#193).
+// Check totals per file, face and code point. Equal-count replacements need review (#193).
 const fallbacks = JSON.parse(readFileSync('ci/font-fallbacks.json', 'utf8'))
 const roots = ['packages/ui/**/*', ...Object.keys(subsets).map((app) => 'apps/' + app + '/app/**/*')]
 for (const path of ts.sys.readDirectory(
