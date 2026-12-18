@@ -14,7 +14,7 @@ import {
 import { CollectionSaved } from './collection-saved'
 import type { CardAction, Decision, Receipt } from './collection-client'
 import { PendingCard, type PendingView } from './pending-card'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
 import { Scanner, type Props } from './scanner'
 import s from './scanner.module.css'
 

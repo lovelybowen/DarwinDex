@@ -1,12 +1,11 @@
 import type { CardAction } from './collection-client'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Icon as KeyIcon } from './viewfinder'
 import { type PendingSlot, CardContent, CardIcon as Icon, useAsset } from './card-details'
 import type { GuideData } from './guide'
 import { DiscardDialog } from './discard-dialog'
-import { Handheld } from './handheld'
-import scanner from './scanner.module.css'
+import { Handheld } from './_ui/handheld'
+import { CardNavigation, ControlPanel, ScanKey, StatusDisplay } from './_ui/navigation'
 import s from './pending-card.module.css'
 
 type Card = components['schemas']['PendingCard']
@@ -117,28 +116,20 @@ export function PendingCard({
       title={title}
       secondary={
         copies ? (
-          <nav className={scanner.nav}>
-            <button data-key="side" onClick={dex} className={scanner.unread}>
-              <KeyIcon name="grid" />
-              {tr('图鉴', 'DEX')}
-            </button>
-            <div className={scanner.display}>
+          <CardNavigation english={english} unread dex={dex}>
+            <StatusDisplay>
               {name}
               <strong>{tr(copies + '\u00a0张卡', copies + (copies === 1 ? ' CARD' : ' CARDS'))}</strong>
-            </div>
-            <button data-key="side" disabled aria-describedby="pending-actions">
-              <KeyIcon name="share" />
-              {tr('分享', 'SHARE')}
-            </button>
-          </nav>
+            </StatusDisplay>
+          </CardNavigation>
         ) : (
           <>
-            <nav className={scanner.nav}>
+            <ControlPanel>
               <button data-key="side" disabled aria-describedby="pending-actions">
                 <Icon kind="card" />
                 {tr('卡面', 'CARD')}
               </button>
-              <div className={scanner.display} role="status">
+              <StatusDisplay live>
                 {failed === 'save' ? (
                   <span className={s.failure} role="alert">
                     {tr('保存未确认', 'UNCONFIRMED')}
@@ -147,7 +138,7 @@ export function PendingCard({
                   title
                 )}
                 <strong>100%</strong>
-              </div>
+              </StatusDisplay>
               <button
                 type="button"
                 className={s.discard}
@@ -158,17 +149,14 @@ export function PendingCard({
                 <Icon kind="discard" />
                 {tr('丢弃', 'DISCARD')}
               </button>
-            </nav>
+            </ControlPanel>
             <Countdown left={left} english={english} />
           </>
         )
       }
       primary={
         copies ? (
-          <button data-key="main" onClick={scan}>
-            <KeyIcon name="camera" />
-            {tr('再次扫描', 'SCAN AGAIN')}
-          </button>
+          <ScanKey english={english} scan={scan} again />
         ) : (
           <button data-key="main" disabled={submitting || !left} onClick={() => void submit('save')}>
             <Icon kind="save" />

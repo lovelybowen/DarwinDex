@@ -1,8 +1,8 @@
 import type { Receipt } from './collection-client'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
 import { tiers, useAsset } from './card-details'
-import { Icon } from './viewfinder'
-import scanner from './scanner.module.css'
+import { Icon } from './_ui/icon'
+import { StatusDisplay } from './_ui/navigation'
 import s from './collection-saved.module.css'
 
 export function CollectionSaved({
@@ -30,13 +30,13 @@ export function CollectionSaved({
       title={first ? tr('首次发现', 'FIRST DISCOVERY') : tr('升级', 'LEVEL UP')}
       secondary={
         <nav className={s.nav}>
-          <div className={scanner.display}>
+          <StatusDisplay>
             {tr('我的图鉴', 'MY DEX')}
             <strong>
               <Icon name="paw" />
               {openSpecies ? collectedSpecies + '/' + openSpecies : '—'}
             </strong>
-          </div>
+          </StatusDisplay>
         </nav>
       }
       primary={

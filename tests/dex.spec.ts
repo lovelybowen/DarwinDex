@@ -162,6 +162,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
 }) => {
   const { older, latest, reads } = await openDex(page)
   const dex = page.getByRole('button', { name: 'DEX', exact: true })
+  await expect(dex).toHaveAccessibleDescription('New collection')
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 129)
   expect(reads).toEqual([])
   await page.locator('article button').first().click()
@@ -169,6 +170,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await expect(page.getByText('Short legs')).toBeVisible()
   await expect(page.getByText('OVR 65')).toBeVisible()
   await expect.poll(() => reads).toEqual([latest])
+  await expect(dex).toHaveAccessibleDescription('New collection')
   await dex.click()
   await expect(page.getByText('NEW')).toBeVisible()
   await page.locator('article button').first().click()
@@ -196,6 +198,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   ).toBeVisible()
   await expect(page.getByText('Dec 15, 2026', { exact: false })).toBeVisible()
   await expect.poll(() => reads).toEqual([latest, latest, older])
+  await expect(dex).toHaveAccessibleDescription('')
   await expect(img.locator('img')).toHaveJSProperty('naturalWidth', 128)
   await page.getByText('View original photo').click()
   const panel = page.getByRole('dialog')
