@@ -1,5 +1,7 @@
 # 按风险分配本地、PR 和夜间验证
 
+**后续决定**　[ADR 0017](0017-small-pull-requests.md) 在 CI-06 #210 验收通过后补充堆叠时每层相对最终主干选取检查范围的规则。
+
 **2026-12-17 UTC**　[交付任务 #133](https://github.com/lovelybowen/DarwinDex/issues/133) 补充 [ADR 0011](0011-master-and-releases.md)、[ADR 0012](0012-agent-auto-merge.md) 和工程规格 [#42 第 5 节](https://github.com/lovelybowen/DarwinDex/issues/42)。普通前端改动重复执行同一组本地集成与 PR 检查会延长交付，按路径选取又有遗漏跨端影响的风险。
 
 ## 决定

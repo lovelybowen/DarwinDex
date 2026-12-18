@@ -1,5 +1,7 @@
 # 单主干开发，官网与业务应用分开发布
 
+**后续决定**　[ADR 0017](0017-small-pull-requests.md) 在 CI-06 #210 验收通过后调整同一 Issue 的 PR 数量及分支选择。
+
 **补充**　[ADR 0015](0015-nightly-verification.md) 细化推送前本地验证范围、主干夜间检查和发布前置条件。
 
 **补充**　[工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 将验收信息预检从代码验证中分开。合入须同时通过 [verification 和 pr-metadata](../engineering/pr-verification.md#合入前的两项检查)，合入后复核两项结果。
