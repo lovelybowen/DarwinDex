@@ -41,7 +41,13 @@ try {
       await page.goto(`iframe.html?viewMode=story&id=${id}&globals=fontSize:large`)
       await expect(page.locator('#storybook-root')).toHaveAttribute('data-completed-story', id)
       await expect(page.getByText(text, { exact: true }).first()).toBeVisible()
-      await page.evaluate(() => document.fonts.ready)
+      const fonts = await page.evaluate(async () => {
+        const names = ['FieldPixel', 'Press Start 2P', 'VT323']
+        return Promise.all(
+          names.map(async (name) => (await document.fonts.load('16px "' + name + '"')).length),
+        )
+      })
+      assert.deepEqual(fonts, [1, 1, 1], id)
       await expect(page.locator('html')).toHaveCSS('font-size', '20px')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, id)
       assert.deepEqual(errors, [], id)

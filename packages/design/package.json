@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fonts/field.css": "./fonts/field.css",
+    "./fonts/www.css": "./fonts/www.css",
+    "./fonts/latin.css": "./fonts/latin.css",
     "./tokens.css": "./tokens.css",
     "./language": "./language.ts"
   }

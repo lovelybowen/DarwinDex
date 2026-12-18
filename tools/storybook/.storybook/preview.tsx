@@ -1,5 +1,7 @@
 import type { Preview } from '@storybook/react-vite'
 import '@darwindex/design/tokens.css'
+import '@darwindex/design/fonts/latin.css'
+import field from '@darwindex/design/fonts/field.css?inline'
 
 const preview: Preview = {
   parameters: { layout: 'fullscreen', throwPlayFunctionExceptions: true },
@@ -23,6 +25,7 @@ const preview: Preview = {
   decorators: [
     (Story, { globals, parameters }) => (
       <>
+        <style>{parameters.fieldPixel ?? field}</style>
         <style>{parameters.appCss}</style>
         <style>{`:root { font-size: ${globals.fontSize === 'large' ? '125%' : '100%'} }`}</style>
         <Story />

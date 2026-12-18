@@ -1,4 +1,6 @@
 import '@darwindex/design/tokens.css'
+import '@darwindex/design/fonts/field.css'
+import '@darwindex/design/fonts/latin.css'
 import './global.css'
 import type { ReactNode } from 'react'
 

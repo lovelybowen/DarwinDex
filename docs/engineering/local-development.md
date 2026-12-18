@@ -38,7 +38,7 @@ npm run test:storybook
 | H5 / H101 Handheld | [玩家登录](../../apps/h5/app/page.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
 | Admin / A101 Sign in | [管理入口](../../apps/admin/app/page.tsx)空表单禁用发送。Unavailable 切到中文并提交合成邮箱，显示可重试错误。[本地替身](../../tools/storybook/.storybook/admin-session.ts)不读写会话、不发邮件 |
 
-按[示例约定](ui-development.md#storybook-工作区)只使用公开素材、合成数据和本地响应。全局 CSS 用 `?inline` 传给当前示例的 `parameters.appCss`，避免切换应用后残留样式。不要加载会话、后端、模型或生产服务。示例不作为页面视觉基线。
+按[示例约定](ui-development.md#storybook-工作区)只使用公开素材、合成数据和本地响应。按[应用布局](ui-development.md#字体加载与静态检查)选择字体，默认加载 H5 与后台的 FieldPixel，官网通过 `parameters.fieldPixel` 指定官网子集。全局 CSS 用 `?inline` 传给当前示例的 `parameters.appCss`，避免切换应用后残留样式。不要加载会话、后端、模型或生产服务。示例不作为页面视觉基线。
 
 根目录 `npm run typecheck` 和 `BASE_SHA=$(git rev-parse origin/master) npm run lint` 检查隐藏配置目录、示例与共享 TSX。每个非空 [PR 范围](pr-verification.md#按差异选取应用检查)都单独构建示例及其依赖，再运行浏览器检查。可临时在示例中添加 `import './missing.css'`，确认 `npm run build:storybook` 失败，移除后重新构建。根 `npm run build` 仍只构建四个应用。[发布归档](../../ci/production.py)不含 tools，示例不部署。
 

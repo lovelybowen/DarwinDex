@@ -22,6 +22,22 @@
 - **卡片**　图鉴条目显示当前稀有度，个体卡和入鉴反馈保留取得档。分享卡框按独立设计值处理。缩略图共用取消、释放和迟到响应处理，头像独立副本及原照访问各自核权，发现地点只对本人可见。
 - **反馈**　首次加载和局部刷新区分处理，明确空数据、失败与可选重试、提交中和成功反馈。状态变化可由读屏感知，错误靠近相关字段。页面决定文案、能否重试以及动作。未知扫描先查原请求，管理撤权后收起受限数据。后台的未结算、无数据和零值分别表达。
 
+## 字体加载与静态检查
+
+三端在各自的根布局加载[设计包](../../packages/design/package.json)的公开样式。H5 和后台沿用同一份 FieldPixel 子集，官网使用另一份，保留「专介从例好字导模母特立端精绍维航」。两份子集不能互换。英文共用 Press Start 2P 和 VT323。以[后台](../../apps/admin/app/layout.tsx)为例，[官网](../../apps/www/app/layout.tsx)将第二行换成 `@darwindex/design/fonts/www.css`。
+
+```ts
+import '@darwindex/design/tokens.css'
+import '@darwindex/design/fonts/field.css'
+import '@darwindex/design/fonts/latin.css'
+```
+
+[字体目录](../../packages/design/fonts/)保存原文件与对应的 SIL OFL 1.1。三端保留原有 `/licenses/` 公开地址。更新时同步各使用端的公开副本，执行 `node ci/design.mjs` 核对样式入口、字体文件、许可内容和字形。用 `node --test ci/design.test.mjs` 复验反例。
+
+[设计检查](../../ci/design.mjs)扫描三端 app 和 packages/ui 的 CSS、JS、TS、JSX 与 TSX。静态字符串、模板固定部分、JSX 文本及 CSS content 对照对应的中文子集，共享 UI 同时对照两份。除汉字和中式标点等全角字符外，还要通过两份英文字体检查。检查覆盖候选字符，实际使用的字体、断行与动态数据回退仍须在浏览器核对。
+
+[已有差集](../../ci/font-fallbacks.json)按文件、字体和字符记录，含后台「切字工指秒英话」及三端部分符号，处理见 [#193](https://github.com/lovelybowen/DarwinDex/issues/193)。增加缺字或残留过期记录都会失败。迁移文件时只迁移实际需要的记录。修改子集或回退策略前核对授权和视觉，不能用刷新清单代替审查。
+
 ## Storybook 工作区
 
 [独立工作区](../../tools/storybook/package.json)只供本地浏览和 CI 验证。启动、构建、浏览器检查及调用处见[本地开发指南](local-development.md#本地-storybook)。保持四个业务应用独立运行，不公开部署示例。

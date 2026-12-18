@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url'
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['../stories/**/*.stories.tsx'],
-  staticDirs: ['../../../apps/www/public', '../../../apps/admin/public'],
+  staticDirs: [
+    '../../../apps/www/public',
+    '../../../apps/admin/public',
+    // Both public directories have a licenses/FieldPixel-OFL.txt, for different subsets.
+    { from: '../../../apps/www/public/licenses', to: '/licenses/www' },
+    { from: '../../../apps/admin/public/licenses', to: '/licenses/admin' },
+  ],
   core: { disableTelemetry: true },
   typescript: { reactDocgen: false },
   viteFinal(config) {

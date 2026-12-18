@@ -6,6 +6,7 @@
   --edge: #06090e;
   --ink: #ffffff;
   --muted: #c4cedb;
+  --key-highlight: #ffffff26;
   --panel-highlight: #526071;
   --field-border: #66788f;
   --check-border: #8594a6;
@@ -63,6 +64,7 @@
   --heading-en: 1rem/1.6 "Press Start 2P", monospace;
   --body-en: 1.375rem/1.08 "VT323", monospace;
   --action-en: 0.8rem/1.5 "Press Start 2P", monospace;
+  --admin-action-en: 0.625rem/1.4 "Press Start 2P", monospace;
   --stage-en: 0.6875rem/1.55 "Press Start 2P", monospace;
   --section-en: 0.8125rem/1.55 "Press Start 2P", monospace;
   --caption-en: 1.25rem/1.1 "VT323", monospace;
