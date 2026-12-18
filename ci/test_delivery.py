@@ -9,16 +9,19 @@ from test_acceptance import BODY, PR, SHA
 
 FIRST = "c" * 40
 SECOND = "e" * 40
+PULLS = "pulls?state=all&sort=created&direction=desc&per_page=100&page="
 
 
 def intermediate(number, sha, commit):
-    return dict(PR, number=number, body=f"<!-- darwindex-part #119 {sha} -->",
+    return dict(PR, state="closed", created_at="2026-12-17T07:01:00Z", number=number,
+                body=f"<!-- darwindex-part #119 {sha} -->",
                 head=dict(PR["head"], ref=f"work/{number}", sha=sha), merge_commit_sha=commit)
 
 
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
-        self.item = dict(state="open", state_reason=None, labels=[{"name": "ready-for-agent"}],
+        self.item = dict(state="open", state_reason=None, created_at="2026-12-17T07:00:00Z",
+                         labels=[{"name": "ready-for-agent"}],
                          issue_dependencies_summary=dict(blocked_by=0), sub_issues_summary=dict(total=0),
                          comments=1, assignees=[])
         self.first = intermediate(116, FIRST, "d" * 40)
@@ -29,15 +32,14 @@ class DeliveryTests(unittest.TestCase):
         self.registry = dict(body=f"<!-- darwindex-delivery #119 -->\n{self.listing}",
                              user=dict(login="lovelybowen"), author_association="OWNER")
         self.comments = [self.registry]
-        self.open_prs = []
-        self.endpoints = {"issues/119": self.item, "pulls/116": self.first,
+        self.recent = []
+        self.endpoints = {PULLS + "1": self.recent, "issues/119": self.item, "pulls/116": self.first,
                           "pulls/118": self.second, "pulls/120": self.final}
         for pr in [self.first, self.second, self.final]:
             sha = pr["merge_commit_sha"]
             self.endpoints[f"compare/{sha}...master?per_page=1"] = dict(
                 status="ahead", merge_base_commit=dict(sha=sha))
         self.enterContext(patch.object(ac, "pages", side_effect=lambda path: {
-            "pulls?state=open&per_page=100": self.open_prs,
             "issues/119/comments": self.comments, "issues/119/dependencies/blocking": []}[path]))
         self.enterContext(patch.object(ac, "api", side_effect=self.endpoints.__getitem__))
         self.checks = self.enterContext(patch.object(ac, "verification", return_value="checks"))
@@ -96,24 +98,36 @@ class DeliveryTests(unittest.TestCase):
         self.actions.assert_not_called()
 
     def test_open_part_cannot_be_omitted_from_both_lists_or_downgraded(self):
-        self.first.update(state="open", merged=False)
-        self.open_prs.append(self.first)
+        self.first.update(state="open", merged=False, merged_at=None)
+        self.recent.append(self.first)
+        self.assert_omitted_part_blocks()
+
+    def test_merged_part_omitted_after_preflight_even_on_second_page(self):
+        with patch.dict(self.first, state="open", merged=False, merged_at=None):
+            ac.preflight(self.first)
+        self.recent.extend([dict(self.second, body=None)] * 100)
+        self.endpoints[PULLS + "2"] = [dict(self.first, created_at=self.item["created_at"])] + [
+            dict(self.first, created_at="2026-12-17T06:59:59Z")] * 99
+        self.assert_omitted_part_blocks()
+
+    def assert_omitted_part_blocks(self):
         omit = f"#116@{FIRST} "
         self.registry["body"] = self.registry["body"].replace(omit, "")
         self.final["body"] = self.final["body"].replace(omit, "")
         self.assertEqual(queue.resume(119)["unlisted"], [116])
         for check in [ac.preflight, ac.accept]:
-            with self.assertRaisesRegex(RuntimeError, "Open intermediate"):
+            with self.assertRaisesRegex(RuntimeError, "intermediate PR missing"):
                 check(self.final)
         self.comments.clear()
         self.final["body"] = BODY
         for check in [ac.preflight, ac.accept]:
-            with self.assertRaisesRegex(RuntimeError, "Open intermediate"):
+            with self.assertRaisesRegex(RuntimeError, "intermediate PR missing"):
                 check(self.final)
         self.actions.assert_not_called()
 
     def test_unrelated_and_fork_prs_do_not_block(self):
-        self.open_prs.extend([
+        self.recent.extend([
+            dict(self.first, merged_at=None, merged=False),
             dict(self.first, head=dict(self.first["head"], repo=dict(full_name="someone/fork"))),
             dict(self.first, body="示例\n" + self.first["body"]),
             dict(self.first, body=self.first["body"].replace("#119", "#1190")),

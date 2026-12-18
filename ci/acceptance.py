@@ -94,10 +94,26 @@ def registered(issue):
     return delivery.registered(issue, pages(f"issues/{issue}/comments"), REPO.split("/")[0])
 
 
+def task_pulls(issue):
+    # PRs are created after the task. Keep ties at GitHub's one-second precision.
+    since = api(f"issues/{issue}")["created_at"]
+    page = 1
+    while True:
+        pulls = api(f"pulls?state=all&sort=created&direction=desc&per_page=100&page={page}")
+        for pr in pulls:
+            if pr["created_at"] < since:
+                return
+            if pr["state"] == "open" or pr["merged_at"]:
+                yield pr
+        if len(pulls) < 100:
+            return
+        page += 1
+
+
 def unlisted_parts(issue, entries):
-    # Also check the repository itself: both copies of a list could omit a live part.
+    # Both lists might omit the same intermediate PR, even after it merged.
     pending = []
-    for pr in pages("pulls?state=open&per_page=100"):
+    for pr in task_pulls(issue):
         match = part_marker((pr.get("body") or "").replace("\r\n", "\n"))
         if not match or match[1] != str(issue):
             continue
@@ -112,7 +128,7 @@ def confirmed_list(issue, summary):
     lines = summary.splitlines()
     entries = delivery.manifest(lines[-1]) if len(lines) > len(FIELDS) else []
     require(registered(issue) == entries, "Delivery list differs from the task record")
-    require(not unlisted_parts(issue, entries), "Open intermediate PR missing or stale in delivery list")
+    require(not unlisted_parts(issue, entries), "Open or merged intermediate PR missing or stale in delivery list")
     return entries
 
 
