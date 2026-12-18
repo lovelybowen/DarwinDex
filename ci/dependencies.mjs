@@ -6,13 +6,17 @@ import parseValue from 'postcss-value-parser'
 import ts from 'typescript'
 
 export function imports(file, text) {
-  const names = new Set()
   if (file.endsWith('.css')) {
+    const names = new Set()
     const css = postcss.parse(text, { from: file })
     function urls(value) {
       const parsed = parseValue(value)
       parsed.walk((node) => {
-        if (node.type === 'function' && node.value.toLowerCase() === 'url') {
+        if (node.type !== 'function') return
+        if (/^(?:-webkit-)?image-set$/i.test(node.value)) {
+          for (const entry of node.nodes) if (entry.type === 'string') names.add(entry.value)
+        }
+        if (node.value.toLowerCase() === 'url') {
           const path = node.nodes[0]?.value
           if (path && !/^(?:[a-z]+:|\/|#)/i.test(path)) names.add(path)
         }
@@ -27,40 +31,56 @@ export function imports(file, text) {
       const last = urls(value).at(-1)
       if (prop === 'composes' && last?.type === 'string') names.add(last.value)
     })
-    return names
+    return Array.from(names, (name) => [name, 'import'])
   }
 
+  const references = []
   function visit(node) {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier)
-    if (ts.isExternalModuleReference(node)) add(node.expression)
-    if (ts.isImportTypeNode(node)) add(node.argument.literal)
-    if (
-      ts.isCallExpression(node) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.text === 'require')
-    ) {
-      add(node.arguments[0])
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      const clause = ts.isImportDeclaration(node) ? node.importClause : node
+      const elements = clause?.namedBindings?.elements ?? clause?.exportClause?.elements
+      const types =
+        clause?.isTypeOnly ||
+        (!clause?.name && elements?.length && elements.every((item) => item.isTypeOnly))
+      add(node.moduleSpecifier, types ? 'types' : 'import')
+    }
+    if (ts.isExternalModuleReference(node)) add(node.expression, 'require')
+    if (ts.isImportTypeNode(node)) add(node.argument.literal, 'types')
+    if (ts.isCallExpression(node)) {
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0])
+      if (node.expression.text === 'require') add(node.arguments[0], 'require')
     }
     if (ts.isNewExpression(node) && node.expression.text === 'URL') add(node.arguments?.[0])
     ts.forEachChild(node, visit)
   }
-  function add(node) {
-    if (node && ts.isStringLiteralLike(node)) names.add(node.text)
+  function add(node, condition = 'import') {
+    while (
+      node &&
+      (ts.isParenthesizedExpression(node) ||
+        ts.isAsExpression(node) ||
+        ts.isTypeAssertionExpression(node) ||
+        ts.isSatisfiesExpression(node))
+    )
+      node = node.expression
+    if (node && ts.isStringLiteralLike(node)) references.push([node.text, condition])
   }
   visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest))
-  return names
+  return references
 }
 
 export function resolver(root) {
   const byConfig = new Map()
-  function lookup(file, specifier, usePaths = true) {
+  function lookup(file, specifier, condition, usePaths = true) {
     const dir = dirname(join(root, file))
     const config = usePaths && ts.findConfigFile(dir, existsSync)
-    if (!byConfig.has(config)) {
+    const key = condition + ':' + config
+    if (!byConfig.has(key)) {
       byConfig.set(
-        config,
+        key,
         enhancedResolve.create.sync({
           tsconfig: config,
-          conditionNames: ['types', 'import', 'default'],
+          conditionNames:
+            condition === 'types' ? ['types', 'import', 'default'] : [condition, 'default'],
           extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.css', '.d.ts'],
           extensionAlias: {
             '.js': ['.ts', '.tsx', '.js'],
@@ -74,7 +94,7 @@ export function resolver(root) {
     if (file.endsWith('.css') && existsSync(resolve(dir, name)))
       return relative(root, resolve(dir, name))
     try {
-      const path = byConfig.get(config)(dir, name)
+      const path = byConfig.get(key)(dir, name)
       if (path && !path.includes('/node_modules/')) return relative(root, path)
     } catch (error) {
       if (!error.message.startsWith("Can't resolve") && !error.message.includes('not exported'))
@@ -84,13 +104,13 @@ export function resolver(root) {
   }
 
   // A paths alias must not manufacture an export that the package does not publish.
-  lookup.exported = (from, to, name) => {
+  lookup.exported = (from, to, name, condition) => {
     if (!to.startsWith('packages/') || !name.startsWith('@darwindex/')) return false
     const manifest = join(root, ...to.split('/').slice(0, 2), 'package.json')
     return (
       existsSync(manifest) &&
       !!JSON.parse(readFileSync(manifest, 'utf8')).exports &&
-      lookup(from, name, false) === to
+      lookup(from, name, condition, false) === to
     )
   }
   return lookup

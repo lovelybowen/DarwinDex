@@ -15,12 +15,9 @@
   "include": [
     "apps/**/*.ts",
     "apps/**/*.tsx",
-    "packages/**/*.ts",
-    "packages/**/*.tsx",
-    "tools/**/*.ts",
-    "tools/**/*.tsx",
-    "tools/**/.storybook/**/*.ts",
-    "tools/**/.storybook/**/*.tsx",
+    "packages/**/*",
+    "tools/**/*",
+    "tools/**/.storybook/**/*",
     "tests/**/*.ts",
     "playwright.config.ts"
   ],

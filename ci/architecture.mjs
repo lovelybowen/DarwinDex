@@ -7,11 +7,21 @@ function business(file) {
   return file.match(/^apps\/[^/]+\/(?:app\/_features|src\/modules)\/[^/]+/)?.[0]
 }
 
+const frontendShared = /^apps\/[^/]+\/app\/_(?:ui|hooks|lib)\//
+const backendShared = /^apps\/api\/src\/(?:shared|infrastructure|middleware)\//
+
 function boundary(from, to, name, exported) {
   const owner = from.split('/').slice(0, 2).join('/')
   if (to.startsWith('apps/') && !to.startsWith(owner + '/') && !from.startsWith('tools/'))
     return 'cross-app'
   if (/^@darwindex\/(api|admin|h5|www)(\/|$)/.test(name)) return 'cross-app'
+  if (/^(?:tools|ci|tests)\//.test(to) && !from.startsWith('tools/')) return 'development-only'
+  // During migration flat page code and CSS still own business behaviour.
+  if (frontendShared.test(from)) {
+    if (to.startsWith(owner + '/app/') && !frontendShared.test(to) && /\.(?:[cm]?[jt]sx?|css)$/.test(to))
+      return 'shared-business'
+    if (/^@darwindex\/(?:contracts|jobs|ai)(?:\/|$)/.test(name)) return 'shared-business'
+  }
   if (name.startsWith('@darwindex/contracts/') && owner.startsWith('apps/') && owner !== 'apps/api') {
     const allowed = { 'apps/admin': 'admin', 'apps/h5': 'player' }
     if (name !== '@darwindex/contracts/' + allowed[owner]) return 'contract-audience'
@@ -21,14 +31,10 @@ function boundary(from, to, name, exported) {
     if (owner === 'packages/ui' && !to.startsWith('packages/design/')) return 'shared-business'
   }
   if (to.startsWith('@darwindex/')) return 'package-export'
-  if (to.startsWith('tools/') && !from.startsWith('tools/')) return 'development-only'
   const entry = business(to)
   if (entry && entry !== business(from)) {
-    if (
-      /^apps\/[^/]+\/(?:app\/_(?:ui|hooks|lib)|src\/(?:shared|infrastructure|middleware))\//.test(from)
-    )
-      return 'shared-business'
-    if (!/^\/index\.[cm]?[jt]sx?$/.test(to.slice(entry.length))) return 'business-internal'
+    if (backendShared.test(from)) return 'shared-business'
+    if (!/^\/index\.tsx?$/.test(to.slice(entry.length))) return 'business-internal'
   }
 }
 
@@ -48,27 +54,27 @@ function addEdge(graph, from, to) {
 
 function checkGraph(graph, violations) {
   const modules = new Map()
+  const crossModule = []
   const tasks = new Set()
   for (const [from, targets] of graph) {
     if (/^packages\/(jobs|ai)\//.test(from)) tasks.add(from)
     for (const to of targets) {
-      const a = business(from)
-      const b = business(to)
-      if (a && b && a !== b) addEdge(modules, a, b)
-    }
-  }
-  for (const [from, targets] of graph) {
-    for (const to of targets) {
-      const a = business(from)
-      const b = business(to)
-      if (reaches(graph, to, from) || (a && b && a !== b && reaches(modules, b, a))) {
-        violations.add(['cycle', from, to].join(' '))
+      if (reaches(graph, to, from)) violations.add(['cycle', from, to].join(' '))
+      const source = business(from)
+      const target = business(to)
+      if (source && target && source !== target) {
+        addEdge(modules, source, target)
+        crossModule.push({ from, to, source, target })
       }
     }
   }
+  // Two modules can depend on one another without a cycle between individual files.
+  for (const { from, to, source, target } of crossModule) {
+    if (reaches(modules, target, source)) violations.add(['cycle', from, to].join(' '))
+  }
   for (const from of tasks) {
     for (const to of graph.get(from) ?? []) {
-      if (/^(?:@?hono|@?workflow|(?:node:)?https?)(?:\/|$)/.test(to))
+      if (/^(?:@?hono|@?workflow|(?:node:)?(?:https?|http2))(?:\/|$)/.test(to))
         violations.add(['task-runtime', from, to].join(' '))
       if (graph.has(to)) tasks.add(to)
     }
@@ -86,7 +92,8 @@ function lineLimit(file, text) {
   if (file.endsWith('.css')) return 400
   if (
     /\/(?:_?hooks\/|use[A-Z-])/.test(file) ||
-    (!file.endsWith('x') && /export (?:function|const) use[A-Z]/.test(text))
+    (/export (?:function|const) use[A-Z]/.test(text) &&
+      !/export (?:default )?(?:function|const) [A-Z]/.test(text))
   )
     return 150
   if (/\.[jt]sx$/.test(file) || /^(?:apps\/api\/src|packages\/(jobs|ai))\//.test(file)) return 300
@@ -119,10 +126,10 @@ export function inspect(root) {
     const count = text.split('\n').length - Number(text.endsWith('\n'))
     if (limit && count > limit) warnings.push(from + ' ' + count + '/' + limit)
     if (from.startsWith('tests/')) continue
-    for (const name of imports(from, text)) {
-      const to = resolve(from, name) ?? name
+    for (const [name, condition] of imports(from, text)) {
+      const to = resolve(from, name, condition) ?? name
       addEdge(graph, from, to)
-      const rule = boundary(from, to, name, resolve.exported(from, to, name))
+      const rule = boundary(from, to, name, resolve.exported(from, to, name, condition))
       if (rule) violations.add([rule, from, to].join(' '))
     }
   }

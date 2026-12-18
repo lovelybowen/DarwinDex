@@ -208,3 +208,65 @@ test('CI rejects new or stale exceptions and cannot reinstate a deleted edge eve
   write(file, record)
   check(1, /new exception.*global.css/)
 })
+
+test('shared UI stays independent during migration, including flat sources, styles and contracts', (t) => {
+  const { root } = project(t, {
+    'apps/h5/app/_ui/view.tsx':
+      "import '../_lib/i18n'; import '../scan-flow'; import '../scanner.module.css'; import '@darwindex/contracts/player'",
+    'apps/h5/app/_lib/i18n.ts': '',
+    'apps/h5/app/scan-flow.tsx': '',
+    'apps/h5/app/scanner.module.css': '',
+    'apps/h5/app/_features/cards/index.mjs': '',
+    'apps/h5/app/_features/dex/card.ts': "import '../cards/index.mjs'",
+    'apps/h5/app/page.tsx': "import '../../../tests/helper'",
+    'tests/helper.ts': "import '../apps/h5/app/page'",
+  })
+  assert.deepEqual(inspect(root).violations, [
+    'business-internal apps/h5/app/_features/dex/card.ts apps/h5/app/_features/cards/index.mjs',
+    'development-only apps/h5/app/page.tsx tests/helper.ts',
+    'shared-business apps/h5/app/_ui/view.tsx @darwindex/contracts/player',
+    'shared-business apps/h5/app/_ui/view.tsx apps/h5/app/scan-flow.tsx',
+    'shared-business apps/h5/app/_ui/view.tsx apps/h5/app/scanner.module.css',
+  ])
+})
+
+test('image-set candidates and wrapped literals are still static dependencies', (t) => {
+  const { root } = project(t, {
+    'apps/admin/app/menu.css':
+      'a { background: image-set("../../h5/app/pic.png" 1x, url(/local.png) 2x) }',
+    'apps/h5/app/pic.png': '',
+    'apps/h5/app/page.tsx': '',
+    'apps/www/app/page.tsx': "import(('../../h5/app/page' as const))",
+  })
+  assert.deepEqual(inspect(root).violations, [
+    'cross-app apps/admin/app/menu.css apps/h5/app/pic.png',
+    'cross-app apps/www/app/page.tsx apps/h5/app/page.tsx',
+  ])
+})
+
+test('types cannot hide task runtime dependencies behind conditional exports', (t) => {
+  const { root } = project(t, {
+    'packages/runtime/package.json': JSON.stringify({
+      name: '@darwindex/runtime',
+      exports: { '.': { types: './index.d.ts', import: './index.js', require: './index.cjs' } },
+    }),
+    'packages/runtime/index.d.ts': 'export type T = string',
+    'packages/runtime/index.js': "import 'workflow'",
+    'packages/runtime/index.cjs': "require('node:http2')",
+    'packages/jobs/run.ts':
+      "import '@darwindex/runtime'; require('@darwindex/runtime'); import type {T} from '@darwindex/runtime'",
+  })
+  mkdirSync(join(root, 'node_modules/@darwindex'), { recursive: true })
+  symlinkSync(join(root, 'packages/runtime'), join(root, 'node_modules/@darwindex/runtime'))
+  assert.deepEqual(inspect(root).violations, [
+    'task-runtime packages/runtime/index.cjs node:http2',
+    'task-runtime packages/runtime/index.js workflow',
+  ])
+})
+
+test('a standalone Hook in TSX uses the Hook limit even with a neutral filename', (t) => {
+  const { root } = project(t, {
+    'apps/h5/app/camera.tsx': 'export function useCamera() {}' + '\n'.repeat(152),
+  })
+  assert.deepEqual(inspect(root).warnings, ['apps/h5/app/camera.tsx 152/150'])
+})
