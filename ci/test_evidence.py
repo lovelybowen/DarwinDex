@@ -210,12 +210,12 @@ class EvidenceTests(unittest.TestCase):
 class PartTests(unittest.TestCase):
     def test_each_phase_required_once_and_terminal_failure_blocks(self):
         for profile in evidence.PROFILES:
-            for part in ("build", "browser", "data"):
-                if part == "data" and profile == "www":
+            for part in ("build", "browser", "data", "node"):
+                if part in ("data", "node") and profile == "www":
                     continue
                 with self.subTest(profile=profile, part=part):
                     def check(phases):
-                        node = {"tests": 1, "pass": 1, "skipped": 0, "fail": 0} if part == "data" else None
+                        node = {"tests": 1, "pass": 1, "skipped": 0, "fail": 0} if part in ("data", "node") else None
                         browser = None
                         if part == "browser":
                             browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],

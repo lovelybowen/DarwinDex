@@ -135,6 +135,8 @@ def required_phases(profile, part):
         if profile == "application":
             phases.append("Vercel API build")
         return [*phases, "Storybook examples"]
+    if part == "node" and profile != "www":
+        return ["Supabase and storage startup", "Node tests"]
     if part == "data" and profile != "www":
         phases = ["Supabase and storage startup"]
         if profile == "application":
@@ -157,7 +159,7 @@ def check_results(profile, node, browser, phases, part="all"):
         return type(count) is int and count > 0
 
     missing = []
-    if part in ("all", "data") and profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
+    if part in ("all", "data", "node") and profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
                              or node["tests"] != node["pass"] or node.get("fail") != 0 or node.get("skipped") != 0):
         missing.append("Node tests")
     if part in ("all", "browser"):
@@ -169,7 +171,7 @@ def check_results(profile, node, browser, phases, part="all"):
             missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
     if part != "all":
-        if (node is not None and part != "data") or (browser is not None and part != "browser"):
+        if (node is not None and part not in ("data", "node")) or (browser is not None and part != "browser"):
             missing.append("unexpected suite")
         required = required_phases(profile, part)
         # Startup and app builds overlap. Chromium installation also runs in parallel.
@@ -214,7 +216,7 @@ def collect(work, output, profile, status, part="all"):
         cases = work / "node.jsonl"
         try:
             rows = [json.loads(line) for line in cases.read_text().splitlines()] if cases.exists() else []
-            valid = inventory.node_matches(rows, node.get("tests"))
+            valid = inventory.node_matches(rows, node.get("tests"), part) if part in ("all", "data", "node") else False
         except (ValueError, TypeError, KeyError, OSError):
             valid = False
         if not valid:

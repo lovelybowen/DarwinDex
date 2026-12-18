@@ -2,11 +2,12 @@
 # Run on an isolated runner after npm ci. Local runs use the installed Chromium.
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
+unset DARWINDEX_NODE_PART DARWINDEX_LATE_SCANS
 profile=${1:-application}
 part=${2:-all}
 case "$part" in
   all|build|browser) ;;
-  data) [[ $profile != www ]] || exit 2 ;;
+  data|node) [[ $profile != www ]] || exit 2 ;;
   *) echo "Unexpected application job: $part" >&2; exit 2 ;;
 esac
 case "$profile" in
@@ -136,7 +137,7 @@ echo "Application profile: $profile"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf '### %s (overlapping phases)\n\n| Application phase | Seconds | Exit code |\n| --- | ---: | ---: |\n' "$profile" >> "$GITHUB_STEP_SUMMARY"
 fi
-if [[ $part != data && ${INSTALL_CHROMIUM:-} == 1 ]]; then
+if [[ $part != data && $part != node && ${INSTALL_CHROMIUM:-} == 1 ]]; then
   timed "Chromium" playwright install --with-deps --only-shell chromium &
   browser_pid=$!
 fi
@@ -156,7 +157,7 @@ if [[ $part == build ]]; then
   timed "Storybook examples" npm run test:storybook
   exit 0
 fi
-if [[ $part != data ]]; then
+if [[ $part == all || $part == browser ]]; then
   (
     if [[ $part == all ]]; then static_checks; fi
     app_builds
@@ -177,11 +178,11 @@ fi
 if [[ -n ${build_pid:-} ]]; then wait "$build_pid"; fi
 # H5 needs the isolated anon key for guest regressions. Website tests intercept
 # player requests and only need the local H5 build for language sharing.
-if [[ $part != data && $profile != admin ]]; then
+if [[ -n ${build_pid:-} && $profile != admin ]]; then
   timed "H5 build" npm run build -w @darwindex/h5 &
   h5_pid=$!
 fi
-if [[ $part != browser && $profile != www ]]; then
+if [[ ( $part == all || $part == data ) && $profile != www ]]; then
   if [[ $profile == application ]]; then
     timed "Discovery fixtures" python3 ci/discovery_test.py
     timed "Browser inventory" python3 ci/inventory.py --list
@@ -190,9 +191,15 @@ if [[ $part != browser && $profile != www ]]; then
   timed "Queue and cutover" queue
   timed "Migration rehearsals" bash tests/upgrade.sh | tee "$workdir/migration.log"
   timed "Guest API" node --import tsx tests/guest-api.ts
-  timed "Node tests" npm test | tee "$workdir/node.tap"
 fi
-if [[ $part == data ]]; then exit 0; fi
+if [[ $part == data || $part == node ]]; then
+  DARWINDEX_LATE_SCANS=$(python3 ci/inventory.py --late-scans)
+  export DARWINDEX_LATE_SCANS DARWINDEX_NODE_PART="$part"
+fi
+if [[ $part == data || $part == node || ( $part == all && $profile != www ) ]]; then
+  timed "Node tests" npm test | tee "$workdir/node.tap"
+  if [[ $part != all ]]; then exit 0; fi
+fi
 if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
 if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
 if [[ $part == all ]]; then timed "Storybook examples" npm run test:storybook; fi
