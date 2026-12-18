@@ -78,6 +78,22 @@ jobs:
       part: browser
       profile: ${{ fromJSON(needs.baseline.outputs.scope)[0] }}
 
+  camera:
+    needs: baseline
+    if: ${{ needs.baseline.outputs.scope == '["h5"]' || needs.baseline.outputs.scope == '["application"]' }}
+    uses: ./.github/workflows/application.yml
+    with:
+      part: camera
+      profile: ${{ fromJSON(needs.baseline.outputs.scope)[0] }}
+
+  management:
+    needs: baseline
+    if: ${{ needs.baseline.outputs.scope == '["application"]' }}
+    uses: ./.github/workflows/application.yml
+    with:
+      part: management
+      profile: application
+
   dependencies:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -91,7 +107,7 @@ jobs:
 
   verification:
     if: always()
-    needs: [baseline, build, data, node, browser, dependencies]
+    needs: [baseline, build, data, node, browser, camera, management, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -5,8 +5,10 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 unset DARWINDEX_NODE_PART DARWINDEX_LATE_SCANS
 profile=${1:-application}
 part=${2:-all}
+suite=$profile
 case "$part" in
-  all|build|browser) ;;
+  all|build) ;;
+  browser|camera|management) suite=$(python3 ci/inventory.py --suite "$profile" "$part") ;;
   data|node) [[ $profile != www ]] || exit 2 ;;
   *) echo "Unexpected application job: $part" >&2; exit 2 ;;
 esac
@@ -104,13 +106,16 @@ static_checks() {
 }
 
 app_builds() {
-  if [[ $profile != www ]]; then
+  if [[ $suite != www ]]; then
     timed "API build" npm run build -w @darwindex/api
   fi
-  if [[ $profile != admin ]]; then
+  # Camera tests use the player API only. This H5 build can overlap service startup.
+  if [[ $suite == camera ]]; then
+    timed "H5 build" npm run build -w @darwindex/h5
+  elif [[ $suite != admin ]]; then
     timed "Website build" npm run build -w @darwindex/www
   fi
-  if [[ $profile == application || $profile == admin ]]; then
+  if [[ $suite == application || $suite == admin ]]; then
     timed "Admin build" npm run build -w @darwindex/admin
   fi
 }
@@ -157,7 +162,7 @@ if [[ $part == build ]]; then
   timed "Storybook examples" npm run test:storybook
   exit 0
 fi
-if [[ $part == all || $part == browser ]]; then
+if [[ $part != data && $part != node ]]; then
   (
     if [[ $part == all ]]; then static_checks; fi
     app_builds
@@ -178,7 +183,7 @@ fi
 if [[ -n ${build_pid:-} ]]; then wait "$build_pid"; fi
 # H5 needs the isolated anon key for guest regressions. Website tests intercept
 # player requests and only need the local H5 build for language sharing.
-if [[ -n ${build_pid:-} && $profile != admin ]]; then
+if [[ -n ${build_pid:-} && $suite != admin && $suite != camera ]]; then
   timed "H5 build" npm run build -w @darwindex/h5 &
   h5_pid=$!
 fi
@@ -203,5 +208,5 @@ fi
 if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
 if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
 if [[ $part == all ]]; then timed "Storybook examples" npm run test:storybook; fi
-DARWINDEX_E2E="$profile" timed "Browser tests" npm run e2e
+DARWINDEX_E2E="$suite" timed "Browser tests" npm run e2e
 if [[ $part == all && $profile == application ]]; then timed "Vercel API build" vercel_build; fi

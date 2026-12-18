@@ -10,8 +10,19 @@ CASES = json.loads(Path(__file__).with_name("test-cases.json").read_text())
 GROUPS = {"www": ["www"], "h5": ["www", "h5"], "admin": ["admin"],
           "application": ["www", "h5", "admin"], "nightly": ["nightly"], "node": ["node"]}
 
+# Each job retains the original PR profile in its receipt. Only its browser suite varies.
+BROWSER_JOBS = {
+    "www": {"browser": "www"},
+    "admin": {"browser": "admin"},
+    "h5": {"browser": "player", "camera": "camera"},
+    "application": {"browser": "player", "camera": "camera", "management": "admin"},
+}
+
 
 def expected(profile):
+    if profile in ("camera", "player"):
+        return Counter({case: count for case, count in expected("h5").items()
+                        if (case[0] == "camera.spec.ts") == (profile == "camera")})
     return Counter((file, title) for group in GROUPS[profile]
                    for file, titles in CASES[group].items() for title in titles)
 
@@ -69,7 +80,7 @@ def list_browser(profile, cwd=None):
 
 
 def check_discovery():
-    for profile in ("www", "h5", "admin", "application", "nightly"):
+    for profile in ("www", "h5", "admin", "application", "nightly", "camera", "player"):
         if not browser_matches(list_browser(profile), profile, listing=True):
             raise SystemExit(f"Unexpected {profile} discovery. Check ci/test-cases.json")
         print(f"{profile}: {expected(profile).total()} cases discovered")
@@ -78,6 +89,11 @@ def check_discovery():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--late-scans"]:
         print(json.dumps([title for _, title in node_expected("node")]))
+    elif sys.argv[1:2] == ["--suite"]:
+        _, _, profile, part = sys.argv
+        if part not in BROWSER_JOBS.get(profile, {}):
+            sys.exit("Unexpected browser job or profile")
+        print(BROWSER_JOBS[profile][part])
     elif sys.argv[1:] == ["--list"]:
         check_discovery()
     elif not browser_matches(json.loads(Path(sys.argv[1]).read_text()), "nightly"):

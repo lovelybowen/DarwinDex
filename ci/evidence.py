@@ -22,7 +22,8 @@ GUEST = {"card-en", "card-zh", "capture-en", "capture-zh"}
 
 def entries(profile):
     images = {}
-    for screen in PROFILES[profile]:
+    screens = [] if profile == "camera" else PROFILES["h5" if profile == "player" else profile]
+    for screen in screens:
         sizes = ["1440x960-100", "800x420-125"] if screen == "A101" else [
             "390x884-100", "320x568-125", "640x320-125"]
         for lang in ("en", "zh"):
@@ -142,14 +143,14 @@ def required_phases(profile, part):
         if profile == "application":
             phases += ["Discovery fixtures", "Browser inventory"]
         return phases + ["Generated database types", "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"]
-    if part == "browser":
+    suite = inventory.BROWSER_JOBS[profile].get(part)
+    if suite:
         phases = []
-        if profile != "www":
+        if suite != "www":
             phases += ["Supabase and storage startup", "API build"]
-        if profile != "admin":
-            phases += ["Website build", "H5 build"]
-        if profile in ("application", "admin"):
-            phases.append("Admin build")
+        if suite in ("www", "player"):
+            phases.append("Website build")
+        phases.append("Admin build" if suite == "admin" else "H5 build")
         return phases + ["Browser tests"]
     raise ValueError("Invalid job and profile")
 
@@ -162,23 +163,24 @@ def check_results(profile, node, browser, phases, part="all"):
     if part in ("all", "data", "node") and profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
                              or node["tests"] != node["pass"] or node.get("fail") != 0 or node.get("skipped") != 0):
         missing.append("Node tests")
-    if part in ("all", "browser"):
+    suite = profile if part == "all" else inventory.BROWSER_JOBS[profile].get(part)
+    if suite:
         if not browser or not positive(browser["expected"]) or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
             missing.append("browser tests")
         images = browser["screenshots"] if browser else []
-        missing.extend(name for name in entries(profile) if name + ".png" not in images)
-        if profile in ("application", "h5"):
+        missing.extend(name for name in entries(suite) if name + ".png" not in images)
+        if suite in ("application", "h5", "player"):
             missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
     failed = [row["name"] for row in phases if row["exit_code"]]
     if part != "all":
-        if (node is not None and part not in ("data", "node")) or (browser is not None and part != "browser"):
+        if (node is not None and part not in ("data", "node")) or (browser is not None and not suite):
             missing.append("unexpected suite")
         required = required_phases(profile, part)
         # Startup and app builds overlap. Chromium installation also runs in parallel.
         names = [row["name"] for row in phases if row["name"] != "Chromium"]
-        if sorted(names) != sorted(required) or (part != "browser" and names != required):
+        if sorted(names) != sorted(required) or (not suite and names != required):
             missing.append("test phases or order")
-        if part == "browser" and names[-1:] != ["Browser tests"]:
+        if suite and names[-1:] != ["Browser tests"]:
             missing.append("browser test order")
         return failed, missing
     data = ["Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"]
@@ -200,8 +202,9 @@ def collect(work, output, profile, status, part="all"):
     path = work / "browser.json"
     try:
         raw = json.loads(path.read_text()) if path.exists() else None
-        browser = browser_results(raw, profile, output) if raw else None
-        browser_valid = not path.exists() or bool(raw and inventory.browser_matches(raw, profile))
+        suite = inventory.BROWSER_JOBS[profile].get(part, profile)
+        browser = browser_results(raw, suite, output) if raw else None
+        browser_valid = not path.exists() or bool(raw and inventory.browser_matches(raw, suite))
     except (ValueError, TypeError, AttributeError, KeyError, OSError):
         browser, browser_valid = None, False
     failed, missing = check_results(profile, node, browser, phases, part)
