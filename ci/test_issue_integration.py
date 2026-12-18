@@ -1,11 +1,14 @@
 """Exercise the read-only integration plan against real, disposable Git history."""
 from contextlib import chdir
+import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from issue_queue import integration
+from unittest.mock import patch
+
+from issue_queue import BOARD, ac, integration, turn
 
 
 def git(*args):
@@ -70,3 +73,66 @@ class IntegrationTests(unittest.TestCase):
         for heads in ([], [head, head], [head, "--help"], [head, self.base]):
             with self.subTest(heads=heads), self.assertRaises(RuntimeError):
                 integration(heads)
+
+    def test_handoff_between_independent_clones(self):
+        remote = Path.cwd()
+        api = self.enterContext(patch.object(ac, "api"))
+        pages = self.enterContext(patch.object(ac, "pages"))
+        api.return_value = {"object": {"sha": self.base}}
+        with TemporaryDirectory() as root:
+            workers = [Path(root) / name for name in ("one", "two")]
+            heads = []
+            for worker in workers:
+                git("clone", "-q", "--no-local", str(remote), str(worker))
+                with chdir(worker):
+                    git("switch", "-q", "-c", worker.name)
+                    heads.append(self.commit({"shared": worker.name}))
+
+            def publish(revision, order, current):
+                record = dict(revision=revision, order=order, current=current)
+                pages.return_value = [dict(id=123, user=dict(login=ac.REPO.split("/")[0]),
+                                           body=BOARD + "\n" + json.dumps(record))]
+
+            first = dict(issue=49, branch="one", head=heads[0], master=self.base)
+            publish(1, [49, 56], first)
+            with chdir(workers[0]):
+                self.assertEqual(turn(49, 123, 1)["step"], "review")
+                api.assert_called_with("git/ref/heads/master")
+                pages.assert_called_with("issues/42/comments?per_page=100")
+                for args in [(49, 321, 1), (49, 123, 2), (56, 123, 1)]:
+                    with self.assertRaises(RuntimeError):
+                        turn(*args)
+                for field in ("branch", "head", "master", "issue"):
+                    publish(1, [49, 56], {**first, field: "wrong"})
+                    with self.assertRaises(RuntimeError):
+                        turn(49, 123, 1)
+                publish(1, [49, 56], first)
+                pages.return_value *= 2
+                with self.assertRaises(RuntimeError):
+                    turn(49, 123, 1)
+                pages.return_value = [dict(pages.return_value[0], user=dict(login="stranger"))]
+                with self.assertRaises(RuntimeError):
+                    turn(49, 123, 1)
+                publish(2, [49, 56], None)
+                with self.assertRaises(RuntimeError):
+                    turn(49, 123, 2)
+
+            master = self.commit({"shared": "one"})
+            api.return_value = {"object": {"sha": master}}
+            second = dict(issue=56, branch="two", head=heads[1], master=master)
+            publish(3, [56], second)
+            with chdir(workers[1]):
+                with self.assertRaisesRegex(RuntimeError, "Fetch"):
+                    turn(56, 123, 3)
+                git("fetch", "-q", "origin", "master")
+                self.assertEqual(turn(56, 123, 3)["step"], "sync")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    git("merge", "--no-commit", "origin/master")
+                self.assertEqual(git("diff", "--name-only", "--diff-filter=U"), "shared")
+                new = self.commit({"shared": "both"})
+                with self.assertRaises(RuntimeError):
+                    turn(56, 123, 3)
+                publish(4, [56], dict(second, head=new))
+                with self.assertRaises(RuntimeError):
+                    turn(56, 123, 3)
+                self.assertEqual(turn(56, 123, 4)["step"], "review")

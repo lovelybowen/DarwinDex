@@ -130,7 +130,31 @@ python3 ci/issue_queue.py integration "$first_sha" "$second_sha"
 
 - 对照输出 `master` 和 `queue` 中的 `head` 核对本轮快照。首票 `sync` 表示落后主干，先同步再复查，`review` 表示已跟上主干，可开始最终复验。其他票均为 `wait`。`behind` 表示分支是否缺少主干提交。
 - `master_overlap` 列出从共同祖先起双方都改过的路径，`shared_paths` 列出多票共同改动的路径和提交。重命名按删除和新增两端比较。路径重叠只提示复核，无法判定文本冲突或跨文件业务冲突。
-- 命令仅检查本地提交，不读取未提交改动，也不授予合并权限。获取失败、提交缺失或检查非零退出时先查明原因。尚未提交的任务按预计改动评估。独立云端未共享 Git 对象时，分别在原环境对照同一主干检查单票，向协调会话回报基准、提交和完整改动路径，逐对复核后再交接。
+- 命令仅检查本地提交，不读取未提交改动，也不授予合并权限。获取失败、提交缺失或检查非零退出时先查明原因。尚未提交的任务按预计改动评估。
+
+<a id="multi-host"></a>
+
+### 多台主机如何交接
+
+独立克隆、远程主机和云端任务无法依赖同一份 Git 对象、本地记录或文件锁。**同批跨主机执行时，使用 [#42](https://github.com/lovelybowen/DarwinDex/issues/42) 下唯一一条有效的协调评论**。各主机分别从最新主干运行 `integration` 检查本票，回报主干 SHA、分支、头 SHA 和 `git diff --no-renames --name-only origin/master...HEAD` 的改动路径。协调会话按同一基准比对。路径涉及私有信息时仅在获准渠道核对。各机的本地检查锁只负责本机资源。
+
+1. **登记**　分派前用 `gh api repos/lovelybowen/DarwinDex/issues/42/comments --paginate` 查现有记录。已有协调会话时先与其对接。约定一个协调会话用仓库所有者账号维护一条评论，其他执行方只读。新建用 `gh issue comment 42 --body-file "$file"`，更新用 `gh api --method PATCH "repos/lovelybowen/DarwinDex/issues/comments/$comment" -F "body=@$file"`。回读后把评论数字 ID、版本和本票编号交给对应会话。评论全文按下例填写，替换示例值。只读推荐和演练不写评论。
+
+```text
+<!-- darwindex-integration -->
+{"revision":1,"order":[49,56],"current":{"issue":49,"branch":"issue-49","head":"完整任务提交号","master":"完整主干提交号"}}
+```
+
+2. **核对**　`order` 是未完成的合入顺序，`current` 只能指定首票，等待或暂停时填 `null`。每次编辑递增 `revision`，禁止复用。原开发会话在同步前、最终验证前、推送前和启用自动合并前分别执行以下命令。使用本次交接收到的编号和版本，不自行换用新值。
+
+   ```bash
+   git fetch origin master &&
+   python3 ci/issue_queue.py turn "$issue" "$comment" "$revision"
+   ```
+
+   `sync` 仅可同步本票。同步、解冲突或修复后提交号变化，回报新提交，由协调会话刷新记录并重新交接。`review` 才能继续当前步骤，仍需遵守验证、独立评审和远端头提交核对要求。命令失败、主干变化、记录重复或失联时停在当前步骤，不依据缓存继续。
+
+3. **换序与接手**　评论提供共享快照，不能原子锁定 GitHub 合并。换序前先置空 `current`，确认原会话停止且原 PR 未启用自动合并或已合入并核验。失联时保留暂停，不能按超时抢占。换机接手先核对原协调会话已停止、评论、各票负责人、原开发会话回执和 PR 实况，再恢复私有记录。完成本批后移除评论首行标记并保留结论。无共享读写权限时保留分工建议，说明无法确认交接。
 
 <a id="auto-merge"></a>
 
