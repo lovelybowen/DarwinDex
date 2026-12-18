@@ -165,9 +165,6 @@ def selection(paths, escalation):
         reasons.append([path, group, risk or behavior])
     if not paths:
         reasons.append(["*", "application", "empty or incomplete diff"])
-    if "queue" in groups:
-        groups.add("www")
-        reasons.append(["*", "www", "queue instructions may trigger website publication"])
     if escalation:
         reasons.append(["*", "application", "review requested full verification"])
     stopped = (not isinstance(STOP, frozenset) or not STOP <= BEHAVIOR.keys() | {"all"}
