@@ -1,5 +1,6 @@
 """Compare private runner reports with the reviewed cases, including multiplicity."""
 from collections import Counter
+from hashlib import sha256
 import json
 import os
 import subprocess
@@ -19,12 +20,12 @@ BROWSER_JOBS = {
 }
 
 
-def expected(profile):
+def expected(profile, cases=CASES):
     if profile in ("camera", "player"):
-        return Counter({case: count for case, count in expected("h5").items()
+        return Counter({case: count for case, count in expected("h5", cases).items()
                         if (case[0] == "camera.spec.ts") == (profile == "camera")})
     return Counter((file, title) for group in GROUPS[profile]
-                   for file, titles in CASES[group].items() for title in titles)
+                   for file, titles in cases[group].items() for title in titles)
 
 
 # Temporary split of the long serial integration suite until its file migration (#182).
@@ -32,16 +33,52 @@ SCAN_FILE = "tests/scans.test.ts"
 BOUNDARY = "discard revokes all access, removes stored content once and preserves quota and billing"
 
 
-def node_expected(part):
-    full = expected("node")
+def node_expected(part, cases=CASES):
+    full = expected("node", cases)
     if part == "all":
         return full
-    titles = CASES["node"][SCAN_FILE]
+    titles = cases["node"][SCAN_FILE]
     late = Counter((SCAN_FILE, title) for title in titles[titles.index(BOUNDARY):])
     early = full - late
     if part not in ("data", "node") or not early or not late or early & late or early + late != full:
         raise ValueError("Invalid or overlapping Node partitions")
     return early if part == "data" else late
+
+
+def digest(value):
+    return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def manifest(profile, part, cases=CASES):
+    suite = BROWSER_JOBS[profile].get(part)
+    if suite:
+        tests = expected(suite, cases)
+    elif part in ("data", "node"):
+        tests = node_expected(part, cases)
+    elif part == "build":
+        return {}
+    else:
+        raise ValueError("Unknown job")
+    if not tests:
+        raise ValueError("Empty test inventory")
+    result = dict(suite=suite or "node", count=tests.total(), cases=digest(sorted(tests.elements())))
+    if part == "data":
+        result["migrations"] = cases["migration"]
+    return result
+
+
+def reviewed_cases(raw):
+    cases = json.loads(raw)
+    for group, files in CASES.items():
+        if group == "migration":
+            if cases[group][:len(files)] != files:
+                raise ValueError("Missing migration rehearsal")
+            continue
+        for name, titles in files.items():
+            proposed = cases[group].get(name)
+            if not isinstance(proposed, list) or not Counter(titles) <= Counter(proposed):
+                raise ValueError(f"Missing reviewed scenario in {group}/{name}")
+    return cases
 
 
 def node_matches(cases, total, part="all"):

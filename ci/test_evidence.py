@@ -250,12 +250,18 @@ class PartTests(unittest.TestCase):
             work = Path(folder)
             output = work / "output"
             phases = evidence.required_phases("application", "build")
+            event = work / "event"
+            event.write_text(json.dumps(dict(pull_request=dict(number=1, base=dict(sha="B")))))
             with patch.dict(os.environ, GITHUB_OUTPUT=str(output), BASE_SHA="B", HEAD_SHA="H",
-                            GITHUB_SHA="M", GITHUB_RUN_ID="123"), redirect_stdout(io.StringIO()):
+                            GITHUB_SHA="M", GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1",
+                            GITHUB_REPOSITORY="example/project", GITHUB_EVENT_PATH=str(event)), redirect_stdout(io.StringIO()):
                 for expected in (False, True):
                     names = phases if expected else phases[:-1]
                     (work / "phases.tsv").write_text("".join(f"{name}\t1\t0\n" for name in names))
                     self.assertEqual(evidence.collect(work, work / str(expected), "application", 0, "build"), expected)
                     lines = [line for line in output.read_text().splitlines() if line.startswith("receipt=")]
                     self.assertEqual(len(lines), int(expected))
-                self.assertEqual(json.loads(lines[0].split("=", 1)[1]), evidence.identity("application", "build"))
+                receipt = json.loads(lines[0].split("=", 1)[1])
+                self.assertEqual(receipt, json.loads((work / "True/report.json").read_text())["receipt"])
+                self.assertEqual(receipt["inventory"]["phases"], phases)
+                self.assertEqual((receipt["pr"], receipt["attempt"], receipt["parent"]), (1, "1", "B"))
