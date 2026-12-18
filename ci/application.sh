@@ -3,6 +3,12 @@
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
 profile=${1:-application}
+part=${2:-all}
+case "$part" in
+  all|build|browser) ;;
+  data) [[ $profile != www ]] || exit 2 ;;
+  *) echo "Unexpected application job: $part" >&2; exit 2 ;;
+esac
 case "$profile" in
   application|www|h5|admin) ;;
   *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
@@ -56,7 +62,7 @@ cleanup() {
       docker stop "$project-storage" >/dev/null || status=1
     fi
   fi
-  python3 ci/evidence.py "$workdir" "${EVIDENCE_DIR:-$workdir/evidence}" "$profile" "$status" || {
+  python3 ci/evidence.py "$workdir" "${EVIDENCE_DIR:-$workdir/evidence}" "$profile" "$status" "$part" || {
     if [[ $status == 0 ]]; then status=1; fi
   }
   rm -rf -- "$workdir"
@@ -90,10 +96,13 @@ prefetch() {
     xargs -r -n1 -P2 docker pull --quiet
 }
 
-prepare_builds() {
+static_checks() {
   timed "Lint" npm run lint
   timed "Types" npm run typecheck
   timed "Storybook build" npm run build:storybook
+}
+
+app_builds() {
   if [[ $profile != www ]]; then
     timed "API build" npm run build -w @darwindex/api
   fi
@@ -127,18 +136,33 @@ echo "Application profile: $profile"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   printf '### %s (overlapping phases)\n\n| Application phase | Seconds | Exit code |\n| --- | ---: | ---: |\n' "$profile" >> "$GITHUB_STEP_SUMMARY"
 fi
-if [[ ${INSTALL_CHROMIUM:-} == 1 ]]; then
+if [[ $part != data && ${INSTALL_CHROMIUM:-} == 1 ]]; then
   timed "Chromium" playwright install --with-deps --only-shell chromium &
   browser_pid=$!
 fi
-if [[ ${GITHUB_ACTIONS:-} == true && $profile != www ]]; then
+if [[ ${GITHUB_ACTIONS:-} == true && $profile != www && $part != build ]]; then
   prefetch &
   prefetch_pid=$!
 fi
 
-timed "Contracts and design" contracts
-prepare_builds &
-build_pid=$!
+# The monolithic path is retained for local and nightly checks.
+if [[ $part == all || $part == build ]]; then
+  timed "Contracts and design" contracts
+fi
+if [[ $part == build ]]; then
+  static_checks
+  if [[ $profile == application ]]; then timed "Vercel API build" vercel_build; fi
+  if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
+  timed "Storybook examples" npm run test:storybook
+  exit 0
+fi
+if [[ $part != data ]]; then
+  (
+    if [[ $part == all ]]; then static_checks; fi
+    app_builds
+  ) &
+  build_pid=$!
+fi
 if [[ $profile != www ]]; then
   mkdir "$workdir/supabase"
   cp -R supabase/migrations "$workdir/supabase/"
@@ -150,14 +174,14 @@ if [[ $profile != www ]]; then
     wait "$prefetch_pid" || echo "Optional image prefetch missed; service startup succeeded."
   fi
 fi
-wait "$build_pid"
+if [[ -n ${build_pid:-} ]]; then wait "$build_pid"; fi
 # H5 needs the isolated anon key for guest regressions. Website tests intercept
 # player requests and only need the local H5 build for language sharing.
-if [[ $profile != admin ]]; then
+if [[ $part != data && $profile != admin ]]; then
   timed "H5 build" npm run build -w @darwindex/h5 &
   h5_pid=$!
 fi
-if [[ $profile != www ]]; then
+if [[ $part != browser && $profile != www ]]; then
   if [[ $profile == application ]]; then
     timed "Discovery fixtures" python3 ci/discovery_test.py
     timed "Browser inventory" python3 ci/inventory.py --list
@@ -168,8 +192,9 @@ if [[ $profile != www ]]; then
   timed "Guest API" node --import tsx tests/guest-api.ts
   timed "Node tests" npm test | tee "$workdir/node.tap"
 fi
+if [[ $part == data ]]; then exit 0; fi
 if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
 if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
-timed "Storybook examples" npm run test:storybook
+if [[ $part == all ]]; then timed "Storybook examples" npm run test:storybook; fi
 DARWINDEX_E2E="$profile" timed "Browser tests" npm run e2e
-if [[ $profile == application ]]; then timed "Vercel API build" vercel_build; fi
+if [[ $part == all && $profile == application ]]; then timed "Vercel API build" vercel_build; fi

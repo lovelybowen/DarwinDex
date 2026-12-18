@@ -1,0 +1,60 @@
+name: Application checks
+on:
+  workflow_call:
+    inputs:
+      part:
+        required: true
+        type: string
+      profile:
+        required: true
+        type: string
+    outputs:
+      evidence:
+        value: ${{ jobs.check.outputs.evidence }}
+      receipt:
+        value: ${{ jobs.check.outputs.receipt }}
+      artifact:
+        value: ${{ jobs.check.outputs.artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    outputs:
+      evidence: ${{ steps.suite.outputs.evidence }}
+      receipt: ${{ steps.suite.outputs.receipt }}
+      artifact: ${{ steps.upload.outputs.artifact-url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --prefer-offline
+      - name: Verify selected applications
+        id: suite
+        env:
+          EVIDENCE_DIR: ${{ runner.temp }}/evidence
+          PROFILE: ${{ inputs.profile }}
+          PART: ${{ inputs.part }}
+          INSTALL_CHROMIUM: '1'
+        run: bash ci/application.sh "$PROFILE" "$PART"
+      - name: Retain only the sanitized report and allowlisted screenshots
+        id: upload
+        if: ${{ !cancelled() && steps.suite.outputs.files != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: evidence-${{ inputs.part }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.suite.outputs.files }}
+          retention-days: 7
+          if-no-files-found: error

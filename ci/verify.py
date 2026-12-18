@@ -63,25 +63,37 @@ def scope(raw):
 
 
 def report(needs):
-    expected = REQUIRED | {"application"}
+    import os
+    from evidence import identity
+
+    parts = {"build", "data", "browser"}
+    expected = REQUIRED | parts
     if needs.keys() != expected:
         sys.exit(f"Missing or unexpected jobs: {sorted(expected ^ needs.keys())}")
-    required = REQUIRED.copy()
-    if needs["baseline"]["result"] == "success":
-        selected = json.loads(needs["baseline"]["outputs"]["scope"])
-        if selected != []:
-            if not any(selected == [profile] for profile in FRONTENDS | {"application"}):
-                sys.exit("Invalid scope")
-            required.add("application")
-    print("Required:", sorted(required))
-    failures = []
-    for job, data in needs.items():
-        result = data["result"]
-        print(f"{job}: {result}")
-        if result != "success" and not (result == "skipped" and job not in required):
-            failures.append(job)
-    if failures:
-        sys.exit(f"Verification failed: {', '.join(failures)}")
+    for name in REQUIRED:
+        if needs[name]["result"] != "success":
+            sys.exit(f"Required job failed: {name}")
+    selected = json.loads(needs["baseline"]["outputs"]["scope"])
+    if selected != [] and not any(selected == [p] for p in FRONTENDS | {"application"}):
+        sys.exit("Invalid scope")
+    links = set()
+    for part in sorted(parts):
+        job = needs[part]
+        required = bool(selected) and not (part == "data" and selected == ["www"])
+        print(f"{part}: {job['result']}")
+        if not required:
+            if job["result"] != "skipped":
+                sys.exit(f"Unexpected job: {part}")
+            continue
+        outputs = job.get("outputs", {})
+        artifact = outputs.get("artifact")
+        prefix = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}/artifacts/"
+        if (job["result"] != "success" or not artifact or artifact in links
+                or not artifact.startswith(prefix) or not artifact[len(prefix):].isdecimal()
+                or json.loads(outputs.get("receipt") or "null") != identity(selected[0], part)):
+            sys.exit(f"Missing or inconsistent evidence: {part}")
+        links.add(artifact)
+        print(f"{outputs.get('evidence', '')} · [Report]({artifact})")
 
 
 if __name__ == "__main__":

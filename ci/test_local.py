@@ -129,6 +129,19 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
                 self.assertNotIn("@darwindex/admin", result.stdout)
                 self.assertIn(f"| {code} |", result.stdout)
 
+    def test_website_parts_run_only_their_own_commands(self):
+        self.stub("node", "exit 0")
+        self.stub("npm", 'echo "$*"')
+        self.stub("python3", '[[ $1 == ci/evidence.py ]]')
+        for part in ("build", "browser", "data", "bogus"):
+            result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www", part],
+                                    cwd=self.root, text=True, capture_output=True, env={"PATH": "/usr/bin:/bin"})
+            self.assertEqual(result.returncode, 0 if part in ("build", "browser") else 2)
+            for name in ("lint", "typecheck", "build:storybook", "test:storybook"):
+                self.assertEqual(f"run {name}" in result.stdout, part == "build")
+            for name in ("build -w @darwindex/www", "build -w @darwindex/h5", "e2e"):
+                self.assertEqual(f"run {name}" in result.stdout, part == "browser")
+
 
 class LocalTierTests(unittest.TestCase):
     def test_full_diff_selects_tier_and_manual_escalation(self):

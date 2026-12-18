@@ -93,6 +93,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(report["guest_matches"], ["capture-zh"])
         self.assertEqual(report["failures"], ["capture.spec.ts:23"])
 
+    def test_duplicate_attachment_and_guest_marker_fail(self):
+        self.result["attachments"].append(self.result["attachments"][-1])
+        self.assertIn("duplicate screenshot", self.collect(False)["browser"]["failures"])
+        self.spec["file"] = "capture.spec.ts"
+        self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")] * 2)
+        self.assertIn("duplicate guest snapshot", evidence.browser_results(self.raw, "h5", self.out)["failures"])
+
+    def test_broken_browser_json_retains_safe_failure(self):
+        self.data.write_text('{"private"')
+        self.assertFalse(evidence.collect(self.root, self.out, "www", 1))
+        report = (self.out / "report.json").read_text()
+        self.assertNotIn("private", report)
+        self.assertIn("browser inventory", json.loads(report)["missing"])
+
     def test_absent_attachment_blocks_green_run(self):
         removed = self.result["attachments"].pop()
         self.assertIn(removed["name"], self.collect(False)["missing"])
@@ -191,3 +205,52 @@ class EvidenceTests(unittest.TestCase):
             self.spec["file"] = file
             report = evidence.browser_results(self.raw, "admin", self.out)
             self.assertEqual(report["failures"], [f"{public}:23"])
+
+
+class PartTests(unittest.TestCase):
+    def test_each_phase_required_once_and_terminal_failure_blocks(self):
+        for profile in evidence.PROFILES:
+            for part in ("build", "browser", "data"):
+                if part == "data" and profile == "www":
+                    continue
+                with self.subTest(profile=profile, part=part):
+                    def check(phases):
+                        node = {"tests": 1, "pass": 1, "skipped": 0, "fail": 0} if part == "data" else None
+                        browser = None
+                        if part == "browser":
+                            browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],
+                                           screenshots=[n + ".png" for n in evidence.entries(profile)],
+                                           guest_matches=sorted(evidence.GUEST))
+                        return evidence.check_results(profile, node, browser, phases, part)
+
+                    rows = [dict(name=n, exit_code=0) for n in evidence.required_phases(profile, part)]
+                    self.assertEqual(check(rows), ([], []))
+                    for i in range(len(rows)):
+                        self.assertTrue(check(rows[:i] + rows[i+1:])[1])
+                        self.assertTrue(check(rows + [rows[i]])[1])
+                    rows[-1]["exit_code"] = 1
+                    self.assertTrue(check(rows)[0])
+
+    def test_partition_has_disjoint_suites(self):
+        self.assertEqual(evidence.required_phases("application", "data"), [
+            "Supabase and storage startup", "Discovery fixtures", "Browser inventory", "Generated database types",
+            "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"])
+        self.assertCountEqual(evidence.required_phases("application", "browser"), [
+            "Supabase and storage startup", "H5 build", "API build", "Website build", "Admin build", "Browser tests"])
+        for node, browser in (({}, None), (None, {})):
+            self.assertIn("unexpected suite", evidence.check_results("www", node, browser, [], "build")[1])
+
+    def test_receipt_requires_validated_build(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            output = work / "output"
+            phases = evidence.required_phases("application", "build")
+            with patch.dict(os.environ, GITHUB_OUTPUT=str(output), BASE_SHA="B", HEAD_SHA="H",
+                            GITHUB_SHA="M", GITHUB_RUN_ID="123"), redirect_stdout(io.StringIO()):
+                for expected in (False, True):
+                    names = phases if expected else phases[:-1]
+                    (work / "phases.tsv").write_text("".join(f"{name}\t1\t0\n" for name in names))
+                    self.assertEqual(evidence.collect(work, work / str(expected), "application", 0, "build"), expected)
+                    lines = [line for line in output.read_text().splitlines() if line.startswith("receipt=")]
+                    self.assertEqual(len(lines), int(expected))
+                self.assertEqual(json.loads(lines[0].split("=", 1)[1]), evidence.identity("application", "build"))
