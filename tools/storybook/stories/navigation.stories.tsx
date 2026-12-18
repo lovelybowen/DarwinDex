@@ -1,17 +1,49 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Handheld } from '../../../apps/h5/app/_ui/handheld'
-import { PlayerNavigation, ScanKey, StatusDisplay } from '../../../apps/h5/app/_ui/navigation'
+import {
+  CardNavigation,
+  PlayerNavigation,
+  ScanKey,
+  StatusDisplay,
+} from '../../../apps/h5/app/_ui/navigation'
 import appCss from '../../../apps/h5/app/global.css?inline'
 
 // H103 scanner.tsx, H115 dex.tsx and H126 profile.tsx. Synthetic balances and account data.
-type Example = { english: boolean; state: 'ready' | 'busy' | 'interrupted' }
+type Example = { english: boolean; state: 'ready' | 'busy' | 'interrupted' | 'card' }
 function Navigation({ english, state }: Example) {
   const [current, select] = useState<'dex' | 'profile' | undefined>()
+  const [reading, setReading] = useState(state === 'card')
   const busy = state === 'busy'
   const interrupted = state === 'interrupted'
   const section = busy ? 'profile' : current
   const tr = (zh: string, en: string) => (english ? en : zh)
+  // H119 dex-reader.tsx and the saved state in pending-card.tsx.
+  if (reading)
+    return (
+      <Handheld
+        english={english}
+        title={tr('我的卡片', 'MY CARD')}
+        secondary={
+          <CardNavigation
+            english={english}
+            shareDescriptionId="share-note"
+            dex={() => {
+              select('dex')
+              setReading(false)
+            }}
+          >
+            <StatusDisplay>
+              {tr('家猫', 'Domestic Cat')}
+              <strong>{tr('1 张卡', '1 CARD')}</strong>
+            </StatusDisplay>
+          </CardNavigation>
+        }
+        primary={<ScanKey english={english} again scan={() => setReading(false)} />}
+      >
+        <p id="share-note">{tr('分享暂不可用。', 'Sharing is unavailable.')}</p>
+      </Handheld>
+    )
   const title =
     section === 'profile'
       ? tr('个人资料', 'PROFILE')
@@ -74,3 +106,5 @@ export const English: Story = { args: { english: true, state: 'ready' } }
 export const Chinese: Story = { args: { english: false, state: 'ready' } }
 export const Busy: Story = { args: { english: true, state: 'busy' } }
 export const Interrupted: Story = { args: { english: false, state: 'interrupted' } }
+export const CardEnglish: Story = { args: { english: true, state: 'card' } }
+export const CardChinese: Story = { args: { english: false, state: 'card' } }

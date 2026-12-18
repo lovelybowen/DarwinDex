@@ -116,7 +116,7 @@ export function PendingCard({
       title={title}
       secondary={
         copies ? (
-          <CardNavigation english={english} unread dex={dex}>
+          <CardNavigation shareDescriptionId="pending-actions" english={english} unread dex={dex}>
             <StatusDisplay>
               {name}
               <strong>{tr(copies + '\u00a0张卡', copies + (copies === 1 ? ' CARD' : ' CARDS'))}</strong>

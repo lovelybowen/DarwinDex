@@ -148,7 +148,12 @@ function Opened({
       english={english}
       title={tr('我的卡片', 'MY CARD')}
       secondary={
-        <CardNavigation english={english} unread={unread} dex={back}>
+        <CardNavigation
+          shareDescriptionId="pending-actions"
+          english={english}
+          unread={unread}
+          dex={back}
+        >
           <StatusDisplay className={s.position}>
             <span>{name}</span>
             {card.next && card.previous ? (
