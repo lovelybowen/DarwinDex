@@ -1,4 +1,5 @@
 """Exercise local configuration without a running Docker daemon or credentials."""
+import fcntl
 import hashlib
 import json
 import subprocess
@@ -76,8 +77,6 @@ class ApplicationChecks(unittest.TestCase):
         ])
 
     def test_shared_lock_delays_local_checks_until_release(self):
-        import fcntl
-
         self.stub("npm", "exit 17")
         self.stub("python3", "exit 0")
         with (self.root / "darwindex-application.lock").open("w") as lock:
@@ -134,7 +133,7 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
         self.stub("npm", 'echo "$* $DARWINDEX_E2E"')
         self.stub("python3", 'if [[ $1 != ci/evidence.py ]]; then exec /usr/bin/python3 "$@"; fi')
 
-    def test_browser_jobs_build_only_their_own_apps_and_never_share_services(self):
+    def stub_browser_services(self):
         self.stub_browser()
         (self.root / "supabase/migrations").mkdir(parents=True)
         (self.root / "supabase/config.toml").touch()
@@ -142,6 +141,30 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
         (self.root / "tests/local.sh").write_text('echo "$1 $2"\n')
         self.stub("supabase", "exit 0")
         self.stub("docker", "exit 1")
+
+    def test_running_stale_application_stops_its_project_before_recording_failure(self):
+        self.stub_browser_services()
+        self.stub("git", '''case "$2" in
+  --git-common-dir) echo . ;;
+  HEAD|origin/master) echo "$2" ;;
+esac
+if [[ $1 == status && -f dirty ]]; then echo '?? dirty'; fi''')
+        self.stub("npm", "touch dirty")
+        self.stub("supabase", 'echo "$*"')
+        self.stub("python3", '''if [[ $1 == ci/evidence.py ]]; then echo "evidence $5"; else exec /usr/bin/python3 "$@"; fi''')
+        with (self.root / "darwindex-application.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            result = subprocess.run(["bash", "ci/application.sh", "application", "browser"],
+                                    cwd=self.root, pass_fds=[lock.fileno()], text=True, capture_output=True,
+                                    env={"PATH": "/usr/bin:/bin", "HEAD_SHA": "HEAD", "BASE_SHA": "origin/master",
+                                         "DARWINDEX_APPLICATION_LOCK": str(lock.fileno())}, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        lines = result.stdout.splitlines()
+        project, = [Path(line.split()[1]).name.lower() for line in lines if line.startswith("--start ")]
+        self.assertEqual(lines[-2:], [f"stop --project-id {project} --no-backup", "evidence 1"])
+
+    def test_browser_jobs_build_only_their_own_apps_and_never_share_services(self):
+        self.stub_browser_services()
         projects = set()
         for part, suite, apps in [("camera", "camera", ["api", "h5"]),
                                   ("browser", "player", ["api", "www", "h5"]),
@@ -173,28 +196,34 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
 
 
 class LocalTierTests(unittest.TestCase):
-    def test_full_diff_selects_tier_and_manual_escalation(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = self.root = Path(tmp.name) / "repo"
+        root.mkdir()
 
-            def git(*args):
-                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=ci@example.test",
-                                "-c", "commit.gpgsign=false", *args], cwd=root, check=True)
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=ci@example.test",
+                            "-c", "commit.gpgsign=false", *args], cwd=root, check=True)
 
-            git("init", "-q")
-            (root / "ci").mkdir()
-            (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
-            (root / "ci/baseline.sh").write_text('echo baseline\n')
-            (root / "ci/local_report.py").write_bytes(Path("ci/local_report.py").read_bytes())
-            for name in ("evidence.py", "inventory.py", "test-cases.json", "local_event.py"):
-                (root / "ci" / name).write_bytes((Path("ci") / name).read_bytes())
-            (root / "ci/application.sh").write_text('''echo "full $1"
+        git("init", "-q")
+        (root / "ci").mkdir()
+        (root / ".gitignore").write_text("__pycache__/\nnode_modules/\n.env*\n")
+        (root / "ci/baseline.sh").write_text('echo baseline\n')
+        for name in ("evidence.py", "inventory.py", "test-cases.json", "local_event.py",
+                     "verify.py", "local_scope.py", "local_report.py", "application_lock.sh"):
+            (root / "ci" / name).write_bytes((Path("ci") / name).read_bytes())
+        (root / "ci/application.sh").write_text('''set -euo pipefail
+source ci/application_lock.sh
+acquire_application_lock
+echo "full $1"
+if [[ -n ${PAUSE:-} ]]; then read -r; fi
 mkdir "$EVIDENCE_DIR"
 PYTHONPATH=ci python3 - <<'PYTHON'
 import evidence, inventory, json, os
 from pathlib import Path
 count = inventory.expected("node").total()
-report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
+report = dict(profile="application", part="all", head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
               run=None, merge=None, passed=True, exit_code=0, missing=[],
               migrations=inventory.CASES["migration"],
               node=dict(tests=count, **{"pass":count}, fail=0, skipped=0),
@@ -208,75 +237,173 @@ report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.enviro
 PYTHON
 [[ ! -f .git/fail ]]
 ''')
-            for name in ("npm", "node"):
-                binary = root / name
-                binary.write_text('#!/bin/bash\necho "$*"\n')
-                binary.chmod(0o755)
+        for name in ("npm", "node"):
+            binary = root / name
+            binary.write_text('#!/bin/bash\necho "$*"\n')
+            binary.chmod(0o755)
+        git("add", ".")
+        git("commit", "-qm", "base")
+        git("update-ref", "refs/remotes/origin/master", "HEAD")
+
+        self.git = git
+        self.command = ["bash", Path("ci/local.sh").resolve()]
+        self.env = {"PATH": f"{root}:/usr/bin:/bin"}
+        self.cache = root / ".git/darwindex-full.json"
+
+    def local(self, *args, issue="", **env):
+        return subprocess.run([*self.command, *args], cwd=self.root,
+                              env={**self.env, "DARWINDEX_ISSUE": issue, **env},
+                              text=True, capture_output=True, check=True, timeout=10).stdout
+
+    def test_offline_delivery_leaves_integration_to_ci_unless_escalated(self):
+        (self.root / "ci/timing.py").touch()
+        self.git("add", ".")
+        self.git("commit", "-qm", "read-only report")
+        output = self.local()
+        self.assertIn("Baseline complete", output)
+        self.assertNotIn("full application", output)
+        self.git("commit", "--allow-empty", "-qm", "Verification-Risk: full")
+        self.assertIn("full application", self.local())
+
+    def test_full_diff_selects_tier_and_manual_escalation(self):
+        root, git, run = self.root, self.git, self.local
+        for path, expected in [("README.md", "Baseline complete"), ("apps/www/app/x.tsx", "run typecheck"),
+                               ("apps/api/src/x.ts", "full application")]:
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
             git("add", ".")
-            git("commit", "-qm", "base")
-            git("update-ref", "refs/remotes/origin/master", "HEAD")
+            git("commit", "-qm", "change")
+            output = run()
+            self.assertIn("baseline", output)
+            self.assertIn(expected, output)
+            if path.startswith("apps/www"):
+                self.assertNotIn("full application", output)
+                self.assertIn("full application", run("--full"))
+                evidence = root.parent / "evidence"
+                self.assertIn("full application", run("--reuse", EVIDENCE_DIR=evidence))
+                self.assertTrue((evidence / "report.json").is_file())
 
-            def run(*args, issue=""):
-                return subprocess.run(["bash", Path("ci/local.sh").resolve(), *args], cwd=root,
-                                      env={"PATH": f"{root}:/usr/bin:/bin", "DARWINDEX_ISSUE": issue},
-                                      text=True, capture_output=True, check=True).stdout
+        events = root / ".git/darwindex-239.jsonl"
+        self.assertFalse(events.exists())
+        self.assertIn("Reused full", run("--full", "--reuse", issue="239"))
+        start, end = [json.loads(line) for line in events.read_text().splitlines()]
+        self.assertEqual((start["issue"], start["event"], end["event"], end["result"]),
+                         (239, "local_start", "local_end", 0))
+        self.assertEqual(start["head"], end["head"])
+        self.assertGreaterEqual(end["elapsed_ms"], 0)
+        self.assertIn("Reused full", run("--full", "--reuse", issue="../bad"))
 
-            for path, expected in [("README.md", "Baseline complete"), ("apps/www/app/x.tsx", "run typecheck"),
-                                   ("apps/api/src/x.ts", "full application")]:
-                target = root / path
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.touch()
-                git("add", ".")
-                git("commit", "-qm", "change")
-                output = run()
-                self.assertIn("baseline", output)
-                self.assertIn(expected, output)
-                if path.startswith("apps/www"):
-                    self.assertNotIn("full application", output)
-                    self.assertIn("full application", run("--full"))
+        hit = run("--full", "--reuse")
+        self.assertIn("baseline", hit)
+        self.assertIn("Reused full", hit)
+        self.assertNotIn("full application", hit)
+        git("update-ref", "refs/remotes/origin/master", "HEAD^")
+        self.assertIn("full application", run("--reuse"))
+        git("commit", "--allow-empty", "-qm", "new head")
+        self.assertIn("full application", run("--reuse"))
+        cache = self.cache
+        cache.write_text(cache.read_text() + " ")
+        self.assertIn("full application", run("--reuse"))
+        for section, invalid in [("browser", {"unexpected": 1}), ("browser", {"expected": -1}),
+                                 ("browser", {"expected": 1}), ("node", {"tests": 1, "pass": 1}),
+                                 ("node", {"tests": -1, "pass": -1})]:
+            broken = json.loads(cache.read_bytes())
+            broken[section].update(invalid)
+            cache.write_text(json.dumps(broken))
+            cache.with_suffix(".sha256").write_text(hashlib.sha256(cache.read_bytes()).hexdigest())
+            self.assertIn("full application", run("--reuse"))
+        cache.unlink()
+        self.assertIn("full application", run("--reuse"))
+        fail = root / ".git/fail"
+        fail.touch()
+        with self.assertRaises(subprocess.CalledProcessError):
+            run("--full", issue="239")
+        self.assertNotEqual(json.loads(events.read_text().splitlines()[-1])["result"], 0)
+        fail.unlink()
+        self.assertIn("full application", run("--reuse"))
+        self.assertIn("Reused full", run("--reuse"))
 
-            events = root / ".git/darwindex-239.jsonl"
-            self.assertFalse(events.exists())
-            self.assertIn("Reused full", run("--full", "--reuse", issue="239"))
-            start, end = [json.loads(line) for line in events.read_text().splitlines()]
-            self.assertEqual((start["issue"], start["event"], end["event"], end["result"]),
-                             (239, "local_start", "local_end", 0))
-            self.assertEqual(start["head"], end["head"])
-            self.assertGreaterEqual(end["elapsed_ms"], 0)
-            self.assertIn("Reused full", run("--full", "--reuse", issue="../bad"))
+        # Direct full run fails at contract setup in this stub checkout.
+        direct = subprocess.run(["bash", Path("ci/application.sh").resolve()], cwd=root,
+                                env={"PATH": f"{root}:/usr/bin:/bin"}, capture_output=True)
+        self.assertNotEqual(direct.returncode, 0)
+        self.assertIn("full application", run("--reuse"))
 
-            hit = run("--full", "--reuse")
-            self.assertIn("baseline", hit)
-            self.assertIn("Reused full", hit)
-            self.assertNotIn("full application", hit)
-            git("update-ref", "refs/remotes/origin/master", "HEAD^")
-            self.assertIn("full application", run("--reuse"))
-            git("commit", "--allow-empty", "-qm", "new head")
-            self.assertIn("full application", run("--reuse"))
-            cache = root / ".git/darwindex-full.json"
-            cache.write_text(cache.read_text() + " ")
-            self.assertIn("full application", run("--reuse"))
-            for section, invalid in [("browser", {"unexpected": 1}), ("browser", {"expected": -1}),
-                                     ("browser", {"expected": 1}), ("node", {"tests": 1, "pass": 1}),
-                                     ("node", {"tests": -1, "pass": -1})]:
-                broken = json.loads(cache.read_bytes())
-                broken[section].update(invalid)
-                cache.write_text(json.dumps(broken))
-                cache.with_suffix(".sha256").write_text(hashlib.sha256(cache.read_bytes()).hexdigest())
-                self.assertIn("full application", run("--reuse"))
-            cache.unlink()
-            self.assertIn("full application", run("--reuse"))
-            fail = root / ".git/fail"
-            fail.touch()
-            with self.assertRaises(subprocess.CalledProcessError):
-                run("--full", issue="239")
-            self.assertNotEqual(json.loads(events.read_text().splitlines()[-1])["result"], 0)
-            fail.unlink()
-            self.assertIn("full application", run("--reuse"))
-            self.assertIn("Reused full", run("--reuse"))
+    def test_reuse_tracks_environment_and_installed_inputs_only(self):
+        self.local("--full")
 
-            # Direct full run fails at contract setup in this stub checkout.
-            direct = subprocess.run(["bash", Path("ci/application.sh").resolve()], cwd=root,
-                                    env={"PATH": f"{root}:/usr/bin:/bin"}, capture_output=True)
-            self.assertNotEqual(direct.returncode, 0)
-            self.assertIn("full application", run("--reuse"))
+        def run(**env):
+            return self.local("--full", "--reuse", **env)
+
+        self.assertIn("Reused full", run(UNRELATED="ignored"))
+        options = {"NODE_OPTIONS": "--conditions=private-value"}
+        self.assertIn("full application", run(**options))
+        self.assertNotIn("private-value", self.cache.read_text())
+        modules = self.root / "node_modules"
+        (modules / ".cache").mkdir(parents=True)
+        (modules / ".cache/build").touch()
+        self.assertIn("Reused full", run(**options))
+        dependency = modules / "dependency.js"
+        dependency.write_text("v1")
+        self.assertIn("full application", run(**options))
+        dependency.write_text("v2")
+        self.assertIn("full application", run(**options))
+        (self.root / ".env.local").write_text("NEXT_PUBLIC_TEST=1")
+        self.assertIn("full application", run(**options))
+
+    def test_stale_waiter_cannot_run_or_invalidate_current_report(self):
+        other = self.root.parent / "other"
+        self.git("worktree", "add", "-q", "--detach", other, "HEAD")
+        common = subprocess.check_output(["git", "rev-parse", "--git-common-dir"], cwd=other, text=True).strip()
+        with (other / common / "darwindex-application.lock").open("w") as lock:
+            for change in ("head", "base", "dirty"):
+                with self.subTest(change=change):
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    with subprocess.Popen([*self.command, "--full", "--reuse"], cwd=self.root, env=self.env,
+                                          text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+                        try:
+                            self.assertTrue(any("Waiting for another" in line for line in run.stdout))
+                            if change == "head":
+                                self.git("commit", "--allow-empty", "-qm", "replacement")
+                            elif change == "base":
+                                self.git("update-ref", "refs/remotes/origin/master", "HEAD")
+                            else:
+                                (self.root / "dirty").touch()
+                            self.cache.write_text("newer report")
+                        finally:
+                            fcntl.flock(lock, fcntl.LOCK_UN)
+                        output, error = run.communicate(timeout=10)
+                        self.assertNotEqual(run.returncode, 0, error)
+                        self.assertNotIn("full application", output)
+                        self.assertEqual(self.cache.read_text(), "newer report")
+
+    def test_direct_report_waiter_cannot_invalidate_a_new_candidate(self):
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+        env = dict(self.env, HEAD_SHA=head, BASE_SHA=head, EVIDENCE_DIR=self.root.parent / "report")
+        command = ["bash", Path("ci/application.sh").resolve(), "application", "build"]
+        with (self.root / ".git/darwindex-application.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with subprocess.Popen(command, cwd=self.root, env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+                try:
+                    self.assertIn("Waiting for another", run.stdout.readline())
+                    self.git("commit", "--allow-empty", "-qm", "new candidate")
+                    self.cache.write_text("newer report")
+                finally:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+                output, error = run.communicate(timeout=10)
+                self.assertNotEqual(run.returncode, 0, error)
+                self.assertNotIn("Application profile", output)
+                self.assertEqual(self.cache.read_text(), "newer report")
+
+    def test_running_candidate_cannot_publish_after_commit_changes(self):
+        with subprocess.Popen([*self.command, "--full"], cwd=self.root, env={**self.env, "PAUSE": "1"},
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as run:
+            self.assertTrue(any("full application" in line for line in run.stdout))
+            self.git("commit", "--allow-empty", "-qm", "replacement")
+            _, error = run.communicate("\n", timeout=10)
+            self.assertNotEqual(run.returncode, 0, error)
+        self.assertFalse(self.cache.exists())
+        self.assertIn("full application", self.local("--full", "--reuse"))
+        self.assertIn("Reused full", self.local("--full", "--reuse"))
