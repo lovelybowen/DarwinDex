@@ -114,13 +114,13 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | 4 H5 | [AR07 · 让取景、图鉴和个人资料共用掌机导航](https://github.com/lovelybowen/DarwinDex/issues/168) | [03](#uat-03)、[15](#uat-15)、[26](#uat-26)、[38](#uat-38) |
 | 4 H5 | [AR08 · 分离 H5 登录、会话与页面组装](https://github.com/lovelybowen/DarwinDex/issues/169) | [02](#uat-02)、[30](#uat-30)、[32](#uat-32)、[38](#uat-38) |
 | 4 H5 | [AR09 · 归组个体卡详情、稀有度与私人缩略图](https://github.com/lovelybowen/DarwinDex/issues/170) | [15](#uat-15)、[16](#uat-16)、[18](#uat-18)、[29](#uat-29) |
-| 4 H5 | [AR10 · 归组图鉴、个人资料和普通弹窗](https://github.com/lovelybowen/DarwinDex/issues/171) | [15](#uat-15)、[18](#uat-18)、[26](#uat-26)、[38](#uat-38) |
+| 4 H5 | [AR10 · 归组图鉴、个人资料和普通弹窗](https://github.com/lovelybowen/DarwinDex/issues/171) | [15](#uat-15)、[17](#uat-17)、[18](#uat-18)、[26](#uat-26)、[38](#uat-38) |
 | 4 H5 | [AR11 · 把待收藏回执处理从扫描流程分离](https://github.com/lovelybowen/DarwinDex/issues/172) | [05](#uat-05)、[07](#uat-07)、[11](#uat-11)、[12](#uat-12)、[37](#uat-37) |
 | 4 H5 | [AR12 · 归组取景、等待和本机扫描恢复](https://github.com/lovelybowen/DarwinDex/issues/173) | [03](#uat-03)、[04](#uat-04)、[10](#uat-10)、[14](#uat-14)、[27](#uat-27)、[30](#uat-30) |
 | 5 官网与后台 | [AR13 · 归组官网导航与静态演示](https://github.com/lovelybowen/DarwinDex/issues/174) | [01](#uat-01)、[24](#uat-24)、[32](#uat-32) |
 | 5 官网与后台 | [AR14 · 归组后台登录和独立会话](https://github.com/lovelybowen/DarwinDex/issues/175) | [02](#uat-02)、[33](#uat-33)、[39](#uat-39) |
 | 6 后端 | [AR15 · 分离玩家、管理、内部任务与游客入口](https://github.com/lovelybowen/DarwinDex/issues/176) | [02](#uat-02)、[30](#uat-30)、[33](#uat-33)、[39](#uat-39) |
-| 6 后端 | [AR16 · 按玩家资料拆出第一组后端路由](https://github.com/lovelybowen/DarwinDex/issues/177) | [02](#uat-02)、[15](#uat-15)、[18](#uat-18)、[26](#uat-26) |
+| 6 后端 | [AR16 · 按玩家资料拆出第一组后端路由](https://github.com/lovelybowen/DarwinDex/issues/177) | [02](#uat-02)、[15](#uat-15)、[17](#uat-17)、[18](#uat-18)、[26](#uat-26) |
 | 6 后端 | [AR17 · 集中待收藏裁决与到期补结算的调用](https://github.com/lovelybowen/DarwinDex/issues/178) | [05](#uat-05)、[07](#uat-07)、[08](#uat-08)、[11](#uat-11)、[12](#uat-12) |
 | 6 后端 | [AR18 · 迁移图鉴、成长与个体卡私有读取](https://github.com/lovelybowen/DarwinDex/issues/179) | [15](#uat-15)、[16](#uat-16)、[26](#uat-26)、[29](#uat-29) |
 | 6 后端 | [AR19 · 归组扫描受理、次数与任务派发](https://github.com/lovelybowen/DarwinDex/issues/180) | [03](#uat-03)、[04](#uat-04)、[09](#uat-09)、[10](#uat-10)、[13](#uat-13)、[14](#uat-14)、[30](#uat-30) |
