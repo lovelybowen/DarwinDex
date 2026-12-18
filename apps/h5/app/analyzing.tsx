@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { prefersChinese } from '@darwindex/design/language'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
+import { StatusDisplay } from './_ui/navigation'
 import { Guide } from './guide'
 import { objectPosition } from './camera'
 import type { Props } from './scanner'
@@ -91,7 +92,7 @@ export function Analyzing({
       blocked={checking}
       secondary={
         <nav className={s.progress}>
-          <div className={s.display} role="status">
+          <StatusDisplay live className={s.estimate}>
             {english ? 'EST. PROGRESS' : '预计进度'}
             <strong>{estimate}</strong>
             {!checking && !hidden && !options && (
@@ -99,7 +100,7 @@ export function Analyzing({
                 <i style={{ width: estimate }} />
               </span>
             )}
-          </div>
+          </StatusDisplay>
         </nav>
       }
       primary={

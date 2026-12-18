@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
 import cardStyles from './pending-card.module.css'
 import s from './species-map.module.css'
 

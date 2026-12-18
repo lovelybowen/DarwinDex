@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './player-session'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
 import { Fox } from './sign-in-content'
-import { Icon } from './viewfinder'
+import { Icon } from './_ui/icon'
 import { DexReader } from './dex-reader'
 import { tiers } from './card-details'
 import {

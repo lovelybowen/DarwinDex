@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { api } from './player-session'
-import { Handheld } from './handheld'
-import { Icon } from './viewfinder'
+import { Handheld } from './_ui/handheld'
+import { CardNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
 import { CardContent, useAsset } from './card-details'
-import scanner from './scanner.module.css'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']
@@ -149,18 +148,13 @@ function Opened({
       english={english}
       title={tr('我的卡片', 'MY CARD')}
       secondary={
-        <nav className={scanner.nav}>
-          <button
-            data-key="side"
-            type="button"
-            onClick={back}
-            className={unread ? scanner.unread : undefined}
-            aria-description={unread ? tr('有新收藏', 'New collection') : undefined}
-          >
-            <Icon name="grid" />
-            {tr('图鉴', 'DEX')}
-          </button>
-          <div className={scanner.display + ' ' + s.position}>
+        <CardNavigation
+          shareDescriptionId="pending-actions"
+          english={english}
+          unread={unread}
+          dex={back}
+        >
+          <StatusDisplay className={s.position}>
             <span>{name}</span>
             {card.next && card.previous ? (
               <div>
@@ -185,19 +179,10 @@ function Opened({
             ) : (
               <strong>{tr('1 张卡', '1 CARD')}</strong>
             )}
-          </div>
-          <button data-key="side" type="button" disabled aria-describedby="pending-actions">
-            <Icon name="share" />
-            {tr('分享', 'SHARE')}
-          </button>
-        </nav>
+          </StatusDisplay>
+        </CardNavigation>
       }
-      primary={
-        <button data-key="main" onClick={scan}>
-          <Icon name="camera" />
-          {tr('再次扫描', 'SCAN AGAIN')}
-        </button>
-      }
+      primary={<ScanKey english={english} scan={scan} again />}
     >
       {returnToRare && (
         <button type="button" className={s.backToRare} onClick={returnToRare}>

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
 import type { Receipt } from './collection-client'
 import { ScanResult } from './scan-result'
-import { Handheld } from './handheld'
-import { Icon } from './viewfinder'
+import { Handheld } from './_ui/handheld'
+import { PlayerNavigation, StatusDisplay } from './_ui/navigation'
+import { Icon } from './_ui/icon'
 import { objectPosition, useCamera } from './camera'
 import form from './sign-in.module.css'
 import s from './scanner.module.css'
@@ -92,34 +93,21 @@ export function Scanner({
     </span>
   )
   const navigation = (
-    <nav className={s.nav}>
-      <button
-        type="button"
-        data-key="side"
-        onClick={() => leave('dex')}
-        className={stateInfo.unread ? s.unread : undefined}
-        aria-description={stateInfo.unread ? tr('有新收藏', 'New collection') : undefined}
-      >
-        <svg aria-hidden viewBox="0 0 20 20">
-          <path d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z" />
-        </svg>
-        {tr('图鉴', 'DEX')}
-      </button>
-      <div className={s.display} role="status" data-large={remaining >= 100}>
+    <PlayerNavigation
+      english={english}
+      unread={stateInfo.unread}
+      dex={() => leave('dex')}
+      profile={() => leave('profile')}
+    >
+      <StatusDisplay live large={remaining >= 100}>
         {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
         <strong>
           {extraRemaining > 0
             ? tr(`${remaining} 次`, `${remaining} ${remaining === 1 ? 'SCAN' : 'SCANS'}`)
             : `${remaining}/${allowance}`}
         </strong>
-      </div>
-      <button type="button" data-key="side" onClick={() => leave('profile')}>
-        <svg aria-hidden viewBox="0 0 20 20">
-          <path d="M7 1h6v2h2v6h-2v2H7V9H5V3h2zM4 12h12v2h2v5H2v-5h2z" />
-        </svg>
-        {tr('个人资料', 'PROFILE')}
-      </button>
-    </nav>
+      </StatusDisplay>
+    </PlayerNavigation>
   )
   if (outcome)
     return (

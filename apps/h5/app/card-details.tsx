@@ -4,8 +4,8 @@ import type { components } from '@darwindex/contracts/player'
 import { useProfile } from './profile-client'
 import { api } from './player-session'
 import { Guide, type GuideData } from './guide'
-import { Handheld } from './handheld'
-import scanner from './scanner.module.css'
+import { Handheld } from './_ui/handheld'
+import { ControlPanel, StatusDisplay } from './_ui/navigation'
 import s from './pending-card.module.css'
 
 type Card = components['schemas']['PendingCard']
@@ -232,20 +232,20 @@ export function CardContent({
               english={english}
               title={original ? source : picture}
               secondary={
-                <nav className={scanner.nav}>
+                <ControlPanel>
                   <button data-key="side" aria-pressed={!original} onClick={() => setPanel('art')}>
                     <CardIcon kind="art" />
                     {picture}
                   </button>
-                  <div className={scanner.display}>
+                  <StatusDisplay>
                     {tr('查看', 'VIEW')}
                     <strong>{original ? '2/2' : '1/2'}</strong>
-                  </div>
+                  </StatusDisplay>
                   <button data-key="side" aria-pressed={original} onClick={() => setPanel('photo')}>
                     <CardIcon kind="camera" />
                     {source}
                   </button>
-                </nav>
+                </ControlPanel>
               }
               primary={
                 <button data-key="neutral" onClick={close}>

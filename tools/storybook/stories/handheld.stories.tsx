@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Handheld } from '../../../apps/h5/app/handheld'
+import { Handheld } from '../../../apps/h5/app/_ui/handheld'
 import { Mail, Policy } from '../../../apps/h5/app/sign-in-content'
 import appCss from '../../../apps/h5/app/global.css?inline'
 

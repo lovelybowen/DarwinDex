@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
+import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
 import { api } from './player-session'
 import { Avatar, AvatarPicker, Nickname, RareCards } from './profile-edit'
 import { useProfile, type ProfileData } from './profile-client'
-import { Icon } from './viewfinder'
-import scanner from './scanner.module.css'
+import { Icon } from './_ui/icon'
 import s from './profile.module.css'
 
 type Summary = components['schemas']['GrowthSummary']
@@ -315,34 +315,21 @@ export function Profile({
       title={tr('个人资料', 'PROFILE')}
       blocked={failed}
       secondary={
-        <nav className={scanner.nav}>
-          <button
-            type="button"
-            data-key="side"
-            disabled={busy}
-            className={data?.unread ? scanner.unread : undefined}
-            aria-description={data?.unread ? tr('有新收藏', 'New collection') : undefined}
-            onClick={dex}
-          >
-            <Icon name="grid" />
-            {tr('图鉴', 'DEX')}
-          </button>
-          <div className={scanner.display}>
+        <PlayerNavigation
+          english={english}
+          current="profile"
+          unread={data?.unread}
+          dex={dex}
+          profile={reload}
+          busy={busy}
+        >
+          <StatusDisplay>
             {tr('等级', 'LEVEL')}
             <strong>{data ? 'LV.\u00a0' + data.level : '—'}</strong>
-          </div>
-          <button type="button" data-key="side" aria-current="page" disabled={busy} onClick={reload}>
-            <Icon name="profile" />
-            {tr('个人资料', 'PROFILE')}
-          </button>
-        </nav>
+          </StatusDisplay>
+        </PlayerNavigation>
       }
-      primary={
-        <button data-key="main" type="button" disabled={busy} onClick={scan}>
-          <Icon name="camera" />
-          {tr('扫描', 'SCAN')}
-        </button>
-      }
+      primary={<ScanKey english={english} scan={scan} busy={busy} />}
     >
       <section className={s.profile}>
         <div className={s.panel}>

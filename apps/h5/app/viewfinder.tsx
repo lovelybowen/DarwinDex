@@ -1,25 +1,3 @@
-const paths = {
-  spark: 'M8 1h4v4h2v3h5v4h-5v3h-2v4H8v-4H6v-3H1V8h5V5h2z',
-  gem: 'M4 2h12v2h2v3h2v2h-2v2h-2v2h-2v2h-2v3H8v-3H6v-2H4v-2H2V9H0V7h2V4h2zM7 5v2H5v2h2v2h2v2h2v-2h2V9h2V7h-2V5z',
-  warning: 'M8 1h4v3h2v3h2v4h2v3h2v4H0v-4h2v-3h2V7h2V4h2zM9 6h2v6H9zM9 14h2v2H9z',
-  profile: 'M7 1h6v2h2v6h-2v2H7V9H5V3h2zM4 12h12v2h2v5H2v-5h2z',
-  filter: 'M1 4h4V2h3v2h11v2H8v2H5V6H1zM1 10h11V8h3v2h4v2h-4v2h-3v-2H1zM1 16h6v-2h3v2h9v2h-9v2H7v-2H1z',
-  grid: 'M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z',
-  share: 'M13 1h6v6h-6V6h-2v2H8v4h3v2h2v-1h6v6h-6v-2h-3v-2H7v-2H1V7h6V5h3V3h3z',
-  paw: 'M1 7h3v5H1zM5 2h4v6H5zM11 2h4v6h-4zM16 7h3v5h-3zM7 10h6v2h2v2h2v4h-4v-1H7v1H3v-4h2v-2h2z',
-  camera: 'M1 5h5V3h8v2h5v12H1zM4 8v6h12V8zM8 9h4v4H8z',
-  book: 'M3 2h14v16H3zM6 4v12h9V4zM8 7h5v2H8z',
-  check: 'M2 10h3v2h2v2h2v-3h2V8h2V5h2V3h3v4h-2v3h-2v3h-2v3h-2v2H6v-2H4v-2H2z',
-}
-
-export function Icon({ name }: { name: keyof typeof paths }) {
-  return (
-    <svg aria-hidden width="24" height="24" viewBox="0 0 20 20">
-      <path fill="currentColor" fillRule="evenodd" d={paths[name]} />
-    </svg>
-  )
-}
-
 // Original pixel artwork for the idle viewfinder. Never used as a photograph.
 export function Viewfinder() {
   return (

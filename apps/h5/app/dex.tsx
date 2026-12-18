@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { api } from './player-session'
-import { Handheld } from './handheld'
+import { Handheld } from './_ui/handheld'
+import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
 import { tiers } from './card-details'
 import { DexReader } from './dex-reader'
 import { DexFilters, type Filters, orderNames } from './dex-filters'
 import { Speech } from './guide'
 import g from './guide.module.css'
-import { Icon } from './viewfinder'
-import scanner from './scanner.module.css'
+import { Icon } from './_ui/icon'
 import s from './dex.module.css'
 
 type Page = components['schemas']['DexPage']
@@ -314,30 +314,21 @@ export function Dex({
       title={tr('我的图鉴', 'MY DEX')}
       secondary={
         !paused && (
-          <nav className={scanner.nav + ' ' + s.nav}>
-            <button
-              type="button"
-              data-key="side"
-              className={page?.unread ? scanner.unread : undefined}
-              aria-current="page"
-              aria-description={page?.unread ? tr('有新收藏', 'New collection') : undefined}
-              onClick={reload}
-            >
-              <Icon name="grid" />
-              {tr('图鉴', 'DEX')}
-            </button>
-            <div className={scanner.display}>
+          <PlayerNavigation
+            english={english}
+            current="dex"
+            unread={page?.unread}
+            dex={reload}
+            profile={profile}
+          >
+            <StatusDisplay className={s.species}>
               {tr('物种', 'SPECIES')}
               <strong>
                 <Icon name="paw" />
                 {page?.openSpecies ? page.collectedSpecies + '/' + page.openSpecies : '—'}
               </strong>
-            </div>
-            <button type="button" data-key="side" onClick={profile}>
-              <Icon name="profile" />
-              {tr('个人资料', 'PROFILE')}
-            </button>
-          </nav>
+            </StatusDisplay>
+          </PlayerNavigation>
         )
       }
       primary={
@@ -346,10 +337,7 @@ export function Dex({
             {tr('返回图鉴', 'BACK TO DEX')}
           </button>
         ) : (
-          <button type="button" data-key="main" onClick={scan}>
-            <Icon name="camera" />
-            {tr('扫描', 'SCAN')}
-          </button>
+          <ScanKey english={english} scan={scan} />
         )
       }
     >

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
-import { Handheld } from './handheld'
-import { Icon } from './viewfinder'
+import { Handheld } from './_ui/handheld'
+import { Icon } from './_ui/icon'
 import form from './sign-in.module.css'
 import s from './scan-result.module.css'
 
