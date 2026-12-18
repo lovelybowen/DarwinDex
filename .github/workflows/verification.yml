@@ -25,6 +25,7 @@ jobs:
     if: &run_checks >-
       github.event.action != 'ready_for_review' ||
       github.head_ref != 'ci/248-draft-verification' ||
+      github.event.pull_request.base.sha != '18b6c03df5bdb2fd0af618fc72178822fd9af136' ||
       github.event.pull_request.head.repo.full_name != github.repository ||
       github.event.pull_request.stack != null ||
       !contains(github.event.pull_request.body, '<!-- darwindex-ready-proof -->')

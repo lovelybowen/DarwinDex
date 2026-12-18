@@ -60,6 +60,13 @@ class ReadyEvidenceTests(unittest.TestCase):
             self.reject(pr["base"], ref="release")
             self.reject(pr["head"], repo=dict(full_name="other/fork"))
 
+    def test_other_branch_is_ineligible_even_with_matching_proof(self):
+        for pr in (self.live, self.event["pull_request"]):
+            pr["head"]["ref"] = "ci/other"
+        self.previous["head_branch"] = self.current["head_branch"] = self.job["head_branch"] = "ci/other"
+        with self.assertRaises(RuntimeError):
+            self.check()
+
     def test_no_fallback_to_an_older_success(self):
         self.reject(self.runs, workflow_runs=[self.current])
         self.reject(self.runs, workflow_runs=[dict(self.current, id=43), self.current])
