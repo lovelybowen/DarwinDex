@@ -82,7 +82,8 @@ class QueueTests(unittest.TestCase):
             queue.advance([119])
 
     def test_resume_only_after_acceptance_for_reviewed_head(self):
-        self.item.update(state="closed", state_reason="completed")
+        self.item.update(state="closed", state_reason="completed", created_at="2026-12-17T07:00:00Z")
+        self.endpoints["pulls?state=all&sort=created&direction=desc&per_page=100&page=1"] = []
         self.pages.return_value = [dict(number=121, state="open", issue_dependencies_summary=dict(blocked_by=1))]
         _, summary = queue.ac.evidence(PR)
         with patch.object(queue.ac, "verification", side_effect=lambda *a, **kw: "checks"), \

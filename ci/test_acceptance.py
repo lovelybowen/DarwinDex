@@ -23,7 +23,8 @@ PR = dict(number=120, merged=True, merge_commit_sha="b" * 40,
 class AcceptanceTests(unittest.TestCase):
     def setUp(self):
         self.pr = copy.deepcopy(PR)
-        self.issue = dict(state="open", state_reason=None, labels=[], sub_issues_summary=dict(total=0),
+        self.issue = dict(state="open", state_reason=None, created_at="2026-12-17T07:00:00Z",
+                          labels=[], sub_issues_summary=dict(total=0),
                           issue_dependencies_summary=dict(blocked_by=0))
         self.run = dict(id=15, display_title="Verify PR #120", head_repository=dict(full_name=ac.REPO),
                         head_sha=SHA, head_branch="ci/119-test", conclusion="success")
@@ -45,6 +46,7 @@ class AcceptanceTests(unittest.TestCase):
             return json.dumps({
                 "issues/77": {"state": "open"},
                 "issues/78": {"state": "closed"},
+                "pulls": [],
                 "pulls/120": self.pr, "issues/119": self.issue,
                 "actions/workflows/verification.yml/runs": {"workflow_runs": [self.run]},
                 "actions/workflows/pr-metadata.yml/runs": {"workflow_runs": [self.metadata]},

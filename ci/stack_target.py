@@ -23,10 +23,14 @@ def project_target(pr):
     if not isinstance(stack, dict) or not isinstance(stack.get("base"), dict):
         return False
     position, size = stack.get("position"), stack.get("size")
+    # Merged PR resources may explicitly clear stack.base.sha. Require the
+    # native bottom layer and the original squash parent to prove it instead.
+    cleared = ("sha" in stack["base"] and stack["base"]["sha"] is None
+               and pr.get("state") == "closed" and pr.get("merged_at") and pr.get("merged") is not False)
     return (positive(stack.get("number")) and positive(position) and positive(size)
             and ("id" not in stack or positive(stack["id"]))
             and 1 <= position <= size <= 100 and size >= 2
-            and stack["base"].get("ref") == "master" and valid_sha(stack["base"].get("sha"))
+            and stack["base"].get("ref") == "master" and (valid_sha(stack["base"].get("sha")) or cleared)
             and (position == 1) == (pr["base"]["ref"] == "master")
             and (pr["head"].get("repo") or {}).get("full_name") == pr["base"]["repo"]["full_name"])
 
@@ -54,6 +58,12 @@ def stack_layers(pr, read):
         if len(set(values)) != len(layers):
             raise RuntimeError("Repeated stack entry")
     prefix = layers[:stack["position"]]
+    if stack["base"]["sha"] is None:
+        original = prefix[0].get("base") or {}
+        if (original.get("ref") != "master" or not valid_sha(original.get("sha"))
+                or any(layer["state"] != "closed" or not layer.get("merged_at") for layer in prefix)
+                or (len(prefix) == 1 and pr["base"]["sha"] != original["sha"])):
+            raise RuntimeError("Unverified original stack base")
     # After merge the trunk pointer may advance. The release gate checks the
     # original bottom base against the first squash parent and reviewed head.
     parent = prefix[-2]["head"] if len(prefix) > 1 else stack["base"]

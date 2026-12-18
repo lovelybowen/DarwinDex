@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import acceptance as ac
+from delivery import PART, manifest
 
 
 def parent_number(item):
@@ -34,8 +35,10 @@ def check_task(number, item, pulls):
     ac.require("ready-for-agent" in {label["name"] for label in item["labels"]}, "Not ready for agent")
     ac.require(ac.eligible_item(item), "Not an open, unblocked child task")
     ac.require(not any(re.search(rf"#{number}\b", pr["title"]) or
-                       f"{ac.START} #{number} " in (pr.get("body") or "") for pr in pulls),
+                       any(f"{tag} #{number} " in (pr.get("body") or "") for tag in (ac.START, PART)) for pr in pulls),
                "An open PR already references this task")
+    if item.get("comments"):
+        ac.require(not ac.registered(number), "Reconcile the existing delivery before starting again")
 
 
 def open_tasks():
@@ -115,15 +118,45 @@ def advance(remaining, active=None, deadline=None, stop_after=None, completed=()
     return result
 
 
+def resume(number):
+    """Inspect the whole checkpoint, including PRs not yet ready for acceptance."""
+    ac.require(ac.eligible(number), "Delivery closed, use verify")
+    entries = ac.registered(number)
+    ac.require(entries, "No registered delivery, reconcile the original thread")
+    final = entries[-1][0]
+    pulls = []
+    for pr_number, reviewed in entries:
+        pr = ac.api(f"pulls/{pr_number}")
+        ac.require(pr["number"] == pr_number, "Unexpected PR in checkpoint")
+        pending = []
+        if not pr["merged"]:
+            pending.append("closed without merge" if pr["state"] == "closed" else "awaiting merge")
+        if pr["head"]["sha"] != reviewed:
+            pending.append("reviewed head changed")
+        try:
+            if pr_number == final:
+                issue, summary = ac.evidence(pr)
+                ac.require(manifest(summary.splitlines()[-1]) == entries, "Delivery list changed")
+            else:
+                issue = ac.part_issue(pr)
+            ac.require(issue == str(number), "Task changed")
+        except RuntimeError as error:
+            pending.append(str(error))
+        pulls.append(dict(number=pr_number, branch=pr["head"]["ref"], head=pr["head"]["sha"],
+                          reviewed=reviewed, merged=pr["merged"], pending=pending))
+    return {"pause": "resume existing thread", "issue": number, "final": final,
+            "pulls": pulls, "unlisted": ac.unlisted_parts(number, entries)}
+
+
 def verify(number, pr_number, head):
     pr = ac.api(f"pulls/{pr_number}")
-    ac.require(pr["merged"] and pr["head"]["sha"] == head, "Not merged at the reviewed head")
+    ac.require(pr["number"] == pr_number and pr["merged"] and pr["head"]["sha"] == head,
+               "Not merged at the reviewed head")
     issue, summary = ac.evidence(pr)
     ac.require(issue == str(number), "Wrong issue in PR evidence")
     item = ac.api(f"issues/{number}")
     ac.require((item["state"], item["state_reason"]) == ("closed", "completed"), "Acceptance pending")
-    marker = ac.acceptance_marker(pr_number)
-    comments = [body for body in ac.comments(number) if marker in body]
+    comments = ac.acceptance_records(number)
     ac.require(comments == [ac.acceptance_comment(pr, summary)], "Missing or inconsistent acceptance comment")
     return {"completed": number, "merge": pr["merge_commit_sha"],
             "remaining_blockers": ac.remaining_blockers(number)}
@@ -141,12 +174,13 @@ def main():
     plan.add_argument("--deadline", type=datetime.fromisoformat)
     plan.add_argument("--stop-after", type=int)
     plan.add_argument("--completed", nargs="+", type=int, default=[])
+    commands.add_parser("resume").add_argument("number", type=int)
     check = commands.add_parser("verify")
     check.add_argument("number", metavar="issue", type=int)
     check.add_argument("pr_number", metavar="pr", type=int)
     check.add_argument("head")
     args = vars(parser.parse_args())
-    action = {"ready": ready, "next": advance, "verify": verify}[args.pop("command")]
+    action = {"ready": ready, "next": advance, "resume": resume, "verify": verify}[args.pop("command")]
     try:
         print(json.dumps(action(**args), ensure_ascii=False))
     except (RuntimeError, subprocess.CalledProcessError, KeyError, ValueError) as exc:
