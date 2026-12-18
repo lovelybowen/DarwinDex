@@ -10,13 +10,14 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: verification-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 env:
-  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  BASE_SHA: ${{ github.event.pull_request.stack.base.sha || github.event.pull_request.base.sha }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
@@ -31,6 +32,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check current stack membership and trunk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/stack_target.py --ancestry
       - name: Select checks from the complete PR diff
         id: plan
         shell: bash
@@ -100,6 +105,8 @@ jobs:
     steps:
       - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
         with:
+          base-ref: ${{ env.BASE_SHA }}
+          head-ref: ${{ env.HEAD_SHA }}
           fail-on-severity: high
           fail-on-scopes: runtime, development, unknown
           license-check: false
@@ -114,6 +121,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Check current stack membership and trunk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/stack_target.py
       - name: Require every selected check
         shell: bash
         env:
