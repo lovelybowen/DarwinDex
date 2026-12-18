@@ -46,7 +46,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
-非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
+非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。H5 和全量还要通过 camera，全量另需 management。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
 ### 测试发现与迁移核对
 
@@ -63,7 +63,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 除官网外，数据回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)及 Node。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
 
-安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
+安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围及 camera、player 两个子集。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
 
 ### Node 分片
 
@@ -73,9 +73,17 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 ### 并行准备与缓存
 
-PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和第一片 Node，全量时还核对发现夹具和浏览器清单。node 独立初始化服务并运行第二片 Node。browser 自行构建所需应用并运行端到端用例。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
+PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和第一片 Node，全量时还核对发现夹具和浏览器清单。node 独立初始化服务并运行第二片 Node。各浏览器作业自行构建所需应用。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
 
-H5 游客回归需等隔离匿名密钥就绪。管理端测试会临时关闭玩家注册，共用数据库的浏览器用例保持串行。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
+浏览器作业按[用例清单](../../ci/inventory.py)分配。每个作业使用一个 Worker。官网或后台单端 PR 仅用 browser 执行该端浏览器套件。H5 与全量 PR 按下表运行，逐例核对每片结果，缺失、重复、跳过和未登记均阻止合入。
+
+| 作业 | 适用范围 | 浏览器用例与证据 |
+| --- | --- | --- |
+| browser | H5、全量 | player 54 条，含官网与 H5 语言联动、W101 和 H101 截图及四项游客快照。H5 构建等待隔离匿名密钥 |
+| camera | H5、全量 | 根目录 camera.spec.ts 的 60 条。只需 API 和 H5，构建时不访问游客入口，可与隔离服务启动并行 |
+| management | 全量 | 后台 8 条和 A101 截图，临时关闭注册仅影响本作业的数据库 |
+
+本地和夜间全量仍在同一隔离库串行执行浏览器套件。镜像预拉取可回退到正常启动，服务启动和所选检查失败仍阻止合入。
 
 主干的根锁文件或[缓存工作流](../../.github/workflows/npm-cache.yml)变更时预热 npm 下载缓存。PR 按根锁文件恢复，始终执行 `npm ci --prefer-offline`。未命中时正常下载。缓存不包含 node_modules、测试数据或服务凭据。
 

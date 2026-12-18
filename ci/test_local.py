@@ -129,14 +129,43 @@ if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
                 self.assertNotIn("@darwindex/admin", result.stdout)
                 self.assertIn(f"| {code} |", result.stdout)
 
+    def stub_browser(self):
+        (self.root / "ci").symlink_to(Path("ci").resolve())
+        self.stub("npm", 'echo "$* $DARWINDEX_E2E"')
+        self.stub("python3", 'if [[ $1 != ci/evidence.py ]]; then exec /usr/bin/python3 "$@"; fi')
+
+    def test_browser_jobs_build_only_their_own_apps_and_never_share_services(self):
+        self.stub_browser()
+        (self.root / "supabase/migrations").mkdir(parents=True)
+        (self.root / "supabase/config.toml").touch()
+        (self.root / "tests").mkdir()
+        (self.root / "tests/local.sh").write_text('echo "$1 $2"\n')
+        self.stub("supabase", "exit 0")
+        self.stub("docker", "exit 1")
+        projects = set()
+        for part, suite, apps in [("camera", "camera", ["api", "h5"]),
+                                  ("browser", "player", ["api", "www", "h5"]),
+                                  ("management", "admin", ["api", "admin"])]:
+            result = subprocess.run(["bash", "ci/application.sh", "application", part],
+                                    cwd=self.root, text=True, capture_output=True,
+                                    env={"PATH": "/usr/bin:/bin"})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = result.stdout.splitlines()
+            self.assertIn("run e2e " + suite, lines)
+            builds = [line.split("@darwindex/")[1].strip() for line in lines if "run build -w" in line]
+            self.assertCountEqual(builds, apps)
+            started, = [line.split()[1] for line in lines if line.startswith("--start ")]
+            self.assertIn("--load " + started, lines)
+            projects.add(started)
+        self.assertEqual(len(projects), 3)
+
     def test_website_parts_run_only_their_own_commands(self):
         self.stub("node", "exit 0")
-        self.stub("npm", 'echo "$*"')
-        self.stub("python3", '[[ $1 == ci/evidence.py ]]')
-        for part in ("build", "browser", "data", "bogus"):
+        self.stub_browser()
+        for part in ("build", "browser", "camera", "management", "data", "bogus"):
             result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www", part],
                                     cwd=self.root, text=True, capture_output=True, env={"PATH": "/usr/bin:/bin"})
-            self.assertEqual(result.returncode, 0 if part in ("build", "browser") else 2)
+            self.assertEqual(result.returncode == 0, part in ("build", "browser"), result.stderr)
             for name in ("lint", "typecheck", "build:storybook", "test:storybook"):
                 self.assertEqual(f"run {name}" in result.stdout, part == "build")
             for name in ("build -w @darwindex/www", "build -w @darwindex/h5", "e2e"):

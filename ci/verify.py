@@ -65,8 +65,9 @@ def scope(raw):
 def report(needs):
     import os
     from evidence import identity
+    from inventory import BROWSER_JOBS
 
-    parts = {"build", "data", "node", "browser"}
+    parts = {"build", "data", "node", "browser", "camera", "management"}
     expected = REQUIRED | parts
     if needs.keys() != expected:
         sys.exit(f"Missing or unexpected jobs: {sorted(expected ^ needs.keys())}")
@@ -76,12 +77,17 @@ def report(needs):
     selected = json.loads(needs["baseline"]["outputs"]["scope"])
     if selected != [] and not any(selected == [p] for p in FRONTENDS | {"application"}):
         sys.exit("Invalid scope")
+    selected_parts = set()
+    if selected:
+        selected_parts.update(BROWSER_JOBS[selected[0]])
+        selected_parts.add("build")
+        if selected != ["www"]:
+            selected_parts.update(("data", "node"))
     links = set()
     for part in sorted(parts):
         job = needs[part]
-        required = bool(selected) and not (part in ("data", "node") and selected == ["www"])
         print(f"{part}: {job['result']}")
-        if not required:
+        if part not in selected_parts:
             if job["result"] != "skipped":
                 sys.exit(f"Unexpected job: {part}")
             continue

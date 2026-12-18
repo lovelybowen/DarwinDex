@@ -51,12 +51,15 @@ class DiscoveryTests(unittest.TestCase):
         www = ["website.spec.ts", "e2e/www/nav/admin.spec.ts"]
         admin = ["admin.spec.ts", "admin-session.spec.ts", "e2e/admin/website.spec.ts"]
         player = www + ["login.spec.ts", "e2e/h5/nav/admin.spec.ts"]
+        camera = ["camera.spec.ts"]
+        player += ["e2e/h5/camera.spec.ts"]
         night = ["nightly.ts", "e2e/www/nightly.ts"]
-        for path in [*player, *admin, *night]:
+        for path in [*player, *camera, *admin, *night]:
             self.write("tests/" + path, "import {test} from '@playwright/test'; test('entry', () => {})")
         for profile, expected, ports in [
-            ("www", www, [3043, 3000]), ("h5", player, [3043, 3000, 56324]),
-            ("admin", admin, [56324, 3048]), ("application", player + admin, [3043, 3000, 56324, 3048]),
+            ("www", www, [3043, 3000]), ("h5", player + camera, [3043, 3000, 56324]),
+            ("camera", camera, [3000, 56324]), ("player", player, [3043, 3000, 56324]),
+            ("admin", admin, [56324, 3048]), ("application", player + camera + admin, [3043, 3000, 56324, 3048]),
             ("nightly", night, [3043, 3000, 3048]),
         ]:
             with self.subTest(profile=profile):

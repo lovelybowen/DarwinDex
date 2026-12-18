@@ -210,16 +210,17 @@ class EvidenceTests(unittest.TestCase):
 class PartTests(unittest.TestCase):
     def test_each_phase_required_once_and_terminal_failure_blocks(self):
         for profile in evidence.PROFILES:
-            for part in ("build", "browser", "data", "node"):
+            for part in ("build", "data", "node", *inventory.BROWSER_JOBS[profile]):
                 if part in ("data", "node") and profile == "www":
                     continue
                 with self.subTest(profile=profile, part=part):
                     def check(phases):
                         node = {"tests": 1, "pass": 1, "skipped": 0, "fail": 0} if part in ("data", "node") else None
                         browser = None
-                        if part == "browser":
+                        suite = inventory.BROWSER_JOBS[profile].get(part)
+                        if suite:
                             browser = dict(expected=1, unexpected=0, skipped=0, flaky=0, failures=[],
-                                           screenshots=[n + ".png" for n in evidence.entries(profile)],
+                                           screenshots=[n + ".png" for n in evidence.entries(suite)],
                                            guest_matches=sorted(evidence.GUEST))
                         return evidence.check_results(profile, node, browser, phases, part)
 
@@ -236,7 +237,11 @@ class PartTests(unittest.TestCase):
             "Supabase and storage startup", "Discovery fixtures", "Browser inventory", "Generated database types",
             "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"])
         self.assertCountEqual(evidence.required_phases("application", "browser"), [
-            "Supabase and storage startup", "H5 build", "API build", "Website build", "Admin build", "Browser tests"])
+            "Supabase and storage startup", "H5 build", "API build", "Website build", "Browser tests"])
+        self.assertCountEqual(evidence.required_phases("application", "camera"), [
+            "Supabase and storage startup", "H5 build", "API build", "Browser tests"])
+        self.assertCountEqual(evidence.required_phases("application", "management"), [
+            "Supabase and storage startup", "API build", "Admin build", "Browser tests"])
         for node, browser in (({}, None), (None, {})):
             self.assertIn("unexpected suite", evidence.check_results("www", node, browser, [], "build")[1])
 
