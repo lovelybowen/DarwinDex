@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Run after committing, with origin/master fetched. CI independently computes the PR scope.
 set -euo pipefail
-case "${1:-}" in
-  ""|--full) ;;
-  *) echo "Usage: bash ci/local.sh [--full]" >&2; exit 2 ;;
-esac
+full=false
+reuse=false
+for option in "$@"; do
+  case "$option" in
+    --full) full=true ;;
+    --reuse) reuse=true ;;
+    *) echo "Usage: bash ci/local.sh [--full] [--reuse]" >&2; exit 2 ;;
+  esac
+done
 [[ -z "$(git status --porcelain)" ]] || { echo "Verify a clean commit" >&2; exit 1; }
 export BASE_SHA HEAD_SHA
 BASE_SHA=$(git rev-parse origin/master)
@@ -12,7 +17,7 @@ HEAD_SHA=$(git rev-parse HEAD)
 scope=$(git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" | python3 ci/verify.py scope)
 echo "Local verification for $HEAD_SHA against $BASE_SHA, PR scope $scope"
 bash ci/baseline.sh
-if [[ ${1:-} == --full ]]; then scope='["application"]'; fi
+if "$full"; then scope='["application"]'; fi
 case "$scope" in
   '[]') echo "Baseline complete" ;;
   '["www"]'|'["h5"]'|'["admin"]')
@@ -21,5 +26,21 @@ case "$scope" in
     npm run typecheck
     echo "Record feature-specific checks and review. The PR runs the selected integration suite."
     ;;
-  *) bash ci/application.sh application ;;
+  *)
+    cache=$(git rev-parse --git-path darwindex-full.json)
+    if "$reuse" && [[ -z ${EVIDENCE_DIR:-} ]] && python3 ci/local_report.py "$cache"; then
+      echo "Reused full report: $cache"
+      exit 0
+    fi
+    # Invalidate before starting, so a failed retry cannot resurrect an older pass.
+    rm -f -- "$cache"
+    if [[ -z ${EVIDENCE_DIR:-} ]]; then
+      scratch=$(mktemp -d)
+      trap 'rm -rf -- "$scratch"' EXIT
+      export EVIDENCE_DIR="$scratch/evidence"
+    fi
+    bash ci/application.sh application
+    python3 ci/local_report.py "$cache" "$EVIDENCE_DIR/report.json"
+    echo "Full application report: $cache"
+    ;;
 esac

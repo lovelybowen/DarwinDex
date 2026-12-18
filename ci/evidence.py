@@ -122,6 +122,26 @@ def node_counts(path):
         r"^# (tests|pass|fail|skipped) (\d+)$", path.read_text(), re.M)}
 
 
+def check_results(profile, node, browser, phases):
+    def positive(count):
+        return type(count) is int and count > 0
+
+    missing = []
+    if profile != "www" and (not node or not positive(node.get("tests")) or not positive(node.get("pass"))
+                             or node["tests"] != node["pass"] or node.get("fail") != 0 or node.get("skipped") != 0):
+        missing.append("Node tests")
+    if not browser or not positive(browser["expected"]) or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
+        missing.append("browser tests")
+    images = browser["screenshots"] if browser else []
+    missing.extend(name for name in entries(profile) if name + ".png" not in images)
+    if profile in ("application", "h5"):
+        missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
+    failed = [row["name"] for row in phases if row["exit_code"]]
+    if not any(row["name"] == "Browser tests" for row in phases):
+        missing.append("browser phase")
+    return failed, missing
+
+
 def collect(work, output, profile, status):
     output.mkdir()
     phases = []
@@ -131,19 +151,7 @@ def collect(work, output, profile, status):
     node = node_counts(work / "node.tap")
     path = work / "browser.json"
     browser = browser_results(json.loads(path.read_text()), profile, output) if path.exists() else None
-    missing = []
-    if profile != "www" and (not node or not node.get("tests") or node["tests"] != node.get("pass")
-                             or node.get("fail") != 0 or node.get("skipped") != 0):
-        missing.append("Node tests")
-    if not browser or not browser["expected"] or any(browser[k] for k in ("unexpected", "flaky", "skipped", "failures")):
-        missing.append("browser tests")
-    images = browser["screenshots"] if browser else []
-    missing.extend(name for name in entries(profile) if name + ".png" not in images)
-    if profile in ("application", "h5"):
-        missing.extend(sorted(GUEST.difference(browser["guest_matches"] if browser else [])))
-    failed = [row["name"] for row in phases if row["exit_code"]]
-    if not any(row["name"] == "Browser tests" for row in phases):
-        missing.append("browser phase")
+    failed, missing = check_results(profile, node, browser, phases)
     ok = not status and not failed and not missing
     report = dict(profile=profile, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),

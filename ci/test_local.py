@@ -1,4 +1,6 @@
 """Exercise local configuration without a running Docker daemon or credentials."""
+import hashlib
+import json
 import subprocess
 import tempfile
 import unittest
@@ -121,7 +123,24 @@ class LocalTierTests(unittest.TestCase):
             (root / "ci").mkdir()
             (root / "ci/verify.py").write_bytes(Path("ci/verify.py").read_bytes())
             (root / "ci/baseline.sh").write_text('echo baseline\n')
-            (root / "ci/application.sh").write_text('echo "full $1"\n')
+            (root / "ci/local_report.py").write_bytes(Path("ci/local_report.py").read_bytes())
+            (root / "ci/evidence.py").write_bytes(Path("ci/evidence.py").read_bytes())
+            (root / "ci/application.sh").write_text('''echo "full $1"
+mkdir "$EVIDENCE_DIR"
+PYTHONPATH=ci python3 - <<'PYTHON'
+import evidence, json, os
+from pathlib import Path
+report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
+              run=None, merge=None, passed=True, exit_code=0, missing=[],
+              node=dict(tests=1, **{"pass":1}, fail=0, skipped=0),
+              browser=dict(expected=1, unexpected=0, flaky=0, skipped=0, failures=[],
+                           screenshots=[s+".png" for s in evidence.entries("application")],
+                           guest_matches=list(evidence.GUEST)),
+              phases=[dict(name=n, exit_code=0) for n in ("Node tests", "Browser tests")])
+(Path(os.environ["EVIDENCE_DIR"]) / "report.json").write_text(json.dumps(report))
+PYTHON
+[[ ! -f .git/fail ]]
+''')
             for name in ("npm", "node"):
                 binary = root / name
                 binary.write_text('#!/bin/bash\necho "$*"\n')
@@ -148,3 +167,37 @@ class LocalTierTests(unittest.TestCase):
                 if path.startswith("apps/www"):
                     self.assertNotIn("full application", output)
                     self.assertIn("full application", run("--full"))
+
+            hit = run("--full", "--reuse")
+            self.assertIn("baseline", hit)
+            self.assertIn("Reused full", hit)
+            self.assertNotIn("full application", hit)
+            git("update-ref", "refs/remotes/origin/master", "HEAD^")
+            self.assertIn("full application", run("--reuse"))
+            git("commit", "--allow-empty", "-qm", "new head")
+            self.assertIn("full application", run("--reuse"))
+            cache = root / ".git/darwindex-full.json"
+            cache.write_text(cache.read_text() + " ")
+            self.assertIn("full application", run("--reuse"))
+            for section, invalid in [("browser", {"unexpected": 1}), ("browser", {"expected": -1}),
+                                     ("node", {"tests": -1, "pass": -1})]:
+                broken = json.loads(cache.read_bytes())
+                broken[section].update(invalid)
+                cache.write_text(json.dumps(broken))
+                cache.with_suffix(".sha256").write_text(hashlib.sha256(cache.read_bytes()).hexdigest())
+                self.assertIn("full application", run("--reuse"))
+            cache.unlink()
+            self.assertIn("full application", run("--reuse"))
+            fail = root / ".git/fail"
+            fail.touch()
+            with self.assertRaises(subprocess.CalledProcessError):
+                run("--full")
+            fail.unlink()
+            self.assertIn("full application", run("--reuse"))
+            self.assertIn("Reused full", run("--reuse"))
+
+            # Direct full run fails at contract setup in this stub checkout.
+            direct = subprocess.run(["bash", Path("ci/application.sh").resolve()], cwd=root,
+                                    env={"PATH": f"{root}:/usr/bin:/bin"}, capture_output=True)
+            self.assertNotEqual(direct.returncode, 0)
+            self.assertIn("full application", run("--reuse"))

@@ -24,5 +24,5 @@
 - 修改应用、契约、设计值或迁移时按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。
 - 每张 Issue 从最新 `origin/master` 新建独立分支，一次开发会话提交一个 PR。本地验证和独立评审通过后再推送。本项目代理为自己提交的 PR [启用自动合并](docs/engineering/pr-verification.md#auto-merge)。分支跟上主干且最新提交的 `verification` 和 `pr-metadata` 通过后自动 Squash 合入 `master`，无需逐张确认。明确要求暂缓时停止自动合并。
 - 代理提交 PR 时逐项核验交付证据，按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)填写唯一任务及已评审提交。合并后核实验收评论、关闭状态与后续依赖。明确暂缓或本项仍有待验条件时保持开放。
-- 推送前按[验证指南](docs/engineering/pr-verification.md#本地复验)执行 `bash ci/local.sh` 和任务专项验证。普通独立前端改动由 CI 执行完整适用套件。高风险或不明范围在干净隔离环境执行 `bash ci/local.sh --full`。核对最新提交的 `verification` 和 `pr-metadata`，分别报告本地验证、部署与业务验收。
+- 推送前按[验证指南](docs/engineering/pr-verification.md#本地复验)选择一次本地验证并做任务专项。普通改动用 `bash ci/local.sh`，高风险或不明范围直接用 `bash ci/local.sh --full`。同一提交和基准复查可加 `--reuse`。核对最新提交的 `verification` 和 `pr-metadata`，分别报告本地验证、部署与业务验收。
 - 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。
