@@ -8,6 +8,7 @@ export default [
   {
     ignores: [
       '**/dist/**',
+      '**/storybook-static/**',
       '**/.nitro/**',
       '**/.output/**',
       '**/.vercel/output/**',
@@ -34,11 +35,12 @@ export default [
     },
   },
   {
-    files: ['apps/api/**/*.ts', 'packages/**/*.ts'],
+    files: ['apps/api/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
+    ignores: ['packages/ui/**'],
     rules: {
       'no-restricted-imports': restrict(
-        '**/h5/**',
-        '**/admin/**',
+        '**/apps/h5/**',
+        '**/apps/admin/**',
         '@darwindex/h5',
         '@darwindex/admin',
         'react',
@@ -47,7 +49,7 @@ export default [
     },
   },
   {
-    files: ['packages/jobs/**/*.ts', 'packages/ai/**/*.ts'],
+    files: ['packages/{jobs,ai}/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': restrict(
         '**/apps/**',
