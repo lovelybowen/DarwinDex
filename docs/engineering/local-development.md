@@ -52,9 +52,9 @@ node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-默认执行全量。若[验证范围](pr-verification.md#按差异选取应用检查)为单个前端，在命令末尾加对应参数，例如 `BASE_SHA=$(git rev-parse origin/master) bash ci/application.sh www`。官网范围只运行本地官网和 H5，不启动数据库。
+这里的 `ci/application.sh` 用于主动复现隔离套件，默认执行全量。日常推送前用[本地验证入口](pr-verification.md#本地复验)，不要再追加一轮相同的隔离套件。若[验证范围](pr-verification.md#按差异选取应用检查)为单个前端，在命令末尾加对应参数，例如 `BASE_SHA=$(git rev-parse origin/master) bash ci/application.sh www`。官网范围只运行本地官网和 H5，不启动数据库。
 
-其他范围的[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API、H5、官网和 Admin 分别使用 56324、3000、3043 和 3048，请先停止这四个应用的开发进程，同一台机器一次执行一组完整检查。本地 `ci/application.sh` 使用 `flock` 在 Git 共用目录加锁，同一仓库的多个工作树自动排队，直到上一组清理结束。独立克隆之间仍需手动错开。写代码、基线检查和远端 CI 不占用这把锁。
+其他范围的[应用检查](../../ci/application.sh)为本次验证创建临时 Supabase 项目、邮件服务和 RustFS 容器，预留 56420 至 56426。验证退出时清理本次服务和临时数据库。开发用的 Supabase 和 RustFS 可以保留。API、H5、官网和 Admin 分别使用 56324、3000、3043 和 3048，请先停止这四个应用的开发进程，同一台机器一次执行一组完整检查。本地 `ci/application.sh` 使用 `flock` 在 Git 共用目录加锁，同一仓库的多个工作树自动排队。锁覆盖清理和本地报告发布。通过 `ci/local.sh` 进入时，等待中的候选若已变更会停止，运行中的旧候选清理后不得发布有效报告。独立克隆之间仍需手动错开。写代码、基线检查和远端 CI 不占用这把锁。
 
 检查包括兼容迁移、相对 BASE_SHA 的玩家和管理端 OpenAPI 兼容性、两套契约和生成文件、登录邮件、受控家猫、构建和浏览器回归。真实邮件、真机及生产部署另行验收。详见[验证指南](pr-verification.md)。
 

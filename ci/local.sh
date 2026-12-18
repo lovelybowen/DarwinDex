@@ -10,10 +10,12 @@ for option in "$@"; do
     *) echo "Usage: bash ci/local.sh [--full] [--reuse]" >&2; exit 2 ;;
   esac
 done
-[[ -z "$(git status --porcelain)" ]] || { echo "Verify a clean commit" >&2; exit 1; }
+source "$(dirname "${BASH_SOURCE[0]}")/application_lock.sh"
+unset DARWINDEX_APPLICATION_LOCK
 export BASE_SHA HEAD_SHA
 BASE_SHA=$(git rev-parse origin/master)
 HEAD_SHA=$(git rev-parse HEAD)
+verify_candidate
 scratch=
 finish_local() {
   local status=$?
@@ -27,32 +29,46 @@ if [[ -n ${DARWINDEX_ISSUE:-} ]]; then
   started=$(python3 ci/local_event.py local_start) || echo "Could not record local start" >&2
 fi
 trap finish_local EXIT
-scope=$(git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" | python3 ci/verify.py scope)
-echo "Local verification for $HEAD_SHA against $BASE_SHA, PR scope $scope"
+if "$full" || [[ -n ${EVIDENCE_DIR:-} ]]; then
+  tier=full
+else
+  tier=$(python3 ci/local_scope.py)
+fi
+echo "Local verification for $HEAD_SHA against $BASE_SHA, local tier $tier"
 bash ci/baseline.sh
-if "$full"; then scope='["application"]'; fi
-case "$scope" in
-  '[]') echo "Baseline complete" ;;
-  '["www"]'|'["h5"]'|'["admin"]')
+case "$tier" in
+  baseline) echo "Baseline complete. Record any task-specific evidence and review." ;;
+  static)
     node ci/design.mjs
     npm run lint
     npm run typecheck
     echo "Record feature-specific checks and review. The PR runs the selected integration suite."
     ;;
   *)
+    acquire_application_lock
+    verify_candidate
     cache=$(git rev-parse --git-path darwindex-full.json)
-    if "$reuse" && [[ -z ${EVIDENCE_DIR:-} ]] && python3 ci/local_report.py "$cache"; then
+    environment=$(python3 ci/local_report.py --environment)
+    if "$reuse" && [[ -z ${EVIDENCE_DIR:-} ]] && python3 ci/local_report.py "$cache" "$environment"; then
+      verify_candidate
       echo "Reused full report: $cache"
       exit 0
     fi
     # Invalidate before starting, so a failed retry cannot resurrect an older pass.
+    verify_candidate
     rm -f -- "$cache"
     if [[ -z ${EVIDENCE_DIR:-} ]]; then
       scratch=$(mktemp -d)
       export EVIDENCE_DIR="$scratch/evidence"
     fi
-    bash ci/application.sh application
-    python3 ci/local_report.py "$cache" "$EVIDENCE_DIR/report.json"
+    DARWINDEX_APPLICATION_LOCK="$application_lock" bash ci/application.sh application
+    if [[ $(python3 ci/local_report.py --environment) != "$environment" ]]; then
+      echo "Verification environment changed. Restart verification." >&2
+      exit 1
+    fi
+    verify_candidate
+    python3 ci/local_report.py "$cache" "$environment" "$EVIDENCE_DIR/report.json"
     echo "Full application report: $cache"
     ;;
 esac
+verify_candidate

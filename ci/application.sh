@@ -16,34 +16,19 @@ case "$profile" in
   application|www|h5|admin) ;;
   *) echo "Unknown application profile: $profile" >&2; exit 2 ;;
 esac
-# Worktrees share both the host's ports and its memory budget. Keep the lock
-# through cleanup, including for direct runs outside ci/local.sh.
 if [[ -z ${GITHUB_ACTIONS:-} ]]; then
-  common=$(git rev-parse --git-common-dir)
-  exec {application_lock}>"$common/darwindex-application.lock"
-  if ! flock -n "$application_lock"; then
-    echo "Waiting for another local application check to finish"
-    wait_started=
-    if [[ -n ${DARWINDEX_ISSUE:-} ]]; then
-      wait_started=$(python3 ci/local_event.py lock_start) || echo "Could not record lock wait" >&2
-    fi
-    flock "$application_lock"
-    if [[ -n $wait_started ]]; then
-      python3 ci/local_event.py lock_end "$wait_started" || echo "Could not record lock duration" >&2
-    fi
-    if [[ -n ${HEAD_SHA:-} && $(git rev-parse HEAD) != "$HEAD_SHA" ]]; then
-      echo "HEAD changed while waiting. Restart verification." >&2
-      exit 1
-    fi
-  fi
+  source "$(dirname "${BASH_SOURCE[0]}")/application_lock.sh"
+  acquire_application_lock
 fi
 # Direct local runs must also retire earlier results, even if startup fails.
 if [[ $profile == application && -z ${GITHUB_ACTIONS:-} ]]; then
   if [[ $part == all && -n ${DARWINDEX_ISSUE:-} ]]; then
     python3 ci/local_event.py full_start || echo "Could not record full check" >&2
   fi
-  cache=$(git rev-parse --git-path darwindex-full.json)
-  rm -f -- "$cache"
+  if [[ -z ${DARWINDEX_APPLICATION_LOCK:-} ]]; then
+    cache=$(git rev-parse --git-path darwindex-full.json)
+    rm -f -- "$cache"
+  fi
 fi
 export NEXT_PUBLIC_API_URL=http://127.0.0.1:56324 NEXT_TELEMETRY_DISABLED=1
 workdir=$(mktemp -d -t darwindex-ci-XXXXXXXXXX)
@@ -74,6 +59,9 @@ cleanup() {
     if docker container inspect "$project-storage" >/dev/null 2>&1; then
       docker stop "$project-storage" >/dev/null || status=1
     fi
+  fi
+  if [[ -z ${GITHUB_ACTIONS:-} && -n ${DARWINDEX_APPLICATION_LOCK:-} ]]; then
+    verify_candidate || status=1
   fi
   python3 ci/evidence.py "$workdir" "${EVIDENCE_DIR:-$workdir/evidence}" "$profile" "$status" "$part" || {
     if [[ $status == 0 ]]; then status=1; fi

@@ -29,5 +29,5 @@
 - 各层本地验证、独立评审通过后再推送。按直接父层评审，按主干累计差异验证。项目代理为自己提交的独立 PR 分别[启用自动合并](docs/engineering/pr-verification.md#auto-merge)，依赖链整组就绪后只在顶层启用。跟上主干，每层最新提交的 `verification` 和 `pr-metadata` 通过后 Squash 合入 `master`，每个 PR 保留一个提交。明确暂缓时停止自动合并。
 - 多 PR 任务先[登记清单](docs/agents/issue-tracker.md#多-pr-交付清单)，中间 PR 不关单。单 PR 或最终验收 PR 逐项核验全部交付证据，按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)填写唯一任务及已评审提交。合并后核实验收评论、关闭状态与后续依赖。明确暂缓或本项仍有待验条件时保持开放。
 - 按[交付时间线](docs/engineering/pr-verification.md#交付时间线)在任务工作树设置 `DARWINDEX_ISSUE`，记录本地验证、评审和推送时间。统计查询不阻塞交付。
-- 推送前按[验证指南](docs/engineering/pr-verification.md#本地复验)选择一次本地验证并做任务专项。普通改动用 `bash ci/local.sh`，高风险或不明范围直接用 `bash ci/local.sh --full`。同一提交和基准复查可加 `--reuse`。核对最新提交的 `verification` 和 `pr-metadata`，分别报告本地验证、部署与业务验收。
+- 推送前按[验证指南](docs/engineering/pr-verification.md#本地复验)选一次本地检查并验证受影响行为。普通改动用 `bash ci/local.sh`，高风险、范围不明、门禁变更或隔离条件不等价时用 `bash ci/local.sh --full`。同一候选和环境复查可加 `--reuse`。区分本地实测与待 CI 验证项，合并前核对适用证据和两项必需检查。证据不足暂停自动合并。分别报告验证、部署和业务验收。
 - 维护文档时更新规则的原始出处及入口。研究过程和评审流水留在历史快照。

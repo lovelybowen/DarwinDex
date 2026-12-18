@@ -4,6 +4,8 @@
 
 **2026-12-17 UTC**　[交付任务 #133](https://github.com/lovelybowen/DarwinDex/issues/133) 补充 [ADR 0011](0011-master-and-releases.md)、[ADR 0012](0012-agent-auto-merge.md) 和工程规格 [#42 第 5 节](https://github.com/lovelybowen/DarwinDex/issues/42)。普通前端改动重复执行同一组本地集成与 PR 检查会延长交付，按路径选取又有遗漏跨端影响的风险。
 
+**后续决定**　[ADR 0018](0018-verification-strategy.md) 的 [V3 #241](https://github.com/lovelybowen/DarwinDex/issues/241) 将本地检查与 PR 选取分开。已识别的普通改动可交由 CI 执行等价集成回归。保留本地基线、专项、独立评审和高风险保护。
+
 ## 决定
 
 - 推送前始终完成本地基线、任务专项验证与独立评审。按[本地分级](../engineering/pr-verification.md#本地复验)执行。独立前端的普通修改保留本地静态检查与针对性走查，完整适用套件交给 PR。高风险变更和不明范围在干净隔离环境执行全量。
