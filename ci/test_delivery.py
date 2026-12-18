@@ -29,6 +29,7 @@ class DeliveryTests(unittest.TestCase):
         self.registry = dict(body=f"<!-- darwindex-delivery #119 -->\n{self.listing}",
                              user=dict(login="lovelybowen"), author_association="OWNER")
         self.comments = [self.registry]
+        self.open_prs = []
         self.endpoints = {"issues/119": self.item, "pulls/116": self.first,
                           "pulls/118": self.second, "pulls/120": self.final}
         for pr in [self.first, self.second, self.final]:
@@ -36,6 +37,7 @@ class DeliveryTests(unittest.TestCase):
             self.endpoints[f"compare/{sha}...master?per_page=1"] = dict(
                 status="ahead", merge_base_commit=dict(sha=sha))
         self.enterContext(patch.object(ac, "pages", side_effect=lambda path: {
+            "pulls?state=open&per_page=100": self.open_prs,
             "issues/119/comments": self.comments, "issues/119/dependencies/blocking": []}[path]))
         self.enterContext(patch.object(ac, "api", side_effect=self.endpoints.__getitem__))
         self.checks = self.enterContext(patch.object(ac, "verification", return_value="checks"))
@@ -93,6 +95,36 @@ class DeliveryTests(unittest.TestCase):
             ac.preflight(dict(PR, body=BODY+"\n"+self.listing))
         self.actions.assert_not_called()
 
+    def test_open_part_cannot_be_omitted_from_both_lists_or_downgraded(self):
+        self.first.update(state="open", merged=False)
+        self.open_prs.append(self.first)
+        omit = f"#116@{FIRST} "
+        self.registry["body"] = self.registry["body"].replace(omit, "")
+        self.final["body"] = self.final["body"].replace(omit, "")
+        self.assertEqual(queue.resume(119)["unlisted"], [116])
+        for check in [ac.preflight, ac.accept]:
+            with self.assertRaisesRegex(RuntimeError, "Open intermediate"):
+                check(self.final)
+        self.comments.clear()
+        self.final["body"] = BODY
+        for check in [ac.preflight, ac.accept]:
+            with self.assertRaisesRegex(RuntimeError, "Open intermediate"):
+                check(self.final)
+        self.actions.assert_not_called()
+
+    def test_unrelated_and_fork_prs_do_not_block(self):
+        self.open_prs.extend([
+            dict(self.first, head=dict(self.first["head"], repo=dict(full_name="someone/fork"))),
+            dict(self.first, body="示例\n" + self.first["body"]),
+            dict(self.first, body=self.first["body"].replace("#119", "#1190")),
+            dict(self.first, body="参考 #119"),
+        ])
+        self.comments.clear()
+        self.final["body"] = BODY
+        ac.preflight(self.final)
+        ac.accept(self.final)
+        self.assertEqual(self.item["state"], "closed")
+
     def test_foreign_changed_pending_and_unverified_parts(self):
         for changes in [
             dict(head=dict(self.first["head"], repo=dict(full_name="someone/fork"))),
@@ -137,14 +169,24 @@ class DeliveryTests(unittest.TestCase):
             queue.check_task(119, self.item, [])
         with self.assertRaisesRegex(RuntimeError, "open PR"):
             queue.check_task(119, self.item, [dict(self.first, title="Edited")])
-        with patch.dict(self.final, merged=False):
+        with patch.dict(self.final, merged=False, state="open"):
             status = queue.resume(119)
             self.assertEqual(status["final"], 120)
             self.assertEqual([p["head"] for p in status["pulls"]], [FIRST, SECOND, SHA])
             self.assertFalse(status["pulls"][-1]["merged"])
         self.first["head"]["sha"] = "0" * 40
-        with self.assertRaises(RuntimeError):
-            queue.resume(119)
+        self.assertIn("reviewed head changed", queue.resume(119)["pulls"][0]["pending"])
+        self.actions.assert_not_called()
+
+    def test_resume_before_final_evidence_and_open_independent_delivery(self):
+        self.first.update(state="open", merged=False)
+        self.final.update(state="open", merged=False, body=None)
+        status = queue.resume(119)
+        self.assertEqual(status["pause"], "resume existing thread")
+        self.assertIn("awaiting merge", status["pulls"][0]["pending"])
+        self.assertIn("Expected a single acceptance block", status["pulls"][-1]["pending"])
+        self.final["state"] = "closed"
+        self.assertIn("closed without merge", queue.resume(119)["pulls"][-1]["pending"])
         self.actions.assert_not_called()
 
     def test_previous_acceptance_or_changed_registry_cannot_close(self):

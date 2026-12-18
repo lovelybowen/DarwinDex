@@ -29,9 +29,12 @@ def pages(path):
     return [item for page in api(path, "--paginate", "--slurp") for item in page]
 
 
+def same_repo(pr):
+    return all((pr[side]["repo"] or {}).get("full_name") == REPO for side in ("base", "head"))
+
+
 def project_body(pr):
-    require(project_target(pr) and pr["base"]["repo"]["full_name"] == REPO
-            and pr["head"]["repo"]["full_name"] == REPO, "Unexpected PR origin or target")
+    require(same_repo(pr) and project_target(pr), "Unexpected PR origin or target")
     body = (pr["body"] or "").replace("\r\n", "\n")
     # A native close would run before the acceptance comment, even for a second task.
     require(not re.search(r"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\b\s*:?\s*"
@@ -47,9 +50,13 @@ def check_review(pr, issue, sha):
             "Expected one local task in the PR title")
 
 
+def part_marker(body):
+    return re.match(r"<!-- darwindex-part #([1-9][0-9]*) ([a-f0-9]{40}) -->$", body, re.M)
+
+
 def part_issue(pr):
     body = project_body(pr)
-    match = re.match(r"<!-- darwindex-part #([1-9][0-9]*) ([a-f0-9]{40}) -->$", body, re.M)
+    match = part_marker(body)
     require(match and body.count(delivery.PART) == 1 and START not in body and END not in body,
             "Expected one intermediate PR for this task")
     check_review(pr, *match.groups())
@@ -87,10 +94,25 @@ def registered(issue):
     return delivery.registered(issue, pages(f"issues/{issue}/comments"), REPO.split("/")[0])
 
 
+def unlisted_parts(issue, entries):
+    # Also check the repository itself: both copies of a list could omit a live part.
+    pending = []
+    for pr in pages("pulls?state=open&per_page=100"):
+        match = part_marker((pr.get("body") or "").replace("\r\n", "\n"))
+        if not match or match[1] != str(issue):
+            continue
+        if not same_repo(pr):
+            continue
+        if (pr["number"], match[2]) not in entries[:-1] or pr["head"]["sha"] != match[2]:
+            pending.append(pr["number"])
+    return pending
+
+
 def confirmed_list(issue, summary):
     lines = summary.splitlines()
     entries = delivery.manifest(lines[-1]) if len(lines) > len(FIELDS) else []
     require(registered(issue) == entries, "Delivery list differs from the task record")
+    require(not unlisted_parts(issue, entries), "Open intermediate PR missing or stale in delivery list")
     return entries
 
 

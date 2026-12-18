@@ -45,6 +45,7 @@ class AcceptanceTests(unittest.TestCase):
             return json.dumps({
                 "issues/77": {"state": "open"},
                 "issues/78": {"state": "closed"},
+                "pulls": [[]],
                 "pulls/120": self.pr, "issues/119": self.issue,
                 "actions/workflows/verification.yml/runs": {"workflow_runs": [self.run]},
                 "actions/workflows/pr-metadata.yml/runs": {"workflow_runs": [self.metadata]},

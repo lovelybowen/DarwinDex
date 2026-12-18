@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import acceptance as ac
-from delivery import PART
+from delivery import PART, manifest
 
 
 def parent_number(item):
@@ -119,19 +119,33 @@ def advance(remaining, active=None, deadline=None, stop_after=None, completed=()
 
 
 def resume(number):
-    """Return the recorded PRs without claiming the issue or starting a successor."""
+    """Inspect the whole checkpoint, including PRs not yet ready for acceptance."""
     ac.require(ac.eligible(number), "Delivery closed, use verify")
     entries = ac.registered(number)
     ac.require(entries, "No registered delivery, reconcile the original thread")
-    final, head = entries[-1]
-    pr = ac.api(f"pulls/{final}")
-    issue, summary = ac.evidence(pr)
-    ac.require(issue == str(number) and pr["number"] == final and pr["head"]["sha"] == head,
-               "Unexpected final PR")
-    pulls = ac.delivery_pulls(pr, issue, summary, merged=pr["merged"])
+    final = entries[-1][0]
+    pulls = []
+    for pr_number, reviewed in entries:
+        pr = ac.api(f"pulls/{pr_number}")
+        ac.require(pr["number"] == pr_number, "Unexpected PR in checkpoint")
+        pending = []
+        if not pr["merged"]:
+            pending.append("closed without merge" if pr["state"] == "closed" else "awaiting merge")
+        if pr["head"]["sha"] != reviewed:
+            pending.append("reviewed head changed")
+        try:
+            if pr_number == final:
+                issue, summary = ac.evidence(pr)
+                ac.require(manifest(summary.splitlines()[-1]) == entries, "Delivery list changed")
+            else:
+                issue = ac.part_issue(pr)
+            ac.require(issue == str(number), "Task changed")
+        except RuntimeError as error:
+            pending.append(str(error))
+        pulls.append(dict(number=pr_number, branch=pr["head"]["ref"], head=pr["head"]["sha"],
+                          reviewed=reviewed, merged=pr["merged"], pending=pending))
     return {"pause": "resume existing thread", "issue": number, "final": final,
-            "pulls": [dict(number=p["number"], branch=p["head"]["ref"], head=p["head"]["sha"],
-                           merged=p["merged"]) for p in pulls]}
+            "pulls": pulls, "unlisted": ac.unlisted_parts(number, entries)}
 
 
 def verify(number, pr_number, head):
