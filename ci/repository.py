@@ -14,7 +14,7 @@ def baseline(files):
                 or (path.name.startswith(".env") and path.name != ".env.example")
                 or path.name in {"id_rsa", "id_ed25519", ".netrc", "credentials.json"}):
             sys.exit(f"Sensitive path: {path}")
-        if path.is_relative_to("poc") or path.suffix.lower() != ".md":
+        if path.suffix.lower() != ".md":
             continue
         for token in parser.parse(path.read_text(encoding="utf-8")):
             for child in token.children or []:

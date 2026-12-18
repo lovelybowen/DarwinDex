@@ -18,8 +18,6 @@ def scope(raw):
     apps = set()
     paths = raw[:-1].split("\0")
     for path in paths:
-        if path.startswith("poc/"):
-            continue
         file = PurePosixPath(path)
         name = file.name
         if name.endswith((".lock", ".lockb")) or name in {

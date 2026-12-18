@@ -57,7 +57,7 @@ class EventTests(unittest.TestCase):
             self.assertEqual(json.loads((root / "apps/api/public/revision.json").read_text()),
                              {"app": "api", "sha": sha})
             self.assertTrue((root / "package-lock.json").is_file())
-            for name in ("ci", ".git", "node_modules", "tests", "poc", "supabase", "docs"):
+            for name in ("ci", ".git", "node_modules", "tests", "supabase", "docs"):
                 self.assertFalse((root / name).exists())
 
     def test_migration_plan_first_and_no_cloud_tokens_in_child(self):
