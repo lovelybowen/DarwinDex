@@ -1,5 +1,7 @@
 # 项目代理交付后自动记录验收并关闭任务
 
+**后续决定**　[ADR 0017](0017-small-pull-requests.md) 在 CI-06 #210 验收通过后补充多 PR 交付的统一验收与关单规则。
+
 **补充**　[工程检查 #127](https://github.com/lovelybowen/DarwinDex/issues/127) 将验收信息预检从代码验证中分开。合入须同时通过 [verification 和 pr-metadata](../engineering/pr-verification.md#合入前的两项检查)，合入后复核两项结果。
 
 **2026-12-17 UTC · 已确认**　[交付决定 #119](https://github.com/lovelybowen/DarwinDex/issues/119) 补充 [ADR 0012](0012-agent-auto-merge.md) 和 [工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42) 第 5 节。PR 合入后若任务仍开放，GitHub 的直接后继仍显示阻塞。单靠合并时关闭又会跳过验收留证。
