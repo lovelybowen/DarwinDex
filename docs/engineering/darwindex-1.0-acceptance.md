@@ -119,6 +119,8 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | [V6 #248](https://github.com/lovelybowen/DarwinDex/issues/248) | V3 | 对照草稿转正式事件，同一候选只跑一次代码验证 |
 | [V7 #243](https://github.com/lovelybowen/DarwinDex/issues/243) | V3、V4 | 复核已启用范围的耗时、成本、覆盖、停用与恢复 |
 
+[独立验证评估 #253](https://github.com/lovelybowen/DarwinDex/issues/253) · [自管 GitHub App 的收益与风险](independent-check-assessment.md)。仅评估 V4 的可信来源，保留现行检查。安装和修改保护须分别确认。
+
 [官网误发布 #246](https://github.com/lovelybowen/DarwinDex/issues/246) · 故事 01、WEB-01、W101。[只读回放 #220](verification-rollout.md#v4-路径回放与历史基线) 确认两份队列说明不触发官网构建。未知文件和混入官网输入仍触发构建。远端必跑范围保持全量。UAT-01 真实访问另验。
 
 V5 与 V6 已登记，按实测决定是否启用。若启用，补充 V7 的直接前置。功能与架构开发等待维护者恢复。
