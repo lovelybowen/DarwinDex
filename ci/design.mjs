@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { join } from 'node:path'
@@ -123,7 +124,7 @@ function staticText(path) {
   return copy
 }
 
-// Only the exact source, face and character combinations recorded in #193 may fall back.
+// Check totals per file, face and code point. Equal-count replacements need review (#193).
 const fallbacks = JSON.parse(readFileSync('ci/font-fallbacks.json', 'utf8'))
 const roots = ['packages/ui/**/*', ...Object.keys(subsets).map((app) => 'apps/' + app + '/app/**/*')]
 for (const path of ts.sys.readDirectory(
@@ -132,7 +133,7 @@ for (const path of ts.sys.readDirectory(
   ['**/node_modules/**', '**/dist/**'],
   roots,
 )) {
-  const chars = [...new Set(staticText(path))].filter((c) => c.codePointAt(0) >= 32)
+  const chars = [...staticText(path)].filter((c) => c.codePointAt(0) >= 32)
   for (const [file, { font, entry }] of fonts) {
     const family = font.names.fontFamily.en
     const chinese = family === 'FieldPixel'
@@ -141,10 +142,14 @@ for (const path of ts.sys.readDirectory(
       (c) =>
         (chinese || !/[\p{Script=Han}\u3000-\u303f\uff01-\uff60]/u.test(c)) && !font.charToGlyphIndex(c),
     )
-    const known = fallbacks[path]?.[family] ?? ''
-    if (missing.sort().join('') !== [...known].sort().join(''))
-      throw new Error(`${path}: ${file} missing "${missing.join('')}", expected "${known}"`)
-    if (known) delete fallbacks[path][family]
+    const counts = {}
+    for (const char of missing) counts[char] = (counts[char] ?? 0) + 1
+    const known = fallbacks[path]?.[family] ?? {}
+    if (!isDeepStrictEqual(counts, known))
+      throw new Error(
+        `${path}: ${file} missing ${JSON.stringify(counts)}, expected ${JSON.stringify(known)}`,
+      )
+    if (missing.length) delete fallbacks[path][family]
   }
   if (!Object.keys(fallbacks[path] ?? {}).length) delete fallbacks[path]
 }
