@@ -126,3 +126,11 @@ bash ci/metrics/run.sh
 5. **验收**　已填写验收记录的 PR，合并后跟进 [Issue 验收](../agents/issue-tracker.md#acceptance)，在交付结果中附评论链接、关闭原因与直接解锁的任务。若没有评论或状态仍为开放，查明原因并处理，不以 PR 合入代替完成关单。
 
 按[发布规则](darwindex-1.0-architecture.md#ops)分别核对官网变更和业务应用的正式 GitHub Release。部署需查实际运行版本，业务验收按[追踪表](darwindex-1.0-acceptance.md)留证。
+
+## 比较 PR 检查耗时
+
+登录 gh 后执行 `python3 ci/timing.py --limit 15`，只读查询最近 15 次已结束的 PR 代码检查。也可以重复传入 `--run 50250910201` 等运行编号重现一组样本。输出 JSON，按基线日志中对应头提交的范围分为 docs、www、h5、admin、application。缺少唯一标记的记录归 unknown，不能用于证明全量提速。命令只在内存中读取基线日志，不输出日志原文。
+
+- `attempts` 按运行列出每次尝试。首次耗时从创建到最后更新，包含首次排队。重跑从该次开始计时。首个 Job 启动前的间隔记为 queue_s。各 Job 的 setup_s 只统计初始化、检出、Node 设置和 npm 安装步骤，脚本内部准备时间查阶段报告。
+- `critical_path` 按现有依赖图列出最后完成的上游及前后检查。Runner 分钟数按实际执行区间相加，含并行消耗，不含排队和计费取整。
+- `total` 与 `scopes` 的中位数和 P90（最近秩）只统计首次成功运行。每次尝试均计入状态分布，失败率为失败次数除以成功与失败次数之和，取消另列。验收时另核对连续性、重跑、不同头提交和未分类记录。
