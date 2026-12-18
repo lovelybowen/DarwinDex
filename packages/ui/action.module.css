@@ -1,0 +1,13 @@
+.primary {
+  min-height: var(--action-min);
+  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
+  color: var(--on-primary);
+  border: 2px solid var(--edge);
+  border-radius: var(--key);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary:is(a[href], button:enabled):active {
+    transform: translateY(3px);
+  }
+}

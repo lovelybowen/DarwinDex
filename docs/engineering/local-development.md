@@ -29,11 +29,12 @@ npm run build:storybook
 npm run test:storybook
 ```
 
-[配置](../../tools/storybook/.storybook/main.ts)只收录 [stories](../../tools/storybook/stories) 下的 `*.stories.tsx`。静态产物在 `tools/storybook/storybook-static/`，每次检查前重新构建。工具栏可切换 100% 和 125% 根字号。用 320 × 568 视口、减少动效和键盘复查下表，[Chromium 检查](../../tools/storybook/check.ts)自动验证七个示例。新增示例时同步补检查，脚本会对照构建目录的 `index.json` 核对实跑集合。
+[配置](../../tools/storybook/.storybook/main.ts)只收录 [stories](../../tools/storybook/stories) 下的 `*.stories.tsx`。静态产物在 `tools/storybook/storybook-static/`，每次检查前重新构建。工具栏可切换 100% 和 125% 根字号。用 320 × 568 视口、减少动效和键盘复查下表，[Chromium 检查](../../tools/storybook/check.ts)自动验证九个示例。新增示例时同步补检查，脚本会对照构建目录的 `index.json` 核对实跑集合。
 
 | 分组 | 调用处和检查点 |
 | --- | --- |
 | Shared UI / Design tokens | 三端布局引用的 [设计包](../../packages/design/tokens.css)，核对双语标题和正文。共享组件通过包的公开导出接入示例 |
+| Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/page.tsx)直达链接和[后台](../../apps/admin/app/page.tsx)主按钮。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
 | Website / W101 Demo | [官网入口](../../apps/www/app/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
 | H5 / H101 Handheld | [玩家登录](../../apps/h5/app/page.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
 | Admin / A101 Sign in | [管理入口](../../apps/admin/app/page.tsx)空表单禁用发送。Unavailable 切到中文并提交合成邮箱，显示可重试错误。[本地替身](../../tools/storybook/.storybook/admin-session.ts)不读写会话、不发邮件 |

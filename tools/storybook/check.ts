@@ -16,6 +16,7 @@ try {
       baseURL,
       viewport: { width: 320, height: 568 },
       reducedMotion: 'reduce',
+      hasTouch: true,
     })
     const errors: string[] = []
     await page.addInitScript(() => {
@@ -53,6 +54,45 @@ try {
       assert.deepEqual(errors, [], id)
       checked.add(id)
       console.log(id)
+    }
+
+    for (const variant of ['link', 'submit']) {
+      const link = variant === 'link'
+      const name = link ? 'Start Exploring' : 'Send code'
+      await open('shared-ui-primary-action--' + variant, name)
+      const action = page.getByRole(link ? 'link' : 'button', { name })
+      await page.keyboard.press('Tab')
+      await expect(action).toBeFocused()
+      await expect(action).toHaveCSS('outline-color', 'rgb(251, 191, 36)')
+      await expect(action).toHaveCSS('background-image', /linear-gradient/)
+      const bounds = await action.boundingBox()
+      assert.ok(bounds && bounds.height >= 56 && bounds.width >= 44)
+      await expect(action).toHaveCSS('outline-style', 'solid')
+      if (link) {
+        await page.keyboard.press('Enter')
+        await expect(page).toHaveURL(/#explore$/)
+      }
+      await action.hover()
+      await page.mouse.down()
+      await expect(action).toHaveCSS('transform', 'none')
+      await page.mouse.up()
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.mouse.down()
+      await expect(action).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 3)')
+      await page.mouse.up()
+      await expect(action).toHaveCSS('transform', 'none')
+      if (link) {
+        await page.getByRole('link', { name: '开始探索' }).tap()
+        await expect(page).toHaveURL(/#explore-zh$/)
+      } else {
+        const waiting = page.getByRole('button', { name: '请稍候…' })
+        await expect(waiting).toBeDisabled()
+        await waiting.hover()
+        await page.mouse.down()
+        await expect(waiting).toHaveCSS('transform', 'none')
+        await page.mouse.up()
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' })
     }
 
     await open('shared-ui-design-tokens--typography', '开始探索')

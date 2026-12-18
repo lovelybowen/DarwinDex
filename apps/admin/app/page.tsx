@@ -1,7 +1,10 @@
 'use client'
 
+import action from '@darwindex/ui/action.module.css'
 import { useState, useEffect, useRef } from 'react'
 import { api, useAdminSession } from './session'
+
+const primary = `primary ${action.primary}`
 
 type Translate = (en: string, zh: string) => string
 export default function Admin() {
@@ -36,7 +39,7 @@ export default function Admin() {
               <>
                 {heading(t('Admin workspace', '管理工作区'))}
                 <p>{view.email}</p>
-                <button className="primary" onClick={logout}>
+                <button className={primary} onClick={logout}>
                   {t('Sign out', '退出登录')}
                 </button>
               </>
@@ -55,7 +58,7 @@ export default function Admin() {
                     '上次操作未提交，数据没有变更。',
                   )}
                 </div>
-                <button className="primary" onClick={() => setView('login')}>
+                <button className={primary} onClick={() => setView('login')}>
                   {t('Return to admin sign-in', '返回管理员登录')}
                 </button>
                 <div className="row">
@@ -77,7 +80,7 @@ export default function Admin() {
                       )}
                 </p>
                 <button
-                  className="primary"
+                  className={primary}
                   onClick={view === 'logoutFailed' ? logout : () => setView('checking')}
                 >
                   {t('Retry', '重试')}
@@ -242,7 +245,7 @@ function Login({
           )}
         </small>
       )}
-      <button className="primary" disabled={busy || (challenge ? code.length !== 6 : !email.trim())}>
+      <button className={primary} disabled={busy || (challenge ? code.length !== 6 : !email.trim())}>
         {busy
           ? t('Please wait…', '请稍候…')
           : challenge

@@ -121,14 +121,9 @@ small {
 .primary {
   font: var(--admin-action-en);
   letter-spacing: -0.3px;
-  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
-  color: var(--on-primary);
-  border: 2px solid var(--edge);
-  border-radius: var(--key);
   box-shadow:
     0 var(--micro) var(--edge),
     inset 0 2px var(--key-highlight);
-  min-height: var(--action-min);
   padding: 10px 14px;
 }
 .primary:disabled {
@@ -142,7 +137,6 @@ small {
 }
 @media (prefers-reduced-motion: no-preference) {
   .primary:enabled:active {
-    transform: translateY(3px);
     box-shadow: none;
   }
 }

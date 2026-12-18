@@ -201,21 +201,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--action-min);
-  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom) 93%);
-  border: 2px solid var(--edge);
   box-shadow: 0 4px var(--edge);
-  border-radius: var(--key);
-  color: var(--on-primary);
   text-shadow: none;
   padding: 12px 20px;
   font: var(--action-en);
   font-size: 0.875rem;
   text-align: center;
   transition: transform 90ms;
-}
-.direct a:active {
-  transform: translateY(3px);
 }
 .site[data-direct='true'] .qr {
   display: none;
@@ -637,8 +629,7 @@
   .duck {
     animation: none;
   }
-  .direct a:active {
+  .direct a {
     transition: none;
-    transform: none;
   }
 }
