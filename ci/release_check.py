@@ -8,6 +8,13 @@ from production import report
 from stack_target import project_target, stack_layers, valid_sha
 
 
+def require_ancestor(base, head):
+    require(valid_sha(base) and valid_sha(head) and base != head, "Invalid stack comparison")
+    relation = api(f"compare/{base}...{head}?per_page=1")
+    require(relation["status"] == "ahead" and relation["merge_base_commit"]["sha"] == base,
+            "Stack commit is not descended from its expected base")
+
+
 def merged_layers(pr):
     layers = stack_layers(pr, api)
     if not layers:
@@ -27,6 +34,8 @@ def merged_layers(pr):
         require(item["number"] == number and item["merged_at"] and layer["merged_at"] and valid_sha(merge)
                 and project_target(item) and item.get("stack") and item["stack"]["position"] == position
                 and all(item["stack"][k] == pr["stack"][k] for k in ("number", "size"))
+                and item["stack"].get("id") == pr["stack"].get("id")
+                and item["stack"]["base"]["sha"] == pr["stack"]["base"]["sha"]
                 and head["repo"]["full_name"] == REPO
                 and all(head[k] == layer["head"][k] for k in ("ref", "sha")), "Missing or stale merged stack layer")
         require(merge not in seen, "Repeated squash commit")
@@ -37,11 +46,17 @@ def merged_layers(pr):
         squash = api(f"git/commits/{merge}")
         reviewed = api(f"git/commits/{head['sha']}")
         require(squash["sha"] == merge and reviewed["sha"] == head["sha"] and len(squash["parents"]) == 1
-                and (not previous or squash["parents"][0]["sha"] == previous["merge_commit_sha"])
+                and squash["parents"][0]["sha"] == (previous["merge_commit_sha"] if previous else item["base"]["sha"])
                 and squash["tree"]["sha"] == reviewed["tree"]["sha"],
                 "Expected one consecutive squash per reviewed layer")
+        require_ancestor(item["base"]["sha"], head["sha"])
         previous = item
         pulls.append(item)
+    # GitHub can expose the current trunk rather than the pre-merge SHA.
+    trunk = pr["stack"]["base"]["sha"]
+    if trunk not in (pulls[0]["base"]["sha"], target):
+        require_ancestor(target, trunk)
+        require(api("git/ref/heads/master")["object"]["sha"] == trunk, "Unexpected stack trunk")
     return pulls
 
 

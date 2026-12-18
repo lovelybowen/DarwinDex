@@ -36,7 +36,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 - **逐层评审**　以事件中直接父层的 `pull_request.base.sha` 为起点，执行 `git diff <直接父层提交>...<本层头提交>`。例如下层修改 API，上层仅调用新接口时，上层评审只看调用方，CI 仍需跑全量。
 - **累计验证**　[目标核对脚本](../../ci/stack_target.py)按原生 [REST 字段](https://github.com/github/gh-stack/blob/v0.3.0/docs/src/content/docs/reference/rest-api.md)核对事件、当前 PR、同仓有序成员、直接父层和主干。基线用 Git 逐层核实祖先关系。基线、选取范围、依赖评审、契约兼容、应用检查和回执统一用 `pull_request.stack.base.sha` 作为 `BASE_SHA`。元数据预检和最终汇总再次只读核对。缺少可信关系、接口不可用或主干与下层发生变化时停止合入，按 ADR 更新分支并重验。
-- **发布来源**　[官网与业务发布检查](../../ci/release_check.py)从目标提交找到唯一对应 PR。对原生堆叠，从底层到该 PR 逐层核对仓库、分支、头提交和两项必需检查。每层必须在主干上有独立、连续、单父的合并提交，文件树与该层评审提交一致。业务正式发布仍需最近一次已完成的夜间核心回归成功。缺少原生记录或无法追溯时停止发布。
+- **发布来源**　[官网与业务发布检查](../../ci/release_check.py)从目标提交找到唯一对应 PR。对原生堆叠，从底层到该 PR 逐层核对仓库、分支、头提交和两项必需检查。各层的堆叠编号、可用的 ID 和主干指针必须一致。首个 Squash 的父提交必须等于底层原始基准，逐层核实评审提交的祖先关系。合入后的堆叠指针若已前移，须指向合入提交或包含它的当前主干。每层在主干上保留一个独立、连续、单父的合并提交，文件树与该层评审提交一致。业务正式发布仍需最近一次已完成的夜间核心回归成功。缺少原生记录或无法追溯时停止发布。
 
 只读核实仓库支持情况可执行 `gh api repos/lovelybowen/DarwinDex/stacks --jq length`，再用 `gh api repos/lovelybowen/DarwinDex/pulls/<编号> --jq .stack` 核对具体 PR。空列表仅说明当前没有返回堆叠记录。离线复验用 `PYTHONPATH=ci python3 -m unittest test_stack_target test_release_check`。真实事件、整组合入和异常恢复由 [#209](https://github.com/lovelybowen/DarwinDex/issues/209) 单独核实。
 

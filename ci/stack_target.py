@@ -24,6 +24,7 @@ def project_target(pr):
         return False
     position, size = stack.get("position"), stack.get("size")
     return (positive(stack.get("number")) and positive(position) and positive(size)
+            and ("id" not in stack or positive(stack["id"]))
             and 1 <= position <= size <= 100 and size >= 2
             and stack["base"].get("ref") == "master" and valid_sha(stack["base"].get("sha"))
             and (position == 1) == (pr["base"]["ref"] == "master")
@@ -42,7 +43,7 @@ def stack_layers(pr, read):
     native = read(f"stacks/{stack['number']}")
     layers = native["pull_requests"]
     if (native["number"] != stack["number"] or native["base"]["ref"] != "master"
-            or len(layers) != stack["size"] or ("id" in stack and native["id"] != stack["id"])):
+            or len(layers) != stack["size"] or ("id" in stack and native.get("id") != stack["id"])):
         raise RuntimeError("Stack identity, size or trunk changed")
     for layer in layers:
         head = layer["head"]
@@ -53,25 +54,32 @@ def stack_layers(pr, read):
         if len(set(values)) != len(layers):
             raise RuntimeError("Repeated stack entry")
     prefix = layers[:stack["position"]]
+    # After merge the trunk pointer may advance. The release gate checks the
+    # original bottom base against the first squash parent and reviewed head.
     parent = prefix[-2]["head"] if len(prefix) > 1 else stack["base"]
-    if (prefix[-1]["number"] != pr["number"]
-            or any(pr["head"][key] != prefix[-1]["head"][key] or pr["base"][key] != parent[key]
-                   for key in ("ref", "sha"))):
+    if (prefix[-1]["number"] != pr["number"] or pr["base"]["ref"] != parent["ref"]
+            or ((len(prefix) > 1 or not pr.get("merged_at")) and pr["base"]["sha"] != parent["sha"])
+            or any(pr["head"][key] != prefix[-1]["head"][key] for key in ("ref", "sha"))):
         raise RuntimeError("Stack head or direct parent changed")
     return prefix
 
 
 def check_event(pr, read, *, ancestry):
-    layers = stack_layers(pr, read)
-    if not layers:
+    if pr.get("merged_at") or not project_target(pr):
+        raise RuntimeError("Expected an open PR targeting master")
+    if not pr.get("stack"):
         return pr["base"]["sha"]
+    if not positive(pr.get("number")):
+        raise RuntimeError("Invalid PR number")
     current = read(f"pulls/{pr['number']}")
     if (current["number"] != pr["number"] or current["state"] != "open" or not current.get("stack")
+            or ("id" in pr["stack"] and current["stack"].get("id") != pr["stack"]["id"])
             or any(current["stack"][key] != pr["stack"][key] for key in ("number", "position", "size"))
             or any(current["stack"]["base"][k] != pr["stack"]["base"][k] for k in ("ref", "sha"))
             or any(current[side][key] != pr[side][key] for side in ("base", "head") for key in ("ref", "sha"))
             or any(current[side]["repo"]["full_name"] != pr[side]["repo"]["full_name"] for side in ("base", "head"))):
         raise RuntimeError("Native PR no longer matches the event")
+    layers = stack_layers(current, read)
     trunk = pr["stack"]["base"]["sha"]
     if read("git/ref/heads/master")["object"]["sha"] != trunk or any(p["state"] != "open" for p in layers):
         raise RuntimeError("Stack is no longer open on the current master")

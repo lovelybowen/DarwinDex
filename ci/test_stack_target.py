@@ -23,11 +23,11 @@ class NativeStackTests(unittest.TestCase):
         first = branch("lower", "b" * 40)
         last = branch("upper", "c" * 40)
         self.lower = dict(number=10, base=self.root, head=first,
-                          stack=dict(number=7, position=1, size=2, base=self.root))
-        self.top = dict(number=11, base=first, head=last, stack=dict(number=7, position=2, size=2, base=self.root))
+                          stack=dict(id=77, number=7, position=1, size=2, base=copy.deepcopy(self.root)))
+        self.top = dict(number=11, base=first, head=last, stack=dict(id=77, number=7, position=2, size=2, base=copy.deepcopy(self.root)))
         self.layers = [dict(number=pr["number"], state="open", head=copy.deepcopy(pr["head"]))
                        for pr in (self.lower, self.top)]
-        self.native = dict(number=7, base=dict(ref="master"), pull_requests=self.layers)
+        self.native = dict(id=77, number=7, base=dict(ref="master"), pull_requests=self.layers)
         self.data = {"stacks/7": self.native, "git/ref/heads/master": dict(object=dict(sha=self.root["sha"]))}
         self.data["pulls/11"] = dict(copy.deepcopy(self.top), state="open")
         self.read = self.data.__getitem__
@@ -49,6 +49,8 @@ class NativeStackTests(unittest.TestCase):
         for obj, update in [
             (self.data["pulls/11"]["head"], dict(sha="1" * 40)),
             (self.data["pulls/11"], dict(stack=None)),
+            (self.data["pulls/11"]["stack"], dict(id=88)),
+            (self.native, dict(id=88)),
             (self.native, dict(number=9)), (self.native["base"], dict(ref="release")),
             (self.data["git/ref/heads/master"]["object"], dict(sha="d" * 40)),
             (self.layers[0]["head"], dict(sha="e" * 40)), (self.layers[1]["head"], dict(ref="other")),
@@ -56,6 +58,13 @@ class NativeStackTests(unittest.TestCase):
         ]:
             with self.subTest(update=update), patch.dict(obj, update), self.assertRaises(RuntimeError):
                 check_event(self.top, self.read, ancestry=False)
+
+    def test_webhook_without_optional_id_still_checks_api_identity(self):
+        del self.top["stack"]["id"]
+        self.assertEqual(check_event(self.top, self.read, ancestry=False), self.root["sha"])
+        self.data["pulls/11"]["stack"]["id"] = 88
+        with self.assertRaises(RuntimeError):
+            check_event(self.top, self.read, ancestry=False)
 
     def test_native_api_failure_cannot_enable_a_fallback(self):
         def unavailable(path):
@@ -79,6 +88,7 @@ class NativeStackTests(unittest.TestCase):
 
             git("init", "-q", "-b", "master")
             self.root["sha"] = self.data["git/ref/heads/master"]["object"]["sha"] = change("README.md")
+            self.top["stack"]["base"]["sha"] = self.root["sha"]
             lower = self.top["base"]["sha"] = self.layers[0]["head"]["sha"] = change("apps/api/src/api.ts")
             head = self.top["head"]["sha"] = self.layers[1]["head"]["sha"] = change("apps/h5/app/page.tsx")
             self.data["pulls/11"] = dict(self.top, state="open")
@@ -102,6 +112,9 @@ class NativeStackTests(unittest.TestCase):
             tree = dict(sha=str(index) * 40)
             self.data[f"git/commits/{sha}"] = dict(sha=sha, parents=[dict(sha=previous)], tree=tree)
             self.data[f"git/commits/{pr['head']['sha']}"] = dict(sha=pr["head"]["sha"], tree=tree)
+            base = pr["base"]["sha"]
+            self.data[f"compare/{base}...{pr['head']['sha']}?per_page=1"] = dict(
+                status="ahead", merge_base_commit=dict(sha=base))
             previous = sha
         self.data[f"compare/{previous}...master?per_page=1"] = dict(status="ahead", merge_base_commit=dict(sha=previous))
         self.enterContext(patch.object(release_check, "api", side_effect=self.read))
@@ -121,6 +134,38 @@ class NativeStackTests(unittest.TestCase):
             verify.side_effect = RuntimeError("lower failed")
             with self.assertRaisesRegex(RuntimeError, "lower failed"):
                 release_check.check(tip, business=True)
+
+    def test_merged_identity_and_original_trunk_must_be_proven(self):
+        self.merged()
+        first = self.lower["merge_commit_sha"]
+        for obj, update in [
+            (self.lower["stack"], dict(id=88)),
+            (self.lower["stack"]["base"], dict(sha="9" * 40)),
+            (self.lower["base"], dict(sha="9" * 40)),
+            (self.data[f"git/commits/{first}"]["parents"][0], dict(sha="9" * 40)),
+            (self.data[f"git/commits/{self.top['merge_commit_sha']}"]["parents"][0], dict(sha="9" * 40)),
+        ]:
+            with self.subTest(update=update), patch.dict(obj, update), self.assertRaises(RuntimeError):
+                release_check.merged_layers(self.top)
+        for item in (self.lower, self.top):
+            key = f"compare/{item['base']['sha']}...{item['head']['sha']}?per_page=1"
+            with patch.dict(self.data[key], status="diverged"), self.assertRaises(RuntimeError):
+                release_check.merged_layers(self.top)
+
+    def test_trunk_pointer_can_advance_after_merge_without_changing_the_review_base(self):
+        tip = self.merged()
+        for item in (self.lower, self.top):
+            item["stack"]["base"]["sha"] = tip
+        self.assertEqual(release_check.merged_layers(self.top), [self.lower, self.top])
+        self.assertEqual(self.lower["base"]["sha"], "a" * 40)
+        newer = "f" * 40
+        for item in (self.lower, self.top):
+            item["stack"]["base"]["sha"] = newer
+        self.data[f"compare/{tip}...{newer}?per_page=1"] = dict(status="ahead", merge_base_commit=dict(sha=tip))
+        with self.assertRaisesRegex(RuntimeError, "Unexpected stack trunk"):
+            release_check.merged_layers(self.top)
+        self.data["git/ref/heads/master"]["object"]["sha"] = newer
+        self.assertEqual(release_check.merged_layers(self.top), [self.lower, self.top])
 
     def test_merged_stack_requires_distinct_consecutive_squashes_on_master(self):
         tip = self.merged()
