@@ -121,6 +121,8 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 
 ### 并行准备与缓存
 
+仅当 PR 选中 `www` 时，两个作业各自并行准备。build 先核对契约和设计，再并行运行 Lint 与类型检查，两项通过后才构建 Storybook 并检查示例。browser 同时构建官网和 H5，两端通过后才跑官网全部 6 条用例，核对双语跳转、语言共享和 6 张 W101 截图。任一准备步骤失败都阻止对应作业通过。合并前核对两份独立报告，保留原有检查范围。见[官网试验 #247](https://github.com/lovelybowen/DarwinDex/issues/247)。
+
 PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和第一片 Node，全量时还核对发现夹具和浏览器清单。node 独立初始化服务并运行第二片 Node。各浏览器作业自行构建所需应用。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
 
 浏览器作业按[用例清单](../../ci/inventory.py)分配。每个作业使用一个 Worker。官网或后台单端 PR 仅用 browser 执行该端浏览器套件。H5 与全量 PR 按下表运行，逐例核对每片结果，缺失、重复、跳过和未登记均阻止合入。

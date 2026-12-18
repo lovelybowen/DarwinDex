@@ -209,6 +209,22 @@ class EvidenceTests(unittest.TestCase):
 
 
 class PartTests(unittest.TestCase):
+    def test_only_website_lint_and_types_can_finish_in_either_order(self):
+        def check(profile, order):
+            rows = [dict(name=name, exit_code=0) for name in order]
+            return evidence.check_results(profile, None, None, rows, "build")
+
+        for profile in evidence.PROFILES:
+            order = evidence.required_phases(profile, "build")
+            order[1], order[2] = order[2], order[1]
+            self.assertEqual(check(profile, order) == ([], []), profile == "www")
+            for pair in [(0, 1), (2, 3), (3, 4)]:
+                with self.subTest(profile=profile, pair=pair):
+                    wrong = order.copy()
+                    a, b = pair
+                    wrong[a], wrong[b] = wrong[b], wrong[a]
+                    self.assertTrue(check(profile, wrong)[1])
+
     def test_each_phase_required_once_and_terminal_failure_blocks(self):
         for profile in evidence.PROFILES:
             for part in ("build", "data", "node", *inventory.BROWSER_JOBS[profile]):
