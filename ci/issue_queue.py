@@ -2,14 +2,11 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import os
 import re
 import subprocess
 import sys
 
 import acceptance as ac
-
-BOARD = "<!-- darwindex-integration -->"
 
 
 def parent_number(item):
@@ -118,62 +115,6 @@ def advance(remaining, active=None, deadline=None, stop_after=None, completed=()
     return result
 
 
-def integration(heads):
-    """Inspect committed snapshots in coordinator order, without changing any refs."""
-    def git(*args):
-        return subprocess.check_output(["git", *args])
-
-    def paths(base, tip):
-        raw = git("diff", "--no-renames", "--name-only", "-z", base, tip, "--")
-        return {os.fsdecode(path) for path in raw.split(b"\0") if path}
-
-    ac.require(heads and len(set(heads)) == len(heads), "Expected distinct task commits")
-    master = git("rev-parse", "--verify", "refs/remotes/origin/master^{commit}").decode().strip()
-    queue, owners = [], {}
-    for head in heads:
-        ac.require(re.fullmatch(r"[0-9a-f]{40}", head), "Expected full task commit SHA")
-        ac.require(git("cat-file", "-t", head).strip() == b"commit", "Expected commit")
-        bases = git("merge-base", "--all", master, head).decode().splitlines()
-        ac.require(len(bases) == 1, f"Ambiguous merge base for {head}")
-        base = bases[0]
-        changed = paths(base, head)
-        ac.require(changed, f"No task changes for {head}")
-        behind = base != master
-        if behind:
-            ac.require(changed & paths(master, head), f"Task paths already match master for {head}")
-        for path in sorted(changed):
-            owners.setdefault(path, []).append(head)
-        overlap = changed & paths(base, master) if behind else set()
-        queue.append({"head": head, "behind": behind, "master_overlap": sorted(overlap),
-                      "step": "wait" if queue else ("sync" if behind else "review")})
-    return {"master": master, "queue": queue,
-            "shared_paths": {p: refs for p, refs in owners.items() if len(refs) > 1}}
-
-
-def turn(number, comment, revision):
-    """Check a coordinator's handoff from a worker clone. Never publish or merge."""
-    branch = subprocess.check_output(["git", "symbolic-ref", "--short", "HEAD"], text=True).strip()
-    ac.require(branch != "master" and not subprocess.check_output(["git", "status", "--porcelain"]),
-               "Expected a clean task branch")
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    plan = integration([head])
-    master = ac.api("git/ref/heads/master")["object"]["sha"]
-    ac.require(plan["master"] == master, "Fetch the latest origin/master")
-    boards = [c for c in ac.pages("issues/42/comments?per_page=100")
-              if c["user"]["login"] == ac.REPO.split("/")[0] and
-              (c.get("body") or "").startswith(BOARD)]
-    ac.require(len(boards) == 1 and boards[0]["id"] == comment, "Missing, replaced or duplicate board")
-    board = json.loads(boards[0]["body"][len(BOARD):])
-    ac.require(isinstance(board, dict) and board.get("revision") == revision
-               and type(board["revision"]) is int and revision > 0, "Stale handoff")
-    order = board.get("order")
-    ac.require(isinstance(order, list) and order and all(type(n) is int and n > 0 for n in order)
-               and len(order) == len(set(order)) and order[0] == number, "Not this task's turn")
-    expected = {"issue": number, "branch": branch, "head": head, "master": master}
-    ac.require(board.get("current") == expected, "Paused or mismatched task, branch, head or master")
-    return {**expected, "comment": comment, "revision": revision, "step": plan["queue"][0]["step"]}
-
-
 def verify(number, pr_number, head):
     pr = ac.api(f"pulls/{pr_number}")
     ac.require(pr["merged"] and pr["head"]["sha"] == head, "Not merged at the reviewed head")
@@ -200,19 +141,12 @@ def main():
     plan.add_argument("--deadline", type=datetime.fromisoformat)
     plan.add_argument("--stop-after", type=int)
     plan.add_argument("--completed", nargs="+", type=int, default=[])
-    inspect = commands.add_parser("integration", help="Inspect local task commits in proposed merge order")
-    inspect.add_argument("heads", nargs="+", metavar="SHA")
-    handoff = commands.add_parser("turn", help="Check this clone against the shared GitHub handoff")
-    handoff.add_argument("number", metavar="issue", type=int)
-    handoff.add_argument("comment", type=int)
-    handoff.add_argument("revision", type=int)
     check = commands.add_parser("verify")
     check.add_argument("number", metavar="issue", type=int)
     check.add_argument("pr_number", metavar="pr", type=int)
     check.add_argument("head")
     args = vars(parser.parse_args())
-    action = {"ready": ready, "next": advance, "integration": integration,
-              "turn": turn, "verify": verify}[args.pop("command")]
+    action = {"ready": ready, "next": advance, "verify": verify}[args.pop("command")]
     try:
         print(json.dumps(action(**args), ensure_ascii=False))
     except (RuntimeError, subprocess.CalledProcessError, KeyError, ValueError) as exc:
