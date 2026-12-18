@@ -122,3 +122,4 @@ begin
     raise exception 'Upgrade changed historical evidence';
   end if;
 end $$;
+select 'guest-upgrade';

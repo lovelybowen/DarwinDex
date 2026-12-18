@@ -149,7 +149,7 @@ if [[ $profile != www ]]; then
   fi
   timed "Generated database types" database_types
   timed "Queue and cutover" queue
-  timed "Migration rehearsals" bash tests/upgrade.sh
+  timed "Migration rehearsals" bash tests/upgrade.sh | tee "$workdir/migration.log"
   timed "Guest API" node --import tsx tests/guest-api.ts
   timed "Node tests" npm test | tee "$workdir/node.tap"
 fi

@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+import inventory
+
 
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
@@ -15,7 +17,7 @@ class DiscoveryTests(unittest.TestCase):
         self.root = Path(tmp.name)
         (self.root / "node_modules").symlink_to(Path("node_modules").resolve())
         for path in ["package.json", "playwright.config.ts", "ci/metrics/playwright.config.ts",
-                     *Path("ci").glob("*.mjs")]:
+                     "ci/node-tests.mjs", "ci/node-cases.mjs"]:
             dest = self.root / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, dest)
@@ -58,13 +60,9 @@ class DiscoveryTests(unittest.TestCase):
             ("nightly", night, [3043, 3000, 3048]),
         ]:
             with self.subTest(profile=profile):
-                args = ["node_modules/.bin/playwright", "test", "--list", "--reporter=json"]
-                if profile == "nightly":
-                    args.extend(["-c", "ci/metrics/playwright.config.ts"])
-                raw = json.loads(subprocess.check_output(args, cwd=self.root, text=True,
-                                                         env={**os.environ, "DARWINDEX_E2E": profile}))
+                raw = inventory.list_browser(profile, self.root)
                 self.assertCountEqual([suite["file"] for suite in raw["suites"]], expected)
-                config = args[-1] if profile == "nightly" else "playwright.config.ts"
+                config = "ci/metrics/playwright.config.ts" if profile == "nightly" else "playwright.config.ts"
                 script = f"import c from './{config}'; console.log(JSON.stringify(c.webServer.map(s=>s.port)))"
                 actual = subprocess.check_output(["node", "--import", "tsx", "--input-type=module", "-e", script],
                                                  cwd=self.root, env={**os.environ, "DARWINDEX_E2E": profile})

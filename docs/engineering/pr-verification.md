@@ -57,7 +57,7 @@ bash ci/local.sh  # 高风险或不明范围改用 bash ci/local.sh --full
 | 全量浏览器 | 11 个文件，122 条 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
 | 夜间 | 1 个文件，14 条 | nightly.ts 的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
 
-除官网外，应用回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)、Node 和浏览器。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
+除官网外，应用回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)、Node 和浏览器。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
 
 安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。在已加载 `source tests/local.sh` 的本地环境用 `python3 ci/inventory.py --list` 核对五种浏览器范围。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
 

@@ -1,6 +1,9 @@
 """Compare private runner reports with the reviewed cases, including multiplicity."""
 from collections import Counter
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 CASES = json.loads(Path(__file__).with_name("test-cases.json").read_text())
@@ -40,23 +43,22 @@ def browser_matches(raw, profile, *, listing=False):
             and (listing or raw["stats"]["expected"] == actual.total()))
 
 
-def check_discovery():
-    import os
-    import subprocess
+def list_browser(profile, cwd=None):
+    command = ["node_modules/.bin/playwright", "test", "--list", "--reporter=json"]
+    if profile == "nightly":
+        command.extend(["-c", "ci/metrics/playwright.config.ts"])
+    raw = subprocess.check_output(command, cwd=cwd, env={**os.environ, "DARWINDEX_E2E": profile})
+    return json.loads(raw)
 
+
+def check_discovery():
     for profile in ("www", "h5", "admin", "application", "nightly"):
-        command = ["node_modules/.bin/playwright", "test", "--list", "--reporter=json"]
-        if profile == "nightly":
-            command.extend(["-c", "ci/metrics/playwright.config.ts"])
-        raw = subprocess.check_output(command, env={**os.environ, "DARWINDEX_E2E": profile})
-        if not browser_matches(json.loads(raw), profile, listing=True):
+        if not browser_matches(list_browser(profile), profile, listing=True):
             raise SystemExit(f"Unexpected {profile} discovery. Check ci/test-cases.json")
         print(f"{profile}: {expected(profile).total()} cases discovered")
 
 
 if __name__ == "__main__":
-    import sys
-
     if sys.argv[1:] == ["--list"]:
         check_discovery()
     elif not browser_matches(json.loads(Path(sys.argv[1]).read_text()), "nightly"):

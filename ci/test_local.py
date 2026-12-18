@@ -130,12 +130,14 @@ class LocalTierTests(unittest.TestCase):
             (root / "ci/application.sh").write_text('''echo "full $1"
 mkdir "$EVIDENCE_DIR"
 PYTHONPATH=ci python3 - <<'PYTHON'
-import evidence, json, os
+import evidence, inventory, json, os
 from pathlib import Path
+count = inventory.expected("node").total()
 report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.environ["BASE_SHA"],
               run=None, merge=None, passed=True, exit_code=0, missing=[],
-              node=dict(tests=1, **{"pass":1}, fail=0, skipped=0),
-              browser=dict(expected=1, unexpected=0, flaky=0, skipped=0, failures=[],
+              migrations=inventory.CASES["migration"],
+              node=dict(tests=count, **{"pass":count}, fail=0, skipped=0),
+              browser=dict(expected=inventory.expected("application").total(), unexpected=0, flaky=0, skipped=0, failures=[],
                            screenshots=[s+".png" for s in evidence.entries("application")],
                            guest_matches=list(evidence.GUEST)),
               phases=[dict(name=n, exit_code=0) for n in (
@@ -183,6 +185,7 @@ PYTHON
             cache.write_text(cache.read_text() + " ")
             self.assertIn("full application", run("--reuse"))
             for section, invalid in [("browser", {"unexpected": 1}), ("browser", {"expected": -1}),
+                                     ("browser", {"expected": 1}), ("node", {"tests": 1, "pass": 1}),
                                      ("node", {"tests": -1, "pass": -1})]:
                 broken = json.loads(cache.read_bytes())
                 broken[section].update(invalid)

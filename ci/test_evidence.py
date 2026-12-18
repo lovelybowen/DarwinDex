@@ -36,10 +36,10 @@ class EvidenceTests(unittest.TestCase):
         self.result = dict(status="passed", stdout=["session=private"], annotations=[],
                            attachments=[dict(name="trace", contentType="application/zip", body="private")])
         self.enterContext(patch.dict(inventory.CASES, www={"website.spec.ts": ["group › private"]}))
-        spec = dict(file="website.spec.ts", line=23, title="private",
-                    tests=[dict(projectName="", expectedStatus="passed", results=[self.result])])
+        self.spec = dict(file="website.spec.ts", line=23, title="private",
+                         tests=[dict(projectName="", expectedStatus="passed", results=[self.result])])
         self.raw = dict(stats=dict(expected=1, unexpected=0, flaky=0, skipped=0),
-                        suites=[dict(suites=[dict(title="group", specs=[spec])])])
+                        suites=[dict(suites=[dict(title="group", specs=[self.spec])])])
         for name in evidence.entries("www"):
             width, height = map(int, name.split("-")[2].split("x"))
             data = png(width, height)
@@ -88,7 +88,7 @@ class EvidenceTests(unittest.TestCase):
     def test_failed_guest_test_preserves_first_successful_comparison(self):
         self.result.update(status="failed", attachments=[], annotations=[
             {"type": "guest-snapshot", "description": "capture-zh"}])
-        self.raw["suites"][0]["suites"][0]["specs"][0]["file"] = "capture.spec.ts"
+        self.spec["file"] = "capture.spec.ts"
         report = evidence.browser_results(self.raw, "application", self.out)
         self.assertEqual(report["guest_matches"], ["capture-zh"])
         self.assertEqual(report["failures"], ["capture.spec.ts:23"])
@@ -151,9 +151,8 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(evidence.image(item, "e2e/www/website.spec.ts", evidence.entries("www"), self.out),
                          item["name"] + ".png")
         self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")])
-        spec = self.raw["suites"][0]["suites"][0]["specs"][0]
         for source, expected in [("e2e/admin/capture.spec.ts", []), ("e2e/h5/capture.spec.ts", ["card-en"])]:
-            spec["file"] = source
+            self.spec["file"] = source
             self.assertEqual(evidence.browser_results(self.raw, "h5", self.out)["guest_matches"], expected)
 
     def test_entry_names_cover_each_language_size_and_profile(self):
@@ -170,3 +169,24 @@ class EvidenceTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(evidence.collect(self.root, self.out, "application", 0))
         self.assertIn("Node inventory", json.loads((self.out / "report.json").read_text())["missing"])
+
+    def test_each_migration_rehearsal_needs_its_own_result(self):
+        self.phases.write_text("Migration rehearsals\t1\t0\n")
+        for completed in (["clean-install"], ["guest-upgrade"], ["clean-install", "guest-upgrade"]):
+            output = self.root / completed[-1] / str(len(completed))
+            output.parent.mkdir(exist_ok=True)
+            (self.root / "migration.log").write_text("\n".join(["private", *completed]))
+            with patch.dict(os.environ, {}, clear=True):
+                evidence.collect(self.root, output, "application", 0)
+            report = json.loads((output / "report.json").read_text())
+            self.assertEqual(report["migrations"], completed)
+            self.assertEqual("migration inventory" in report["missing"], len(completed) < 2)
+
+    def test_nested_failure_locations_only_publish_reviewed_paths(self):
+        self.result.update(status="failed", attachments=[])
+        source = "e2e/admin/website.spec.ts"
+        inventory.CASES["admin"] = {source: ["test"]}
+        for file, public in [(source, source), ("e2e/admin/private.spec.ts", "unknown")]:
+            self.spec["file"] = file
+            report = evidence.browser_results(self.raw, "admin", self.out)
+            self.assertEqual(report["failures"], [f"{public}:23"])

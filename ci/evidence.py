@@ -90,6 +90,8 @@ def image(attachment, source, allowed, output):
 
 def browser_results(raw, profile, output):
     allowed = entries(profile)
+    locations = {file for file, _ in inventory.expected(profile)
+                 if re.fullmatch(r"(?:[\w-]+/)*[\w-]+\.spec\.ts", file)}
     images, comparisons, failures = set(), set(), []
     for _, spec in inventory.specs(raw):
         source = spec["file"]
@@ -97,7 +99,7 @@ def browser_results(raw, profile, output):
             for result in test["results"]:
                 if result["status"] not in ("passed", "skipped"):
                     # Never serialize error text, DOM, request URLs, titles, stdout or traces.
-                    filename = source if re.fullmatch(r"[\w-]+\.spec\.ts", source) else "unknown"
+                    filename = source if source in locations else "unknown"
                     failures.append(f"{filename}:{int(spec['line'])}")
                 if source in CAPTURE:
                     for mark in result["annotations"]:
@@ -156,6 +158,11 @@ def collect(work, output, profile, status):
     raw = json.loads(path.read_text()) if path.exists() else None
     browser = browser_results(raw, profile, output) if raw else None
     failed, missing = check_results(profile, node, browser, phases)
+    log = work / "migration.log"
+    required = inventory.CASES["migration"] if profile != "www" else []
+    migrations = [line for line in log.read_text().splitlines() if line in required] if log.exists() else []
+    if migrations != required:
+        missing.append("migration inventory")
     if raw and not inventory.browser_matches(raw, profile):
         missing.append("browser inventory")
     if node:
@@ -167,7 +174,7 @@ def collect(work, output, profile, status):
     report = dict(profile=profile, head=os.environ.get("HEAD_SHA"), base=os.environ.get("BASE_SHA"),
                   merge=os.environ.get("GITHUB_SHA"), run=os.environ.get("GITHUB_RUN_ID"),
                   passed=ok, exit_code=status, phases=phases, node=node, browser=browser,
-                  missing=missing, manual=["visual review", "new baseline approval", "production UAT"])
+                  missing=missing, migrations=migrations, manual=["visual review", "new baseline approval", "production UAT"])
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     publish(report, output, failed)
     return ok

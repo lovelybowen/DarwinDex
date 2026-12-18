@@ -1,4 +1,5 @@
 {
+  "migration": ["clean-install", "guest-upgrade"],
   "node": {
     "tests/admin-contract.test.ts": [
       "only the dedicated admin contract describes management paths and credentials"
