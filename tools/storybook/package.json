@@ -1,0 +1,18 @@
+{
+  "name": "@darwindex/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev --host 127.0.0.1 --port 6006 --ci --exact-port --no-version-updates --disable-telemetry",
+    "build": "storybook build --disable-telemetry",
+    "test": "node --import tsx check.ts"
+  },
+  "devDependencies": {
+    "@darwindex/design": "*",
+    "@storybook/react-vite": "11.0.7",
+    "react": "^19",
+    "react-dom": "^19",
+    "storybook": "11.0.7",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,22 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Demo } from '../../../apps/www/app/demo'
+import appCss from '../../../apps/www/app/global.css?inline'
+
+// W101 · apps/www/app/page.tsx
+const meta = {
+  title: 'Website/W101 Demo',
+  component: Demo,
+  parameters: { appCss },
+  render: ({ zh }) => (
+    <div
+      lang={zh ? 'zh-CN' : 'en'}
+      style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}
+    >
+      <Demo zh={zh} />
+    </div>
+  ),
+} satisfies Meta<typeof Demo>
+export default meta
+type Story = StoryObj<typeof meta>
+export const English: Story = { args: { zh: false } }
+export const Chinese: Story = { args: { zh: true } }

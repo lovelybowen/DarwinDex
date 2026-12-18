@@ -115,7 +115,8 @@ if [[ $* == "$FAIL" ]]; then exit 17; fi
 if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
         self.stub("python3", '[[ $1 == ci/evidence.py ]]')
         self.stub("playwright", 'if [[ $FAIL == install ]]; then exit 18; fi')
-        for failure, code in [("run lint", 17), ("run build -w @darwindex/www", 17),
+        for failure, code in [("run lint", 17), ("run build:storybook", 17),
+                              ("run test:storybook", 17), ("run build -w @darwindex/www", 17),
                               ("run build -w @darwindex/h5", 17), ("install", 18), ("none", 0)]:
             with self.subTest(failure=failure):
                 result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www"],
@@ -159,7 +160,8 @@ report = dict(profile="application", head=os.environ["HEAD_SHA"], base=os.enviro
                            screenshots=[s+".png" for s in evidence.entries("application")],
                            guest_matches=list(evidence.GUEST)),
               phases=[dict(name=n, exit_code=0) for n in (
-                  "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests", "Browser tests")])
+                  "Storybook build", "Queue and cutover", "Migration rehearsals", "Guest API",
+                  "Node tests", "Storybook examples", "Browser tests")])
 (Path(os.environ["EVIDENCE_DIR"]) / "report.json").write_text(json.dumps(report))
 PYTHON
 [[ ! -f .git/fail ]]

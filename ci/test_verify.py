@@ -14,6 +14,9 @@ class VerificationTests(unittest.TestCase):
     def test_scope(self):
         for paths, expected in [
             ("docs/README.md\0", []),
+            ("tools/storybook/.storybook/main.ts\0", ["application"]),
+            ("tools/storybook/stories/admin.stories.tsx\0", ["application"]),
+            ("packages/ui/button.tsx\0", ["application"]),
             ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
             ("examples/package-lock.json\0docs/notes.md\0", ["application"]),
             ("examples/example.py\0apps/h5/app/page.tsx\0", ["application"]),

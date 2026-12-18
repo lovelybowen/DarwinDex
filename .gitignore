@@ -20,3 +20,4 @@ supabase/.branches/
 .workflow/
 # Protect local experiment data left in older checkouts.
 /poc/
+/tools/storybook/storybook-static/

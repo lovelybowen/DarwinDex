@@ -93,6 +93,7 @@ prefetch() {
 prepare_builds() {
   timed "Lint" npm run lint
   timed "Types" npm run typecheck
+  timed "Storybook build" npm run build:storybook
   if [[ $profile != www ]]; then
     timed "API build" npm run build -w @darwindex/api
   fi
@@ -169,5 +170,6 @@ if [[ $profile != www ]]; then
 fi
 if [[ -n ${h5_pid:-} ]]; then wait "$h5_pid"; fi
 if [[ -n ${browser_pid:-} ]]; then wait "$browser_pid"; fi
+timed "Storybook examples" npm run test:storybook
 DARWINDEX_E2E="$profile" timed "Browser tests" npm run e2e
 if [[ $profile == application ]]; then timed "Vercel API build" vercel_build; fi

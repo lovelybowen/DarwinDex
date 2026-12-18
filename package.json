@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "tools/storybook"
   ],
   "engines": {
     "node": ">=22.22.0"
@@ -15,6 +16,9 @@
     "lint": "eslint \"{apps,packages,tests,tools}/**/*.{ts,tsx,mts,cts,js,jsx,cjs,mjs}\" \"ci/{architecture,architecture.test,check-architecture,dependencies}.mjs\" && node --test ci/architecture.test.mjs && node ci/check-architecture.mjs",
     "test": "node ci/node-tests.mjs",
     "build": "npm run build -w @darwindex/api && npm run build -w @darwindex/h5 && npm run build -w @darwindex/www && npm run build -w @darwindex/admin",
+    "storybook": "npm run dev -w @darwindex/storybook",
+    "build:storybook": "npm run build -w @darwindex/storybook",
+    "test:storybook": "npm test -w @darwindex/storybook",
     "e2e": "playwright test"
   },
   "devDependencies": {
