@@ -331,3 +331,94 @@ test('source outages and uncertain matches leave the live catalog and drafts unc
   )
   assert.equal(localSql("select count(*) from public.catalog_drafts where source_id='gbif:900054'"), '0')
 })
+
+test('category retirement follows publication and concurrent manual drafts preserve the winner', async (t) => {
+  const a = setup(),
+    b = setup()
+  a.grant()
+  b.grant()
+  const first = await a.login(),
+    second = await b.login()
+  const id = randomUUID()
+  const app = createApp()
+  function request(path: string, body?: object, cookie = first) {
+    return app.request('/v1/admin/' + path, {
+      method: body ? (path === 'categories' ? 'POST' : 'PATCH') : 'GET',
+      headers: { origin: process.env.ADMIN_ORIGIN!, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+  const settings = { en: 'Coastal', zh: '海岸', position: 11, icon: 'fish', enabled: true }
+  const creation = { ...settings, requestId: randomUUID() }
+  assert.equal((await request('categories', creation, 'player=invalid')).status, 401)
+  const replies = await Promise.all([request('categories', creation), request('categories', creation)])
+  const created = await replies[0]!.json()
+  assert.equal((await replies[1]!.json()).selected, created.selected)
+  assert.equal((await request('categories', { ...creation, position: 2 })).status, 409)
+  const category = created.selected
+  assert.ok(category)
+  t.after(() => {
+    localSql(
+      `delete from public.catalog_revisions where species_id=:'id';
+    delete from public.published_scan_species where species_id=:'id';
+    delete from public.category_changes where category_id=:'category';
+    delete from public.catalog_categories where id=:'category'`,
+      { id, category },
+    )
+  })
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity,category_id)
+   values (:'id',gen_random_uuid(),array['inat:900054'],'Fixture coastal','海岸','Coastal',false,'rare',:'category')`,
+    { id, category },
+  )
+  const path = 'drafts/' + id
+  const disable = { ...settings, enabled: false, version: 1 }
+  const retire = () => request('categories/' + category, disable)
+  const { version, content } = await (await request(path)).json()
+  assert.equal(version, 0)
+  assert.equal(content.name.zh, '海岸')
+  assert.equal(
+    (await request(path, { version, content: { ...content, stats: [101, 1, 2, 3, 4, 5] } })).status,
+    400,
+  )
+  assert.equal((await request(path, { version, content, ovr: 99 })).status, 400)
+  const edit = (text: string, cookie: string) =>
+    request(
+      path,
+      {
+        version,
+        content: {
+          ...content,
+          categoryId: 'birds',
+          introduction: { en: text, zh: '' },
+          stats: [58, 62, 44, 86, 65, 70],
+          clues: [{ en: 'Look nearby', zh: '' }],
+        },
+      },
+      cookie,
+    )
+  const results = await Promise.all([edit('One', first), edit('Two', second)])
+  assert.deepEqual(results.map((x) => x.status).sort(), [200, 409])
+  const saved = await results.find((x) => x.ok)!.json()
+  const conflict = await results.find((x) => !x.ok)!.json()
+  assert.equal(saved.ovr, 64)
+  assert.equal(saved.version, 1)
+  assert.equal(conflict.status, 'conflict')
+  assert.deepEqual(conflict.content, saved.content)
+  assert.deepEqual(await (await request(path)).json(), saved)
+  const blocked = await retire()
+  assert.equal(blocked.status, 409)
+  const stillLive = (await blocked.json()).categories.find((x: { id: string }) => x.id === category)
+  assert.deepEqual(stillLive.species, ['Fixture coastal'])
+  assert.equal(stillLive.enabled, true)
+  localSql("update public.published_scan_species set category_id='birds' where species_id=:'id'", { id })
+  assert.equal((await retire()).status, 200)
+  assert.equal((await request(path, { version: 1, content })).status, 409)
+  const next = await request(path, {
+    version: 1,
+    content: { ...saved.content, stats: [58, 62, 44, 86, 65, 72] },
+  })
+  assert.equal((await next.json()).ovr, 65)
+  a.revoke()
+  assert.equal((await request(path, { version: 2, content })).status, 401)
+})

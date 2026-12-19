@@ -81,3 +81,5 @@ export async function identify(db: DatabaseClient, session_hash: string, { query
   }
   return CatalogResult.parse({ ...local, ...remote })
 }
+
+export { registerEditing } from './editing.js'

@@ -154,3 +154,97 @@ export const catalogIdentity = createRoute({
     200: { description: 'Catalog identity check or draft receipt', content: json(CatalogResult) },
   },
 })
+
+const categoryFields = z.strictObject({
+  en: z.string().trim().min(1).max(80),
+  zh: z.string().trim().min(1).max(80),
+  icon: z.enum(['paw', 'fish', 'bird', 'turtle']),
+  position: z.number().int().min(1).max(9999),
+  enabled: z.boolean(),
+})
+const categoryEdit = categoryFields.extend({ version: z.number().int().positive() })
+export const CategoryResult = z
+  .strictObject({
+    status: z.enum(['ok', 'in_use', 'stale']),
+    selected: z.string().nullable(),
+    categories: z.array(
+      categoryEdit.extend({ id: z.string(), species: z.array(z.string()) }).openapi('Category'),
+    ),
+  })
+  .openapi('CategoryResult')
+
+const protectedErrors = { ...errors, 401: failure('Session ended', 'unauthorized') }
+const params = z.object({ id: z.string().min(1).max(200) })
+const categories = {
+  path: '/v1/admin/categories',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    200: { description: 'Categories and current published associations', content: json(CategoryResult) },
+  },
+}
+export const listCategories = createRoute({ ...categories, method: 'get' })
+export const createCategory = createRoute({
+  ...categories,
+  method: 'post',
+  request: body(categoryFields.extend({ requestId: z.uuid() })),
+  responses: {
+    ...categories.responses,
+    409: { description: 'Request already used for different settings', content: json(CategoryResult) },
+  },
+})
+export const updateCategory = createRoute({
+  ...categories,
+  path: '/v1/admin/categories/{id}',
+  method: 'patch',
+  request: { params, ...body(categoryEdit) },
+  responses: {
+    ...categories.responses,
+    409: { description: 'Category in use or changed', content: json(CategoryResult) },
+  },
+})
+
+const translation = z
+  .strictObject({ en: z.string().max(2000), zh: z.string().max(2000) })
+  .openapi('Translation')
+const draftContent = z
+  .strictObject({
+    categoryId: z.string().min(1).max(200).nullable(),
+    rarity: z.enum(['common', 'uncommon', 'rare', 'epic', 'legendary']).nullable(),
+    name: translation,
+    introduction: translation,
+    trait: translation,
+    stats: z.array(z.number().int().min(1).max(100).nullable()).min(6).max(6),
+    facts: z.array(translation).max(10),
+    clues: z.array(translation).max(5),
+  })
+  .openapi('DraftContent')
+const revision = z.strictObject({ version: z.number().int().nonnegative(), content: draftContent })
+export const DraftResult = revision
+  .extend({
+    status: z.enum(['ok', 'conflict', 'disabled']),
+    ovr: z.number().int().nullable(),
+  })
+  .openapi('DraftResult')
+const drafts = {
+  path: '/v1/admin/drafts/{id}',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    404: failure('Unknown species', 'missing'),
+    200: { description: 'Current manual draft', content: json(DraftResult) },
+  },
+}
+export const readDraft = createRoute({ ...drafts, method: 'get', request: { params } })
+export const updateDraft = createRoute({
+  ...drafts,
+  method: 'patch',
+  request: { params, ...body(revision) },
+  responses: {
+    ...drafts.responses,
+    409: {
+      description: 'Compare against current draft or replace disabled category',
+      content: json(DraftResult),
+    },
+  },
+})

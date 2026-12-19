@@ -4,10 +4,15 @@ import { api } from '../auth'
 import { Find, List, Match } from './checks'
 import { SourceForm, Sources } from './source'
 import { startForm, type Draft, type Result, type Species, type Translate, type Form } from './identity'
+import { Categories } from './categories'
+import { Editor } from './editor'
+import { useEditing } from './editing'
 import css from './catalog.module.css'
 
 type Page =
   | { kind: 'list' }
+  | { kind: 'categories' }
+  | { kind: 'editor'; record: Species; previous: Page }
   | { kind: 'find'; previous?: { query: string; form: Form; sourceId?: string } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
   | { kind: 'detail'; record: Species; saved?: boolean; previous: Page }
@@ -37,11 +42,14 @@ export function Catalog({
   const [filter, setFilter] = useState('')
   const [list, setList] = useState<Result>()
   const [query, setQuery] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [waiting, setBusy] = useState(false)
+  const editing = useEditing(t, recheck)
+  const busy = waiting || editing.busy
   const [error, setError] = useState<'invalid' | 'unavailable' | 'conflict'>()
 
   function go(next: Page) {
     setError(undefined)
+    editing.clear()
     setPage(next)
     window.scrollTo(0, 0)
   }
@@ -122,6 +130,9 @@ export function Catalog({
   }
   function previous() {
     switch (page.kind) {
+      case 'categories':
+        return go({ kind: 'list' })
+      case 'editor':
       case 'detail':
         return go(page.previous)
       case 'source':
@@ -138,8 +149,13 @@ export function Catalog({
     }
   }
 
+  function edit(record: Species) {
+    editing.open(record, () => go({ kind: 'editor', record, previous: page }))
+  }
   const species = t('Species', '物种')
   const title = {
+    categories: t('Categories', '分类'),
+    editor: page.kind === 'editor' ? page.record.scientificName : '',
     list: species,
     find: t('New species', '新建物种'),
     check:
@@ -150,6 +166,8 @@ export function Catalog({
     detail: t('Sources & Range', '出处与分布'),
   }[page.kind]
   const subtitle = {
+    categories: null,
+    editor: null,
     list: t('Search all species or browse the latest 50 records.', '搜索全部物种或查看最近 50 条记录。'),
     find: t('Enter a scientific name to prepare a draft for review.', '输入学名，准备创建草稿。'),
     check: t('Confirm the identity before creating a draft.', '创建草稿前请确认物种身份。'),
@@ -194,109 +212,133 @@ export function Catalog({
           </div>
         </header>
         <div className={css.content}>
-          <div className="row">
-            <div>
-              <h1>{title}</h1>
-              <p>{subtitle}</p>
-            </div>
-            {page.kind === 'list' ? (
-              <button
-                className={primary}
-                disabled={busy}
-                onClick={() => {
-                  setQuery(filter)
-                  go({ kind: 'find' })
-                }}
-              >
-                {t('New species', '新建物种')}
-              </button>
-            ) : (
+          {page.kind === 'categories' ? (
+            <Categories
+              t={t}
+              editing={editing}
+              back={previous}
+              review={(term) => {
+                go({ kind: 'list' })
+                search(term)
+              }}
+            />
+          ) : page.kind === 'editor' ? (
+            <Editor t={t} editing={editing} back={previous} record={page.record} />
+          ) : (
+            <>
+              {editing.message}
               <div className="row">
-                <button className={css.secondary} onClick={previous} disabled={busy}>
-                  {page.kind === 'find' ? t('Cancel', '取消') : t('Back', '返回')}
-                </button>
-                {page.kind === 'source' && (
-                  <button className={primary} form="source" disabled={busy}>
-                    {t('Save draft', '保存草稿')}
+                <div>
+                  <h1>{title}</h1>
+                  <p>{subtitle}</p>
+                </div>
+                {page.kind === 'list' ? (
+                  <button
+                    className={primary}
+                    disabled={busy}
+                    onClick={() => {
+                      setQuery(filter)
+                      go({ kind: 'find' })
+                    }}
+                  >
+                    {t('New species', '新建物种')}
                   </button>
+                ) : (
+                  <div className="row">
+                    <button className={css.secondary} onClick={previous} disabled={busy}>
+                      {page.kind === 'find' ? t('Cancel', '取消') : t('Back', '返回')}
+                    </button>
+                    {page.kind === 'source' && (
+                      <button className={primary} form="source" disabled={busy}>
+                        {t('Save draft', '保存草稿')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-          {(page.kind === 'find' || page.kind === 'check') && (
-            <div className={css.path}>
-              <span>01</span>
-              <div aria-current={page.kind === 'find' ? 'step' : undefined}>
-                {t('Find species', '查找物种')}
-              </div>
-              <span>02</span>
-              <div aria-current={page.kind === 'check' ? 'step' : undefined}>
-                {t('Confirm sources', '核对出处')}
-              </div>
-            </div>
-          )}
-          {busy && <p role="status">{t('Please wait…', '请稍候…')}</p>}
-          {error && (
-            <p role="alert">
-              {
-                {
-                  invalid: t(
-                    'Check the names, provider, source ID and HTTPS link.',
-                    '请核对学名、资料提供方、外部编号和 HTTPS 链接。',
-                  ),
-                  unavailable: t(
-                    'Unable to confirm the result. Please retry.',
-                    '无法确认结果，请重试。',
-                  ),
-                  conflict: t(
-                    'Conflicting identity. Check the synonyms and source ID before retrying.',
-                    '物种信息不匹配。请核对其他学名和外部编号后重试。',
-                  ),
-                }[error]
-              }
-            </p>
-          )}
-          {page.kind === 'list' && (
-            <List
-              t={t}
-              filter={filter}
-              setFilter={setFilter}
-              busy={busy}
-              result={list}
-              search={search}
-              view={open}
-            />
-          )}
-          {page.kind === 'find' && (
-            <Find t={t} query={query} setQuery={setQuery} find={find} busy={busy} />
-          )}
-          {page.kind === 'check' && (
-            <Match
-              t={t}
-              result={page.result}
-              query={query}
-              view={open}
-              enter={() => go({ ...page, kind: 'source' })}
-            />
-          )}
-          {page.kind === 'source' && (
-            <SourceForm
-              t={t}
-              query={query}
-              form={page.form}
-              change={(form) => {
-                setError(undefined)
-                setPage({ ...page, form })
-              }}
-              candidate={!!page.result.candidate}
-              busy={busy}
-              save={save}
-            />
-          )}
-          {page.kind === 'detail' && (
-            <>
-              {page.saved && <p role="status">{t('Draft saved', '草稿已保存')}</p>}
-              <Sources t={t} record={page.record} />
+              {(page.kind === 'find' || page.kind === 'check') && (
+                <div className={css.path}>
+                  <span>01</span>
+                  <div aria-current={page.kind === 'find' ? 'step' : undefined}>
+                    {t('Find species', '查找物种')}
+                  </div>
+                  <span>02</span>
+                  <div aria-current={page.kind === 'check' ? 'step' : undefined}>
+                    {t('Confirm sources', '核对出处')}
+                  </div>
+                </div>
+              )}
+              {busy && <p role="status">{t('Please wait…', '请稍候…')}</p>}
+              {error && (
+                <p role="alert">
+                  {
+                    {
+                      invalid: t(
+                        'Check the names, provider, source ID and HTTPS link.',
+                        '请核对学名、资料提供方、外部编号和 HTTPS 链接。',
+                      ),
+                      unavailable: t(
+                        'Unable to confirm the result. Please retry.',
+                        '无法确认结果，请重试。',
+                      ),
+                      conflict: t(
+                        'Conflicting identity. Check the synonyms and source ID before retrying.',
+                        '物种信息不匹配。请核对其他学名和外部编号后重试。',
+                      ),
+                    }[error]
+                  }
+                </p>
+              )}
+              {page.kind === 'list' && (
+                <List
+                  t={t}
+                  filter={filter}
+                  setFilter={setFilter}
+                  busy={busy}
+                  result={list}
+                  search={search}
+                  view={open}
+                  edit={edit}
+                  categories={() => editing.open(undefined, () => go({ kind: 'categories' }))}
+                />
+              )}
+              {page.kind === 'find' && (
+                <Find t={t} query={query} setQuery={setQuery} find={find} busy={busy} />
+              )}
+              {page.kind === 'check' && (
+                <Match
+                  t={t}
+                  result={page.result}
+                  query={query}
+                  view={open}
+                  enter={() => go({ ...page, kind: 'source' })}
+                />
+              )}
+              {page.kind === 'source' && (
+                <SourceForm
+                  t={t}
+                  query={query}
+                  form={page.form}
+                  change={(form) => {
+                    setError(undefined)
+                    setPage({ ...page, form })
+                  }}
+                  candidate={!!page.result.candidate}
+                  busy={busy}
+                  save={save}
+                />
+              )}
+              {page.kind === 'detail' && (
+                <>
+                  {page.saved && <p role="status">{t('Draft saved', '草稿已保存')}</p>}
+                  <div>
+                    <button className={primary} onClick={() => edit(page.record)} disabled={busy}>
+                      {t('Edit', '编辑')}
+                    </button>
+                  </div>
+                  <Sources t={t} record={page.record} />
+                </>
+              )}
             </>
           )}
         </div>

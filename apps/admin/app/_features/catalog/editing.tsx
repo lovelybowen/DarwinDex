@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { components } from '@darwindex/contracts/admin'
+import action from '@darwindex/ui/action.module.css'
+import { api } from '../auth'
+import type { Translate, Species } from './identity'
+
+export type Category = components['schemas']['Category']
+export type Fields = Omit<Category, 'version' | 'id' | 'species'>
+export type Revision = components['schemas']['DraftResult']
+export type Content = Revision['content']
+export const axes = ['HP', 'PWR', 'DEF', 'MOB', 'INT', 'STL']
+export const primary = `primary ${action.primary}`
+
+export function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    node.querySelector<HTMLButtonElement>('[data-cancel]')?.focus()
+    return () => node.close()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
+      <h2>{title}</h2>
+      {children}
+    </dialog>
+  )
+}
+
+export function useEditing(t: Translate, recheck: () => void) {
+  const [categories, setCategories] = useState<Category[]>([])
+  const [language, setLanguage] = useState<'en' | 'zh'>('en')
+  const [more, setMore] = useState(false)
+  const [categoryForm, setCategoryForm] = useState<{ selected: Category; fields: Fields }>()
+  const [creation, setCreation] = useState<Fields & { requestId: string }>()
+  const [draft, setDraft] = useState<Revision>()
+  const [latest, setLatest] = useState<Revision>()
+  const [notice, setNotice] = useState<'saved' | 'error' | 'disabled' | 'invalid'>()
+  const [busy, setBusy] = useState(false)
+  async function request(run: (signal: AbortSignal) => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setNotice(undefined)
+    try {
+      await run(AbortSignal.timeout(15000))
+    } catch {
+      setNotice('error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  function failed(status: number) {
+    if (status === 401 || status === 403) recheck()
+    else setNotice(status === 400 ? 'invalid' : 'error')
+  }
+  function open(record: Species | undefined, show: () => void) {
+    void request(async (signal) => {
+      const list = await api.GET('/v1/admin/categories', { signal })
+      if (!list.data) return failed(list.response.status)
+      setCategories(list.data.categories)
+      setCategoryForm(undefined)
+      setCreation(undefined)
+      if (record) {
+        setMore(false)
+        setLanguage('en')
+        const result = await api.GET('/v1/admin/drafts/{id}', {
+          params: { path: { id: record.speciesId } },
+          signal,
+        })
+        if (!result.data) return failed(result.response.status)
+        setDraft(result.data)
+        setLatest(undefined)
+      }
+      show()
+    })
+  }
+  function saveDraft(id: string) {
+    if (!draft) return
+    const { content, version } = draft
+    void request(async (signal) => {
+      const { data, error, response } = await api.PATCH('/v1/admin/drafts/{id}', {
+        params: { path: { id } },
+        body: { content, version },
+        signal,
+      })
+      if (data) {
+        setDraft(data)
+        setNotice('saved')
+      } else if (error && 'content' in error) {
+        if (error.status === 'disabled') {
+          setNotice('disabled')
+          const list = await api.GET('/v1/admin/categories', { signal })
+          if (list.data) setCategories(list.data.categories)
+        } else setLatest(error)
+      } else failed(response.status)
+    })
+  }
+  function saveCategory(
+    fields: Fields,
+    selected: Category | undefined,
+    done: (category: Category, status: components['schemas']['CategoryResult']['status']) => void,
+  ) {
+    void request(async (signal) => {
+      const { data, error, response } = selected
+        ? await api.PATCH('/v1/admin/categories/{id}', {
+            params: { path: { id: selected.id } },
+            body: { ...fields, version: selected.version },
+            signal,
+          })
+        : await api.POST('/v1/admin/categories', { body: creation!, signal })
+      const result = data ?? (error && 'categories' in error ? error : undefined)
+      if (!result) return failed(response.status)
+      setCategories(result.categories)
+      done(
+        result.categories.find((x) => x.id === result.selected)!,
+        result.status,
+      )
+      if (data) setNotice('saved')
+    })
+  }
+  return {
+    categories,
+    categoryForm,
+    setCategoryForm,
+    creation,
+    setCreation,
+    language,
+    setLanguage,
+    more,
+    setMore,
+    draft,
+    latest,
+    busy,
+    open,
+    saveDraft,
+    saveCategory,
+    clear: () => setNotice(undefined),
+    change: (content: Content, base = draft!) => {
+      setDraft({ ...base, content })
+      setNotice(undefined)
+      setLatest(undefined)
+    },
+    message: notice && (
+      <p role={notice === 'saved' ? 'status' : 'alert'}>
+        {
+          {
+            saved: t('Saved', '已保存'),
+            error: t('Unable to confirm. Please retry.', '无法确认结果，请重试。'),
+            invalid: t('Check the fields and try again.', '请核对输入后重试。'),
+            disabled: t(
+              'This category is disabled. Select another category.',
+              '分类已停用，请选择其他分类。',
+            ),
+          }[notice]
+        }
+      </p>
+    ),
+  }
+}
+export type Editing = ReturnType<typeof useEditing>

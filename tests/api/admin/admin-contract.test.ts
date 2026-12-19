@@ -10,14 +10,33 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/auth/challenges',
     '/v1/admin/auth/sessions',
     '/v1/admin/catalog/identity',
+    '/v1/admin/categories',
+    '/v1/admin/categories/{id}',
+    '/v1/admin/drafts/{id}',
     '/v1/admin/session',
   ])
+  const stats = admin.components.schemas.DraftContent.properties.stats
+  assert.equal(stats.minItems, 6)
+  assert.equal(stats.maxItems, 6)
+  const fields = ['en', 'zh', 'icon', 'position', 'enabled']
+  const create = admin.paths['/v1/admin/categories'].post.requestBody.content['application/json'].schema
+  const update =
+    admin.paths['/v1/admin/categories/{id}'].patch.requestBody.content['application/json'].schema
+  for (const [schema, additional] of [
+    [create, ['requestId']],
+    [update, ['version']],
+    [admin.components.schemas.Category, ['id', 'version', 'species']],
+  ]) {
+    assert.equal(schema.additionalProperties, false)
+    assert.deepEqual(Object.keys(schema.properties).sort(), [...fields, ...additional].sort())
+    assert.deepEqual([...schema.required].sort(), [...fields, ...additional].sort())
+  }
   assert.deepEqual(admin.components.securitySchemes, {
     admin: { type: 'apiKey', in: 'cookie', name: 'admin' },
   })
-  for (const operation of Object.values<{ security: unknown }>({
-    ...admin.paths['/v1/admin/session'],
-    catalog: admin.paths['/v1/admin/catalog/identity'].post,
-  }))
-    assert.deepEqual(operation.security, [{ admin: [] }])
+  for (const [path, methods] of Object.entries(admin.paths)) {
+    if (path.startsWith('/v1/admin/auth/')) continue
+    for (const operation of Object.values(methods as Record<string, { security: unknown }>))
+      assert.deepEqual(operation.security, [{ admin: [] }])
+  }
 })

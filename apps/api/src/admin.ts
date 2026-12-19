@@ -13,7 +13,7 @@ import {
   touchAdmin,
   endAdmin,
 } from '@darwindex/contracts/api/admin'
-import { identify } from './modules/catalog/index.js'
+import { identify, registerEditing } from './modules/catalog/index.js'
 import { database } from './infrastructure/database.js'
 import { loginCode, verifyLoginIdentity } from './modules/auth/index.js'
 
@@ -32,7 +32,10 @@ export function adminLogin(origin: string, now: () => number) {
     if (c.req.header('Origin') !== origin) return c.json({ code: 'forbidden' } as const, 403)
     await next()
   })
-  app.use('/v1/admin/*', cors({ origin, credentials: true, allowMethods: ['GET', 'POST', 'DELETE'] }))
+  app.use(
+    '/v1/admin/*',
+    cors({ origin, credentials: true, allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'] }),
+  )
   app.openapi(requestAdminCode, async (c) => {
     const { email, language } = c.req.valid('json')
     const source = process.env.VERCEL ? c.req.header('x-vercel-forwarded-for') : undefined
@@ -109,6 +112,7 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     return data ? AdminSession.parse(data) : null
   }
+  registerEditing(app, db, digest)
   app.openapi(catalogIdentity, async (c) => {
     const token = getCookie(c, 'admin')
     const result = token && (await identify(db, digest(token), c.req.valid('json')))
