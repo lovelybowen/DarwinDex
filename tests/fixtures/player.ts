@@ -6,6 +6,7 @@ import { controlledIdentification } from '@darwindex/ai/controlled-identificatio
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { createApp } from '../../apps/api/src/app.js'
+import { ScanReceipt } from '../../packages/contracts/scans.js'
 import { localSql, reference, sample } from './services.js'
 
 export const app = createApp()
@@ -60,19 +61,19 @@ export function player(existingId?: string, api = app) {
   }
 }
 
-export async function acceptedScan() {
-  const p = player()
+export async function acceptedScan(p = player()) {
   const body = await p.put((await sample()).photo)
-  const { id } = await (await p.request('observations', body)).json()
+  const response = await p.request('observations', body)
+  const receipt = await response.json()
+  assert.equal(response.status, 200, `Scan intake returned HTTP ${response.status} (${receipt?.code})`)
+  const { id } = ScanReceipt.parse(receipt)
   const path = 'observations/' + id + '?instanceId='
   const check = () => p.request(path + p.instanceId)
   return { p, id, path, check }
 }
 
 export async function readyCard(p = player()) {
-  const { id: observation } = await (
-    await p.request('observations', await p.put((await sample()).photo))
-  ).json()
+  const { id: observation } = await acceptedScan(p)
   await identifyScan(observation, controlledIdentification)
   await illustrateScan(observation, controlledIllustration(privatePhotos().read))
   const { id, expiresAt } = await (
