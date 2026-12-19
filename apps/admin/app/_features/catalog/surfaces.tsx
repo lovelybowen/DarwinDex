@@ -1,3 +1,4 @@
+import { Icon } from '@darwindex/ui/icon'
 import { useEffect, useRef, useState } from 'react'
 import { CardFace } from '@darwindex/ui/card'
 import { RangeLayer } from '@darwindex/ui/range'
@@ -7,6 +8,23 @@ import shell from '@darwindex/ui/handheld.module.css'
 import { drawPoster, type Poster } from '@darwindex/ui/poster'
 import type { AssetProps } from './artwork'
 import css from './preview.module.css'
+
+function missingGlyph(values: string[], english: boolean) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 48
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return true
+  ctx.font = english ? '32px VT323, FieldPixel, sans-serif' : '32px FieldPixel, sans-serif'
+  function glyph(char: string) {
+    ctx!.clearRect(0, 0, 48, 48)
+    ctx!.fillText(char, 0, 36)
+    return ctx!.getImageData(0, 0, 48, 48).data
+  }
+  const missing = glyph(String.fromCodePoint(0x10ffff))
+  return [...new Set(values.join(''))].some(
+    (char) => !/[\s\x20-\x7e]/u.test(char) && glyph(char).every((v, i) => v === missing[i]),
+  )
+}
 
 export type Surface = 'card' | 'dex' | 'share'
 export function SurfaceView({
@@ -49,6 +67,7 @@ export function SurfaceView({
           }),
         }
       : undefined
+  const [unreadable, setUnreadable] = useState(false)
   const [failed, setFailed] = useState(false)
   const poster = useRef<HTMLDivElement>(null)
   const view = useRef<HTMLDivElement>(null)
@@ -62,6 +81,19 @@ export function SurfaceView({
       } else {
         await Promise.all(Array.from(view.current!.querySelectorAll('img'), (image) => image.decode()))
         await document.fonts.ready
+        if (
+          active &&
+          surface === 'card' &&
+          missingGlyph(
+            [content.name, content.trait, content.introduction, ...content.clues, ...content.facts].map(
+              (field) => field[language],
+            ),
+            english,
+          )
+        ) {
+          setUnreadable(true)
+          return
+        }
       }
       if (active) seen()
     }
@@ -86,6 +118,9 @@ export function SurfaceView({
   const tr = (en: string, zh: string) => (english ? en : zh)
   return (
     <div className={css.screen} ref={view}>
+      {unreadable && (
+        <p role="alert">{t('Missing glyph. Fix the text before approval.', '请修正缺字后再审核。')}</p>
+      )}
       <div className={shell.shell} lang={language}>
         <div className={shell.header}>
           <span className={shell.lamp} data-blocked="false" />
@@ -166,15 +201,23 @@ export function SurfaceView({
         </div>
         <div className={shell.footer} data-secondary="true" inert>
           <div className={css.panel}>
-            <button data-key="side">{tr('DEX', '图鉴')}</button>
+            <button data-key="side" aria-current={dex ? 'page' : undefined}>
+              <Icon name="grid" /> {tr('DEX', '图鉴')}
+            </button>
             <span>
               {dex ? tr('SPECIES', '物种') : data.name}
               <br />
               {dex ? '1/12' : '1/1'}
             </span>
-            <button data-key="side">{dex ? tr('PROFILE', '我的') : tr('SHARE', '分享')}</button>
+            <button data-key="side">
+              <Icon name={dex ? 'profile' : 'share'} />
+              {dex ? tr('PROFILE', '我的') : tr('SHARE', '分享')}
+            </button>
           </div>
-          <button data-key="main">{dex ? tr('SCAN', '扫描') : tr('SCAN AGAIN', '再次扫描')}</button>
+          <button data-key="main">
+            <Icon name="camera" />
+            {dex ? tr('SCAN', '扫描') : tr('SCAN AGAIN', '再次扫描')}
+          </button>
           <span className={shell.vents} />
         </div>
       </div>

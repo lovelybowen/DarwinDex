@@ -4,6 +4,7 @@
   "exports": {
     "./action.module.css": "./action.module.css",
     "./handheld.module.css": "./handheld.module.css",
+    "./icon": "./icon.tsx",
     "./card": "./card.tsx",
     "./tile": "./tile.tsx",
     "./tile.module.css": "./tile.module.css",

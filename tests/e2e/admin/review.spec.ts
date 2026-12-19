@@ -36,7 +36,7 @@ test('species review requires independent samples and six bilingual previews wit
     name,
     rarity: 'common',
     stats: [58, 62, 44, 86, 65, 70],
-    introduction: { en: 'Domestic cats are agile hunters.', zh: '家猫动作快。' },
+    introduction: { en: 'Domestic cats are agile hunters.', zh: '家猫。' },
     trait: { en: 'Orange stripes', zh: '橙色条纹' },
     facts: Array.from({ length: 5 }, (_, i) => ({ en: 'Fact ' + i, zh: '知识' + i })),
     clues: Array.from({ length: 3 }, (_, i) => ({ en: 'Clue ' + i, zh: '线索' + i })),
@@ -138,7 +138,7 @@ test('species review requires independent samples and six bilingual previews wit
     ).toBe(1)
     await post('/review', candidate, 409)
     expect((await post('/review', { ...candidate, revision: 1 })).blockers).toContain('correction')
-    await save(2, { ...content, trait: { en: 'Orange and white', zh: '橙白色' } })
+    await save(2, { ...content, trait: { en: 'Orange and white', zh: '白色' } })
     expect((await post('/review', { ...candidate, version: 3, revision: 1 })).blockers).toContain(
       'reused',
     )

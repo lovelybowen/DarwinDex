@@ -5,7 +5,7 @@
     "VT323": {"▾":1}
   },
   "apps/admin/app/_features/catalog/samples.tsx": {"FieldPixel":{"姿":2,"似":1}},
-  "apps/admin/app/_features/catalog/surfaces.tsx": {"FieldPixel":{"材":1,"填":1,"写":1,"×":1,"　":2,"视":1,"例":1}},
+  "apps/admin/app/_features/catalog/surfaces.tsx": {"FieldPixel":{"材":1,"填":1,"写":1,"×":1,"　":2,"视":1,"例":1,"缺":1,"字":1}},
   "apps/admin/app/_features/auth/index.tsx": { "FieldPixel": { "字": 1, "指": 1, "秒": 1 } },
   "apps/admin/app/_features/budgets/model.ts": { "FieldPixel": {"—": 1} },
   "apps/admin/app/_features/budgets/settings.tsx": { "FieldPixel": {"警": 1, "阈": 2, "值": 3, "立": 1, "耗": 1, "从": 1, "整": 1, "各": 1, "醒": 1, "由": 1, "—": 1} },

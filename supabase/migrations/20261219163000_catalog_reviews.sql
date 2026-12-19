@@ -62,7 +62,12 @@ begin
     failure := null;
   end if;
   if failure.revision is not null then
-    if failure.decision @> versions then
+    if (select content from public.catalog_revisions
+        where species_id=target and version=(failure.decision->>'version')::int)
+        is not distinct from draft->'content'
+      and (select selected from public.catalog_asset_revisions
+        where species_id=target and version=(failure.decision->>'assets')::int)
+        is not distinct from nullif(assets->'selected','null'::jsonb) then
       blockers := blockers || '["correction"]';
     elsif checking and exists (
       select from public.catalog_reviews old,

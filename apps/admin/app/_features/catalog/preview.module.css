@@ -71,7 +71,7 @@
 }
 .checks label {
   border-bottom: 1px solid var(--raised);
-  min-height: 52px;
+  min-height: var(--tap-min);
   cursor: pointer;
 }
 .checks label span,
@@ -154,4 +154,16 @@
   .screen > div {
     zoom: 0.65;
   }
+}
+.screen .panel button[aria-current] {
+  background: var(--gold);
+  color: var(--edge);
+}
+.panel span {
+  background: var(--edge);
+  padding: 10px;
+  border-radius: var(--key);
+}
+.panel span:lang(zh) {
+  font: var(--body-zh);
 }
