@@ -30,6 +30,9 @@ const config: StorybookConfig = {
         if (id.endsWith('/apps/h5/app/_features/cards/index.ts')) {
           return "export { Guide } from './guide'; export { rarity, rarityOptions } from './rarity'"
         }
+        if (id.endsWith('/apps/h5/app/_features/collection/index.ts')) {
+          return "export { DiscardDialog } from './discard-dialog'"
+        }
         if (id.endsWith('/apps/h5/app/_features/dex/index.ts')) {
           return "export { DexFilters } from './dex-filters'"
         }

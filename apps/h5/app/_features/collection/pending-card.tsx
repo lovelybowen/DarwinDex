@@ -1,20 +1,16 @@
 import type { CardAction } from './collection-client'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import {
-  type PendingSlot,
-  CardContent,
-  CardIcon as Icon,
-  useAsset,
-  type GuideData,
-} from './_features/cards'
+import { type PendingSlot, CardContent, CardIcon as Icon, useAsset, type GuideData } from '../cards'
+import { Countdown } from './countdown'
 import { DiscardDialog } from './discard-dialog'
-import { Handheld } from './_ui/handheld'
-import { CardNavigation, ControlPanel, ScanKey, StatusDisplay } from './_ui/navigation'
+import { Handheld } from '../../_ui/handheld'
+import { CardNavigation, ControlPanel, ScanKey, StatusDisplay } from '../../_ui/navigation'
 import s from './pending-card.module.css'
 
 type Card = components['schemas']['PendingCard']
 export type PendingView = {
+  resolve: (action: CardAction | 'check') => Promise<number | void>
   kind: 'pending'
   card: Card
   identification: GuideData['identification']
@@ -40,28 +36,11 @@ function useCountdown(view: PendingView) {
   return left
 }
 
-function Countdown({ left, english }: { left: number; english: boolean }) {
-  const clock = [Math.floor(left / 60), left % 60].map((n) => String(n).padStart(2, '0')).join(':')
-  return (
-    <div className={s.countdown}>
-      {left
-        ? english
-          ? 'Auto-save to Dex in ' + clock
-          : '自动入鉴倒计时 ' + clock
-        : english
-          ? 'Checking collection…'
-          : '正在核对入鉴结果…'}
-    </div>
-  )
-}
-
 export function PendingCard({
   view,
   playerId,
   signIn,
   english,
-  decide,
-  check,
   dex,
   scan,
 }: {
@@ -69,22 +48,22 @@ export function PendingCard({
   playerId: string
   signIn: () => void
   english: boolean
-  decide: (action: CardAction) => Promise<number | void>
-  check: () => Promise<number | null>
   dex: () => void
   scan: () => void
 }) {
+  const { card, identification, resolve } = view
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState<CardAction>()
   const [confirming, setConfirming] = useState(false)
   const left = useCountdown(view)
+  const blocked = submitting || !left
   const [copies, setCopies] = useState<number>()
   useEffect(() => {
     if ((left && failed !== 'discard') || submitting || copies) return
     let closed = false
     let timer: number | undefined
     async function verify() {
-      const result = await check()
+      const result = await resolve('check')
       if (closed) return
       if (result) setCopies(result)
       else timer = window.setTimeout(verify, 3000)
@@ -95,13 +74,13 @@ export function PendingCard({
       closed = true
       clearTimeout(timer)
     }
-  }, [left === 0, submitting, copies, check, failed])
+  }, [left === 0, submitting, copies, resolve, failed])
   async function submit(action: CardAction) {
-    if (submitting || !left) return
+    if (blocked) return
     setSubmitting(true)
     setFailed(undefined)
     try {
-      const result = await decide(action)
+      const result = await resolve(action)
       if (result) setCopies(result)
     } catch {
       setFailed(action)
@@ -109,7 +88,6 @@ export function PendingCard({
       setSubmitting(false)
     }
   }
-  const { card, identification } = view
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
   const art = useAsset(view.art)
@@ -147,7 +125,7 @@ export function PendingCard({
               <button
                 type="button"
                 className={s.discard}
-                disabled={submitting || !left}
+                disabled={blocked}
                 onClick={() => setConfirming(true)}
                 aria-haspopup="dialog"
               >
@@ -163,7 +141,7 @@ export function PendingCard({
         copies ? (
           <ScanKey english={english} scan={scan} again />
         ) : (
-          <button data-key="main" disabled={submitting || !left} onClick={() => void submit('save')}>
+          <button data-key="main" disabled={blocked} onClick={() => void submit('save')}>
             <Icon kind="save" />
             {submitting && !confirming
               ? tr('正在保存…', 'SAVING…')
@@ -192,12 +170,10 @@ export function PendingCard({
           art={art}
           pending={submitting}
           failed={failed === 'discard'}
-          expired={!left}
+          left={left}
           cancel={() => setConfirming(false)}
           confirm={() => void submit('discard')}
-        >
-          <Countdown left={left} english={english} />
-        </DiscardDialog>
+        />
       )}
     </Handheld>
   )

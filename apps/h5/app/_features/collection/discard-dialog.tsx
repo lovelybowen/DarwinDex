@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
+import { Countdown } from './countdown'
 import s from './discard-dialog.module.css'
 
 export function DiscardDialog({
@@ -6,9 +7,8 @@ export function DiscardDialog({
   name,
   scientificName,
   art,
-  children,
+  left,
   pending,
-  expired,
   failed,
   cancel,
   confirm,
@@ -17,9 +17,8 @@ export function DiscardDialog({
   name: string
   scientificName: string
   art?: string
-  children: ReactNode
+  left: number
   pending: boolean
-  expired: boolean
   failed: boolean
   cancel: () => void
   confirm: () => void
@@ -72,8 +71,8 @@ export function DiscardDialog({
       <p id="no-return" className={s.warning}>
         {tr('本次扫描不返还次数。', 'This scan won’t be refunded.')}
       </p>
-      {children}
-      {failed && !expired && (
+      <Countdown left={left} english={english} />
+      {failed && left > 0 && (
         <p ref={error} className={s.failure} role="alert">
           {tr('丢弃未确认，请联网后重试。', 'Discard not confirmed. Reconnect and retry.')}
         </p>
@@ -81,7 +80,7 @@ export function DiscardDialog({
       <button ref={keep} type="button" className={s.keep} disabled={pending} onClick={back}>
         {tr('返回卡片', 'BACK TO CARD')}
       </button>
-      <button type="button" className={s.confirm} disabled={pending || expired} onClick={confirm}>
+      <button type="button" className={s.confirm} disabled={pending || !left} onClick={confirm}>
         {pending ? tr('正在核对…', 'Checking…') : tr('丢弃卡片', 'Discard card')}
       </button>
     </dialog>

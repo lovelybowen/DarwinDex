@@ -1,56 +1,63 @@
 import { expect, test } from '@playwright/test'
-import type { Decision } from '../../../../apps/h5/app/collection-client'
+import type { components } from '@darwindex/contracts/player'
 import { mock } from '../../../fixtures/camera'
 import { pendingCard } from '../../../helpers/camera'
 
-for (const first of [true, false]) {
-  test(
-    'growth shows a single manual upgrade ' +
-      (first ? 'with first discovery' : 'for a repeat collection'),
-    mock,
-    async ({ page }) => {
-      const { cardId, commit, writes } = await pendingCard(page)
-      await page.route('**/cards/' + cardId + '/save', (r) => {
-        commit()
-        return r.fulfill({
-          json: {
-            id: cardId,
-            status: 'collected',
-            original: true,
-            expiresAt: '2026-12-15T12:30:00Z',
-            receipt: {
-              method: 'manual',
-              collectedAt: '2026-12-15T12:29:10Z',
-              gameDay: '2026-12-15',
-              commonName: { zh: '家猫', en: 'Domestic Cat' },
-              rarity: 'common',
-              dailyXp: 10,
-              firstXp: first ? 50 : 0,
-              level: 2,
-              levelUp: true,
-              progress: first ? 20 : 0,
-              nextLevelXp: 200,
-              totalXp: first ? 120 : 100,
-              copies: first ? 1 : 2,
-              collectedSpecies: 2,
-              openSpecies: 36,
-            },
-          } satisfies Decision,
-        })
+for (const [title, first, levelUp, progress] of [
+  ['growth shows a single manual upgrade with first discovery', true, true, 20],
+  ['growth shows a single manual upgrade for a repeat collection', false, true, 0],
+  ['a repeat manual save without an upgrade shows a temporary notice once', false, false, 10],
+] as const) {
+  test(title, mock, async ({ page }) => {
+    const { cardId, commit, writes } = await pendingCard(page)
+    await page.route('**/cards/' + cardId + '/save', (r) => {
+      commit()
+      return r.fulfill({
+        json: {
+          id: cardId,
+          status: 'collected',
+          original: true,
+          expiresAt: '2026-12-15T12:30:00Z',
+          receipt: {
+            method: 'manual',
+            collectedAt: '2026-12-15T12:29:10Z',
+            gameDay: '2026-12-15',
+            commonName: { zh: '家猫', en: 'Domestic Cat' },
+            rarity: 'common',
+            dailyXp: 10,
+            firstXp: first ? 50 : 0,
+            level: 2,
+            levelUp,
+            progress,
+            nextLevelXp: 200,
+            totalXp: 100 + progress,
+            copies: first ? 1 : 2,
+            collectedSpecies: 2,
+            openSpecies: 36,
+          },
+        } satisfies components['schemas']['CardDecision'],
       })
-      await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
+    })
+    await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
+    const notice = page.getByText('Saved to Dex · Domestic Cat ×2 +10 XP')
+    if (levelUp) {
       await expect(page.locator('header')).toHaveText(first ? 'FIRST DISCOVERY' : 'LEVEL UP')
       await expect(page.getByText('LEVEL 2!')).toBeVisible()
       await expect(page.getByText(first ? '+60 XP' : '+10 XP')).toBeVisible()
       await expect(page.getByText(first ? '20 / 200 XP' : '0 / 200 XP')).toBeVisible()
       await expect(page.getByText('2/36')).toBeVisible()
       await page.getByRole('button', { name: 'CONTINUE' }).click()
-      await expect(page.locator('video')).toBeVisible()
-      await page.reload()
-      await expect(page.locator('video')).toBeVisible()
-      expect(writes).toHaveLength(1)
-    },
-  )
+    } else {
+      await expect(notice).toBeVisible()
+      await page.clock.fastForward(4100)
+      await expect(notice).toHaveCount(0)
+    }
+    await expect(page.locator('video')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('video')).toBeVisible()
+    await expect(notice).toHaveCount(0)
+    expect(writes).toHaveLength(1)
+  })
 }
 
 test('card details recheck pending photo access for every visit and drop a revoked viewer', mock, async ({

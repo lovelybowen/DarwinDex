@@ -113,7 +113,16 @@ for (const lost of [false, true])
       await expect(page.locator('video')).toHaveCount(0)
       expect(uploads).toBe(1)
       let writes = 0
-      let checks = 0
+      const attempts: string[] = []
+      const checks: (string | null)[] = []
+      page.on('request', (request) => {
+        const url = new URL(request.url())
+        if (!url.pathname.startsWith('/v1/player/cards/')) return
+        if (request.method() === 'POST' && url.pathname.endsWith('/save'))
+          attempts.push(request.postDataJSON().requestId)
+        if (request.method() === 'GET' && url.searchParams.has('requestId'))
+          checks.push(url.searchParams.get('requestId'))
+      })
       if (lost) {
         await page.setViewportSize({ width: 640, height: 320 })
         await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
@@ -132,14 +141,6 @@ for (const lost of [false, true])
           await route.abort()
         } else await route.fulfill({ response })
       })
-      page.on('request', (r) => {
-        if (
-          r.method() === 'GET' &&
-          r.url().includes('/v1/player/cards/') &&
-          r.url().includes('requestId=')
-        )
-          checks++
-      })
       const save = page.getByRole('button', { name: lost ? 'RETRY SAVE' : 'SAVE TO DEX' })
       await save.evaluate((btn) => {
         const button = btn as HTMLButtonElement
@@ -147,7 +148,7 @@ for (const lost of [false, true])
         button.click()
       })
       if (lost) {
-        await expect.poll(() => checks).toBe(2)
+        await expect.poll(() => checks).toHaveLength(3)
         await expect(page.locator('nav').getByRole('alert')).toHaveText('UNCONFIRMED')
         await page.reload()
       }
@@ -155,7 +156,10 @@ for (const lost of [false, true])
       await expect(page.getByText('+60 XP')).toBeVisible()
       await expect(page.getByText('60 / 100 XP')).toBeVisible()
       expect(writes).toBe(1)
-      expect(checks).toBe(lost ? 3 : 0)
+      const [requestId] = attempts
+      expect(requestId).toBeTruthy()
+      expect(attempts).toEqual(lost ? [requestId, requestId] : [requestId])
+      expect(checks).toEqual(lost ? Array(4).fill(requestId) : [])
       await page.getByRole('button', { name: 'CONTINUE' }).click()
       await expect(page.getByText('4/5')).toBeVisible()
       await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(

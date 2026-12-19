@@ -1,8 +1,8 @@
 import type { Receipt } from './collection-client'
-import { Handheld } from './_ui/handheld'
-import { rarity, useAsset } from './_features/cards'
-import { Icon } from './_ui/icon'
-import { StatusDisplay } from './_ui/navigation'
+import { Handheld } from '../../_ui/handheld'
+import { rarity, useAsset } from '../cards'
+import { Icon } from '../../_ui/icon'
+import { StatusDisplay } from '../../_ui/navigation'
 import s from './collection-saved.module.css'
 
 export function CollectionSaved({
