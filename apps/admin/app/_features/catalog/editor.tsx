@@ -133,9 +133,17 @@ export function Editor({
     )
   }
   const props = { record, editing, t, name }
-  if (sources) return <Range {...props} back={() => navigate(() => setSources(false))} />
-  if (art)
-    return <Artwork {...props} openSources={openSources} back={() => navigate(() => setArt(false))} />
+  if (art || sources)
+    return (
+      <>
+        {art && (
+          <div hidden={sources}>
+            <Artwork {...props} openSources={openSources} back={() => navigate(() => setArt(false))} />
+          </div>
+        )}
+        {sources && <Range {...props} back={() => navigate(() => setSources(false))} />}
+      </>
+    )
   return (
     <>
       <form

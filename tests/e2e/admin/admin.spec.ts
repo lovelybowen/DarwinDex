@@ -343,6 +343,8 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await concurrentEdit(1)
     await button('Replace draft files').click()
     await expect(page.getByText('Artwork changed. Review the latest selection.')).toBeVisible()
+    await button('Review source records').click()
+    await button('Back').click()
     await expect(page.getByLabel('Credit and usage rights')).toHaveValue('Original local fixture')
     await expect(button('Use selected files')).toBeDisabled()
     for (const box of await page.getByRole('checkbox').all()) await box.check()
