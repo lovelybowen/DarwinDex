@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./controlled": "./controlled.ts",
+    "./controlled-catalog": "./controlled-catalog.ts",
     "./controlled-identification": "./controlled-identification.ts",
     "./controlled-illustration": "./controlled-illustration.ts",
     "./controlled-scans": "./controlled-scans.ts"

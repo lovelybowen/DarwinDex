@@ -454,6 +454,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_generations: {
+        Row: {
+          attempt: number;
+          editor: string;
+          failed: string[];
+          id: string;
+          preset: NonNullable<Json>;
+          request: NonNullable<Json>;
+          request_id: string;
+          scientific_name: string;
+          source: NonNullable<Json>;
+          species_id: string;
+          started_at: string;
+          status: string;
+          suggestions: NonNullable<Json>;
+          version: number;
+          work: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt: number;
+          editor: string;
+          failed?: string[];
+          id?: string;
+          preset: NonNullable<Json>;
+          request: NonNullable<Json>;
+          request_id: string;
+          scientific_name: string;
+          source: NonNullable<Json>;
+          species_id: string;
+          started_at?: string;
+          status: string;
+          suggestions: NonNullable<Json>;
+          version: number;
+          work: string;
+        };
+        Update: {
+          attempt?: number;
+          editor?: string;
+          failed?: string[];
+          id?: string;
+          preset?: NonNullable<Json>;
+          request?: NonNullable<Json>;
+          request_id?: string;
+          scientific_name?: string;
+          source?: NonNullable<Json>;
+          species_id?: string;
+          started_at?: string;
+          status?: string;
+          suggestions?: NonNullable<Json>;
+          version?: number;
+          work?: string;
+        };
+        Relationships: [];
+      };
       catalog_policy: {
         Row: {
           daily_limit_micros: number;
@@ -2103,6 +2158,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      catalog_suggestions: {
+        Args: {
+          checked_source?: Json;
+          command?: Json;
+          session_hash: string;
+          settings?: Json;
+          target: string;
+        };
+        Returns: Json;
+      };
       change_availability: {
         Args: { action_name: string; input: Json; session_hash: string };
         Returns: Json;
@@ -2225,6 +2290,10 @@ export type Database = {
       };
       finish_catalog_drawing: {
         Args: { charge?: number; files?: Json; task_id: string };
+        Returns: undefined;
+      };
+      finish_catalog_generation: {
+        Args: { charge?: number; modules?: Json; task_id: string };
         Returns: undefined;
       };
       finish_private_cleanup: {

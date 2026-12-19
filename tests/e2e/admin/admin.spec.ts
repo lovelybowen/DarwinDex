@@ -410,3 +410,79 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     )
   }
 })
+
+test('A115 compares one language at a time and recovers a lost generation response', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  const id = randomUUID()
+  const prior = localSql('select daily_limit_micros from public.catalog_policy')
+  const sql = (query: string) => localSql(query, { email, id, prior })
+  sql(`insert into public.admin_grants(email) values(:'email');
+    insert into public.catalog_drafts(species_id,scientific_name,synonyms,source)
+    values(:'id','Fixture feline','{}','{"provider":"gbif","externalId":"900085","url":"https://www.gbif.org/species/900085","version":"v1","date":"2026-12-19","license":"CC0","attribution":"Editor","processing":"Verified"}');
+    update public.catalog_policy set daily_limit_micros=10000000`)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    await page.goto('/')
+    await page.getByLabel('Administrator email').fill(email)
+    await button('Send code').click()
+    await expect(page.getByLabel('Email code')).toBeVisible()
+    await page.getByLabel('Email code').fill(await adminCode(email))
+    await page.getByLabel('Email code').press('Enter')
+    await button('Species').click()
+    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await page.getByLabel('Introduction').fill('Manual introduction')
+    await page.getByLabel('Species trait').fill('Manual trait')
+    await button('Generate with AI').click()
+    await expect(page.getByText('Verified')).toBeVisible()
+    await page.route(
+      '**/drafts/*/generate',
+      async (route) => {
+        await route.fetch()
+        await route.abort()
+      },
+      { times: 1 },
+    )
+    await button('Generate with AI').click()
+    await button('Check original task').click()
+    await button('Sources & range').click()
+    await button('Back').click()
+    await expect(button('Edit draft')).toBeVisible()
+    const intro = button('Compare · Introduction · en')
+    await intro.click()
+    await expect(page.getByRole('dialog')).toContainText('Manual introduction')
+    await expect(button('Keep my edit')).toBeFocused()
+    await button('Keep my edit').click()
+    await intro.click()
+    await expect(page.getByRole('dialog')).toContainText('Manual introduction')
+    await button('Replace value').click()
+    await button('Simplified Chinese').click()
+    await button('Compare · Discovery clues 2 · zh').click()
+    await button('Replace value').click()
+    await button('Save draft').click()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await button('Edit draft').click()
+    await expect(page.getByLabel('Introduction')).toHaveValue('')
+    await button('English').click()
+    await expect(page.getByLabel('Introduction')).toHaveValue(/Fixture feline/)
+    await expect(page.getByLabel('Species trait')).toHaveValue('Manual trait')
+    await button('2 clues').click()
+    await expect(page.getByLabel('Clue 2', { exact: true })).toHaveValue('')
+    await button('Simplified Chinese').click()
+    await expect(page.getByLabel('Clue 2', { exact: true })).toHaveValue(/耳朵/)
+    expect(
+      sql(
+        "select count(*) from public.catalog_calls c join public.catalog_generations g on c.task=g.id where species_id=:'id'",
+      ),
+    ).toBe('1')
+  } finally {
+    sql(`delete from public.catalog_calls where task in (select id from public.catalog_generations where species_id=:'id');
+    delete from public.catalog_generations where species_id=:'id';
+    delete from public.catalog_revisions where species_id=:'id';
+    delete from public.catalog_drafts where species_id=:'id';
+    delete from public.admin_grants where email=:'email';
+    update public.catalog_policy set daily_limit_micros=:'prior'`)
+  }
+})

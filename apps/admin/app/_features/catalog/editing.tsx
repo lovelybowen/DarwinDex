@@ -4,6 +4,8 @@ import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import type { Translate, Species } from './identity'
 
+export type Generation = components['schemas']['GenerationResult']
+export type Generate = components['schemas']['GenerationRequest']
 export type Assets = components['schemas']['AssetResult']
 type Change = components['schemas']['AssetChange']
 export type Draw = { action: 'draw'; version: number; requestId: string }
@@ -114,6 +116,31 @@ export function useEditing(t: Translate, recheck: () => void) {
       receive(data)
     })
   }
+  function suggestions(id: string, receive: (state: Generation) => void, body?: Generate) {
+    if (!draft) return
+    void request(async (signal) => {
+      const params = { path: { id } }
+      const path = '/v1/admin/drafts/{id}/generate'
+      const { data, error, response } = body
+        ? await api.POST(path, { params, signal, body })
+        : await api.GET(path, { params, signal })
+      const state = data ?? (error && 'draft' in error ? error : undefined)
+      if (!state) return failed(response.status)
+      const current = { ...state.draft, ovr: null }
+      if (current.version !== draft.version) {
+        if (
+          body &&
+          state.receipt?.id === state.job?.id &&
+          current.version === body.version + 1 &&
+          state.job?.version === current.version
+        )
+          setDraft({ ...draft, version: current.version })
+        else if (dirty) setLatest(current)
+        else setDraft(current)
+      }
+      receive(state)
+    })
+  }
   function saveDraft(id: string) {
     if (!draft) return
     const { content, version } = draft
@@ -178,6 +205,7 @@ export function useEditing(t: Translate, recheck: () => void) {
     busy,
     open,
     saveDraft,
+    suggestions,
     saveCategory,
     clear: () => setNotice(undefined),
     change: (content: Content, base = draft!) => {

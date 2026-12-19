@@ -419,6 +419,75 @@ export const changeAssets = createRoute({
   method: 'post',
   request: { params, ...body(AssetChange) },
 })
+const bilingual = z.strictObject({
+  en: z.string().trim().min(1).max(2000),
+  zh: z.string().trim().min(1).max(2000),
+})
+export const suggestionModules = {
+  guide: z.strictObject({ introduction: bilingual, trait: bilingual }),
+  facts: z.array(bilingual).min(5).max(10),
+  clues: z.array(bilingual).min(3).max(5),
+  scores: z.strictObject({
+    rarity: draftContent.shape.rarity.unwrap(),
+    difficulty: z.array(z.int().min(1).max(5)).length(5),
+    weighted: z.number().min(1).max(5),
+    stats: z.array(z.int().min(1).max(100)).length(6),
+    ovr: z.int().min(1).max(100),
+  }),
+}
+const preset = z
+  .strictObject({ rules: field, prompt: field, skill: field, model: field })
+  .openapi('CatalogPreset')
+const generate = z
+  .strictObject({
+    version: assetVersion,
+    requestId: z.uuid().toLowerCase(),
+    module: z.enum(['all', 'guide', 'facts', 'clues', 'scores']),
+  })
+  .openapi('GenerationRequest')
+export const GenerationResult = z
+  .strictObject({
+    status: z.enum(['ok', 'budget', 'source', 'conflict']),
+    draft: revision.extend({ status: z.literal('ok') }),
+    source: source.nullable(),
+    receipt: z
+      .strictObject({ id: z.uuid(), version: assetVersion, charge: micros.nullable() })
+      .nullable(),
+    preset,
+    job: z
+      .strictObject({
+        id: z.uuid(),
+        version: assetVersion,
+        startedAt: z.string(),
+        module: generate.shape.module,
+        failed: z.array(generate.shape.module.exclude(['all'])),
+        source,
+        preset,
+        status: z.enum(['pending', 'complete']),
+        attempt: z.int().positive(),
+        charge: micros.nullable(),
+        suggestions: z.strictObject(suggestionModules).partial(),
+      })
+      .nullable(),
+  })
+  .openapi('GenerationResult')
+const suggestions = {
+  path: '/v1/admin/drafts/{id}/generate',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    404: failure('Unknown species', 'missing'),
+    200: { description: 'Latest suggestions and current draft', content: json(GenerationResult) },
+    409: { description: 'Review source, budget or draft version', content: json(GenerationResult) },
+  },
+}
+export const readSuggestions = createRoute({ ...suggestions, method: 'get', request: { params } })
+export const generateSuggestions = createRoute({
+  ...suggestions,
+  method: 'post',
+  request: { params, ...body(generate) },
+})
+
 export const drawAssets = createRoute({
   ...assets,
   path: '/v1/admin/drafts/{id}/draw',

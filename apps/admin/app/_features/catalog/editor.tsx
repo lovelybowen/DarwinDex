@@ -1,3 +1,4 @@
+import { Suggestions } from './suggestions'
 import { Preview } from './preview'
 import type { Review } from './editing'
 import { overall } from '@darwindex/ui/stats'
@@ -28,6 +29,7 @@ export function Editor({
   const { content, version } = editing.draft!
   const { language, setLanguage, more, setMore } = editing
   const [review, setReview] = useState<Review>()
+  const [ai, setAI] = useState<'new' | 'review'>()
   const [art, setArt] = useState(false)
   const [sources, setSources] = useState(false)
   const { selected, candidate } = editing.assets!
@@ -148,9 +150,20 @@ export function Editor({
         back={() => navigate(() => setReview(undefined))}
       />
     )
-  if (art || sources)
+  if (ai || art || sources)
     return (
       <>
+        {ai && (
+          <div hidden={art || sources}>
+            <Suggestions
+              {...props}
+              initial={ai}
+              openArtwork={() => navigate(() => setArt(true))}
+              openSources={openSources}
+              back={() => navigate(() => setAI(undefined))}
+            />
+          </div>
+        )}
         {art && (
           <div hidden={sources}>
             <Artwork {...props} openSources={openSources} back={() => navigate(() => setArt(false))} />
@@ -186,7 +199,19 @@ export function Editor({
               {t('Back', '返回')}
             </button>
             {!more && (
-              <button type="button" className={css.secondary} onClick={openSources}>
+              <button
+                type="button"
+                disabled={busy}
+                className={css.secondary}
+                onClick={() => navigate(() => setAI('new'))}
+              >
+                {record.state === 'draft'
+                  ? t('Generate with AI', '生成建议')
+                  : t('New AI draft', '新建 AI 草稿')}
+              </button>
+            )}
+            {!more && (
+              <button type="button" className={css.secondary} disabled={busy} onClick={openSources}>
                 {t('Sources & range', '出处与分布')}
               </button>
             )}
@@ -287,6 +312,13 @@ export function Editor({
                     </button>
                     <button type="button" className={css.secondary} onClick={switchPage}>
                       {content.clues.length} {t(content.clues.length === 1 ? 'clue' : 'clues', '条线索')}
+                    </button>
+                    <button
+                      className={css.secondary}
+                      type="button"
+                      onClick={() => navigate(() => setAI('review'))}
+                    >
+                      {t('AI review', '复核建议')}
                     </button>
                   </div>
                 </section>

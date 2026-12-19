@@ -145,7 +145,8 @@
       "UTC budgets isolate intake, settle once against the original day and mail each threshold once"
     ],
     "tests/api/scans/catalog.test.ts": [
-      "catalog selection survives replay, stale review, failed drawing and missing distribution"
+      "catalog selection survives replay, stale review, failed drawing and missing distribution",
+      "source-backed bilingual suggestions isolate revisions, retries and unsettled production costs"
     ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
@@ -389,7 +390,8 @@
       "a missing red fox keeps its name through manual source entry and reopens by synonym",
       "two editors compare a partial bilingual draft before reapplying local changes",
       "budget changes require confirmation, survive failure and recover a lost receipt",
-      "artwork review preserves manual edits and only explicit drawing spends catalog budget"
+      "artwork review preserves manual edits and only explicit drawing spends catalog budget",
+      "A115 compares one language at a time and recovers a lost generation response"
     ]
   },
   "nightly": {
