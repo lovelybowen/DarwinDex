@@ -8,7 +8,14 @@ import { SurfaceView, type Surface } from './surfaces'
 import css from './catalog.module.css'
 import s from './preview.module.css'
 
-export function Preview({ t, record, editing, back, initial }: AssetProps & { initial: Review }) {
+export function Preview({
+  t,
+  record,
+  editing,
+  back,
+  release,
+  initial,
+}: AssetProps & { release: () => void; initial: Review }) {
   const { content, version } = editing.draft!
   const { selected, distribution } = editing.assets!
   const { busy, language, setLanguage } = editing
@@ -420,6 +427,11 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
             <button className={css.secondary} data-cancel onClick={close}>
               {t('Back', '返回')}
             </button>
+            {dialog === 'ready' && (
+              <button className={primary} onClick={release}>
+                {t('Select drafts', '选择草稿')}
+              </button>
+            )}
             {dialog === 'language' && (
               <button className={primary} disabled={busy} onClick={back}>
                 {t('Edit translations', '编辑翻译')}

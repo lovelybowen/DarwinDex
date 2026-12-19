@@ -453,6 +453,7 @@ export const DexPage = z
         key: z.uuid(),
         available: z.boolean(),
         clue: localized.nullable(),
+        silhouettePng: z.string().optional(),
         silhouette: z.enum([
           'fish',
           'bird',

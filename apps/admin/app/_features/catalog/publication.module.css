@@ -1,0 +1,86 @@
+.panel h2 {
+  padding: 20px 20px 16px;
+}
+.panel footer {
+  padding: 16px 20px;
+}
+.panel table th:first-child {
+  width: 14%;
+}
+.panel table th:last-child {
+  width: 18%;
+}
+.panel table td {
+  padding-block: 6px;
+}
+.panel small {
+  font: var(--caption-en);
+}
+.manifest {
+  max-height: 32dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.manifest summary {
+  cursor: pointer;
+  color: var(--info);
+  padding: 6px 0;
+}
+.manifest del {
+  display: block;
+  color: var(--muted);
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--gap);
+}
+
+.panel footer strong {
+  font: var(--body-en);
+}
+.panel table td button {
+  color: var(--info);
+}
+.panel table td button[class] {
+  color: var(--ink);
+  text-decoration: none;
+}
+.panel table td small {
+  color: var(--muted);
+}
+.panel .reason {
+  padding: 4px 8px;
+  color: var(--danger);
+  background: var(--canvas);
+  border-radius: var(--key);
+}
+p.failure[role] {
+  color: var(--danger);
+  border-color: currentColor;
+}
+p.success[role] {
+  border-color: currentColor;
+}
+.line span {
+  text-align: right;
+  color: var(--ink);
+}
+.head {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--gap);
+  padding: 10px 12px;
+  font: var(--caption-en);
+}
+div.head {
+  background: var(--raised);
+}
+.manifest .head span:last-child {
+  text-align: right;
+}
+.manifest summary.head {
+  padding: 10px 12px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--raised);
+}

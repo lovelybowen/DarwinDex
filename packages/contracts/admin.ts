@@ -513,3 +513,97 @@ export const submitReview = createRoute({
   method: 'post',
   request: { params, ...body(reviewDecision) },
 })
+
+const pick = z.strictObject({ id: z.string().min(1).max(200), revision: z.number().int().positive() })
+const selection = z
+  .array(pick)
+  .min(1)
+  .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length)
+const candidate = z.strictObject({ base: assetVersion, selection })
+const requestId = z.uuid()
+const releaseItem = z
+  .object({
+    scientific_name: z.string(),
+    synonyms: z.array(z.string()),
+    source_ids: z.array(z.string()),
+    en: z.string(),
+    zh: z.string(),
+    category_id: z.string().nullable(),
+    rarity: z.string().nullable(),
+    collecting: z.boolean(),
+    card_profile: z.record(z.string(), z.unknown()).nullable(),
+  })
+  .openapi('ReleaseItem')
+export const Releases = z
+  .object({
+    active: assetVersion,
+    history: z.array(
+      z.object({
+        id: requestId,
+        version: assetVersion,
+        publisher: z.uuid(),
+        at: z.string(),
+        count: assetVersion,
+      }),
+    ),
+    drafts: z.array(
+      pick.extend({
+        name: translation,
+        scientific: z.string(),
+        rarity: draftContent.shape.rarity.unwrap(),
+        prior: draftContent.shape.rarity,
+      }),
+    ),
+  })
+  .openapi('Releases')
+export const Publication = candidate
+  .extend({
+    id: requestId,
+    active: assetVersion,
+    publisher: z.uuid(),
+    at: z.string().nullable(),
+    status: z.enum(['preview', 'published', 'blocked', 'failed']),
+    blockers: z.array(
+      z.object({
+        id: z.string(),
+        reason: z.enum([...ReviewResult.shape.blockers.element.options, 'base', 'review']),
+      }),
+    ),
+    manifest: z
+      .array(z.object({ id: z.string(), before: releaseItem.nullable(), after: releaseItem }))
+      .nullable(),
+  })
+  .openapi('Publication')
+const releases = {
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    404: failure('Unknown release', 'missing'),
+    409: failure('Selection differs from preview', 'conflict'),
+    200: { description: 'Complete catalog and publication receipt', content: json(Publication) },
+  },
+}
+export const listReleases = createRoute({
+  security: releases.security,
+  path: '/v1/admin/releases',
+  method: 'get',
+  responses: {
+    ...protectedErrors,
+    200: { description: 'Reviewed drafts and published versions', content: json(Releases) },
+  },
+})
+export const previewRelease = createRoute({
+  ...releases,
+  path: '/v1/admin/release-previews',
+  method: 'post',
+  request: body(candidate),
+})
+export const publishRelease = createRoute({
+  ...releases,
+  path: '/v1/admin/releases',
+  method: 'post',
+  request: body(candidate.extend({ id: requestId, confirmed: z.literal(true) })),
+})
+const lookup = { ...releases, method: 'get' as const, request: { params: z.object({ id: requestId }) } }
+export const readRelease = createRoute({ ...lookup, path: '/v1/admin/releases/{id}' })
+export const readOperation = createRoute({ ...lookup, path: '/v1/admin/operations/{id}' })

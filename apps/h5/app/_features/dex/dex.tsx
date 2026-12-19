@@ -58,6 +58,14 @@ const hints: Record<Entry['silhouette'], [string, string]> = {
   ],
 }
 
+function HiddenCover({ entry }: { entry: Entry }) {
+  return entry.silhouettePng ? (
+    <img src={'data:image/png;base64,' + entry.silhouettePng} alt="" />
+  ) : (
+    <Silhouette shape={entry.silhouette} />
+  )
+}
+
 function Clue({ entry, english, close }: { entry: Entry; english: boolean; close: () => void }) {
   const [zh, en] = hints[entry.silhouette]
   return (
@@ -68,7 +76,7 @@ function Clue({ entry, english, close }: { entry: Entry; english: boolean; close
       aria-label={english ? 'Discovery clue' : '发现线索'}
     >
       <div className={tileStyles.image}>
-        <Silhouette shape={entry.silhouette} />
+        <HiddenCover entry={entry} />
       </div>
       <h2>???</h2>
       <Badge entry={entry} english={english} />
@@ -243,7 +251,7 @@ export function Dex({
                     id={entry.coverId}
                   />
                 ) : (
-                  <Silhouette shape={entry.silhouette} />
+                  <HiddenCover entry={entry} />
                 )
                 const open = () => (entry.coverId ? setSlot(entry.key) : setClue(entry))
                 return (

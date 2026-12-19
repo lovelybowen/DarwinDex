@@ -48,6 +48,11 @@ async function openDex(
     coverId: null,
     commonName: null,
     silhouette: 'fish',
+    silhouettePng: (
+      await sharp({ create: { width: 40, height: 40, channels: 3, background: 'black' } })
+        .png()
+        .toBuffer()
+    ).toString('base64'),
     unread: false,
     clue: { en: 'Watch the reeds.', zh: '看看芦苇丛。' },
   } as const
@@ -167,6 +172,7 @@ test('Dex browser filters, resets an empty result and presents an anonymous clue
   await panel.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
   await page.locator('article button').nth(1).click()
+  await expect(panel.locator('img[alt=""]').first()).toHaveAttribute('src', /^data:image\/png;base64,/)
   await expect(panel).toContainText('Watch the reeds.')
   await expect(panel).not.toContainText(/Dog|eagle|Canis/)
   await panel.getByRole('button', { name: 'Show all' }).click()

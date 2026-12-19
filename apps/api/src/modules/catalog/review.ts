@@ -16,7 +16,7 @@ import { publishedRange } from '../../species-range.js'
 
 type Result = z.infer<typeof ReviewResult>
 
-async function inspect(row: Record<string, Json | undefined>) {
+export async function inspect(row: Record<string, Json | undefined>) {
   const draft = DraftResult.parse({ ...(row.draft as object), ovr: null })
   const assets = AssetResult.parse(row.assets)
   const result = ReviewResult.parse({

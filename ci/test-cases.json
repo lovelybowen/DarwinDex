@@ -138,6 +138,9 @@
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
     ],
+    "tests/api/scans/publication.test.ts": [
+      "reviewed publications switch scans and Dex atomically and preserve old card acquisition"
+    ],
     "tests/api/scans/processing.test.ts": [
       "one location-free identification survives delivery races and polling, scoped to player and browser",
       "catalog conflicts, ambiguity, paused, unlisted and unknown never disclose a guide",
@@ -359,7 +362,7 @@
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
     ],
     "e2e/admin/review.spec.ts": [
-      "species review requires independent samples and six bilingual previews without publishing"
+      "species review requires independent samples and six bilingual previews before a separate retrievable publication"
     ],
     "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",

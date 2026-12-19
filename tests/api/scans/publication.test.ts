@@ -1,0 +1,267 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID, createHmac } from 'node:crypto'
+import sharp from 'sharp'
+import { controlledIdentification } from '@darwindex/ai/controlled-identification'
+import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
+import { identifyScan, illustrateScan } from '../../../apps/api/src/modules/scans/index.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
+import { localSql } from '../../fixtures/services.js'
+import { app, acceptedScan } from '../../fixtures/player.js'
+
+test('reviewed publications switch scans and Dex atomically and preserve old card acquisition', async (t) => {
+  function administrator() {
+    const email = randomUUID() + '@example.test'
+    const token = randomUUID()
+    const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
+      .update('admin-login:' + token)
+      .digest('hex')
+    const actor = localSql(
+      `insert into auth.users(id,email,email_confirmed_at) values(gen_random_uuid(),:'email',now());
+ insert into public.admin_grants(email) values (:'email');
+ insert into public.admin_sessions(token_hash,grant_id,identity_id)
+ select :'hash',g.id,u.id from public.admin_grants g join auth.users u using(email) where email=:'email' returning grant_id`,
+      { hash, email },
+    )
+    return { email, token, actor }
+  }
+  const { email, token, actor } = administrator(),
+    peer = administrator()
+  const a = randomUUID(),
+    b = randomUUID()
+  const sql = (q: string) => localSql(q, { a, b, email })
+  const prior = sql(
+    "select release_id from public.published_scan_species where source_ids=array['fixture:cat']",
+  )
+
+  t.after(() =>
+    localSql(
+      `drop trigger if exists stop_release on public.published_scan_species;
+ drop function if exists public.stop_release();
+ delete from public.catalog_releases where publisher in (:'actor',:'peer');
+ delete from public.published_scan_species where species_id in (:'a',:'b');
+ update public.published_scan_species set release_id=:'prior' where source_ids=array['fixture:cat'];
+ delete from public.catalog_reviews where species_id in (:'a',:'b');
+ delete from public.catalog_asset_revisions where species_id in (:'a',:'b');
+ delete from public.catalog_revisions where species_id in (:'a',:'b');
+ delete from public.catalog_drafts where species_id in (:'a',:'b');
+ delete from public.admin_grants where email in (:'email',:'other')`,
+      { a, b, email, prior, actor, peer: peer.actor, other: peer.email },
+    ),
+  )
+  const request = async (path: string, body?: object, status = 200, cookie = 'admin=' + token) => {
+    const res = await app.request('/v1/admin/' + path, {
+      method: body ? (path.endsWith(a) || path.endsWith(b) ? 'PATCH' : 'POST') : 'GET',
+      headers: { origin: process.env.ADMIN_ORIGIN!, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const result = await res.json()
+    assert.equal(res.status, status, path + ' ' + JSON.stringify(result).slice(0, 130))
+    return result
+  }
+  const png = (
+    await sharp({ create: { width: 64, height: 64, channels: 3, background: 'black' } })
+      .png()
+      .toBuffer()
+  ).toString('base64')
+  const name = { en: 'Field mouse', zh: '田鼠' }
+  const fact = { en: 'It can climb.', zh: '善于攀爬。' }
+  const content = {
+    categoryId: 'mammals',
+    name,
+    rarity: 'rare',
+    stats: [20, 30, 40, 50, 60, 70],
+    introduction: fact,
+    trait: fact,
+    facts: Array(5).fill(fact),
+    clues: [name, fact, fact],
+  }
+  const approve = (id: string, version: number, revision: number) =>
+    request('drafts/' + id + '/review', {
+      version,
+      revision,
+      assets: 2,
+      requestId: randomUUID(),
+      outcome: 'approve',
+      checks: {
+        identity: true,
+        translations: true,
+        scores: true,
+        artwork: true,
+        similar: true,
+        rights: true,
+        glyphs: true,
+        previews: true,
+      },
+      samples: {
+        appearance: 'a'.repeat(64),
+        pose: 'b'.repeat(64),
+        lighting: 'c'.repeat(64),
+        similar: 'd'.repeat(64),
+      },
+      reference: 'Isolated fixture',
+    })
+  for (const [id, scientific, external] of [
+    [a, 'Mus testus', '900090'],
+    [b, 'Mus alter', '900091'],
+  ] as const) {
+    localSql(
+      `insert into public.catalog_drafts(species_id,scientific_name,synonyms,source) values(:'id',:'scientific','{}',:'source'::jsonb)`,
+      {
+        id,
+        scientific,
+        source: JSON.stringify({
+          provider: 'gbif',
+          externalId: external,
+          url: 'https://www.gbif.org/species/' + external,
+          version: '1',
+          license: 'CC0',
+          attribution: 'Fixture',
+          processing: 'Verified',
+          date: '2026-12-19',
+        }),
+      },
+    )
+    const path = 'drafts/' + id
+    await request(path, { version: 0, content })
+    await request(path + '/assets', { version: 0, action: 'upload', illustration: png, silhouette: png })
+    await request(path + '/assets', {
+      version: 1,
+      action: 'select',
+      rights: 'Local fixture',
+      recognizable: true,
+      original: true,
+      matches: true,
+    })
+    assert.equal((await approve(id, 1, 0)).current, true)
+  }
+  const first = { id: a, revision: 1 },
+    second = { id: b, revision: 1 }
+  const preview = (base: number, ...selection: (typeof first)[]) =>
+    request('release-previews', { base, selection })
+  const publish = (
+    { id, base, selection }: { id: string; base: number; selection: (typeof first)[] },
+    status = 200,
+    cookie?: string,
+  ) => request('releases', { id, base, selection, confirmed: true }, status, cookie)
+  const count = () =>
+    sql("select count(*) from public.published_scan_species where species_id in (:'a',:'b')")
+  await request('releases', undefined, 401, 'player=' + token)
+  await request('release-previews', { base: 0, selection: [first, first] }, 400)
+  assert.equal((await request('releases')).drafts.length, 2)
+  const single = await preview(0, first)
+  assert.equal(single.status, 'preview')
+  assert.equal(count(), '0')
+  const other = 'admin=' + peer.token
+  await publish(single, 404, other)
+  await request('operations/' + single.id, undefined, 404, other)
+  const invalid = await preview(0, first, { ...second, revision: 2 })
+  assert.equal(invalid.status, 'blocked')
+  assert.equal(invalid.blockers[0].id, b)
+  const missing = await preview(0, first, second)
+  const bucket = process.env.CATALOG_R2_BUCKET_URL!
+  try {
+    process.env.CATALOG_R2_BUCKET_URL = bucket + '-missing'
+    assert.equal((await publish(missing)).blockers[0].reason, 'artwork')
+  } finally {
+    process.env.CATALOG_R2_BUCKET_URL = bucket
+  }
+  assert.equal(count(), '0')
+  await publish({ ...single, selection: [second] }, 409)
+  const concurrent = await preview(0, second)
+  const receipt = await publish(single)
+  assert.equal(receipt.status, 'published')
+  assert.equal((await publish(concurrent)).status, 'blocked')
+  const lookup = 'operations/' + single.id
+  assert.deepEqual(await request(lookup), receipt)
+  assert.deepEqual(await publish(single), receipt)
+  assert.equal(count(), '1')
+  const scan = async () => {
+    const job = await acceptedScan()
+    await identifyScan(job.id, async (input) => ({
+      ...(await controlledIdentification(input)),
+      scientificName: 'Mus testus',
+      sourceId: 'gbif:900090',
+    }))
+    return job
+  }
+  const { p, id, check } = await scan()
+  assert.deepEqual((await (await check()).json()).identification.commonName, name)
+  const browse = async () => (await (await p.request('dex?rarity=rare')).json()).entries[0]
+  const hidden = await browse()
+  assert.ok(hidden.silhouettePng)
+  assert.equal(hidden.clue, null)
+  assert.doesNotMatch(JSON.stringify(hidden), /Mus testus|田鼠|Field mouse|900090|digest/)
+  await illustrateScan(id, controlledIllustration(privatePhotos().read))
+  const card = await (await p.request('observations/' + id + '/card?instanceId=' + p.instanceId)).json()
+  const path = 'cards/' + card.id
+  assert.equal(
+    (await p.request(path + '/save', { requestId: randomUUID(), instanceId: p.instanceId })).status,
+    200,
+  )
+  const image = async () => Buffer.from(await (await p.request(path + '/illustration')).arrayBuffer())
+  const original = await image()
+  assert.ok(original.length > 100)
+  const stale = await preview(1, second)
+  const update = {
+    ...content,
+    rarity: 'epic',
+    name: { en: 'Mouse', zh: '小鼠' },
+    stats: [90, 90, 90, 90, 90, 90],
+    introduction: { en: 'Updated', zh: '更新' },
+  }
+  await request('drafts/' + b, { version: 1, content: update })
+  assert.equal((await publish(stale)).status, 'blocked')
+  await approve(b, 2, 1)
+  await request('drafts/' + a, { version: 1, content: update })
+  await approve(a, 2, 1)
+  const multi = () => preview(1, { id: a, revision: 2 }, { id: b, revision: 2 })
+  const failed = await multi()
+  assert.equal(failed.status, 'preview')
+  sql(`create function public.stop_release() returns trigger language plpgsql as $$
+ begin raise exception 'simulated projection failure';end $$;
+ create trigger stop_release before update of release_id on public.published_scan_species
+ for each row when(old.source_ids=array['fixture:cat']) execute function public.stop_release()`)
+  assert.equal((await publish(failed)).status, 'failed')
+  sql('drop trigger stop_release on public.published_scan_species; drop function public.stop_release()')
+  assert.equal((await publish(failed)).status, 'failed')
+  assert.equal(count(), '1')
+  assert.equal((await browse()).key, hidden.key)
+  const batch = await multi()
+  const competing = await request(
+    'release-previews',
+    { base: batch.base, selection: batch.selection },
+    200,
+    other,
+  )
+  const [one, two, rival] = await Promise.all([
+    publish(batch),
+    publish(batch),
+    publish(competing, 200, other),
+  ])
+  assert.deepEqual(one, two)
+  assert.deepEqual([one.status, rival.status].sort(), ['blocked', 'published'])
+  assert.equal(count(), '2')
+  assert.equal((await request('releases')).history.length, 2)
+  assert.deepEqual((await request('releases/' + single.id)).manifest, single.manifest)
+  const detail = await (await p.request('dex/' + hidden.key + '/cards')).json()
+  assert.equal(detail.rarity, 'rare')
+  assert.deepEqual(detail.stats, update.stats)
+  assert.deepEqual(detail.introduction, update.introduction)
+  assert.deepEqual(detail.identification.commonName, update.name)
+  assert.deepEqual(await image(), original)
+  const next = await scan()
+  assert.deepEqual((await (await next.check()).json()).identification.commonName, update.name)
+  await illustrateScan(next.id, controlledIllustration(privatePhotos().read))
+  assert.equal(
+    (
+      await (
+        await next.p.request('observations/' + next.id + '/card?instanceId=' + next.p.instanceId)
+      ).json()
+    ).rarity,
+    'epic',
+  )
+  sql("delete from public.admin_grants where email=:'email'")
+  await request(lookup, undefined, 401)
+  await publish(single, 401)
+})

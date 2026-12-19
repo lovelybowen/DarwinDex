@@ -1,3 +1,4 @@
+import { PublishCatalog } from './publication'
 import { useEffect, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
@@ -10,6 +11,7 @@ import { useEditing } from './editing'
 import css from './catalog.module.css'
 
 type Page =
+  | { kind: 'release'; history: boolean; initial?: string }
   | { kind: 'list' }
   | { kind: 'categories' }
   | { kind: 'editor'; record: Species; previous: Page }
@@ -130,6 +132,7 @@ export function Catalog({
   }
   function previous() {
     switch (page.kind) {
+      case 'release':
       case 'categories':
         return go({ kind: 'list' })
       case 'editor':
@@ -154,6 +157,7 @@ export function Catalog({
   }
   const species = t('Species', '物种')
   const title = {
+    release: t('Publish Catalog', '发布图鉴'),
     categories: t('Categories', '分类'),
     editor: page.kind === 'editor' ? page.record.scientificName : '',
     list: species,
@@ -166,6 +170,7 @@ export function Catalog({
     detail: t('Sources & Range', '出处与分布'),
   }[page.kind]
   const subtitle = {
+    release: null,
     categories: null,
     editor: null,
     list: t('Search all species or browse the latest 50 records.', '搜索全部物种或查看最近 50 条记录。'),
@@ -212,7 +217,22 @@ export function Catalog({
           </div>
         </header>
         <div className={css.content}>
-          {page.kind === 'categories' ? (
+          {page.kind === 'release' ? (
+            <PublishCatalog
+              t={t}
+              history={page.history}
+              initial={page.initial}
+              recheck={recheck}
+              back={() => {
+                previous()
+                search(filter)
+              }}
+              repair={(term) => {
+                previous()
+                search(term)
+              }}
+            />
+          ) : page.kind === 'categories' ? (
             <Categories
               t={t}
               editing={editing}
@@ -223,7 +243,13 @@ export function Catalog({
               }}
             />
           ) : page.kind === 'editor' ? (
-            <Editor t={t} editing={editing} back={previous} record={page.record} />
+            <Editor
+              release={() => go({ kind: 'release', history: false, initial: page.record.speciesId })}
+              t={t}
+              editing={editing}
+              back={previous}
+              record={page.record}
+            />
           ) : (
             <>
               {editing.message}
@@ -299,6 +325,7 @@ export function Catalog({
                   search={search}
                   view={open}
                   edit={edit}
+                  release={(history) => go({ kind: 'release', history })}
                   categories={() => editing.open(undefined, () => go({ kind: 'categories' }))}
                 />
               )}

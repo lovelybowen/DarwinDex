@@ -5,10 +5,13 @@ import { adminCode } from '../../helpers/mail'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 
-test('species review requires independent samples and six bilingual previews without publishing', async ({
+test('species review requires independent samples and six bilingual previews before a separate retrievable publication', async ({
   page,
 }) => {
   const { localSql } = await import('../../fixtures/services')
+  const priorRelease = localSql(
+    "select release_id from public.published_scan_species where source_ids=array['fixture:cat']",
+  )
   const email = randomUUID() + '@example.test'
   const id = randomUUID()
   const url = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/drafts/' + id
@@ -186,6 +189,12 @@ test('species review requires independent samples and six bilingual previews wit
     expect(
       localSql("select count(*) from public.published_scan_species where species_id=:'id'", { id }),
     ).toBe('0')
+    await button('Select drafts').click()
+    await expect(page.getByRole('checkbox', { name: 'Fixture review' })).toBeChecked()
+    await button('Review selection').click()
+    await expect(page.getByRole('dialog')).toContainText('New species')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     const confirmed = (await read()).decision
     const { range } = await import('../../helpers/map')
     const attach = {
@@ -253,14 +262,41 @@ test('species review requires independent samples and six bilingual previews wit
     await page.locator('summary').filter({ hasText: 'Last decision' }).click()
     await expect(page.locator('details').getByText('Verified', { exact: true })).toHaveCount(8)
     await expect(page.getByText('1/6', { exact: true })).toBeVisible()
+    await post('/review', { ...next, requestId: randomUUID(), revision: 3, assets: 5 })
+    await page.reload()
+    await button('Species').click()
+    await button('Select drafts').click()
+    const target = page.getByRole('checkbox', { name: 'Fixture review' })
+    await target.check()
+    await button('Review selection').click()
+    const dialog = page.getByRole('dialog')
+    const release = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/releases'
+    let writes = 0
+    await page.route(release, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      writes++
+      await route.fetch()
+      await route.abort()
+    })
+    await dialog.getByRole('button', { name: /Publish version/ }).click()
+    await expect(dialog).toContainText('The result is unknown')
+    await button('Check request').click()
+    await expect(dialog).toContainText('Both languages are live')
+    await button('Close').click()
+    await button('View version').first().click()
+    await expect(page.getByRole('heading', { name: 'Version details' })).toBeVisible()
+    expect(writes).toBe(1)
   } finally {
     localSql(
-      `delete from public.catalog_reviews where species_id=:'id';
+      `delete from public.published_scan_species where species_id=:'id';
+ update public.published_scan_species set release_id=:'priorRelease' where source_ids=array['fixture:cat'];
+ delete from public.catalog_releases where publisher=(select id from public.admin_grants where email=:'email');
+ delete from public.catalog_reviews where species_id=:'id';
  delete from public.catalog_asset_revisions where species_id=:'id';
  delete from public.catalog_revisions where species_id=:'id';
  delete from public.catalog_drafts where species_id in (:'id',:'id'||'-peer');
  delete from public.admin_grants where email=:'email'`,
-      { id, email },
+      { id, email, priorRelease },
     )
   }
 })

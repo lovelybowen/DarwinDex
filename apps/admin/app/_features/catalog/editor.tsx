@@ -12,11 +12,13 @@ import css from './catalog.module.css'
 
 const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
 export function Editor({
+  release,
   t,
   editing,
   record,
   back,
 }: {
+  release: () => void
   t: Translate
   editing: Editing
   record: Species
@@ -138,7 +140,14 @@ export function Editor({
   }
   const props = { record, editing, t, name }
   if (review)
-    return <Preview {...props} initial={review} back={() => navigate(() => setReview(undefined))} />
+    return (
+      <Preview
+        release={release}
+        {...props}
+        initial={review}
+        back={() => navigate(() => setReview(undefined))}
+      />
+    )
   if (art || sources)
     return (
       <>

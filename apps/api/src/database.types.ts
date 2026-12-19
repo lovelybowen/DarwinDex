@@ -439,6 +439,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_releases: {
+        Row: {
+          base_version: number;
+          blockers: NonNullable<Json>;
+          created_at: string;
+          finished_at: string | null;
+          manifest: NonNullable<Json>;
+          previous: NonNullable<Json>;
+          publisher: string;
+          request_id: string;
+          selection: NonNullable<Json>;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_version: number;
+          blockers?: NonNullable<Json>;
+          created_at?: string;
+          finished_at?: string | null;
+          manifest: NonNullable<Json>;
+          previous: NonNullable<Json>;
+          publisher: string;
+          request_id?: string;
+          selection: NonNullable<Json>;
+          status: string;
+        };
+        Update: {
+          base_version?: number;
+          blockers?: NonNullable<Json>;
+          created_at?: string;
+          finished_at?: string | null;
+          manifest?: NonNullable<Json>;
+          previous?: NonNullable<Json>;
+          publisher?: string;
+          request_id?: string;
+          selection?: NonNullable<Json>;
+          status?: string;
+        };
+        Relationships: [];
+      };
       catalog_reviews: {
         Row: {
           approved: boolean;
@@ -2073,6 +2113,15 @@ export type Database = {
           requested_id: string;
         };
         Returns: string;
+      };
+      release_catalog: {
+        Args: {
+          checks?: Json;
+          input?: Json;
+          operation: string;
+          session_hash: string;
+        };
+        Returns: Json;
       };
       report_catalog_cost: {
         Args: { charge?: number; job: string; number: number; step: string };
