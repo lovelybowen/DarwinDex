@@ -6,9 +6,28 @@ import { Handheld } from '../../_ui/handheld'
 import form from '../../_ui/form.module.css'
 import s from './account-deletion.module.css'
 
-export type DeletionChallenge = { owner: string; tag?: string; id: string; resendAt: number }
+export type DeletionChallenge = {
+  owner: string
+  tag?: string
+  id: string
+  resendAt: number
+  review?: Review
+}
 type Review =
   paths['/v1/player/account/deletion-verifications']['post']['responses'][200]['content']['application/json']
+
+function DeletionNotice({ english, busy, error }: { english: boolean; busy: boolean; error: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (error) ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
+  if (!busy && !error) return null
+  return (
+    <div ref={ref}>
+      <AuthNotice english={english} busy={busy} notice={error} />
+    </div>
+  )
+}
 
 export function useDeletionCode(
   { playerId, signIn }: Identity,
@@ -48,7 +67,12 @@ export function useDeletionCode(
       setSending(false)
     }
   }
-  return { send, sending, notice: <AuthNotice english={english} busy={sending} notice={error} /> }
+  return {
+    send,
+    sending,
+    opened,
+    notice: <DeletionNotice english={english} busy={sending} error={error} />,
+  }
 }
 
 type Props = Identity & {
@@ -72,7 +96,7 @@ export function AccountDeletion({
 }: Props) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [code, setCode] = useState('')
-  const [review, setReview] = useState<Review>()
+  const { review } = challenge
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -111,7 +135,7 @@ export function AccountDeletion({
         if (error?.code === 'unauthorized' || error?.code === 'forbidden') return signIn()
         if (error?.code === 'expired_code') {
           if (decision === 'keep') return back()
-          setReview(undefined)
+          delivery.opened({ ...challenge, review: undefined })
           setCode('')
           setNow(Date.now())
         }
@@ -124,7 +148,7 @@ export function AccountDeletion({
         if (controller.signal.aborted) return
         if (error?.code === 'unauthorized' || error?.code === 'forbidden') return signIn()
         if (!data) return setError(error?.code ?? 'unavailable')
-        setReview(data)
+        delivery.opened({ ...challenge, review: data })
         setCode('')
       }
     } catch {
@@ -134,7 +158,7 @@ export function AccountDeletion({
       setPending(false)
     }
   }
-  const notice = <AuthNotice english={english} busy={pending} notice={error} />
+  const notice = <DeletionNotice english={english} busy={pending} error={error} />
   if (review)
     return (
       <Handheld
@@ -216,7 +240,13 @@ export function AccountDeletion({
             <span>{email}</span>
           </p>
         </div>
-        <section className={form.box}>
+        <section
+          className={form.box}
+          onFocusCapture={(event) => {
+            if (event.target instanceof HTMLInputElement)
+              event.target.scrollIntoView({ block: 'center' })
+          }}
+        >
           <EmailCode
             english={english}
             disabled={busy}
