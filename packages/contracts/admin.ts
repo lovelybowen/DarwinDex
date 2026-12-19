@@ -1043,7 +1043,7 @@ function safeGrantReason(value: string) {
   const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
   if (basic && /[A-Z0-9+/=]/.test(basic)) return false
   const coordinate =
-    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\b[nsew]\s*[-+]?\d+\.\d+|\d\.\d+\s*(?:[nsew]\b|[,;、/|\s]\s*[nsew]?\s*[-+]?\d+\.\d+)/i
+    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\b[nsew]\s*[:=]?\s*[-+]?\d+\.\d+|\d\.\d+\s*(?:[nsew]\b|[,;、/|\s]\s*[nsew]?\s*[-+]?\d+\.\d+)/i
   const credential =
     /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|admin|player|密码|口令|验证码|密钥|令牌|凭据)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|凭据|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[a-f0-9]{64}|\bsk-[\w-]+/i
   return (
