@@ -22,15 +22,22 @@ if (part) {
   files = files.filter((file) => nodeFiles.has(file) === (part === 'node'))
 }
 if (!files.length) throw new Error('No Node tests discovered')
-const options = ['--import', 'tsx', '--test', '--test-concurrency=1']
+const player = []
+const parallel = []
+for (const file of files) {
+  if (/^tests\/api\/(collection|dex|growth|location|profile|scans)\//.test(file)) player.push(file)
+  else parallel.push(file)
+}
+if (player.length) parallel.push('ci/player-tests.mjs')
+const options = ['--import', 'tsx', '--test']
 const report = process.env.DARWINDEX_NODE_REPORT
 if (report) {
   options.push('--test-reporter=tap', '--test-reporter-destination=stdout',
     '--test-reporter=./ci/node-cases.mjs', '--test-reporter-destination=' + report)
 }
-const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...files], {
+const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...parallel], {
   stdio: 'inherit',
-  env: { ...process.env, CONTROLLED_DRAW_MS: '1' },
+  env: { ...process.env, CONTROLLED_DRAW_MS: '1', DARWINDEX_PLAYER_TESTS: JSON.stringify(player) },
 })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1

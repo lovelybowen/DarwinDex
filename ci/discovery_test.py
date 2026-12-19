@@ -17,7 +17,8 @@ class DiscoveryTests(unittest.TestCase):
         self.root = Path(tmp.name)
         (self.root / "node_modules").symlink_to(Path("node_modules").resolve())
         for path in ["package.json", "playwright.config.ts", "ci/metrics/playwright.config.ts",
-                     "ci/node-tests.mjs", "ci/node-cases.mjs", "ci/inventory.py", "ci/test-cases.json"]:
+                     "ci/node-tests.mjs", "ci/node-cases.mjs", "ci/player-tests.mjs",
+                     "ci/inventory.py", "ci/test-cases.json"]:
             dest = self.root / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, dest)
@@ -28,7 +29,7 @@ class DiscoveryTests(unittest.TestCase):
         dest.write_text(content)
 
     def test_node_runs_each_path_once_and_propagates_nested_failures(self):
-        files = ["tests/rule.test.ts", "tests/api/login/rule.test.ts",
+        files = ["tests/rule.test.ts", "tests/api/scans/rule.test.ts",
                  "apps/h5/app/rule.test.ts", "packages/shared/rule.test.ts"]
         for path in files:
             self.write(path, f"import test from 'node:test'; test('{path}', () => {{}})")
@@ -48,7 +49,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotEqual(run().returncode, 0)
 
     def test_node_shards_run_each_file_once_and_include_unregistered_paths(self):
-        extra = "tests/api/other/save.test.ts"
+        extra = "tests/api/scans/save.test.ts"
         for path in [*inventory.NODE_FILES, extra, "apps/new.test.ts", "packages/new.test.ts"]:
             self.write(path, f"import test from 'node:test'; test('same title', () => {{}})")
         for part, expected in [("node", inventory.NODE_FILES),
