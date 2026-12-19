@@ -91,6 +91,9 @@
       "player inactivity slides at 30 days and never extends the 180-day limit",
       "player sign-in, admin sign-in and deletion codes stay separate for the same mailbox"
     ],
+    "tests/api/profile/admin-players.test.ts": [
+      "admin lookup separates namesakes and reads only live cards with their original tier and source"
+    ],
     "tests/api/profile/admin-feedback.test.ts": [
       "admin feedback enforces ownership, card deletion and separate image, text and account lifetimes"
     ],
@@ -370,6 +373,9 @@
       "A101 zh-CN › public entry translation and layout",
       "retry checks access after an outage and ends an unconfirmed sign-out",
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
+    ],
+    "e2e/admin/players.spec.ts": [
+      "A103 and A104 preserve namesake filters through the read-only Dex and source scan"
     ],
     "e2e/admin/feedback.spec.ts": [
       "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"

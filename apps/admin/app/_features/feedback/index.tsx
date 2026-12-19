@@ -1,24 +1,14 @@
+import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
+import { stamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import ui from '../../_ui/workspace.module.css'
-import { Details, Expired, stamp, type Translate } from './details'
+import { Details, Expired } from './details'
 import css from './feedback.module.css'
 
 const day = 86400000
 const date = (time: number) => new Date(time).toISOString().slice(0, 10)
-type Props = {
-  t: Translate
-  lang: string
-  language: React.ReactNode
-  email?: string
-  back: () => void
-  logout: () => void
-  navigate: (page: 'catalog' | 'budgets') => void
-  recheck: () => void
-  retry?: () => void
-}
-
 export function Feedback(props: Props) {
   const { email, retry, t, lang } = props
   if (!email)
@@ -101,39 +91,7 @@ function Inbox({ t, lang, language, email, back, logout, navigate, recheck }: Pr
   const received = t('Received · UTC', '收到时间 · UTC')
   return (
     <main className={ui.workspace} lang={lang}>
-      <aside>
-        <div className="brand" role="img" aria-label="DarwinDex" />
-        <h3>{t('Workspace', '管理区')}</h3>
-        <button className={css.inactive} onClick={back}>
-          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-            <path d="M2 2H7V7H2ZM10 2H15V7H10ZM2 10H7V15H2ZM10 10H15V15H10Z" />
-          </svg>
-          {t('Admin workspace', '管理首页')}
-        </button>
-        <button className={css.inactive} onClick={() => navigate('catalog')}>
-          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-            <path d="M1 3H6L9 5L12 3H17V15H12L9 17L6 15H1ZM9 5V17" />
-          </svg>
-          {t('Species', '物种')}
-        </button>
-        <button aria-current="page" onClick={() => reset()}>
-          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-            <path d="M2 2H16V13H6L2 17ZM5 6H13M5 9H10" />
-          </svg>
-          {title}
-        </button>
-        <h3>{t('Administration', '管理设置')}</h3>
-        <button className={css.inactive} onClick={() => navigate('budgets')}>
-          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-            <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
-          </svg>
-          {t('Usage & Budget', '用量与预算')}
-        </button>
-        <footer>
-          {email}
-          <small>{t('Administrator', '管理员')}</small>
-        </footer>
-      </aside>
+      <WorkspaceNav t={t} email={email} back={back} navigate={navigate} reset={() => reset()} />
       <div>
         <header className="row">
           <div>

@@ -1,0 +1,71 @@
+import type { components } from '@darwindex/contracts/admin'
+import { stamp } from '../../_lib/stamp'
+import { Modal } from '../../_ui/modal'
+import type { WorkspaceProps } from '../../_ui/workspace-nav'
+import ui from '../../_ui/workspace.module.css'
+
+type Player = components['schemas']['AdminPlayer']
+type Scan = Player['items'][number]
+type Translate = WorkspaceProps['t']
+export function outcome(t: Translate, kind: Scan['outcome']) {
+  return {
+    manual: t('Manual', '手动入鉴'),
+    automatic: t('Automatic', '自动入鉴'),
+    pending: t('Pending', '待收藏'),
+    discarded: t('Discarded', '已丢弃'),
+    deleted: t('Deleted', '已删卡'),
+    processing: t('Processing', '处理中'),
+    no_card: t('No card', '未成卡'),
+  }[kind]
+}
+export function Timeline({
+  t,
+  item,
+  close,
+}: {
+  t: Translate
+  item: Omit<Scan, 'xp'>
+  close: () => void
+}) {
+  const time = (at: string) => stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
+  return (
+    <Modal title={t('Source scan', '关联扫描')} close={close}>
+      <p>{item.scanId}</p>
+      <section>
+        <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
+        <div className={ui.lines}>
+          <div>
+            {t('Received', '已接收')}
+            <b>{time(item.receivedAt)}</b>
+          </div>
+          {item.readyAt && (
+            <div>
+              {t('Card ready', '成卡')}
+              <b>{time(item.readyAt)}</b>
+            </div>
+          )}
+          {item.savedAt && (
+            <div>
+              {t('Saved', '入鉴')}
+              <b>{time(item.savedAt)}</b>
+            </div>
+          )}
+        </div>
+      </section>
+      <section>
+        <h2>{t('Collection', '收藏')}</h2>
+        {(item.name || item.cardId) && (
+          <div className="note">
+            {item.name && t(item.name.en, item.name.zh)}
+            {item.name && item.cardId && ' · '}
+            {item.cardId}
+          </div>
+        )}
+        {outcome(t, item.outcome)}
+      </section>
+      <button data-cancel className={ui.secondary} onClick={close}>
+        {t('Back', '返回')}
+      </button>
+    </Modal>
+  )
+}

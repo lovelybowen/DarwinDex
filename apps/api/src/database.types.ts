@@ -1408,6 +1408,7 @@ export type Database = {
           id: string;
           identity_id: string;
           joined_at: string;
+          last_login_at: string | null;
           nickname: string;
           time_zone: string;
         };
@@ -1419,6 +1420,7 @@ export type Database = {
           id?: string;
           identity_id: string;
           joined_at?: string;
+          last_login_at?: string | null;
           nickname: string;
           time_zone: string;
         };
@@ -1429,6 +1431,7 @@ export type Database = {
           id?: string;
           identity_id?: string;
           joined_at?: string;
+          last_login_at?: string | null;
           nickname?: string;
           time_zone?: string;
         };
@@ -1996,6 +1999,10 @@ export type Database = {
         Args: { change?: Json; lookup?: string; session_hash: string };
         Returns: Json;
       };
+      admin_card_scan: {
+        Args: { session_hash: string; target: string };
+        Returns: string;
+      };
       admin_feedback: {
         Args: {
           end_at: string;
@@ -2003,6 +2010,36 @@ export type Database = {
           search_text: string;
           session_hash: string;
           start_at: string;
+        };
+        Returns: Json;
+      };
+      admin_player: {
+        Args: {
+          before_id: string;
+          before_time: string;
+          owner_id: string;
+          session_hash: string;
+        };
+        Returns: Json;
+      };
+      admin_player_dex: {
+        Args: {
+          before_id: string;
+          before_time: string;
+          owner_id: string;
+          session_hash: string;
+          species_filter: string;
+        };
+        Returns: Json;
+      };
+      admin_players: {
+        Args: {
+          access_filter: string;
+          before_id: string;
+          before_time: string;
+          joined_days: number;
+          search_text: string;
+          session_hash: string;
         };
         Returns: Json;
       };
