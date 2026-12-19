@@ -260,6 +260,14 @@ function Directory(props: WorkspaceProps) {
             </div>
           ) : result.kind === 'account' && request.kind === 'account' ? (
             <Account
+              grant={{
+                operator: email!,
+                back: users,
+                recheck,
+                reload: () => go({ ...request }),
+                updated: ({ balance, grants }) =>
+                  show({ kind: 'account', data: { ...result.data, balance, grants } }),
+              }}
               t={t}
               data={result.data}
               inspect={inspect}

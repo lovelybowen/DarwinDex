@@ -33,3 +33,14 @@ export const defaultProfile: components['schemas']['PlayerProfile'] = {
   next: null,
   restart: false,
 }
+
+export const balance: components['schemas']['ScanBalance'] = {
+  serverTime: summary.serverTime,
+  resetAt: summary.resetAt,
+  allowance: summary.allowance,
+  dailyRemaining: summary.dailyRemaining,
+  extraRemaining: summary.extraRemaining,
+  remaining: 0,
+  used: 5,
+  restriction: 'exhausted',
+}

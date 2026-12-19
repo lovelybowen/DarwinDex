@@ -910,6 +910,63 @@ export const readPlayer = createRoute({
     404: missing,
   },
 })
+function safeGrantReason(value: string) {
+  const text = value
+    .normalize('NFKC')
+    .replace(/[\p{Cf}"'`]/gu, '')
+    .trim()
+  const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
+  if (basic && /[A-Z0-9+/=]/.test(basic)) return false
+  const coordinate =
+    /(?:经度|纬度|坐标|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;\s]\s*[-+]?\d+\.\d+)/i
+  const credential =
+    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|密码|口令|验证码|密钥|令牌)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i
+  return (
+    text.length > 0 &&
+    !text.includes('\0') &&
+    !/https?:\/\/|data:image/i.test(text) &&
+    !coordinate.test(text) &&
+    !credential.test(text)
+  )
+}
+
+export const ScanGrant = z
+  .strictObject({
+    requestId,
+    operator: email,
+    before: z.int().min(0).max(2147483647),
+    quantity: z.int().positive().max(2147483647),
+    reason: field.refine(safeGrantReason),
+    resetAt: instant,
+  })
+  .openapi('ScanGrant')
+export const GrantResult = z
+  .object({
+    receipt: ScanGrant.omit({ operator: true }).extend({ auditId: z.uuid(), after: z.number() }),
+    balance: AdminPlayer.shape.balance,
+    grants: z.number(),
+  })
+  .openapi('GrantResult')
+const grants = {
+  path: '/v1/admin/players/{id}/grants',
+  security: protectedSession.security,
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Original grant receipt and current balance', content: json(GrantResult) },
+    404: missing,
+    409: failure('Request or preview changed', 'conflict'),
+  },
+}
+export const grantScans = createRoute({
+  ...grants,
+  method: 'post',
+  request: { params: playerParams, ...body(ScanGrant) },
+})
+export const readScanGrant = createRoute({
+  ...grants,
+  method: 'get',
+  request: { params: playerParams, query: z.strictObject({ requestId }) },
+})
 export const readPlayerDex = createRoute({
   method: 'get',
   path: '/v1/admin/players/{id}/dex',

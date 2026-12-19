@@ -52,6 +52,26 @@ export const ScannerState = z
     collectedToday: z.number().int().nonnegative().optional(),
   })
   .openapi('ScannerState')
+export const ScanBalance = ScannerState.pick({
+  allowance: true,
+  remaining: true,
+  dailyRemaining: true,
+  extraRemaining: true,
+  used: true,
+  restriction: true,
+  serverTime: true,
+  resetAt: true,
+}).openapi('ScanBalance')
+export const scanBalance = createRoute({
+  method: 'get',
+  path: '/v1/player/scan-balance',
+  security,
+  request: { headers },
+  responses: {
+    200: reply('Current game-day balance without renewing the session', ScanBalance),
+    ...failures,
+  },
+})
 export const scanner = createRoute({
   method: 'get',
   path: '/v1/player/scanner',

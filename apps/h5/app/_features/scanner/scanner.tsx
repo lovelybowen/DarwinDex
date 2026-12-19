@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useResetClock } from '../scan-balance'
 import type { ScannerState, ScanOutcome } from './scan-client'
 import { ScanResult } from './scan-result'
 import { Handheld } from '../../_ui/handheld'
@@ -353,17 +354,7 @@ export function Scanner({
 function DailyLimit({ english, balance }: { english: boolean; balance: ScannerState }) {
   const { used, resetAt, serverTime, allowance } = balance
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const [now, setNow] = useState(() => (serverTime ? Date.parse(serverTime) : Date.now()))
-  useEffect(() => {
-    const initial = serverTime ? Date.parse(serverTime) : Date.now()
-    const start = performance.now()
-    const timer = setInterval(() => setNow(initial + performance.now() - start), 1000)
-    return () => clearInterval(timer)
-  }, [serverTime])
-  const seconds = Math.max(0, Math.ceil((Date.parse(resetAt) - now) / 1000))
-  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-    .map((n) => String(n).padStart(2, '0'))
-    .join(':')
+  const time = useResetClock(resetAt, serverTime)
   return (
     <>
       <section className={form.box}>

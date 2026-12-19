@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { app, player, readyCard } from '../../fixtures/player.js'
-import { localSql } from '../../fixtures/services.js'
+import { localSql, sample } from '../../fixtures/services.js'
 import { collectedCard } from '../../fixtures/collection.js'
 import { AdminPlayers, AdminPlayer, AdminDex } from '../../../packages/contracts/admin.js'
 
@@ -152,4 +152,161 @@ test('admin lookup separates namesakes and reads only live cards with their orig
   localSql("delete from public.admin_grants where email=:'email'", { email })
   for (const route of ['players', path, path + '/dex', art])
     assert.equal((await read(route)).status, 401)
+})
+
+test('daily grants replay only for the same administrator and preview, expire and cannot buy budget', async (t) => {
+  const actor = player()
+  const operator = actor.id + '@example.test'
+  const token = randomUUID()
+  const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
+    .update('admin-login:' + token)
+    .digest('hex')
+  const { p } = await readyCard()
+  localSql(
+    `insert into public.admin_grants(email) values(:'operator');
+    insert into public.admin_sessions(token_hash,grant_id,identity_id)
+      select :'hash',id,:'actor' from public.admin_grants where email=:'operator'`,
+    { operator, hash, actor: actor.id },
+  )
+  const send = (body: object, id = p.id, cookie = 'admin=' + token) =>
+    app.request('/v1/admin/players/' + id + '/grants', {
+      method: 'POST',
+      headers: { cookie, origin: process.env.ADMIN_ORIGIN!, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const check = (requestId: string, id = p.id) =>
+    app.request('/v1/admin/players/' + id + '/grants?requestId=' + requestId, {
+      headers: { origin: process.env.ADMIN_ORIGIN!, cookie: 'admin=' + token },
+    })
+  const { resetAt, remaining } = await p.scanner()
+  assert.equal(remaining, 4)
+  const first = {
+    requestId: randomUUID(),
+    operator,
+    before: 4,
+    quantity: 2,
+    reason: 'Field session',
+    resetAt,
+  }
+  for (const bad of [
+    { reason: '  ' },
+    { reason: 'https://example.test/file' },
+    { reason: '42.123, -122.111' },
+    { reason: '纬度 42.123 经度 -122.111' },
+    { reason: 'lat=42.123 lng=-122.111' },
+    { reason: '密码：测试' },
+    { reason: 'Authorization: Basic sample' },
+    { reason: 'Basic dGVzdDp0ZXN0' },
+    { reason: '{"latitude":42.123,"longitude":-122.111}' },
+    { reason: 'GPS: 42.123° N, 122.111° W' },
+    { reason: '{"access_token":"sample"}' },
+    { reason: '验证码 123456' },
+    { reason: '\u200b' },
+    { quantity: 0 },
+    { quantity: 1.5 },
+    { quantity: -2 },
+  ])
+    assert.equal((await send({ ...first, ...bad })).status, 400)
+  assert.equal((await send(first, p.id, 'player=' + token)).status, 401)
+  assert.equal((await send({ ...first, operator: p.id + '@example.test' })).status, 401)
+  const grant = async (body: object) => {
+    const res = await send(body)
+    assert.equal(res.status, 200)
+    return res.json()
+  }
+  const [one, replay] = await Promise.all([grant(first), grant(first)])
+  assert.deepEqual(one, replay)
+  assert.deepEqual(await (await check(first.requestId)).json(), one)
+  assert.equal((await check(first.requestId, actor.id)).status, 404)
+  const active = () =>
+    localSql("select active_at from public.player_sessions where player_id=:'id'", { id: p.id })
+  const seen = active()
+  const balance = await p.request('scan-balance')
+  assert.partialDeepStrictEqual(await balance.json(), {
+    dailyRemaining: 4,
+    extraRemaining: 2,
+    remaining: 6,
+  })
+  assert.equal(active(), seen)
+  assert.equal((await actor.request('scan-balance', undefined, p.id)).status, 403)
+  assert.partialDeepStrictEqual(one.receipt, {
+    requestId: first.requestId,
+    before: 4,
+    after: 6,
+    resetAt,
+    quantity: 2,
+  })
+  assert.equal((await p.scanner()).remaining, 6)
+  assert.equal((await send({ ...first, reason: 'Another' })).status, 409)
+  assert.equal((await send(first, actor.id)).status, 409)
+  assert.equal(
+    (await send({ ...first, requestId: randomUUID(), before: 6, resetAt: '2000-01-01T00:00:00Z' }))
+      .status,
+    409,
+  )
+  const second = { ...first, requestId: randomUUID(), before: 6, reason: 'Second session' }
+  const race = await Promise.all([send(second), send({ ...second, requestId: randomUUID() })])
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409])
+  const two = await race.find((r) => r.ok)!.json()
+  const latest = await grant(first)
+  assert.deepEqual(latest.receipt, one.receipt)
+  assert.equal(latest.balance.remaining, 8)
+  assert.equal((await p.scanner()).remaining, 8)
+  assert.equal(
+    localSql(
+      `select e.id,e.reason,e.before_balance,e.after_balance,e.occurred_at is not null
+    from public.scan_grant_events e join public.admin_grants g on g.id=e.administrator
+    where g.email=:'operator' and e.player_id=:'player' and e.result='applied' order by e.before_balance`,
+      { operator, player: p.id },
+    ),
+    one.receipt.auditId + '|Field session|4|6|t\n' + two.receipt.auditId + '|Second session|6|8|t',
+  )
+  assert.equal(
+    localSql(`select public.scan_availability(:'id','Asia/Tokyo',:'reset')->>'remaining'`, {
+      id: p.id,
+      reset: resetAt,
+    }),
+    '5',
+  )
+  const limit = localSql('select daily_limit_micros from public.scan_policy')
+  t.after(() => {
+    localSql("update public.scan_policy set daily_limit_micros=:'limit'", { limit })
+  })
+  localSql('update public.scan_policy set daily_limit_micros=0')
+  const other = player()
+  const blocked = await other.put((await sample()).photo)
+  const body = { ...first, requestId: randomUUID(), before: 5, resetAt: (await other.scanner()).resetAt }
+  assert.equal((await send(body, other.id)).status, 200)
+  assert.equal((await (await other.request('observations', blocked)).json()).code, 'budget')
+  assert.partialDeepStrictEqual(await other.scanner(), {
+    remaining: 7,
+    restriction: 'budget',
+    allowance: 5,
+  })
+  localSql("delete from public.admin_grants where email=:'operator'", { operator })
+  assert.equal((await check(first.requestId)).status, 401)
+  assert.equal((await send(first)).status, 401)
+  assert.equal((await send({ ...first, requestId: randomUUID(), before: 8 })).status, 401)
+  assert.equal((await p.scanner()).remaining, 8)
+  assert.equal(
+    localSql(
+      `select reason,quantity,preview_balance,before_balance,after_balance
+        from public.scan_grant_events where player_id=:'id' and result='conflict' order by occurred_at`,
+      { id: p.id },
+    ),
+    'Another|2|4|6|6\nField session|2|6|6|6\nSecond session|2|6|8|8',
+  )
+  assert.equal(
+    localSql(
+      `begin;
+    update public.players set deleted_at=now() where id=:'id';
+    select player_id is null and reason is null and request_id is null from public.scan_grant_events where id=:'audit';
+    update public.scan_grant_events set occurred_at=now()-interval '365 days' where id=:'audit';
+    do $$ begin perform public.prepare_private_cleanup(); end $$;
+    select count(*) from public.scan_grant_events where id=:'audit';
+    rollback;`,
+      { id: p.id, audit: one.receipt.auditId },
+    ),
+    't\n0',
+  )
 })

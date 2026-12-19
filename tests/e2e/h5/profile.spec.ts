@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'
-import { defaultProfile, summary } from '../../fixtures/growth'
+import { balance, defaultProfile, summary } from '../../fixtures/growth'
 
 async function profile(page: Page, rareCount = 1) {
   const player = {
@@ -25,6 +25,7 @@ async function profile(page: Page, rareCount = 1) {
   const opened: string[] = []
   const reads: string[] = []
   const session = { player, sessionTag: randomUUID() }
+  await page.route('**/v1/player/scan-balance', (r) => r.fulfill({ json: balance }))
   await page.route('**/v1/player/session', (r) => r.fulfill({ json: session }))
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({ json: { allowance: 5, remaining: 4, restriction: null, active: null } }),

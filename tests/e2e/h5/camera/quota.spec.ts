@@ -136,3 +136,38 @@ test('three-digit scan totals keep their unit on a narrow screen at 125%', mock,
     ),
   ).toBe(true)
 })
+
+test(
+  'an open camera and profile pick up daily grants without restarting the stream',
+  mock,
+  async ({ page }) => {
+    await page.clock.install()
+    await camera(page, 'live')
+    const initial = scannerState({})
+    await page.route('**/v1/player/scanner?*', (r) => r.fulfill({ json: initial }))
+    let dailyRemaining = 5
+    await page.route('**/v1/player/scan-balance', (r) =>
+      r.fulfill({ json: scannerState({ ...initial, dailyRemaining, extraRemaining: 3 }) }),
+    )
+    await page.goto('/')
+    await expect(page.getByText('5/5')).toBeVisible()
+    await expect(page.locator('video')).toBeVisible()
+    await page.clock.fastForward(4500)
+    await expect(page.getByText('8 SCANS')).toBeVisible()
+    dailyRemaining = 4
+    await page.clock.fastForward(4500)
+    await expect(page.getByText('7 SCANS')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.dataset.released)).toBeUndefined()
+    const { summary } = await import('../../../fixtures/growth')
+    await page.route('**/v1/player/growth', (r) =>
+      r.fulfill({ json: { ...summary, ...initial, dailyRemaining } }),
+    )
+    await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+    await expect(page.getByText('4 / 5 left')).toBeVisible()
+    await page.clock.fastForward(4500)
+    await expect(page.getByText('7 left')).toBeVisible()
+    await expect(page.getByText('Daily scans left')).toContainText('4 / 5')
+    await expect(page.getByText('Extra scans left')).toContainText('3')
+    await expect(page.getByText('Daily reset in')).toBeVisible()
+  },
+)

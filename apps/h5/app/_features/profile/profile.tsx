@@ -4,6 +4,7 @@ import type { components } from '@darwindex/contracts/player'
 import { useFeedback } from '../feedback'
 import { Handheld } from '../../_ui/handheld'
 import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
+import { useScanBalance, useResetClock } from '../scan-balance'
 import { useGrowth, Level, Streak, days, calendar } from './growth'
 import { Avatar, AvatarPicker, Nickname } from './profile-edit'
 import { RareCards } from './profile-cards'
@@ -30,6 +31,43 @@ type Props = {
   notice: ReactNode
 }
 
+function Scans({ data, english }: { data: components['schemas']['GrowthSummary']; english: boolean }) {
+  const tr = (zh: string, en: string) => (english ? en : zh)
+  const clock = useResetClock(data.resetAt, data.serverTime)
+  const { dailyRemaining, extraRemaining, allowance } = data
+  return (
+    <>
+      <div className={s.row}>
+        <Icon name="camera" />
+        {tr('今日扫描', 'Today’s scans')}
+        <span>
+          {tr('剩余 ', '')}
+          {extraRemaining ? dailyRemaining + extraRemaining : dailyRemaining + ' / ' + allowance}
+          {tr('', ' left')}
+        </span>
+      </div>
+      {extraRemaining > 0 && (
+        <>
+          <div className={s.row}>
+            {tr('每日免费次数', 'Daily scans left')}
+            <span>
+              {dailyRemaining} / {allowance}
+            </span>
+          </div>
+          <div className={s.row}>
+            {tr('当日补发次数', 'Extra scans left')}
+            <span>{extraRemaining}</span>
+          </div>
+          <div className={s.row}>
+            {tr('距离重置', 'Daily reset in')}
+            <span>{clock}</span>
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 export function Profile({
   player,
   english,
@@ -50,6 +88,7 @@ export function Profile({
   const next = <span>›</span>
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { data, failed, reload } = useGrowth(player.id, signIn)
+  const balance = useScanBalance(player.id, data, signIn)
   const [history, setHistory] = useState(false)
   const [account, setAccount] = useState(!!challenge)
   const [editing, edit] = useState<'name' | 'avatar' | 'rare'>()
@@ -226,16 +265,7 @@ export function Profile({
                 {tr('连续探索', 'Streak')}
                 <span>{days(data.streak, tr)}</span>›
               </button>
-              <div className={s.row}>
-                <Icon name="camera" />
-                {tr('今日扫描', 'Today’s scans')}
-                <span>
-                  {tr('剩余 ', '')}
-                  {data.dailyRemaining} / {data.allowance}
-                  {data.extraRemaining ? ' + ' + data.extraRemaining : ''}
-                  {tr('', ' left')}
-                </span>
-              </div>
+              <Scans data={{ ...data, ...balance }} english={english} />
             </div>
           </>
         ) : failed ? (

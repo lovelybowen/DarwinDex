@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
+import { Grant } from './grant'
 import { Timeline, outcome } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
@@ -23,7 +24,17 @@ export function Person({ player: p }: { player: Pick<Player, 'id' | 'nickname' |
     </div>
   )
 }
-export function Account({ inspect, t, data: p, dex, paging }: Props & { dex: () => void }) {
+export function Account({
+  inspect,
+  t,
+  data: p,
+  dex,
+  paging,
+  grant,
+}: Props & {
+  dex: () => void
+  grant: Omit<React.ComponentProps<typeof Grant>, 'player' | 't' | 'person'>
+}) {
   const [scan, setScan] = useState<Scan>()
   const b = p.balance
   return (
@@ -33,9 +44,12 @@ export function Account({ inspect, t, data: p, dex, paging }: Props & { dex: () 
           <h1>{p.nickname}</h1>
           {p.id} · {p.email}
         </div>
-        <button className={ui.secondary} onClick={dex}>
-          {t('View Dex', '查看图鉴')}
-        </button>
+        <div className="row">
+          <button className={ui.secondary} onClick={dex}>
+            {t('View Dex', '查看图鉴')}
+          </button>
+          <Grant {...grant} t={t} player={p} person={<Person player={p} />} />
+        </div>
       </div>
       <div className={css.metrics}>
         <section>
