@@ -34,8 +34,17 @@ export function privatePhotos() {
     const response = await s3.fetch(env.R2_BUCKET_URL + '/' + key, { method: 'DELETE' })
     if (!response.ok) throw new Error('Photo cleanup unavailable')
   }
+  async function saveJpeg(key: string, body: Uint8Array<ArrayBuffer>) {
+    const saved = await s3.fetch(env.R2_BUCKET_URL + '/' + key, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body,
+    })
+    if (!saved.ok) throw new Error('Photo storage unavailable')
+  }
   return {
     find,
+    saveJpeg,
     discardFixtureReceipt: (ref: string) => discard(receiptKey(ref)),
     findFixtureReceipt: (ref: string) => find(receiptKey(ref)),
     async read(key: string) {
@@ -102,15 +111,7 @@ export function privatePhotos() {
         return false
       }
       // A still-valid temporary PUT must never be able to overwrite the accepted photo.
-      const saved = await s3.fetch(
-        env.R2_BUCKET_URL + '/' + (playerKey ?? 'photos/' + path(owner, upload)),
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'image/jpeg' },
-          body: clean,
-        },
-      )
-      if (!saved.ok) throw new Error('Photo storage unavailable')
+      await saveJpeg(playerKey ?? 'photos/' + path(owner, upload), clean)
       return true
     },
   }

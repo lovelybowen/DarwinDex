@@ -1,0 +1,191 @@
+dialog.form {
+  --top: calc(18px + env(safe-area-inset-top));
+  --bottom: calc(18px + env(safe-area-inset-bottom));
+  width: min(
+    358px,
+    calc(100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
+  padding: 18px;
+  letter-spacing: normal;
+  scrollbar-width: none;
+}
+.form::backdrop {
+  background: color-mix(in srgb, var(--edge) 79%, transparent);
+}
+.hiddenCard::backdrop,
+.preview::backdrop {
+  background: var(--canvas);
+}
+.form h2 {
+  margin: 0 0 9px;
+}
+.form h2:lang(en) {
+  font: var(--section-en);
+}
+.form .card {
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--info);
+  margin-bottom: var(--gap);
+}
+.form b {
+  color: var(--ink);
+}
+.form b:lang(en) {
+  font: var(--stage-en);
+}
+.form .card img {
+  width: 66px;
+}
+.form label,
+.form p {
+  display: block;
+  color: var(--body-copy);
+}
+.form textarea {
+  display: block;
+  width: 100%;
+  margin: var(--gap) 0 5px;
+  resize: none;
+  padding: 10px 12px;
+  background: var(--canvas);
+  color: var(--ink);
+  height: 126px;
+  border-radius: 7px;
+  border: 2px solid var(--field-border);
+  box-shadow: inset 0 2px var(--edge);
+  font: inherit;
+}
+.form textarea:lang(en) {
+  font-size: 1.3125rem;
+}
+.form textarea::placeholder {
+  color: var(--muted);
+}
+.form textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+.form .sub,
+.pad .sub {
+  color: var(--muted);
+}
+.sub:lang(en) {
+  font-size: 1.1875rem;
+  line-height: 1.13;
+}
+.images {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(var(--tap-min), 1fr));
+  gap: 6px;
+  margin: var(--gap) 0;
+}
+.images button {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--panel-highlight);
+  border-radius: 6px;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--canvas);
+  font-size: 1.625rem;
+}
+.images button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.form [role='alert'],
+.pad [role='alert'] {
+  color: var(--danger);
+}
+.form p[role='alert'] {
+  font-size: 1.25rem;
+  margin-top: 12px;
+}
+.form > button[type='button']:not(.cancel) {
+  margin-top: 13px;
+}
+.form button.cancel {
+  display: block;
+  width: 100%;
+  margin: 18px auto 0;
+  min-height: 48px;
+  text-decoration: underline;
+  color: var(--muted);
+}
+.sent {
+  text-align: center;
+}
+.sent > svg {
+  display: block;
+  margin: 14px auto 21px;
+  padding: 12px;
+  width: 60px;
+  height: 60px;
+  color: var(--primary-top);
+  border: var(--outline);
+  border-radius: var(--panel);
+  box-shadow: 0 4px var(--edge);
+  fill: currentColor;
+}
+.sent button[type='button'] {
+  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
+  color: var(--ink);
+}
+dialog.preview {
+  margin: auto;
+  border: none;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  width: 100%;
+  background: var(--canvas);
+  text-align: left;
+  letter-spacing: normal;
+}
+.pad {
+  padding: var(--pad);
+}
+.pad .line {
+  min-height: var(--tap-min);
+}
+.pad .line span {
+  color: var(--gold);
+}
+.media {
+  display: block;
+  width: 100%;
+  height: min(306px, 40dvh);
+  object-fit: contain;
+  margin: 10px auto 22px;
+}
+.pad button.remove {
+  color: var(--danger);
+  width: 100%;
+  border: var(--outline);
+  border-radius: var(--key);
+  min-height: var(--action-min);
+  background: var(--surface);
+  margin-block: 14px var(--micro);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 4px var(--edge);
+  font: var(--action-zh);
+}
+.pad button.remove:lang(en) {
+  font: var(--action-en);
+  font-size: 0.75rem;
+}
+@media (max-width: 360px) {
+  dialog.form {
+    padding: 12px;
+  }
+}

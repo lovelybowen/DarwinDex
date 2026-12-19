@@ -90,6 +90,10 @@
       "two logins share one profile, but a late sign-out cannot revoke the new login",
       "player inactivity slides at 30 days and never extends the 180-day limit"
     ],
+    "tests/api/profile/feedback.test.ts": [
+      "feedback validates text and live owned cards, retries once and never changes growth or scan balance",
+      "feedback strips location, binds up to five fresh private images and expires them before the text"
+    ],
     "tests/api/profile/profile.test.ts": [
       "profile editing allows duplicate names and updates only the current owner and card credits",
       "profile avatar is a private independent copy of an owned collection, never a supplied image",
@@ -324,7 +328,9 @@
       "profile releases rare thumbnails and rechecks avatar candidates on access denial",
       "a late rare thumbnail denial cannot sign out the next player",
       "nickname stays open while saving and accepts Escape after a failure",
-      "open profile lists release deleted cards and invalidate a pending avatar selection"
+      "open profile lists release deleted cards and invalidate a pending avatar selection",
+      "profile feedback counts characters and submits only text without a card",
+      "card feedback keeps chosen images through preview, replacement, removal and offline retry"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",

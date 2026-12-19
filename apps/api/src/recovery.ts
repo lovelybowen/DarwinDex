@@ -1,3 +1,4 @@
+import { clearFeedback } from './modules/feedback/index.js'
 import { clearAvatars } from './modules/profile/index.js'
 import { recoverCollections } from './modules/collection/index.js'
 import { timingSafeEqual } from 'node:crypto'
@@ -20,6 +21,7 @@ export async function recoveryTick(services?: Recovery) {
   const db = database()
   const { players, errors: collectionErrors } = await recoverCollections(db)
   let errors = collectionErrors + (await clearAvatars(db))
+  errors += await clearFeedback(db)
   errors += await sendBudgetAlerts(db)
   if (!services) return { players, scans: 0, invoices: 0, errors }
   const { data: tasks } = await db.rpc('due_scan_tasks').throwOnError()

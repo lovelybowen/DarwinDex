@@ -48,8 +48,8 @@ dialog.menu {
   color: var(--danger);
   border-bottom: 2px solid var(--raised);
 }
-.menu .option:disabled {
-  color: var(--muted);
+.menu .option:first-of-type {
+  color: var(--ink);
   background: none;
   margin-top: var(--inset);
 }

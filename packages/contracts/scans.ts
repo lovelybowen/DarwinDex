@@ -639,3 +639,45 @@ export const readAvatar = createRoute({
     ...failures,
   },
 })
+
+export const feedbackAttachment = createRoute({
+  method: 'post',
+  path: '/v1/player/feedback-attachments',
+  security,
+  request: {
+    headers,
+    body: { required: true, content: json(z.strictObject({ jpeg: z.string().min(1).max(3000000) })) },
+  },
+  responses: {
+    200: reply('Private image for one submission', z.object({ id: z.uuid() })),
+    ...failures,
+  },
+})
+export const submitFeedback = createRoute({
+  method: 'post',
+  path: '/v1/player/feedback',
+  security,
+  request: {
+    headers,
+    body: {
+      required: true,
+      content: json(
+        z.strictObject({
+          requestId: z.uuid(),
+          message: z
+            .string()
+            .min(1)
+            .refine((value) => value.trim() && !value.includes('\0') && Array.from(value).length <= 500),
+          cardId: z.uuid().optional(),
+          attachments: z.array(z.uuid()).max(5),
+        }),
+      ),
+    },
+  },
+  responses: {
+    200: reply('Feedback submitted', z.object({ sent: z.literal(true) })),
+    404: error('No such collected card', 'not_found'),
+    409: error('Request already used for different feedback', 'conflict'),
+    ...failures,
+  },
+})

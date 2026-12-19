@@ -24,12 +24,15 @@ export function useCollectedAccess(
   cardId: string,
   revoked: () => void,
   signIn: () => void,
+  connectivity?: (offline: boolean) => void,
 ) {
   const channel = useRef<BroadcastChannel | null>(null)
+  const onConnectivity = useRef(connectivity)
   const onRevoked = useRef(revoked)
   useEffect(() => {
+    onConnectivity.current = connectivity
     onRevoked.current = revoked
-  }, [revoked])
+  }, [revoked, connectivity])
   useEffect(() => {
     const controller = new AbortController()
     const events = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
@@ -48,11 +51,15 @@ export function useCollectedAccess(
         })
         if (controller.signal.aborted) return
         if (response.status === 401 || response.status === 403) return signIn()
-        if (!response.ok) return onRevoked.current()
-        timer = window.setTimeout(verify, 10000)
+        if (!response.ok && response.status < 500) return onRevoked.current()
+        if (!response.ok && !onConnectivity.current) return onRevoked.current()
+        onConnectivity.current?.(!response.ok)
       } catch {
-        if (!controller.signal.aborted) onRevoked.current()
+        if (controller.signal.aborted) return
+        if (!onConnectivity.current) return onRevoked.current()
+        onConnectivity.current(true)
       }
+      timer = window.setTimeout(verify, 10000)
     }
     timer = window.setTimeout(verify, 10000)
     return () => {
