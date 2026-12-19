@@ -13,6 +13,7 @@ import {
   endAdmin,
 } from '@darwindex/contracts/api/admin'
 import { database } from './infrastructure/database.js'
+import { loginCode, verifyLoginIdentity } from './modules/auth/index.js'
 
 const path = '/v1/admin'
 
@@ -44,12 +45,7 @@ export function adminLogin(origin: string, now: () => number) {
     if (reserved === 'forbidden') return c.json({ code: 'forbidden' } as const, 403)
     if (reserved === 'rate_limited') return c.json({ code: 'rate_limited' } as const, 429)
     const challengeId = z.uuid().parse(reserved)
-    const { data, error } = await db.auth.admin.generateLink({ type: 'magiclink', email })
-    if (error) throw error
-    const code = z
-      .string()
-      .regex(/^\d{6}$/)
-      .parse(data.properties.email_otp)
+    const code = loginCode('admin')
     await db
       .from('admin_codes')
       .update({ proof: digest(challengeId + ':' + code) })
@@ -83,15 +79,11 @@ export function adminLogin(origin: string, now: () => number) {
       })
       .throwOnError()
     if (grant === 'wrong_code' || grant === 'expired_code') return c.json({ code: grant } as const, 422)
-    const auth = database().auth
-    const { data, error } = await auth.verifyOtp({ email, token: code, type: 'email' })
-    if (error?.code === 'otp_expired') return c.json({ code: 'expired_code' } as const, 422)
-    if (error || !data.user || !data.session) throw new Error('Email verification unavailable')
-    await auth.signOut({ scope: 'local' })
+    const identity = await verifyLoginIdentity(db, email, challengeId)
     const token = randomBytes(32).toString('hex')
     const { data: session } = await db
       .rpc('login_admin', {
-        verified_id: data.user.id,
+        verified_id: identity,
         authorized_id: grant,
         mailbox: email,
         session_hash: digest(token),

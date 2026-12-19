@@ -13,6 +13,7 @@ import {
   endSession,
 } from '@darwindex/contracts/api/login'
 import { database } from './infrastructure/database.js'
+import { loginCode, verifyLoginIdentity } from './modules/auth/index.js'
 
 function gameZone(zone?: string) {
   if (!zone || zone.startsWith('+') || zone.startsWith('-')) return 'UTC'
@@ -43,12 +44,7 @@ export function playerLogin(origin: string, now: () => number) {
       })
       .throwOnError()
     if (!reserved) return c.json(loginError('rate_limited'), 429)
-    const { data, error } = await db.auth.admin.generateLink({ type: 'magiclink', email })
-    if (error) throw error
-    const code = z
-      .string()
-      .regex(/^\d{6}$/)
-      .parse(data.properties.email_otp)
+    const code = loginCode('player')
     await db
       .from('player_codes')
       .update({ proof: digest(email + ':' + code) })
@@ -87,16 +83,11 @@ export function playerLogin(origin: string, now: () => number) {
       .throwOnError()
     if (result === 'wrong_code') return c.json({ ...loginError('wrong_code'), challengeId }, 422)
     if (result !== 'accepted') return c.json({ ...loginError('expired_code'), challengeId }, 422)
-    // Verification mutates the Auth client. Never reuse it for service-role queries.
-    const auth = database().auth
-    const { data, error } = await auth.verifyOtp({ email, token: code, type: 'email' })
-    if (error?.code === 'otp_expired') return c.json({ ...loginError('expired_code'), challengeId }, 422)
-    if (error || !data.user || !data.session) throw new Error('Email verification unavailable')
-    await auth.signOut({ scope: 'local' })
+    const identity = await verifyLoginIdentity(db, email, challengeId)
     const token = randomBytes(32).toString('hex')
     const { data: account } = await db
       .rpc('login_player', {
-        verified_id: data.user.id,
+        verified_id: identity,
         mailbox: email,
         initial_name: 'Scout' + randomInt(100000, 1000000),
         zone: gameZone(timeZone),

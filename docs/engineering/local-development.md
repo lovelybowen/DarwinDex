@@ -153,7 +153,11 @@ npm run dev -w @darwindex/admin -- --hostname 127.0.0.1 --port 3048
 docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.admin_grants where email='admin@example.test'"
 ```
 
-删除授权立即作废全部关联会话和在途验证码。再授权时重新插入，旧凭据不能恢复。前台每两秒检查一次，隐藏时收起工作区，返回时复核。检查失败也收起内容。仅用户操作更新活跃时间，闲置 30 分钟或登录满 12 小时需重新验证。双身份专项由 [#51](https://github.com/lovelybowen/DarwinDex/issues/51) 承接。
+删除授权立即作废全部关联会话和在途验证码。再授权时重新插入，旧凭据不能恢复。前台每两秒检查一次，隐藏时收起工作区，返回时复核。检查失败也收起内容。仅用户操作更新活跃时间，闲置 30 分钟或登录满 12 小时需重新验证。
+
+走查[同邮箱双身份 #51](https://github.com/lovelybowen/DarwinDex/issues/51)时，先用已准入邮箱成功登录玩家端，再为同一邮箱授予管理权限。两端分别发码，互换验证码应被拒绝。用各自的验证码登录后撤销管理授权，玩家端刷新后仍显示原账号。
+
+两端分别生成六位码并核对各自的一次性挑战。挑战通过后，API 才向 Supabase Auth 申请并兑换内部登录链接，取得同一个邮箱身份。为避免后发的链接使先发的失效，[数据库租约](../../supabase/migrations/20261219005100_email_verification.sql)只在兑换期间按邮箱串行处理。请求中断后租约最多保留 30 秒。
 
 ## 走查游客样例
 
