@@ -2,7 +2,7 @@
 # Run on an isolated runner after npm ci. Local runs use the installed Chromium.
 set -euo pipefail
 export PATH="$PWD/node_modules/.bin:$PATH"
-unset DARWINDEX_NODE_PART DARWINDEX_LATE_SCANS
+unset DARWINDEX_NODE_PART
 profile=${1:-application}
 part=${2:-all}
 suite=$profile
@@ -141,7 +141,7 @@ database_types() {
   diff -u apps/api/src/database.types.ts "$workdir/database.types.ts"
 }
 queue() {
-  docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/queue.sql
+  docker exec -i "supabase_db_$project" psql -U postgres -v ON_ERROR_STOP=1 < tests/migration/queue.sql
   {
     echo 'begin;'
     cat ci/first-release.sql ci/check-internal.sql ci/first-release.sql ci/check-internal.sql
@@ -227,12 +227,11 @@ if [[ ( $part == all || $part == data ) && $profile != www ]]; then
   fi
   timed "Generated database types" database_types
   timed "Queue and cutover" queue
-  timed "Migration rehearsals" bash tests/upgrade.sh | tee "$workdir/migration.log"
-  timed "Guest API" node --import tsx tests/guest-api.ts
+  timed "Migration rehearsals" bash tests/migration/upgrade.sh | tee "$workdir/migration.log"
+  timed "Guest API" node --import tsx tests/migration/guest-api.ts
 fi
 if [[ $part == data || $part == node ]]; then
-  DARWINDEX_LATE_SCANS=$(python3 ci/inventory.py --late-scans)
-  export DARWINDEX_LATE_SCANS DARWINDEX_NODE_PART="$part"
+  export DARWINDEX_NODE_PART="$part"
 fi
 if [[ $part == data || $part == node || ( $part == all && $profile != www ) ]]; then
   timed "Node tests" npm test | tee "$workdir/node.tap"

@@ -28,7 +28,7 @@ class VerificationTests(unittest.TestCase):
     def test_scope(self):
         for paths, expected in [
             ("docs/README.md\0", []),
-            ("docs/../tests/fixtures.ts\0", ["application"]),
+            ("docs/../tests/fixtures/services.ts\0", ["application"]),
             ("apps/h5/app//page.tsx\0", ["application"]),
             ("README.md\0AGENTS.md\0GLOSSARY.md\0", []),
             ("examples/package-lock.json\0docs/notes.md\0", ["application"]),
@@ -38,8 +38,8 @@ class VerificationTests(unittest.TestCase):
             ("apps/h5/public/a.png\0apps/admin/app/x.ts\0", ["application"]),
             ("apps/www/app/old.tsx\0apps/h5/app/new.tsx\0", ["application"]),
             ("apps/www/app/x.ts\0apps/api/src/index.ts\0", ["application"]),
-            ("apps/www/app/x.ts\0tests/fixtures.ts\0", ["application"]),
-            ("apps/h5/app/x.ts\0tests/login.test.ts\0", ["application"]),
+            ("apps/www/app/x.ts\0tests/fixtures/services.ts\0", ["application"]),
+            ("apps/h5/app/x.ts\0tests/api/player/login.test.ts\0", ["application"]),
             ("apps/admin/app/x.ts\0tests/unregistered.spec.ts\0", ["application"]),
             ("tests/e2e/admin/unregistered.spec.ts\0", ["application"]),
             ("apps/www/app/x.ts\0ci/test-cases.json\0", ["application"]),
@@ -105,7 +105,7 @@ class VerificationTests(unittest.TestCase):
             check("application", "tests/website.spec.ts", "apps/h5/app/x.ts")
             check("application", "tests/website.spec.ts", "tests/login.spec.ts")
             check("application", "tests/website.spec.ts", "ci/test-cases.json")
-            check("application", "tests/website.spec.ts", "tests/fixtures.ts")
+            check("application", "tests/website.spec.ts", "tests/fixtures/services.ts")
             (root / "tests/website.spec.ts").unlink()
             check("application", "tests/website.spec.ts")
             check("application", "tests/website.spec.ts", "tests/e2e/www/admin.spec.ts")

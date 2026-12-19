@@ -7,7 +7,7 @@ from inventory import CASES
 
 BUSINESS = re.compile(
     r"(?:apps/api/(?:src|workflows)|packages/(?:ai|jobs|contracts))/(?:[\w-]+/)*[\w-]+(?:\.d)?\.ts"
-    r"|apps/api/src/database\.types\.ts|tests/growth\.ts"
+    r"|apps/api/src/database\.types\.ts|tests/fixtures/growth\.ts"
     r"|packages/contracts/(?:player|admin)\.json"
     r"|supabase/migrations/[0-9]{14}_[a-z0-9_]+\.sql"
 )

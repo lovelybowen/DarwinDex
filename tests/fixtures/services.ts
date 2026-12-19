@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import type { createApp } from '../apps/api/src/app.js'
-import { Discovery, Ticket, Observation } from '../packages/contracts/observations.js'
+import type { createApp } from '../../apps/api/src/app.js'
+import { Discovery, Ticket, Observation } from '../../packages/contracts/observations.js'
 import { createClient } from '@supabase/supabase-js'
 import { AwsClient } from 'aws4fetch'
 import { createHash, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
-import type { Database } from '../apps/api/src/database.types.js'
+import type { Database } from '../../apps/api/src/database.types.js'
 
 const url = process.env.SUPABASE_URL
 export const catalogBucket = process.env.CATALOG_R2_BUCKET_URL

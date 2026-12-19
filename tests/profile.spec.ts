@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'
-import { defaultProfile, summary } from './growth'
+import { defaultProfile, summary } from './fixtures/growth'
 
 async function profile(page: Page, hasCards = true) {
   const player = {

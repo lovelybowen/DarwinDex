@@ -114,20 +114,22 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 
 | 范围 | 基准文件和用例 | 发现与核对 |
 | --- | --- | --- |
-| Node | 11 个文件，99 条 | [npm test](../../ci/node-tests.mjs) 递归选取 tests、apps、packages 下的 `*.test.ts`，排除隐藏目录、node_modules 和 dist。核对仓库相对路径、名称、次数和 TAP 统计 |
+| Node | 19 个文件，99 条 | [npm test](../../ci/node-tests.mjs) 递归选取 tests、apps、packages 下的 `*.test.ts`，排除隐藏目录、node_modules 和 dist。核对仓库相对路径、名称、次数和 TAP 统计 |
 | 官网 | 1 个文件，6 条 | 根目录 website.spec.ts 和 e2e/www，保留官网与 H5 语言联动 |
 | H5 | 9 个文件，114 条 | 官网 6 条及 H5 108 条，排除后台 |
 | 后台 | 2 个文件，8 条 | 根目录 admin.spec.ts、admin-session.spec.ts 和 e2e/admin |
 | 全量浏览器 | 11 个文件，122 条 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
 | 夜间 | 1 个文件，14 条 | nightly.ts 的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
 
-除官网外，数据回归依次检查[队列](../../tests/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/guest-api.ts)及 Node。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
+除官网外，数据回归依次检查[队列](../../tests/migration/queue.sql)与切换、[空库和旧库升级](local-development.md#游客样例升级演练)、[游客 API](../../tests/migration/guest-api.ts)及 Node。升级包含旧任务、六张照片、一张插画、未决费用与重复切换。核对报告的 `migrations`，空库安装和旧库升级通过后分别记录 `clean-install`、`guest-upgrade`。浏览器另核对[双语截图与游客快照](#读取-ci-证据)。[证据脚本](../../ci/evidence.py)仅接受指定旧路径及对应端 e2e 目录下的明确路径，迁移游客基线时逐张核对内容。
 
 安装依赖后可用 `python3 ci/discovery_test.py` 单跑夹具。用 `python3 ci/inventory.py --list` 核对五种浏览器范围、camera、player 及相机两组的并集，无需启动服务。全量应用检查包含这两步。列出用例不证明执行成功，各应用范围及[夜间检查](#夜间检查)还核对实际报告。原始报告只在临时目录使用，公开报告用 `missing` 标记清单不符，不上传用例标题或原始数据。
 
 ### Node 分片
 
-[首次并行检查](https://github.com/lovelybowen/DarwinDex/actions/runs/50268875910)中 Node 占 204 秒。按用例耗时将 scans.test.ts 从丢弃回执场景开始的后半组分给 node。data 运行其余场景并继续递归发现所有文件。新名称默认进入 data，未登记就会阻止合入。两个分项在独立服务中运行，分别核对 TAP 与[清单](../../ci/inventory.py)中的文件、标题和次数，交集为空、并集为完整套件。失去分界场景时中止。迁移测试目录时按 [#182](https://github.com/lovelybowen/DarwinDex/issues/182) 改为按文件分片。
+[分片清单](../../ci/inventory.py)中的 `NODE_FILES` 把入鉴、丢弃、图鉴、成长、资料和发现地点的 6 个文件分给 node，共 32 条。data 运行其余 67 条。两片都递归发现文件，新文件默认进入 data。漏跑、重复、跳过或未登记都会导致逐例核对失败。两片使用独立的数据库和对象存储。[扫描与收藏相关套件](../../ci/player-tests.mjs)共用一个 Node 测试进程，按文件顺序加载，避免并发改写扫描预算、暂停状态和目录。登录、游客、存储和契约等独立文件仍可并行。
+
+[已入鉴夹具](../../tests/fixtures/collection.ts)在同一事务内准备合成记录并调用 `apply_collection`，供成长历史、资料和图鉴读取使用。它不创建图片。原照、头像、扫描次数、入鉴裁决和并发场景使用[玩家夹具](../../tests/fixtures/player.ts)执行上传和实际请求。
 
 本地和夜间默认一次运行所有用例。需要复现 PR 的单片时，在隔离环境分别执行 `bash ci/application.sh application data` 和 `bash ci/application.sh application node`。单片结果不能替代全量。
 

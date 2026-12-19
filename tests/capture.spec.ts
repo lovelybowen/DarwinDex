@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
 
 async function sample() {
-  const fixtures = await import('./fixtures')
+  const fixtures = await import('./fixtures/services')
   return fixtures.sample()
 }
 
@@ -68,7 +68,7 @@ test('capture fits narrow screens in both languages at enlarged text size', asyn
 })
 
 async function qualify(page: Page, registered: () => void) {
-  const { admin } = await import('./fixtures')
+  const { admin } = await import('./fixtures/services')
   await page.route('**/auth/v1/signup', async (route) => {
     registered()
     const response = await route.fetch()

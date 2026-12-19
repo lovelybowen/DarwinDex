@@ -1,11 +1,11 @@
-import { whileHeld } from './concurrency'
+import { whileHeld } from './helpers/concurrency'
 import { point, range, checkMap, type Layers } from './map'
-import { defaultProfile, summary } from './growth'
+import { defaultProfile, summary } from './fixtures/growth'
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import type { Decision } from '../apps/h5/app/collection-client'
 import type { ScannerState } from '../apps/h5/app/scan-client'
-import { playerCode } from './mail'
+import { playerCode } from './helpers/mail'
 import { expect, test, type Page } from '@playwright/test'
 
 const mock = { tag: '@mock' }
@@ -284,7 +284,7 @@ for (const lost of [false, true])
       ? 'one SCAN freezes the camera and recovers a lost receipt without a second upload'
       : 'one SCAN shows the guide before the pending card, which can reopen the same guide',
     async ({ page }) => {
-      const { localSql } = await import('./fixtures')
+      const { localSql } = await import('./fixtures/services')
       const email = randomUUID() + '@example.test'
       localSql("insert into public.player_admissions(email) values (:'email')", { email })
       await camera(page, 'live')

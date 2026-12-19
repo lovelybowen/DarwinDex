@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { admin, bucket, catalogBucket, seedStorage, storage } from './fixtures.js'
+import { admin, bucket, catalogBucket, seedStorage, storage } from './services.js'
 import { readFileSync } from 'node:fs'
 
 for (const url of [bucket, catalogBucket]) {
@@ -42,7 +42,7 @@ async function configureUser(name: 'observations' | 'catalog', user: string, sec
 await configureUser('observations', process.env.R2_ACCESS_KEY_ID!, process.env.R2_SECRET_ACCESS_KEY!)
 await configureUser('catalog', process.env.CATALOG_R2_ACCESS_KEY_ID!, process.env.CATALOG_R2_SECRET_ACCESS_KEY!)
 
-const cat = JSON.parse(readFileSync('tests/cat.json', 'utf8'))
+const cat = JSON.parse(readFileSync('tests/fixtures/cat.json', 'utf8'))
 await admin.from('species').upsert(cat).throwOnError()
 const sample = await storage.fetch(bucket + '/fixtures/01D.png', {
   method: 'PUT',

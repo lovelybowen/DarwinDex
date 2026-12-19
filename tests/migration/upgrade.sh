@@ -57,7 +57,7 @@ create temporary table original as
   select * from upgrade.receive_observation(:'guest', (:'submissions'::uuid[])[1], :'digest', :'size');
 SQL
   rehearse_migration "${migrations[1]}"
-  cat tests/legacy-tasks.sql
+  cat tests/migration/legacy-tasks.sql
   for migration in "${migrations[@]:2}"; do
     rehearse_migration "$migration"
   done
@@ -82,6 +82,6 @@ begin
     then raise exception 'Old receipt or task lost during upgrade'; end if;
 end $$;
 SQL
-  cat tests/guest-cutover.sql
+  cat tests/migration/guest-cutover.sql
   echo "select photo_key from upgrade.observations union all select artwork_key from upgrade.cards; rollback;"
-} | node --import tsx tests/upgrade-assets.ts
+} | node --import tsx tests/migration/upgrade-assets.ts

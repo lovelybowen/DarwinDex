@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -13,19 +13,31 @@ function discover(dir) {
   return files
 }
 
-const files = process.env.DARWINDEX_NODE_PART === 'node'
-  ? ['tests/scans.test.ts']
-  : ['tests', 'apps', 'packages'].flatMap(discover).sort()
+const part = process.env.DARWINDEX_NODE_PART
+let files = ['tests', 'apps', 'packages'].flatMap(discover).sort()
+if (part) {
+  if (!['data', 'node'].includes(part)) throw new Error('Invalid Node partition')
+  const paths = execFileSync('python3', ['ci/inventory.py', '--node-files'], { encoding: 'utf8' })
+  const nodeFiles = new Set(JSON.parse(paths))
+  files = files.filter((file) => nodeFiles.has(file) === (part === 'node'))
+}
 if (!files.length) throw new Error('No Node tests discovered')
+const player = []
+const parallel = []
+for (const file of files) {
+  if (/^tests\/api\/(collection|dex|growth|location|profile|scans)\//.test(file)) player.push(file)
+  else parallel.push(file)
+}
+if (player.length) parallel.push('ci/player-tests.mjs')
 const options = ['--import', 'tsx', '--test']
 const report = process.env.DARWINDEX_NODE_REPORT
 if (report) {
   options.push('--test-reporter=tap', '--test-reporter-destination=stdout',
     '--test-reporter=./ci/node-cases.mjs', '--test-reporter-destination=' + report)
 }
-const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...files], {
+const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...parallel], {
   stdio: 'inherit',
-  env: { ...process.env, CONTROLLED_DRAW_MS: '1' },
+  env: { ...process.env, CONTROLLED_DRAW_MS: '1', DARWINDEX_PLAYER_TESTS: JSON.stringify(player) },
 })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1

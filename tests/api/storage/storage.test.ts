@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import { AwsClient } from 'aws4fetch'
-import { bucket, catalogBucket, seedStorage, storage } from './fixtures.js'
+import { bucket, catalogBucket, seedStorage, storage } from '../../fixtures/services.js'
 
 test('private and catalog identities only access their own objects, catalog is read-only', async (t) => {
   const catalog = new AwsClient({

@@ -28,9 +28,6 @@ def expected(profile, cases=CASES):
                    for file, titles in cases[group].items() for title in titles)
 
 
-# Temporary split of the long serial integration suite until its file migration (#182).
-SCAN_FILE = "tests/scans.test.ts"
-BOUNDARY = "discard revokes all access, removes stored content once and preserves quota and billing"
 NODE_FILES = {
     "tests/api/collection/save.test.ts",
     "tests/api/collection/discard.test.ts",
@@ -41,46 +38,17 @@ NODE_FILES = {
 }
 
 
-def migrated_node():
-    files = CASES["node"].copy()
-    scans = files.pop(SCAN_FILE)
-    moved = {
-        "tests/api/admin/admin-contract.test.ts": files.pop("tests/admin-contract.test.ts"),
-        "tests/api/admin/admin.test.ts": files.pop("tests/admin.test.ts"),
-        "tests/helpers/concurrency.test.ts": files.pop("tests/concurrency.test.ts"),
-        "tests/api/player/contracts.test.ts": files.pop("tests/contracts.test.ts"),
-        "tests/api/guest/discoveries.test.ts": files.pop("tests/discoveries.test.ts"),
-        "tests/api/scans/identification.test.ts": files.pop("tests/identification.test.ts"),
-        "tests/api/guest/local.test.ts": files.pop("tests/local.test.ts"),
-        "tests/api/player/login.test.ts": files.pop("tests/login.test.ts"),
-        "tests/api/guest/observations.test.ts": files.pop("tests/observations.test.ts"),
-        "tests/api/storage/storage.test.ts": files.pop("tests/storage.test.ts"),
-        "tests/api/scans/acceptance.test.ts": scans[:10] + scans[13:16],
-        "tests/api/scans/processing.test.ts": scans[10:13] + scans[16:24],
-        "tests/api/scans/recovery.test.ts": scans[24:33],
-        "tests/api/collection/save.test.ts": scans[33:43],
-        "tests/api/dex/entries.test.ts": scans[43:44] + scans[53:56],
-        "tests/api/collection/discard.test.ts": scans[44:49],
-        "tests/api/growth/summary.test.ts": scans[49:53],
-        "tests/api/profile/profile.test.ts": scans[56:59],
-        "tests/api/location/discovery.test.ts": scans[59:],
-    }
-    return files | moved
-
-
 def node_expected(part, cases=CASES):
     full = expected("node", cases)
     if part == "all":
         return full
-    if SCAN_FILE in cases["node"]:
-        titles = cases["node"][SCAN_FILE]
-        late = Counter((SCAN_FILE, title) for title in titles[titles.index(BOUNDARY):])
-    else:
-        late = Counter({case: n for case, n in full.items() if case[0] in NODE_FILES})
-    early = full - late
-    if part not in ("data", "node") or not early or not late or early & late or early + late != full:
-        raise ValueError("Invalid or overlapping Node partitions")
-    return early if part == "data" else late
+    if not NODE_FILES <= cases["node"].keys():
+        raise ValueError("Missing Node partition file")
+    node = Counter({case: n for case, n in full.items() if case[0] in NODE_FILES})
+    data = full - node
+    if part not in ("data", "node") or not data or not node:
+        raise ValueError("Invalid Node partition")
+    return data if part == "data" else node
 
 
 def digest(value):
@@ -108,10 +76,6 @@ def manifest(profile, part, cases=CASES):
 def reviewed_cases(raw):
     cases = json.loads(raw)
     for group, files in CASES.items():
-        if group == "node" and SCAN_FILE not in cases[group]:
-            if cases[group] != migrated_node():
-                raise ValueError("Unexpected Node migration for #182")
-            continue
         if group == "migration":
             if cases[group][:len(files)] != files:
                 raise ValueError("Missing migration rehearsal")
@@ -192,8 +156,8 @@ def check_discovery():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--late-scans"]:
-        print(json.dumps([title for _, title in node_expected("node")]))
+    if sys.argv[1:] == ["--node-files"]:
+        print(json.dumps(sorted(NODE_FILES)))
     elif sys.argv[1:2] == ["--suite"]:
         _, _, profile, part = sys.argv
         if part not in BROWSER_JOBS.get(profile, {}):

@@ -21,7 +21,7 @@ class LocalScopeTests(unittest.TestCase):
     def test_gate_and_unknown_changes_keep_full_protection(self):
         for path in ("ci/verify.py", "ci/test-cases.json", "ci/evidence.py", "ci/local_scope.py",
                      ".github/workflows/verification.yml", ".agents/skills/example/SKILL.md",
-                     "packages/ui/package.json", "apps/api/src/build.config.ts", "tests/fixtures.ts", "tests/bucket.ts",
+                     "packages/ui/package.json", "apps/api/src/build.config.ts", "tests/fixtures/services.ts", "tests/fixtures/bucket.ts",
                      "supabase/migrations/a.sql", "supabase/config.toml", "DESIGN.md", "docs/package-lock.json"):
             with self.subTest(path=path):
                 self.assertEqual(tier({"ci/timing.py": None, path: None}), "full")
@@ -30,7 +30,7 @@ class LocalScopeTests(unittest.TestCase):
     def test_business_risk_requires_remote_full_and_local_static(self):
         for path in ["apps/api/src/login.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
                      "apps/h5/app/dex-reader.tsx", "packages/contracts/player.json",
-                     "tests/scans.test.ts", "apps/api/src/database.types.ts", "supabase/migrations/20261217006800_growth_summary.sql"]:
+                     "tests/api/scans/recovery.test.ts", "apps/api/src/database.types.ts", "supabase/migrations/20261217006800_growth_summary.sql"]:
             with self.subTest(path=path):
                 raw = f":100644 100644 {'a'*40} {'b'*40} M\0{path}\0"
                 changes = verify.change_set(raw.encode())

@@ -62,14 +62,14 @@ class ApplicationChecks(unittest.TestCase):
     def test_rehearsal_includes_new_migrations_in_both_paths(self):
         migrations = self.root / "supabase/migrations"
         migrations.mkdir(parents=True)
-        (self.root / "tests").mkdir()
-        (self.root / "tests/legacy-tasks.sql").write_text("-- legacy\n")
-        (self.root / "tests/guest-cutover.sql").touch()
+        (self.root / "tests/migration").mkdir(parents=True)
+        (self.root / "tests/migration/legacy-tasks.sql").write_text("-- legacy\n")
+        (self.root / "tests/migration/guest-cutover.sql").touch()
         for name in ("20261212000100_observation_queue", "20261212000200_discovery",
                      "20261219000100_later", "20261216000400_admin_auth"):
             (migrations / (name + ".sql")).write_text("-- " + name.split("_", 1)[1])
         self.stub("node", "cat")
-        result = subprocess.run(["bash", LOCAL.with_name("upgrade.sh")], cwd=self.root,
+        result = subprocess.run(["bash", LOCAL.parent / "migration/upgrade.sh"], cwd=self.root,
                                 env={"PATH": f"{self.bin}:/usr/bin:/bin"}, check=True,
                                 capture_output=True, text=True)
         self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("-- ")], [

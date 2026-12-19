@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { controlledIdentification } from '../packages/ai/controlled-identification.js'
-import { identifyPhoto } from '../packages/jobs/identification.js'
+import { controlledIdentification } from '../../../packages/ai/controlled-identification.js'
+import { identifyPhoto } from '../../../packages/jobs/identification.js'
 
 test('identification requires one clear subject, evidence, one or two distinct aligned labels and both guides', async () => {
   const photo = Uint8Array.of(1)
