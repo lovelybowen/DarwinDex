@@ -4922,7 +4922,11 @@ export interface paths {
             };
         };
         put?: never;
-        post: {
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -5006,10 +5010,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 }
@@ -5784,6 +5784,7 @@ export interface components {
                 /** Format: uuid */
                 revision: string;
                 change: components["schemas"]["SettingsChange"];
+                effective: ("budget_immediate" | "new_registrations" | "new_scans" | "next_game_day" | "new_cards" | "next_level")[];
                 previous: {
                     limitMicros: number;
                     thresholds: number[];

@@ -80,8 +80,8 @@ export function Policy({ tr, privacyOnly = false }: { tr: Translate; privacyOnly
         [
           tr('免费次数与返还', 'Free scans and refunds'),
           tr(
-            '每天初始有 5 次免费扫描，按注册时区午夜重置。确认系统最终失败或物种暂停时返还一次，跨日确认时在确认日补发。丢弃不退次。',
-            'You start with five free scans a day, reset at midnight in your registration time zone. A confirmed system failure or species suspension refunds one scan on the day of confirmation. Discarding does not refund a scan.',
+            '在个人资料查看今日免费扫描次数，按注册时区午夜重置。确认系统最终失败或物种暂停时返还一次，跨日确认时在确认日补发。丢弃不退次。',
+            'Check Profile for your daily free scans. They reset at midnight in your registration time zone. A confirmed system failure or species suspension refunds one scan on the day of confirmation. Discarding does not refund a scan.',
           ),
         ],
         [

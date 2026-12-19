@@ -106,6 +106,16 @@ begin
   return jsonb_build_object('day',today,'asOf',cutoff,
     'receipt',case when receipt.id is not null then jsonb_build_object(
       'revision',receipt.saved_revision,'change',receipt.requested,
+      'effective',array_remove(array[
+        case when receipt.previous->'daily_limit_micros'<>receipt.requested->'limitMicros'
+          or receipt.previous->'thresholds'<>receipt.requested->'thresholds'
+          or receipt.previous->'notify_email'<>receipt.requested->'email' then 'budget_immediate' end,
+        case when receipt.previous#>'{settings,registration}'<>receipt.requested#>'{settings,registration}' then 'new_registrations' end,
+        case when receipt.previous#>'{settings,scanning}'<>receipt.requested#>'{settings,scanning}' then 'new_scans' end,
+        case when receipt.previous#>'{settings,allowance}'<>receipt.requested#>'{settings,allowance}' then 'next_game_day' end,
+        case when receipt.previous#>'{settings,rewards}'<>receipt.requested#>'{settings,rewards}' then 'new_cards' end,
+        case when receipt.previous#>'{settings,levelStep}'<>receipt.requested#>'{settings,levelStep}' then 'next_level' end
+      ],null),
       'previous',jsonb_build_object('limitMicros',receipt.previous->'daily_limit_micros',
         'thresholds',receipt.previous->'thresholds','email',receipt.previous->'notify_email') ||
         case when receipt.requested ? 'settings' then jsonb_build_object('settings',receipt.previous->'settings')

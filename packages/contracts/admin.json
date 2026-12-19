@@ -3407,6 +3407,20 @@
               "change": {
                 "$ref": "#/components/schemas/SettingsChange"
               },
+              "effective": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "budget_immediate",
+                    "new_registrations",
+                    "new_scans",
+                    "next_game_day",
+                    "new_cards",
+                    "next_level"
+                  ]
+                }
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -3444,6 +3458,7 @@
             "required": [
               "revision",
               "change",
+              "effective",
               "previous"
             ]
           },
@@ -11466,7 +11481,7 @@
           }
         }
       },
-      "post": {
+      "patch": {
         "security": [
           {
             "admin": []

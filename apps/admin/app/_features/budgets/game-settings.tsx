@@ -69,14 +69,19 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
     },
   }
   const onOff = (on: boolean) => (on ? t('On', '开启') : t('Off', '关闭'))
+  const timing = {
+    new_scans: t('Immediate. Accepted scans continue.', '立即生效，已受理扫描继续。'),
+    new_registrations: t('Immediate. Existing players can sign in.', '立即生效，已有账号仍能登录。'),
+    next_game_day: nextDay,
+    new_cards: newCards,
+    next_level: keep,
+  }
   const differences = [
     ...switches.map((k) => [
       labels[k],
       onOff(current[k]),
       onOff(draft[k]),
-      k === 'scanning'
-        ? t('Immediate. Accepted scans continue.', '立即生效，已受理扫描继续。')
-        : t('Immediate. Existing players can sign in.', '立即生效，已有账号仍能登录。'),
+      k === 'scanning' ? timing.new_scans : timing.new_registrations,
     ]),
     ...numbers.map((k) => {
       const suffix = k === 'levelStep' ? factor : k === 'allowance' ? '' : ' XP'
@@ -155,6 +160,7 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
   )
   return {
     settings,
+    timing,
     valid: numbers.every(valid),
     differences,
     access,

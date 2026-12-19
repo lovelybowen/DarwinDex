@@ -7,7 +7,7 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
   ['deletion in another tab releases the discovery illustration', true, true, 20, 'tab'],
   ['deletion on another device releases the upgrade illustration', false, true, 0, 'device'],
   ['growth shows a single manual upgrade with first discovery', true, true, 20],
-  ['first discovery still celebrates when its bonus is zero', true, true, 5, undefined, true],
+  ['first discovery still celebrates when its bonus is zero', true, false, 10, undefined, true],
   ['growth shows a single manual upgrade for a repeat collection', false, true, 0],
   ['a repeat manual save without an upgrade shows a temporary notice once', false, false, 10],
 ] as const) {
@@ -42,7 +42,7 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
         } satisfies components['schemas']['CardDecision'],
       })
     })
-    if (!levelUp) {
+    if (!first && !levelUp) {
       await page.evaluate(() => {
         const camera = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
         navigator.mediaDevices.getUserMedia = async (constraints) => {
@@ -53,9 +53,10 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
     }
     await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
     const notice = page.getByText('Saved to Dex · Domestic Cat ×2 +10 XP')
-    if (levelUp) {
+    if (first || levelUp) {
       await expect(page.locator('header')).toHaveText(first ? 'FIRST DISCOVERY' : 'LEVEL UP')
-      await expect(page.getByText('LEVEL 2!')).toBeVisible()
+      if (levelUp) await expect(page.getByText('LEVEL 2!')).toBeVisible()
+      else await expect(page.getByText('LEVEL 2!')).toHaveCount(0)
       await expect(page.getByText(first && !zeroBonus ? '+60 XP' : '+10 XP')).toBeVisible()
       await expect(page.getByText(progress + ' / 200 XP')).toBeVisible()
       await expect(page.getByText('2/36')).toBeVisible()

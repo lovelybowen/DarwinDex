@@ -18,7 +18,7 @@ function operator(path: string) {
   const origin = process.env.ADMIN_ORIGIN!
   const request = (body?: object, cookie = 'admin=' + token) =>
     app.request('/v1/admin/' + path, {
-      method: body ? 'POST' : 'GET',
+      method: body ? (path === 'settings' ? 'PATCH' : 'POST') : 'GET',
       headers: { origin, cookie, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
@@ -299,6 +299,13 @@ test('settings serialize edits and separate intake, local reset, card rewards an
   assert.deepEqual(saved.settings, settings)
   assert.deepEqual(saved.receipt?.previous.settings, start.settings)
   assert.deepEqual(saved.receipt?.change, winner)
+  assert.deepEqual(saved.receipt?.effective, [
+    'new_registrations',
+    'new_scans',
+    'next_game_day',
+    'new_cards',
+    'next_level',
+  ])
   assert.deepEqual((await (await retry(winner)).json()).receipt, saved.receipt)
   assert.equal((await retry({ ...winner, settings: start.settings })).status, 409)
   assert.equal(saved.catalog.revision, start.catalog.revision)

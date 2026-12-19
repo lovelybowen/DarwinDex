@@ -58,7 +58,7 @@ export function Settings({
   busy: boolean
   setBusy: (v: boolean) => void
 }) {
-  const [effects, setEffects] = useState<string[]>([])
+  const [receipt, setReceipt] = useState<Summary['receipt']>(null)
   const [kind, setKind] = useState<Kind>('scan')
   const [modal, setModal] = useState<'confirm' | 'failed' | 'saved' | 'conflict' | 'unknown'>()
   const [request, setRequest] = useState<Change>()
@@ -142,9 +142,9 @@ export function Settings({
     update({ ...summary, [kind]: s[kind], settings: kind === 'scan' ? s.settings : summary.settings })
   }
   function saved(s: Summary) {
-    setEffects([...new Set(differences.map((d) => d[3]!))])
+    setReceipt(s.receipt)
     sync(s)
-    setModal(s.receipt && s.receipt.revision !== s[kind].revision ? 'conflict' : 'saved')
+    setModal('saved')
   }
   async function check(definiteFailure = false) {
     setBusy(true)
@@ -174,7 +174,7 @@ export function Settings({
     if (!request || busy) return
     setBusy(true)
     try {
-      const { data, response } = await api.POST(path, {
+      const { data, response } = await api.PATCH(path, {
         body: request,
         signal: AbortSignal.timeout(10000),
       })
@@ -259,7 +259,7 @@ export function Settings({
   )
   const buttons = (
     <>
-      <button className={ui.secondary} onClick={() => (kind === 'catalog' ? select('scan') : back())}>
+      <button className={css.auxiliary} onClick={() => (kind === 'catalog' ? select('scan') : back())}>
         {cancel}
       </button>
       <button
@@ -287,7 +287,7 @@ export function Settings({
           </p>
         </div>
         <div className={css.actions}>
-          <button className={ui.secondary} disabled={busy} onClick={() => select('catalog')}>
+          <button className={css.auxiliary} disabled={busy} onClick={() => select('catalog')}>
             {t('Catalog budget', '制作预算')}
           </button>
           {kind === 'scan' && buttons}
@@ -320,9 +320,17 @@ export function Settings({
           {modal === 'saved' ? (
             <>
               <p role="status">
-                {effects.map((item) => (
+                {receipt && receipt.revision !== current.revision && (
+                  <span style={{ display: 'block' }}>
+                    {t(
+                      'Saved, then updated again. Close to review the latest values.',
+                      '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
+                    )}
+                  </span>
+                )}
+                {receipt?.effective.map((item) => (
                   <span key={item} style={{ display: 'block' }}>
-                    {item}
+                    {item === 'budget_immediate' ? effect : game.timing[item]}
                   </span>
                 ))}
               </p>
@@ -383,7 +391,7 @@ export function Settings({
               <div className={css.actions}>
                 <button
                   disabled={busy}
-                  className={modal === 'confirm' ? css.auxiliary : ui.secondary}
+                  className={modal === 'conflict' ? ui.secondary : css.auxiliary}
                   onClick={dismiss}
                 >
                   {modal === 'confirm' ? cancel : t('Back to edits', '返回编辑')}

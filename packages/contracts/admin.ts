@@ -371,6 +371,16 @@ export const SettingsSummary = z
       .object({
         revision: z.uuid(),
         change: SettingsChange,
+        effective: z.array(
+          z.enum([
+            'budget_immediate',
+            'new_registrations',
+            'new_scans',
+            'next_game_day',
+            'new_cards',
+            'next_level',
+          ]),
+        ),
         previous: z.strictObject({
           limitMicros: micros,
           thresholds,
@@ -396,7 +406,7 @@ export const readSettings = createRoute({
 })
 export const changeSettings = createRoute({
   ...settingsRoute,
-  method: 'post',
+  method: 'patch',
   request: body(SettingsChange),
   responses: { ...settingsRoute.responses, 409: failure('Settings changed', 'conflict') },
 })
