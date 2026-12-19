@@ -65,6 +65,12 @@ export function usePlayerSession() {
   const [expired, setExpired] = useState(false)
   const [checking, setChecking] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => {
+    setUnavailable(false)
+    setChecking(true)
+    setAttempt((value) => value + 1)
+  }, [])
 
   const expire = useCallback(() => {
     discardSubmissions()
@@ -142,6 +148,6 @@ export function usePlayerSession() {
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', resume)
     }
-  }, [expire, expired])
-  return { session, checking, unavailable, expire }
+  }, [expire, expired, attempt])
+  return { session, checking, unavailable, expire, retry }
 }

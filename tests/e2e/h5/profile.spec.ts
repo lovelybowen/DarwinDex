@@ -24,7 +24,8 @@ async function profile(page: Page, rareCount = 1) {
   const requests: object[] = []
   const opened: string[] = []
   const reads: string[] = []
-  await page.route('**/v1/player/session', (r) => r.fulfill({ json: { player } }))
+  const session = { player, sessionTag: randomUUID() }
+  await page.route('**/v1/player/session', (r) => r.fulfill({ json: session }))
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({ json: { allowance: 5, remaining: 4, restriction: null, active: null } }),
   )
@@ -40,6 +41,7 @@ async function profile(page: Page, rareCount = 1) {
     const cards = url.searchParams.has('section') ? rare : []
     return r.fulfill({ json: { ...info, total: cards.length, cards } })
   })
+  await page.route('**/cards/*/feedback-source', (r) => r.fulfill({ json: { slot: speciesId } }))
   await page.route('**/cards/*/illustration', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
   await page.route('**/cards/*/read', (r) => {
     reads.push(new URL(r.request().url()).pathname.split('/').at(-2)!)
@@ -74,7 +76,7 @@ async function profile(page: Page, rareCount = 1) {
   await page.goto('/')
   await page.getByRole('button', { name: /^(PROFILE|个人资料)$/ }).click()
   await expect(page.getByText(player.email)).toBeVisible()
-  return { id: rare[0]?.id, requests, opened, reads, rare }
+  return { id: rare[0]?.id, requests, opened, reads, rare, session }
 }
 
 test('profile rare opens the selected older card and returns to its list', async ({ page }) => {
@@ -339,4 +341,175 @@ test('open profile lists release deleted cards and invalidate a pending avatar s
   await expect(page.getByRole('button', { name: /Domestic Cat/ })).toHaveCount(1)
   await expect(save).toBeDisabled()
   expect(requests).toEqual([])
+})
+
+test('profile feedback counts characters and submits only text without a card', async ({ page }) => {
+  await profile(page)
+  const posts: Record<string, unknown>[] = []
+  await page.route('**/v1/player/feedback', (route) => {
+    posts.push(route.request().postDataJSON())
+    return route.fulfill({ json: { sent: true } })
+  })
+  await page.getByRole('button', { name: /^Feedback/ }).click()
+  const message = page.getByRole('textbox')
+  const send = page.getByRole('button', { name: 'SEND FEEDBACK' })
+  await expect(send).toBeDisabled()
+  await message.fill(' \n　')
+  await expect(send).toBeDisabled()
+  const text = '🌱'.repeat(500)
+  await message.fill(text + '!')
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('501/500')
+  await expect(send).toBeDisabled()
+  await message.fill(text)
+  await send.click()
+  await expect(page.getByText('Thank you!')).toBeVisible()
+  expect(posts).toEqual([{ requestId: expect.any(String), message: text, attachments: [] }])
+  await page.getByRole('button', { name: 'CLOSE' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('card feedback keeps chosen images through preview, replacement, removal and offline retry', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const { rare, opened } = await profile(page, 3)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const posts: Record<string, unknown>[] = []
+  const ids: string[] = []
+  await page.route('**/v1/player/feedback-attachments', (route) => {
+    const image = route.request().postDataJSON()
+    expect(Object.keys(image)).toEqual(['jpeg'])
+    expect(image.jpeg).toMatch(/^\/9j/)
+    const id = randomUUID()
+    ids.push(id)
+    return route.fulfill({ json: { id } })
+  })
+  await page.route('**/v1/player/feedback', (route) => {
+    posts.push(route.request().postDataJSON())
+    return posts.length === 1
+      ? route.abort('internetdisconnected')
+      : route.fulfill({ json: { sent: true } })
+  })
+  await page.route('**/cards/*/original?verify=1', (route) => route.fulfill({ status: 204 }))
+  await page.getByRole('button', { name: /3 Rare/ }).click()
+  await page
+    .getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ })
+    .nth(1)
+    .click()
+  await button('Card actions').click()
+  await button('Feedback').click()
+  const file = 'tests/fixtures/01D.png'
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles(Array(6).fill(file))
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await expect(page.getByText('Images · 0/5')).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await button('Add images').click()
+  await (await chooser).setFiles(Array(5).fill(file))
+  await expect(page.getByText('Images · 5/5')).toBeVisible()
+  await expect(button('Add images')).toHaveCount(0)
+  await expect(button('SEND FEEDBACK')).toBeDisabled()
+  await button('Image 1').click()
+  const preview = page.getByAltText('Enlarged preview')
+  await expect(preview).toBeVisible()
+  const original = await preview.getAttribute('src')
+  const replace = page.waitForEvent('filechooser')
+  await button('Replace image').click()
+  await (
+    await replace
+  ).setFiles({
+    name: 'replacement.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  })
+  await expect(button('Image 1').locator('img')).not.toHaveAttribute('src', original!)
+  await hideFeedback(page, true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await hideFeedback(page, false)
+  await expect(page.getByRole('dialog').getByText('Domestic Cat')).toBeVisible()
+  await button('Image 2').click()
+  await button('REMOVE IMAGE').click()
+  await expect(page.getByText('Images · 4/5')).toBeVisible()
+  const message = 'The original photo takes a long time to open on my phone.'
+  await page.getByRole('textbox').fill(message)
+  await button('SEND FEEDBACK').click()
+  await expect(button('TRY AGAIN')).toBeVisible()
+  await page.clock.fastForward(11000)
+  await expect(page.getByRole('textbox')).toHaveValue(message)
+  await expect(page.getByText('Images · 4/5')).toBeVisible()
+  await button('TRY AGAIN').click()
+  await expect(page.getByText('Thank you!')).toBeVisible()
+  await button('CLOSE').click()
+  await expect(button('Card actions')).toBeVisible()
+  await expect(page.getByText('2/3', { exact: true })).toBeVisible()
+  expect(opened).toEqual([rare[1]!.id, rare[1]!.id])
+  expect(ids).toHaveLength(4)
+  expect(posts).toEqual([
+    { requestId: expect.any(String), message, cardId: rare[1]!.id, attachments: ids },
+    posts[0],
+  ])
+})
+
+async function hideFeedback(page: Page, hidden: boolean) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+}
+
+test('gallery and failed feedback survive a foreground check only for the same session', async ({
+  page,
+}) => {
+  const { session } = await profile(page)
+  await page.getByRole('button', { name: /^Feedback/ }).click()
+  const message = page.getByRole('dialog').getByRole('textbox')
+  await message.fill('keep this draft')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Add images' }).click()
+  const files = await chooser
+  await hideFeedback(page, true)
+  await expect(message).toHaveCount(0)
+  await files.setFiles('tests/fixtures/01D.png')
+  await hideFeedback(page, false)
+  await expect(page.getByText('Images · 1/5')).toBeVisible()
+  await page.route('**/v1/player/feedback-attachments', (route) => route.abort('internetdisconnected'))
+  await page.getByRole('button', { name: 'SEND FEEDBACK' }).click()
+  const retry = page.getByRole('button', { name: 'TRY AGAIN' })
+  await expect(retry).toBeVisible()
+  await hideFeedback(page, true)
+  await expect(message).toHaveCount(0)
+  await page.route('**/v1/player/session', (route) => route.abort('internetdisconnected'), { times: 1 })
+  await hideFeedback(page, false)
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(message).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(retry).toBeVisible()
+  await expect(message).toHaveValue('keep this draft')
+  await expect(page.getByText('Images · 1/5')).toBeVisible()
+  await hideFeedback(page, true)
+  session.sessionTag = randomUUID()
+  await hideFeedback(page, false)
+  await page.getByRole('button', { name: /^Feedback/ }).click()
+  await expect(message).toHaveValue('')
+  await expect(page.getByText('Images · 0/5')).toBeVisible()
+})
+
+test('a deleted card cannot reopen its draft after a gallery switch', async ({ page }) => {
+  await profile(page)
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
+  await page.getByRole('button', { name: 'Card actions' }).click()
+  await page.getByRole('button', { name: 'Feedback', exact: true }).click()
+  await page.getByRole('textbox').fill('old card')
+  await hideFeedback(page, true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.route('**/cards/*/feedback-source', (route) => route.fulfill({ status: 404 }))
+  const checked = page.waitForResponse('**/cards/*/feedback-source')
+  await hideFeedback(page, false)
+  await checked
+  await page.getByRole('button', { name: /^Feedback/ }).click()
+  await expect(page.getByRole('textbox')).toHaveValue('')
 })

@@ -739,6 +739,46 @@ export type Database = {
           },
         ];
       };
+      feedback_attachments: {
+        Row: {
+          expires_at: string;
+          id: string;
+          player_id: string;
+          ready: boolean;
+          request_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at?: string;
+          id?: string;
+          player_id: string;
+          ready?: boolean;
+          request_id?: string | null;
+        };
+        Update: {
+          expires_at?: string;
+          id?: string;
+          player_id?: string;
+          ready?: boolean;
+          request_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_attachments_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "feedback_attachments_player_id_request_id_fkey";
+            columns: ["player_id", "request_id"];
+            isOneToOne: false;
+            referencedRelation: "player_feedback";
+            referencedColumns: ["player_id", "request_id"];
+          },
+        ];
+      };
       first_discoveries: {
         Row: {
           card_id: string;
@@ -1015,6 +1055,52 @@ export type Database = {
           source_key?: string;
         };
         Relationships: [];
+      };
+      player_feedback: {
+        Row: {
+          attachments: string[];
+          card_id: string | null;
+          created_at: string;
+          expires_at: string;
+          message: string;
+          player_id: string;
+          request_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attachments: string[];
+          card_id?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          message: string;
+          player_id: string;
+          request_id: string;
+        };
+        Update: {
+          attachments?: string[];
+          card_id?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          message?: string;
+          player_id?: string;
+          request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_feedback_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "player_feedback_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       player_growth: {
         Row: {
@@ -2036,6 +2122,17 @@ export type Database = {
           session_hash: string;
         };
         Returns: Json;
+      };
+      submit_feedback: {
+        Args: {
+          content: string;
+          images: string[];
+          operation: string;
+          owner_id: string;
+          session_hash: string;
+          target?: string;
+        };
+        Returns: string;
       };
       valid_card_profile: { Args: { profile: Json }; Returns: boolean };
     };

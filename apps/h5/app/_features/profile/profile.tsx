@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
+import { useFeedback } from '../feedback'
 import { Handheld } from '../../_ui/handheld'
 import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
 import { useGrowth, Level, Streak, days, calendar } from './growth'
@@ -36,6 +37,8 @@ export function Profile({
   changeLanguage,
   notice,
 }: Props) {
+  const feedback = useFeedback()
+  const next = <span>›</span>
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { data, failed, reload } = useGrowth(player.id, signIn)
   const [history, setHistory] = useState(false)
@@ -82,7 +85,7 @@ export function Profile({
           <div className={s.panel}>
             <button className={s.row} onClick={() => edit('name')} disabled={busy}>
               {tr('修改昵称', 'Edit nickname')}
-              <span>›</span>
+              {next}
             </button>
             <button className={s.row} onClick={() => edit('avatar')} disabled={busy}>
               {tr('选择头像', 'Choose avatar')}
@@ -221,6 +224,10 @@ export function Profile({
           >
             {tr('语言', 'Language')}
             <span lang={english ? 'zh-CN' : 'en'}>{tr('English', '简体中文')}</span>›
+          </button>
+          <button type="button" className={s.row} disabled={busy} onClick={() => feedback.open()}>
+            {tr('反馈', 'Feedback')}
+            {next}
           </button>
           <button
             className={s.row + ' ' + s.accountLink}

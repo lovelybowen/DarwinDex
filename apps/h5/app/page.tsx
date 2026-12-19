@@ -1,10 +1,11 @@
 'use client'
 
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, type ReactNode } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
+import { FeedbackScope, useFeedback } from './_features/feedback'
 import { Guide } from './_features/cards'
-import { Dex } from './_features/dex'
+import { Dex, DexReader } from './_features/dex'
 import { Profile } from './_features/profile'
 import { ScanFlow } from './_features/scanner'
 
@@ -27,10 +28,21 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
   }, [])
 
   return (
-    <PlayerAuth tabs={tabs} english={english} onExpire={resetNavigation}>
+    <PlayerAuth scope={FeedbackScope} tabs={tabs} english={english} onExpire={resetNavigation}>
       {({ player, signIn, busy, notice, logout }) => {
+        const source = (children: ReactNode) => (
+          <CardReturn
+            playerId={player.id}
+            english={english}
+            signIn={signIn}
+            scan={() => setScreen('scanner')}
+            dex={() => setScreen('dex')}
+          >
+            {children}
+          </CardReturn>
+        )
         if (screen === 'scanner')
-          return (
+          return source(
             <ScanFlow
               Guide={Guide}
               playerId={player.id}
@@ -41,10 +53,10 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
                 if (live) setReturning(true)
                 setScreen(destination)
               }}
-            />
+            />,
           )
         if (screen === 'dex' || screen === 'collected')
-          return (
+          return source(
             <Dex
               collected={screen === 'collected'}
               playerId={player.id}
@@ -52,9 +64,9 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
               scan={() => setScreen('scanner')}
               profile={() => setScreen('profile')}
               signIn={signIn}
-            />
+            />,
           )
-        return (
+        return source(
           <Profile
             player={player}
             english={english}
@@ -69,9 +81,49 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
               saveLanguage(english ? 'zh' : 'en')
               setEnglish(!english)
             }}
-          />
+          />,
         )
       }}
     </PlayerAuth>
+  )
+}
+
+function CardReturn({
+  children,
+  playerId,
+  english,
+  signIn,
+  scan,
+  dex,
+}: {
+  children: ReactNode
+  playerId: string
+  english: boolean
+  signIn: () => void
+  scan: () => void
+  dex: () => void
+}) {
+  const { restore } = useFeedback()
+  const [source, setSource] = useState(restore)
+  const [unread, updateUnread] = useState(false)
+  if (!source) return children
+  return (
+    <DexReader
+      playerId={playerId}
+      slot={source.slot}
+      initialId={source.id}
+      english={english}
+      signIn={signIn}
+      unread={unread}
+      updateUnread={updateUnread}
+      back={() => {
+        setSource(undefined)
+        dex()
+      }}
+      scan={() => {
+        setSource(undefined)
+        scan()
+      }}
+    />
   )
 }

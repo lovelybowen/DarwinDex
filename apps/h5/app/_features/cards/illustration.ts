@@ -22,7 +22,7 @@ export function useAsset(asset: Blob) {
 export function useCollectedAccess(
   playerId: string,
   cardId: string,
-  revoked: () => void,
+  revoked: (offline?: boolean) => void,
   signIn: () => void,
 ) {
   const channel = useRef<BroadcastChannel | null>(null)
@@ -48,10 +48,10 @@ export function useCollectedAccess(
         })
         if (controller.signal.aborted) return
         if (response.status === 401 || response.status === 403) return signIn()
-        if (!response.ok) return onRevoked.current()
+        if (!response.ok) return onRevoked.current(response.status >= 500)
         timer = window.setTimeout(verify, 10000)
       } catch {
-        if (!controller.signal.aborted) onRevoked.current()
+        if (!controller.signal.aborted) onRevoked.current(true)
       }
     }
     timer = window.setTimeout(verify, 10000)

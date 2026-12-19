@@ -20,6 +20,9 @@ import {
   growthSummary,
   readProfile,
   editProfile,
+  feedbackAttachment,
+  feedbackSource,
+  submitFeedback,
   readAvatar,
 } from './scans.js'
 import {
@@ -88,6 +91,9 @@ for (const route of [
   growthSummary,
   readProfile,
   editProfile,
+  feedbackAttachment,
+  feedbackSource,
+  submitFeedback,
   readAvatar,
 ])
   api.openAPIRegistry.registerPath(route)

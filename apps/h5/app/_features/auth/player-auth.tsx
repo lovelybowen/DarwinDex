@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { AuthNotice } from './auth-notice'
 import { authApi } from './client'
@@ -17,19 +17,29 @@ export function PlayerAuth({
   tabs,
   english,
   onExpire,
+  scope: Scope,
   children,
 }: {
   tabs: ReturnType<typeof usePlayerTabs>
   english: boolean
   onExpire: () => void
+  scope: ComponentType<{
+    children: ReactNode
+    english: boolean
+    session?: components['schemas']['PlayerSession']
+    checking: boolean
+    retrySession?: () => void
+    signIn: () => void
+  }>
   children: (access: PlayerAccess) => ReactNode
 }) {
-  const { session, checking, unavailable, expire } = usePlayerSession()
+  const { session, checking, unavailable, expire, retry } = usePlayerSession()
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
   const busy = checking || signingOut
   useEffect(() => {
     if (unavailable) setError('unavailable')
+    else setError((current) => (current === 'unavailable' ? '' : current))
   }, [unavailable])
 
   const signIn = useCallback(() => {
@@ -57,14 +67,25 @@ export function PlayerAuth({
     }
   }
 
-  if (!session)
-    return <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
-
-  return children({
-    player: session.player,
-    signIn,
-    busy,
-    notice: <AuthNotice english={english} busy={busy} notice={error} />,
-    logout,
-  })
+  return (
+    <Scope
+      english={english}
+      session={session}
+      checking={checking}
+      retrySession={unavailable ? retry : undefined}
+      signIn={signIn}
+    >
+      {!session ? (
+        <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
+      ) : (
+        children({
+          player: session.player,
+          signIn,
+          busy,
+          notice: <AuthNotice english={english} busy={busy} notice={error} />,
+          logout,
+        })
+      )}
+    </Scope>
+  )
 }

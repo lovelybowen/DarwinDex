@@ -1,3 +1,4 @@
+import { feedbackRoutes } from './modules/feedback/index.js'
 import { authorizedTick, recoveryTick, type Recovery } from './recovery.js'
 import { adminLogin } from './admin.js'
 import { loginError } from '@darwindex/contracts/api/login'
@@ -47,6 +48,7 @@ export function createApp(
   })
   app.route('/', playerLogin(env.H5_ORIGIN, now))
   app.route('/', profileRoutes())
+  app.route('/', feedbackRoutes())
   app.route('/', collectionRoutes())
   app.route('/', growthRoutes(now))
   app.route('/', dexRoutes())

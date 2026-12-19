@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Dialog } from '../../_ui/dialog'
 import sheet from '../../_ui/card-sheet.module.css'
+import { useFeedback } from '../feedback'
 import { playerApi } from '../auth'
 import { announceProfileChange } from '../profile-data'
 import { useCollectedAccess } from './illustration'
@@ -20,10 +21,18 @@ type Props = {
 }
 
 export function CardActions({ card, art, english, playerId, signIn, back, select }: Props) {
-  const notifyDeletion = useCollectedAccess(playerId, card.id, back, signIn)
+  const feedback = useFeedback()
   const operation = useRef('')
-
   const [step, setStep] = useState<'closed' | 'menu' | 'confirm' | 'deleting' | 'failed'>('closed')
+  const notifyDeletion = useCollectedAccess(
+    playerId,
+    card.id,
+    (offline) => {
+      feedback.revoke(card.id, offline)
+      back()
+    },
+    signIn,
+  )
   const tr = (zh: string, en: string) => (english ? en : zh)
   const title = tr('卡片操作', 'Card actions')
   const label = tr('删除卡片', 'Delete card')
@@ -32,6 +41,13 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
   const busy = step === 'deleting'
   const name = card.identification.commonName[english ? 'en' : 'zh']
   const close = () => (step === 'failed' ? back() : setStep('closed'))
+
+  function summary() {
+    return { id: card.id, name, art, foundOn: card.foundOn, revoked: back }
+  }
+  useEffect(() => {
+    if (art && feedback.restore?.id === card.id) feedback.attach(summary())
+  }, [art, card.id, feedback.restore?.id])
 
   async function remove() {
     if (busy) return
@@ -100,7 +116,14 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
             </div>
             {menu ? (
               <>
-                <button className={s.option} type="button" disabled>
+                <button
+                  className={s.option}
+                  type="button"
+                  onClick={() => {
+                    close()
+                    feedback.open(summary())
+                  }}
+                >
                   {tr('反馈', 'Feedback')}
                 </button>
                 <button
