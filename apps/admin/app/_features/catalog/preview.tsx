@@ -63,12 +63,13 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
   const { decision, blockers } = result
   const distinct = new Set(Object.values(samples).filter(Boolean)).size === 4
   const card = surface === 'card'
-  const approved = result.current && decision?.outcome === 'approve' && !blockers.length
+  const previousFocus = useRef<HTMLElement | null>(null)
   const complete =
     seen.length === 6 && distinct && !!reference.trim() && Object.values(checks).every(Boolean)
   const key = surface + language
   const request = useRef<{ input: string; id: string }>(null)
   function submit(outcome: Decision['outcome']) {
+    previousFocus.current = document.activeElement as HTMLElement
     const input = JSON.stringify({ outcome, checks, samples, reference, revision: result.revision })
     if (request.current?.input !== input) request.current = { input, id: crypto.randomUUID() }
     editing.review(
@@ -97,7 +98,14 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
     setSurface(surface)
     window.scrollTo(0, 0)
   }
-  const close = () => setDialog(undefined)
+  function openLanguage() {
+    previousFocus.current = document.activeElement as HTMLElement
+    setDialog('language')
+  }
+  function close() {
+    setDialog(undefined)
+    requestAnimationFrame(() => previousFocus.current?.focus())
+  }
   const edit = (
     <button className={css.secondary} disabled={busy} onClick={back}>
       {t('Edit draft', '编辑草稿')}
@@ -114,7 +122,7 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
           </small>
         </div>
         <div className={css.actions}>
-          <button className={css.secondary} onClick={() => setDialog('language')}>
+          <button className={css.secondary} onClick={openLanguage}>
             {language === 'en' ? 'English' : '简体中文'} ▾
           </button>
           {!card && (
@@ -158,18 +166,31 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
               <section>
                 <h2>
                   {t('Human review', '人工审核')} ·{' '}
-                  {approved ? t('Complete', '已通过') : t('Check each item', '请逐项核对')}
+                  {decision ? t('New review', '再次核对') : t('Check each item', '请逐项核对')}
                 </h2>
                 {decision && (
-                  <div className="note" role="status">
-                    {!result.current && t('Earlier version · ', '旧版 · ')}
-                    {decision.outcome === 'approve'
-                      ? t('Approved', '审核通过')
-                      : decision.outcome === 'misissued'
-                        ? t('Wrong card recorded', '已记录误发')
-                        : t('Returned for edits', '已退回修改')}{' '}
-                    · {decision.reference}
-                  </div>
+                  <details className={s.record}>
+                    <summary>
+                      {t('Last decision', '上次结论')} · {t('Draft', '草稿')} {decision.version} ·{' '}
+                      {!result.current && t('Earlier version · ', '旧版 · ')}
+                      {decision.outcome === 'approve'
+                        ? t('Approved', '审核通过')
+                        : decision.outcome === 'misissued'
+                          ? t('Wrong card recorded', '已记录误发')
+                          : t('Returned for edits', '已退回修改')}{' '}
+                      · {decision.reference}
+                    </summary>
+                    <div className={css.lines}>
+                      {(Object.keys(rows) as (keyof typeof rows)[]).map((k) => (
+                        <div key={k}>
+                          {k === 'scores' ? t('Facts, clues and scores', '小知识、线索与数值') : rows[k]}
+                          <b>
+                            {decision.checks[k] ? t('Verified', '已核实') : t('Not verified', '未核实')}
+                          </b>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
                 )}
                 {result.retest && (
                   <div className="note warn">
@@ -313,7 +334,7 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
                   </div>
                   <div>
                     {t('Simplified Chinese', '简体中文')}
-                    <button className={s.link} onClick={() => setDialog('language')}>
+                    <button className={s.link} onClick={openLanguage}>
                       {t('Review translation', '核对翻译')}
                     </button>
                   </div>
@@ -364,24 +385,46 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
               {(['en', 'zh'] as const).map((code) => (
                 <button
                   key={code}
-                  className={css.choice}
+                  className={s.language}
                   aria-pressed={language === code}
                   onClick={() => {
                     setLanguage(code)
                     close()
                   }}
                 >
-                  {code === 'en' ? 'English' : t('Simplified Chinese', '简体中文')}
+                  <span>{code === 'en' ? 'English' : t('Simplified Chinese', '简体中文')}</span>
+                  <b>
+                    {[
+                      content.name,
+                      content.trait,
+                      content.introduction,
+                      ...content.facts,
+                      ...content.clues,
+                    ].some((item) => !item[code].trim())
+                      ? t('Translation missing', '资料不全')
+                      : seen.includes(surface + code)
+                        ? t('Preview available', '已有预览')
+                        : t('Check translation', '核对翻译')}
+                  </b>
                 </button>
               ))}
-              {t('Verify layout and glyphs in both languages.', '请核对两种语言的排版和字形。')}
+              <small>
+                {t(
+                  'Review the translated fields in the editor. Verify layout and glyphs in both languages.',
+                  '请在草稿中核对翻译，检查两种语言的排版和字形。',
+                )}
+              </small>
             </>
           )}
           <div className={css.actions}>
             <button className={css.secondary} data-cancel onClick={close}>
               {t('Back', '返回')}
             </button>
-            {dialog === 'language' && edit}
+            {dialog === 'language' && (
+              <button className={primary} disabled={busy} onClick={back}>
+                {t('Edit translations', '编辑翻译')}
+              </button>
+            )}
           </div>
         </Modal>
       )}

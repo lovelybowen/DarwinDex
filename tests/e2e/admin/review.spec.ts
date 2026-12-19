@@ -156,7 +156,10 @@ test('species review requires independent samples and six bilingual previews wit
     await button('Share PNG').click()
     await expect(page.locator('canvas')).toHaveAttribute('height', '1600')
     await button('Review translation').click()
+    await expect(page.getByRole('dialog')).toContainText('Check translation')
+    await expect(button('Edit translations')).toBeVisible()
     await page.getByRole('dialog').getByText('Simplified Chinese').click()
+    await expect(button('Review translation')).toBeFocused()
     await expect(page.locator('canvas')).toHaveAttribute('width', '1200')
     await button('Dex tile').click()
     await expect(page.locator('article').first()).toContainText(name.zh)
@@ -185,7 +188,7 @@ test('species review requires independent samples and six bilingual previews wit
     ).toBe('0')
     const confirmed = (await read()).decision
     const { range } = await import('../../helpers/map')
-    await post('/assets', {
+    const attach = {
       version: 2,
       action: 'range',
       verified: true,
@@ -201,7 +204,8 @@ test('species review requires independent samples and six bilingual previews wit
         ...range,
         properties: { ...range.properties, precision: { zh: '□', en: 'Approximate' } },
       }),
-    })
+    }
+    await post('/assets', attach)
     const next = { ...confirmed, revision: 2, assets: 3, requestId: randomUUID() }
     expect((await post('/review', next)).blockers).toContain('glyphs')
     expect(await post('/review', confirmed)).toMatchObject({
@@ -222,6 +226,33 @@ test('species review requires independent samples and six bilingual previews wit
       receipt: wrong,
       decision: { outcome: 'approve' },
     })
+    await post('/assets', { ...attach, version: 4, geojson: JSON.stringify(range) })
+    await page.route(
+      url + '/assets',
+      async (route) => {
+        const response = await route.fetch()
+        const state = await response.json()
+        state.distribution.geojson = null
+        await route.fulfill({ response, json: state })
+      },
+      { times: 1 },
+    )
+    await page.reload()
+    await button('Species').click()
+    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await button('Preview').click()
+    await expect(page.getByText('Map unavailable. Reopen the draft or hide the map.')).toBeVisible()
+    await expect(page.getByText('0/6', { exact: true })).toBeVisible()
+    await expect(button('Review release')).toBeDisabled()
+    await page.reload()
+    await button('Species').click()
+    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await button('Preview').click()
+    await expect(page.getByText('Fixture atlas · Predicted overview')).toBeVisible()
+    await expect(page.getByText('Human review · New review')).toBeVisible()
+    await page.locator('summary').filter({ hasText: 'Last decision' }).click()
+    await expect(page.locator('details').getByText('Verified', { exact: true })).toHaveCount(8)
+    await expect(page.getByText('1/6', { exact: true })).toBeVisible()
   } finally {
     localSql(
       `delete from public.catalog_reviews where species_id=:'id';

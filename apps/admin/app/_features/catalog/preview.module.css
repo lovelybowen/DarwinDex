@@ -167,3 +167,26 @@
 .panel span:lang(zh) {
   font: var(--body-zh);
 }
+
+.language {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--inset);
+  min-height: var(--tap-min);
+  color: var(--muted);
+  border-bottom: 1px solid var(--raised);
+  text-align: left;
+}
+.language b {
+  color: var(--ink);
+  text-align: right;
+}
+.language[aria-pressed='true'] {
+  color: var(--primary-top);
+}
+.record summary {
+  cursor: pointer;
+  color: var(--info);
+  padding: 12px 0;
+}

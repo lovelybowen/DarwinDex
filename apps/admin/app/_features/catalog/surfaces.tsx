@@ -46,6 +46,7 @@ export function SurfaceView({
   const art = selected?.illustration && 'data:image/png;base64,' + selected.illustration
   const silhouette = selected?.silhouette && 'data:image/png;base64,' + selected.silhouette
   const geo = distribution?.geojson && JSON.parse(distribution.geojson)
+  const unavailable = surface === 'card' && distribution && !geo
   const data: Poster | undefined =
     art && rarity && stats.every((v) => v !== null)
       ? {
@@ -74,7 +75,7 @@ export function SurfaceView({
   useEffect(() => {
     let active = true
     async function render() {
-      if (!data || !silhouette) return
+      if (!data || !silhouette || unavailable) return
       if (surface === 'share') {
         const canvas = await drawPoster(data)
         if (active) poster.current?.replaceChildren(canvas)
@@ -111,6 +112,15 @@ export function SurfaceView({
   }, [])
   if (!data || !silhouette)
     return <p>{t('Select artwork, tier and all six scores.', '请选择素材、档位并填写六项属性。')}</p>
+  if (unavailable)
+    return (
+      <p role="alert">
+        {t(
+          'Map unavailable. Reopen the draft or hide the map.',
+          '分布地图无法读取，请重新打开草稿或隐藏地图。',
+        )}
+      </p>
+    )
   if (failed)
     return (
       <p role="alert">
