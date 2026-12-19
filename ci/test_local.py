@@ -194,6 +194,25 @@ if [[ $1 == status && -f dirty ]]; then echo '?? dirty'; fi''')
             for name in ("build -w @darwindex/www", "build -w @darwindex/h5", "e2e"):
                 self.assertEqual(f"run {name}" in result.stdout, part == "browser")
 
+    def test_website_job_waits_for_both_checks_before_the_next_stage(self):
+        self.stub("node", "exit 0")
+        self.stub_browser()
+        self.stub("npm", '''echo "$*"
+if [[ $* == "$FAIL" ]]; then exit 17; fi''')
+        for part, commands, next_stage in [
+            ("build", ["run lint", "run typecheck"], "run build:storybook"),
+            ("browser", ["run build -w @darwindex/www", "run build -w @darwindex/h5"], "run e2e"),
+        ]:
+            for failure in commands:
+                with self.subTest(part=part, failure=failure):
+                    result = subprocess.run(["bash", "ci/application.sh", "www", part], cwd=self.root,
+                                            env={"PATH": "/usr/bin:/bin", "FAIL": failure},
+                                            text=True, capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 17, result.stderr)
+                    for command in commands:
+                        self.assertEqual(result.stdout.splitlines().count(command), 1)
+                    self.assertNotIn(next_stage, result.stdout)
+
 
 class LocalTierTests(unittest.TestCase):
     def setUp(self):

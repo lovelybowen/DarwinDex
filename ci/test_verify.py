@@ -282,6 +282,46 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
         self.assertEqual(self.preview("apps/admin/app/layout.tsx")["suggested"], "application")
 
+    def test_website_style_and_player_links_keep_both_builds_and_entry_evidence(self):
+        for path in ("apps/www/app/home.module.css", "apps/www/app/page.tsx"):
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview(path)
+                self.assertEqual(plan["required"], "www")
+                self.assertEqual(set(plan["checks"]), {"build", "browser"})
+                browser = plan["checks"]["browser"]
+                self.assertCountEqual(browser["phases"], ["Website build", "H5 build", "Browser tests"])
+                self.assertEqual(browser["count"], 6)
+                self.assertEqual(len(browser["screens"]), 6)
+                self.assertTrue(all(name.startswith("W101-") for name in browser["screens"]))
+
+    def test_website_with_shared_or_unmapped_inputs_retains_all_consumers(self):
+        for path in ("packages/design/fonts/PressStart2P-Regular.ttf", "packages/design/tokens.css",
+                     "packages/design/language.ts", "packages/ui/action.module.css",
+                     "apps/h5/app/page.tsx", "tests/e2e/www/new.spec.ts"):
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview("apps/www/app/home.module.css", path)
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+                self.assertEqual(plan["checks"], evidence.checks("application"))
+
+    def test_moving_or_deleting_the_website_suite_keeps_the_old_path(self):
+        spec = Path("tests/website.spec.ts")
+        self.write(spec)
+        self.base = os.environ["BASE_SHA"] = self.commit("registered website suite")
+        for move in (False, True):
+            with self.subTest(move=move):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                if move:
+                    target = Path("tests/e2e/www/website.spec.ts")
+                    target.parent.mkdir(parents=True)
+                    spec.rename(target)
+                else:
+                    spec.unlink()
+                plan = self.preview()
+                self.assertIn([str(spec), "application", "deleted or moved source"], plan["reasons"])
+                self.assertEqual(plan["required"], "application")
+
     def test_deletion_and_move_retain_source(self):
         Path("apps/www/app/site.css").rename("docs/site.md")
         plan = self.preview()

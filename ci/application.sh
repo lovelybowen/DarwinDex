@@ -108,8 +108,15 @@ prefetch() {
 }
 
 static_checks() {
-  timed "Lint" npm run lint
+  local lint_pid=
+  if [[ $profile == www && $part == build ]]; then
+    timed "Lint" npm run lint &
+    lint_pid=$!
+  else
+    timed "Lint" npm run lint
+  fi
   timed "Types" npm run typecheck
+  if [[ -n $lint_pid ]]; then wait "$lint_pid"; fi
   timed "Storybook build" npm run build:storybook
 }
 
@@ -188,10 +195,16 @@ if [[ $profile != www ]]; then
     wait "$prefetch_pid" || echo "Optional image prefetch missed; service startup succeeded."
   fi
 fi
-if [[ -n ${build_pid:-} ]]; then wait "$build_pid"; fi
+if [[ -n ${build_pid:-} ]]; then
+  if [[ $part == browser && $suite == www ]]; then
+    timed "H5 build" npm run build -w @darwindex/h5 &
+    h5_pid=$!
+  fi
+  wait "$build_pid"
+fi
 # H5 needs the isolated anon key for guest regressions. Website tests intercept
 # player requests and only need the local H5 build for language sharing.
-if [[ -n ${build_pid:-} && $suite != admin && $suite != camera ]]; then
+if [[ -n ${build_pid:-} && -z ${h5_pid:-} && $suite != admin && $suite != camera ]]; then
   timed "H5 build" npm run build -w @darwindex/h5 &
   h5_pid=$!
 fi

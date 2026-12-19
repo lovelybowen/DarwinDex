@@ -178,6 +178,8 @@ def check_results(profile, node, browser, phases, part="all"):
         required = required_phases(profile, part)
         # Startup and app builds overlap. Chromium installation also runs in parallel.
         names = [row["name"] for row in phases if row["name"] != "Chromium"]
+        if profile == "www" and part == "build" and names[1:3] == ["Types", "Lint"]:
+            names[1:3] = ["Lint", "Types"]
         if sorted(names) != sorted(required) or (not suite and names != required):
             missing.append("test phases or order")
         if suite and names[-1:] != ["Browser tests"]:
