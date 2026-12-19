@@ -1,0 +1,90 @@
+.left {
+  display: block;
+  padding: 5px 0;
+  color: var(--primary-top);
+  font: var(--heading-en);
+  font-size: 1.375rem;
+}
+.left:lang(zh) {
+  font: var(--action-zh);
+}
+.detail {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 0;
+}
+.detail + .detail {
+  border-top: 1px solid var(--raised);
+}
+.detail span,
+.totals strong {
+  color: var(--gold);
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  text-align: center;
+}
+.totals > div {
+  padding: 6px 4px;
+}
+.totals:lang(en) {
+  font: var(--caption-en);
+}
+.totals strong {
+  display: block;
+  font: var(--heading-en);
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.title {
+  margin: 0 0 10px;
+  font: var(--action-zh);
+}
+.title:lang(en),
+.cards strong:lang(en) {
+  font: var(--section-en);
+}
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--compact);
+  color: var(--info);
+}
+.cards span {
+  width: 66px;
+  height: 66px;
+  border: var(--outline);
+  border-radius: var(--key);
+  overflow: hidden;
+}
+.cards :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cards > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cards strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: var(--gap);
+}
+.info {
+  color: var(--muted);
+}
+.info:lang(en) {
+  font: var(--caption-en);
+  line-height: 1.15;
+}
+.retry {
+  min-height: var(--tap-min);
+  color: var(--info);
+}

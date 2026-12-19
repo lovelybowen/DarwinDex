@@ -268,6 +268,25 @@ test('daily grants replay only for the same administrator and preview, expire an
     }),
     '5',
   )
+  const recipient = player()
+  const preview = await recipient.scanner()
+  const grantThree = {
+    ...first,
+    requestId: randomUUID(),
+    before: 5,
+    quantity: 3,
+    resetAt: preview.resetAt,
+  }
+  assert.equal((await send(grantThree, recipient.id)).status, 200)
+  assert.equal((await recipient.scanner()).remaining, 8)
+  const card = await readyCard(recipient)
+  await card.save()
+  assert.equal((await recipient.scanner()).remaining, 7)
+  assert.partialDeepStrictEqual(await (await recipient.request('growth')).json(), {
+    dailyRemaining: 4,
+    extraRemaining: 3,
+    today: { scans: 1, used: 1, returned: 0, cards: 1 },
+  })
   const limit = localSql('select daily_limit_micros from public.scan_policy')
   t.after(() => {
     localSql("update public.scan_policy set daily_limit_micros=:'limit'", { limit })

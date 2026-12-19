@@ -390,6 +390,12 @@ for (const mode of ['free', 'extra', 'carryover'] as const)
         { id },
       )
       const state = await p.scanner()
+      assert.partialDeepStrictEqual((await (await p.request('growth')).json()).today, {
+        scans: mode === 'carryover' ? 0 : 1,
+        used: 0,
+        returned: 1,
+        cards: 0,
+      })
       assert.partialDeepStrictEqual(state, {
         active: null,
         resultId: id,
@@ -420,6 +426,7 @@ for (const mode of ['free', 'extra', 'carryover'] as const)
         p.id,
         createApp(undefined, () => Date.parse(state.resetAt)),
       )
+      assert.equal((await (await next.request('growth')).json()).today.returned, 0)
       assert.partialDeepStrictEqual(await next.scanner(), {
         remaining: 5,
         extraRemaining: 0,

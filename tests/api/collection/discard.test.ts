@@ -271,6 +271,7 @@ test('deleting a collected card removes only that holding and preserves its avat
   assert.equal((await remove(2, p, other.id)).status, 409)
   assert.partialDeepStrictEqual(await (await remove(1, p, other.id)).json(), { remaining: null })
   assert.partialDeepStrictEqual(await growth(p), {
+    today: { used: 2, cards: 0, discoveries: 1, xp: 60, thumbnails: [] },
     cards: 0,
     species: 0,
     totalXp: 60,

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
-import { useResetClock } from '../scan-balance'
+import { Exhausted } from '../profile'
+import { ScanDisplay } from '../scan-balance'
 import type { ScannerState, ScanOutcome } from './scan-client'
 import { ScanResult } from './scan-result'
 import { Handheld } from '../../_ui/handheld'
-import { PlayerNavigation, StatusDisplay } from '../../_ui/navigation'
+import { PlayerNavigation } from '../../_ui/navigation'
 import { Icon } from '../../_ui/icon'
 import { objectPosition, useCamera } from './camera'
 import form from '../../_ui/form.module.css'
@@ -19,6 +20,8 @@ export function Scanner({
   english,
   returning,
   navigate,
+  playerId,
+  signIn,
   stateInfo,
   saved,
   outcome,
@@ -27,15 +30,17 @@ export function Scanner({
   failed,
 }: Props & {
   saved?: string
+  playerId: string
+  signIn: () => void
   stateInfo: ScannerState
   outcome?: ScanOutcome
   dismiss: () => void
   capture: (video: HTMLVideoElement) => void
   failed: boolean
 }) {
-  const { restriction, remaining, allowance, extraRemaining } = stateInfo
+  const { restriction, remaining } = stateInfo
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { video, state, controls, actions, retry } = useCamera(!restriction && !outcome)
+  const { video, state, controls, actions, retry } = useCamera(remaining > 0 && !restriction && !outcome)
   const live = state === 'live'
   const opening = state === 'opening'
   const unsupported = state === 'unsupported'
@@ -98,14 +103,7 @@ export function Scanner({
       dex={() => leave('dex')}
       profile={() => leave('profile')}
     >
-      <StatusDisplay live large={remaining >= 100}>
-        {live && !online ? tr('已离线', 'OFFLINE') : tr('剩余次数', 'SCANS LEFT')}
-        <strong>
-          {extraRemaining > 0
-            ? tr(`${remaining} 次`, `${remaining} ${remaining === 1 ? 'SCAN' : 'SCANS'}`)
-            : `${remaining}/${allowance}`}
-        </strong>
-      </StatusDisplay>
+      <ScanDisplay english={english} balance={stateInfo} offline={live && !online} />
     </PlayerNavigation>
   )
   if (outcome)
@@ -118,20 +116,28 @@ export function Scanner({
         again={dismiss}
       />
     )
+  if (restriction === 'exhausted' || remaining === 0)
+    return (
+      <Exhausted
+        playerId={playerId}
+        signIn={signIn}
+        english={english}
+        navigation={navigation}
+        saved={success}
+        balance={stateInfo}
+      />
+    )
   if (restriction) {
-    const limit = restriction === 'exhausted'
     const paused = restriction === 'paused'
     return (
       <Handheld
         english={english}
-        blocked={!limit}
+        blocked
         secondary={navigation}
-        title={limit ? tr('今日扫描', 'TODAY’S SCANS') : tr('取景器', 'SCANNER')}
+        title={tr('取景器', 'SCANNER')}
         primary={
           <button data-key="main" type="button" disabled>
-            {limit ? (
-              tr('次数已用尽', 'NO SCANS LEFT')
-            ) : paused ? (
+            {paused ? (
               tr('已暂停', 'PAUSED')
             ) : (
               <span className={s.unavailable}>{tr('暂不可用', 'UNAVAILABLE')}</span>
@@ -141,48 +147,39 @@ export function Scanner({
       >
         <div className={form.form}>
           {success}
-          {limit ? (
-            <DailyLimit english={english} balance={stateInfo} />
-          ) : (
-            <div className={form.spot}>
-              <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
-                <path d="M5 1H15V3H17V5H19V15H17V17H15V19H5V17H3V15H1V5H3V3H5ZM9 4V11H15V9H11V4Z" />
-              </svg>
-              <h1>
-                {paused
-                  ? tr('扫描暂停', 'Scanning paused')
-                  : tr('已达平台每日上限', 'Daily capacity reached')}
-              </h1>
-              <p>
-                {paused
-                  ? tr(
-                      '平台暂时停止扫描，请稍后再试。',
-                      'Scanning is temporarily unavailable for everyone. Please try again later.',
-                    )
-                  : tr(
-                      '平台重置后可继续扫描。',
-                      'We’ve reached the platform’s daily limit. Scanning resumes after the platform reset.',
-                    )}
-              </p>
-            </div>
-          )}
-          <div className={s.info}>
-            {limit
-              ? tr(
-                  '重置后再来吧。你仍可查看图鉴和个人资料。',
-                  'Come back after the reset. Your Dex and Profile are always available.',
-                )
-              : paused
+          <div className={form.spot}>
+            <svg aria-hidden viewBox="0 0 20 20" fillRule="evenodd">
+              <path d="M5 1H15V3H17V5H19V15H17V17H15V19H5V17H3V15H1V5H3V3H5ZM9 4V11H15V9H11V4Z" />
+            </svg>
+            <h1>
+              {paused
+                ? tr('扫描暂停', 'Scanning paused')
+                : tr('已达平台每日上限', 'Daily capacity reached')}
+            </h1>
+            <p>
+              {paused
                 ? tr(
-                    '剩余次数不变，仍可查看图鉴和个人资料。',
-                    remaining === 1
-                      ? 'You still have 1 scan. You can still use your Dex and Profile.'
-                      : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
+                    '平台暂时停止扫描，请稍后再试。',
+                    'Scanning is temporarily unavailable for everyone. Please try again later.',
                   )
                 : tr(
-                    '新的扫描暂不受理，个人次数不变。',
-                    'Your personal balance has not changed. No new scan was accepted.',
+                    '平台重置后可继续扫描。',
+                    'We’ve reached the platform’s daily limit. Scanning resumes after the platform reset.',
                   )}
+            </p>
+          </div>
+          <div className={s.info}>
+            {paused
+              ? tr(
+                  '剩余次数不变，仍可查看图鉴和个人资料。',
+                  remaining === 1
+                    ? 'You still have 1 scan. You can still use your Dex and Profile.'
+                    : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
+                )
+              : tr(
+                  '新的扫描暂不受理，个人次数不变。',
+                  'Your personal balance has not changed. No new scan was accepted.',
+                )}
           </div>
         </div>
       </Handheld>
@@ -348,58 +345,5 @@ export function Scanner({
         </div>
       )}
     </Handheld>
-  )
-}
-
-function DailyLimit({ english, balance }: { english: boolean; balance: ScannerState }) {
-  const { used, resetAt, serverTime, allowance } = balance
-  const tr = (zh: string, en: string) => (english ? en : zh)
-  const time = useResetClock(resetAt, serverTime)
-  return (
-    <>
-      <section className={form.box}>
-        <h1 className={s.wait}>{tr('今日次数已用尽', 'All scans used')}</h1>
-        <strong className={s.left}>{tr('剩余 0 次', '0 scans left')}</strong>
-        <div className={s.detail}>
-          {tr('每日免费次数', 'Daily scans left')}
-          <span>0/{allowance}</span>
-        </div>
-        <div className={s.detail}>
-          {tr('当日补发次数', 'Extra scans left')}
-          <span>0</span>
-        </div>
-        <div className={s.detail}>
-          {tr('距离重置', 'Daily reset in')}
-          <span>{time}</span>
-        </div>
-      </section>
-      <div className={s.totals}>
-        <div className={form.box}>
-          <strong>{used ?? '—'}</strong>
-          {tr('已用次数', 'Scans used')}
-        </div>
-        <div className={form.box}>
-          <strong>—</strong>
-          {tr('已返还', 'Returned')}
-        </div>
-        <div className={form.box}>
-          <strong>—</strong>
-          {tr('获得经验', 'XP earned')}
-        </div>
-      </div>
-      <section className={form.box}>
-        <h2 className={s.wait}>{tr('今日收藏', 'Today’s collection')}</h2>
-        <p>
-          {balance.collectedToday === undefined
-            ? '—'
-            : balance.collectedToday === 0
-              ? tr('暂无收藏记录', 'No collections yet.')
-              : tr(
-                  balance.collectedToday + '\u00a0张卡',
-                  balance.collectedToday + (balance.collectedToday === 1 ? '\u00a0card' : '\u00a0cards'),
-                )}
-        </p>
-      </section>
-    </>
   )
 }

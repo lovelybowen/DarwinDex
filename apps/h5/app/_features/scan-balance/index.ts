@@ -47,6 +47,7 @@ export function useResetClock(resetAt: string, serverTime: string) {
   const [now, setNow] = useState(() => (serverTime ? Date.parse(serverTime) : Date.now()))
   useEffect(() => {
     const initial = serverTime ? Date.parse(serverTime) : Date.now()
+    setNow(initial)
     const start = performance.now()
     const timer = setInterval(() => setNow(initial + performance.now() - start), 1000)
     return () => clearInterval(timer)
@@ -57,3 +58,5 @@ export function useResetClock(resetAt: string, serverTime: string) {
     .join(':')
   return time
 }
+
+export { ScanDisplay } from './scan-display'
