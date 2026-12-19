@@ -1,3 +1,4 @@
+import { beforeReply } from '../../helpers/concurrency.js'
 import { collectedCard } from '../../fixtures/collection.js'
 import { privatePhotos } from '../../../apps/api/src/photos.js'
 import sharp from 'sharp'
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { localSql } from '../../fixtures/services.js'
 import { player, readyCard } from '../../fixtures/player.js'
-import { growth } from '../../helpers/player.js'
+import { growth, offlineTick } from '../../helpers/player.js'
 
 test('profile editing allows duplicate names and updates only the current owner and card credits', async () => {
   const p = player()
@@ -109,4 +110,72 @@ test('profile rare list uses the acquired tier of each individual even for a pau
     copies: 4,
   })
   assert.equal((await (await player().request('profile?section=rare')).json()).total, 0)
+})
+
+async function savedAvatar() {
+  const { p, id, save } = await readyCard()
+  await save()
+  const result = await p.request('profile', { avatar: { cardId: id } })
+  assert.equal(result.status, 200)
+  const { avatar } = await result.json()
+  const key = 'avatars/players/' + p.id + '/' + avatar.version
+  return {
+    p,
+    key,
+    read: async () => p.request('profile/avatar/' + avatar.version),
+    path: new URL(process.env.R2_BUCKET_URL + '/' + key).pathname,
+  }
+}
+
+test('avatar reads reject a session that changed players during storage access', async () => {
+  const { p, read, path } = await savedAvatar()
+  const other = player()
+  const response = await beforeReply(path, read, async () => {
+    localSql("update public.player_sessions set player_id=:'other' where player_id=:'owner'", {
+      owner: p.id,
+      other: other.id,
+    })
+  })
+  assert.equal(response.status, 401)
+  assert.deepEqual(await response.json(), { code: 'unauthorized', retryable: false })
+})
+
+test('avatar replacement invalidates an in-flight read and retries failed cleanup offline', async () => {
+  const { p, read, path, key } = await savedAvatar()
+  const response = await beforeReply(path, read, async () => {
+    const prior = process.env.R2_SECRET_ACCESS_KEY
+    try {
+      process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+      const replacement = await p.request('profile', { avatar: { official: 'fox' } })
+      assert.equal(replacement.status, 200)
+      assert.deepEqual((await replacement.json()).avatar, { official: 'fox' })
+    } finally {
+      process.env.R2_SECRET_ACCESS_KEY = prior
+    }
+  })
+  assert.equal(response.status, 404)
+  assert.deepEqual(await response.json(), { code: 'not_found', retryable: false })
+  assert.ok(await privatePhotos().find(key))
+  assert.equal((await read()).status, 404)
+  await offlineTick()
+  assert.equal(await privatePhotos().find(key), null)
+  assert.deepEqual((await (await p.request('profile')).json()).avatar, { official: 'fox' })
+})
+
+test('only profile lists collect expired cards before reading', async () => {
+  for (const section of ['cards', 'rare']) {
+    const { p, id } = await readyCard()
+    localSql(
+      "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now(),rarity='rare' where id=:'id'",
+      { id },
+    )
+    const collected = () =>
+      localSql("select count(*) from public.card_collections where card_id=:'id'", { id })
+    assert.equal((await p.request('profile')).status, 200)
+    assert.equal(collected(), '0')
+    const list = await p.request('profile?section=' + section)
+    assert.equal(list.status, 200)
+    assert.partialDeepStrictEqual(await list.json(), { total: 1, cards: [{ id }] })
+    assert.equal(collected(), '1')
+  }
 })
