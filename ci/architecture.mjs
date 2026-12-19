@@ -16,7 +16,6 @@ function boundary(from, to, name, exported) {
     return 'cross-app'
   if (/^@darwindex\/(api|admin|h5|www)(\/|$)/.test(name)) return 'cross-app'
   if (/^(?:tools|ci|tests)\//.test(to) && !from.startsWith('tools/')) return 'development-only'
-  // During migration flat page code and CSS still own business behaviour.
   if (frontendShared.test(from)) {
     if (to.startsWith(owner + '/app/') && !frontendShared.test(to) && /\.(?:[cm]?[jt]sx?|css)$/.test(to))
       return 'shared-business'

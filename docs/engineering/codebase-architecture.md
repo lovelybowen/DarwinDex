@@ -2,7 +2,7 @@
 
 [前端目录](frontend-architecture.md) · [UI 复用与 Storybook](ui-development.md) · [后端职责](backend-architecture.md) · [ADR 0016](../adr/0016-codebase-architecture.md) · [任务与验收](darwindex-1.0-acceptance.md#architecture)
 
-**适用范围**　[1.0 技术方案](darwindex-1.0-architecture.md#apps)规定运行与数据责任。这里规定代码放在哪里、由谁修改和怎样验证。目录、检查和示例分批迁移，进度查[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161)。
+**适用范围**　[1.0 技术方案](darwindex-1.0-architecture.md#apps)规定运行与数据责任。这里规定代码放在哪里、由谁修改和怎样验证。目录、检查和示例的迁移记录见[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161)。
 
 ## 先找已有实现
 
@@ -28,7 +28,7 @@
 
 ## 检查与预警
 
-在仓库根目录执行 `BASE_SHA=$(git rev-parse origin/master) npm run lint`。所有非空[应用检查范围](../../ci/verify.py)都运行 [ESLint](../../eslint.config.mjs)、[正反例](../../ci/architecture.test.mjs)与[依赖检查](../../ci/check-architecture.mjs)。单独复查依赖和行数可用 `BASE_SHA=$(git rev-parse origin/master) node ci/check-architecture.mjs`。
+在仓库根目录执行 `npm run lint`。所有非空[应用检查范围](../../ci/verify.py)都运行 [ESLint](../../eslint.config.mjs)、[正反例](../../ci/architecture.test.mjs)与[依赖检查](../../ci/check-architecture.mjs)。单独复查依赖和行数可用 `node ci/check-architecture.mjs`。
 
 | 要检查的行为 | 执行方式与验收 |
 | --- | --- |
@@ -39,7 +39,7 @@
 
 [路径解析](../../ci/dependencies.mjs)覆盖 apps、packages 和 tools 下的静态导入、转导出、字面量动态导入、require、资源 URL 和 CSS 引用。按最近的 tsconfig 解析别名。跨业务从目录的 `index.ts` 或 `index.tsx` 进入，跨包使用包名及其 `exports`，例如 `@darwindex/design/language`。开发示例可以使用应用公开组件，应用和共享包不能反向依赖工具。运行时拼接的路径、构建器专用映射和业务数据归属仍由评审核对。
 
-[存量清单](../../ci/architecture-exceptions.json)每项以规则、来源、目标为键，值为承接任务。移除引用时同步删掉对应记录，最后保留空对象。CI 拒绝未登记的违规、失效记录和相对目标分支新增的记录，恢复已删除的引用和旧记录也会失败。禁止批量刷新或按目录放行。
+[迁移例外清单](../../ci/architecture-exceptions.json)必须保持空对象 `{}`。本地与 CI 直接检查当前源码。越界依赖、循环引用或恢复任何例外记录都会导致检查失败，无需指定基准提交。
 
 **规模仅提示评审**　React 界面文件超过 300 行、Hook 超过 150 行、后端业务文件超过 300 行、CSS 超过 400 行、单个测试文件超过 500 行时，检查是否包含多项独立职责或重复逻辑。生成物、数据库迁移和合理的大型数据定义单独处理。纯数据可用 `*.data.ts`，仍检查其依赖。禁止单凭行数拒绝合入或机械拆分。
 

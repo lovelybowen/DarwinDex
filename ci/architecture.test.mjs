@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -171,45 +171,33 @@ test('size warnings start one line above each limit, ignoring generated output, 
   ])
 })
 
-test('CI rejects new or stale exceptions and cannot reinstate a deleted edge even with its old record', (t) => {
+test('the CLI rejects forbidden dependencies even with their old record and only warns on size', (t) => {
   const source = 'apps/admin/app/style.css'
   const file = 'ci/architecture-exceptions.json'
-  const css = "@import '../../h5/app/global.css';"
-  const record = '{"cross-app apps/admin/app/style.css apps/h5/app/global.css":"#165"}'
   const { root, write } = project(t, {
-    [source]: css,
+    [source]: "@import '../../h5/app/global.css';",
     'apps/h5/app/global.css': '',
-    [file]: record,
+    [file]: '{}',
   })
-  const git = (...args) => execFileSync('git', args, { cwd: root })
-  git('init', '-q')
-  function commit() {
-    git('add', '.')
-    git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-qm', 'baseline')
-  }
   function check(status, message) {
     const result = spawnSync(process.execPath, [join(import.meta.dirname, 'check-architecture.mjs')], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, BASE_SHA: 'HEAD' },
     })
     assert.equal(result.status, status, result.stderr)
     assert.match(result.stderr, message)
   }
-  commit()
-  check(0, /^$/)
-  write(source, '')
-  check(1, /stale.*global.css/)
-  write(file, '{}')
-  check(0, /^$/)
-  commit()
-  write(source, css)
   check(1, /cross-app.*global.css/)
-  write(file, record)
-  check(1, /new exception.*global.css/)
+  write(file, '{"cross-app apps/admin/app/style.css apps/h5/app/global.css":"#165"}')
+  check(1, /cross-app.*global.css/)
+  write(source, '')
+  check(1, /exceptions must be empty/)
+  write(file, '{}')
+  write(source, '\n'.repeat(401))
+  check(0, /Review size: apps\/admin\/app\/style.css 401\/400/)
 })
 
-test('shared UI stays independent during migration, including flat sources, styles and contracts', (t) => {
+test('shared UI stays independent of page sources, styles and contracts', (t) => {
   const { root } = project(t, {
     'apps/h5/app/_ui/view.tsx':
       "import '../_lib/i18n'; import '../scan-flow'; import '../scanner.module.css'; import '@darwindex/contracts/player'",
