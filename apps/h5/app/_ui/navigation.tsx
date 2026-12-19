@@ -97,13 +97,20 @@ export function CardNavigation({
   unread,
   dex,
   children,
+  share,
   shareDescriptionId,
-}: Navigation & { shareDescriptionId: string }) {
+}: Navigation & { share?: () => void; shareDescriptionId?: string }) {
   return (
     <ControlPanel>
       <DexKey english={english} unread={unread} dex={dex} />
       {children}
-      <button type="button" data-key="side" disabled aria-describedby={shareDescriptionId}>
+      <button
+        type="button"
+        data-key="side"
+        onClick={share}
+        disabled={!share}
+        aria-describedby={shareDescriptionId}
+      >
         <Icon name="share" />
         {english ? 'SHARE' : '分享'}
       </button>

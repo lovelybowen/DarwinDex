@@ -1,3 +1,6 @@
+import { Icon } from '../../_ui/icon'
+import { axes, overall } from './stats'
+import { PosterDialog, type PosterAction } from './poster-dialog'
 import { SpeciesMap } from './species-map'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
@@ -14,8 +17,7 @@ export type PendingSlot = { id: string; instanceId: string }
 type PhotoAccess = { playerId: string; signIn: () => void; pending?: PendingSlot }
 
 function Radar({ stats }: { stats: number[] }) {
-  const axes = ['HP', 'PWR', 'DEF', 'MOB', 'INT', 'STL']
-  const ovr = Math.round(stats.reduce((sum, n) => sum + n, 0) / 6)
+  const ovr = overall(stats)
   function point(i: number, r: number) {
     const angle = (i * Math.PI) / 3
     return [70 + Math.sin(angle) * r, 65 - Math.cos(angle) * r] as const
@@ -59,16 +61,11 @@ function Radar({ stats }: { stats: number[] }) {
   )
 }
 
-export function CardIcon({
-  kind,
-}: {
-  kind: 'art' | 'camera' | 'save' | 'back' | 'card' | 'discard' | 'bulb'
-}) {
+export function CardIcon({ kind }: { kind: 'art' | 'camera' | 'save' | 'card' | 'discard' | 'bulb' }) {
   const paths = {
     art: 'M8 1h4v5h3v2h4v4h-4v2h-3v5H8v-5H5v-2H1V8h4V6h3z',
     camera: 'M2 5h5V3h6v2h5v12H2zM6 8v6h8V8z',
     save: 'M2 2h13v2h2v2h2v12H2zM6 3v5h8V3zM6 12v5h9v-5z',
-    back: 'M8 2h3v5h8v6h-8v5H8v-2H6v-2H4v-2H2V8h2V6h2V4h2z',
     card: 'M3 1h14v18H3zM5 3v9h10V3zM5 14v2h10v-2z',
     discard: 'M2 2h4v3h3v3h2V5h3V2h4v4h-3v3h-2v2h2v3h3v4h-4v-3h-3v-3H9v3H6v3H2v-4h3v-3h2V9H5V6H2z',
     bulb: 'M7 2h6v2h2v2h2v5h-2v2h-2v2H7v-2H5v-2H3V6h2V4h2zM7 17h6v2H7zM0 6h2v2H0zM18 6h2v2h-2zM9 0h2v1H9z',
@@ -96,6 +93,7 @@ export function CardContent({
   pending,
   copies,
   onIllustrated,
+  poster,
 }: {
   card: Card | components['schemas']['DexCard']
   english: boolean
@@ -103,6 +101,7 @@ export function CardContent({
   art: string | undefined
   copies?: number
   onIllustrated?: () => void
+  poster?: PosterAction
 } & PhotoAccess) {
   const { data: credit } = useProfile({ playerId, signIn }, { initial: false })
   const lang = english ? 'en' : 'zh'
@@ -189,12 +188,25 @@ export function CardContent({
             {count && <span className={s.count}>{count}</span>}
           </div>
         </article>
-        <p id="pending-actions" className={s.note}>
-          {copies
-            ? tr('分享暂不可用。', 'Sharing is unavailable.')
-            : tr('卡面预览暂不可用。', 'Card preview is unavailable.')}
-        </p>
       </div>
+      {poster && art && (
+        <PosterDialog
+          key={poster.mode === 'preview' ? nickname : card.id}
+          action={poster}
+          data={{
+            english,
+            art,
+            name,
+            scientificName: identification.scientificName,
+            tier: card.rarity,
+            stats: card.stats,
+            traits,
+            fact: card.fact[lang],
+            nickname,
+            date,
+          }}
+        />
+      )}
       <dialog
         className={panel === 'guide' ? s.modal : s.viewer}
         ref={dialog}
@@ -234,7 +246,7 @@ export function CardContent({
               }
               primary={
                 <button data-key="neutral" onClick={close}>
-                  <CardIcon kind="back" />
+                  <Icon name="back" />
                   {tr('返回卡片', 'BACK TO CARD')}
                 </button>
               }

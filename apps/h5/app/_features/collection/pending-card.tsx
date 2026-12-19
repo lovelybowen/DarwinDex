@@ -55,6 +55,7 @@ export function PendingCard({
   const [submitting, setSubmitting] = useState(false)
   const [failed, setFailed] = useState<CardAction>()
   const [confirming, setConfirming] = useState(false)
+  const [poster, setPoster] = useState<'preview' | 'share'>()
   const left = useCountdown(view)
   const blocked = submitting || !left
   const [copies, setCopies] = useState<number>()
@@ -99,7 +100,12 @@ export function PendingCard({
       title={title}
       secondary={
         copies ? (
-          <CardNavigation shareDescriptionId="pending-actions" english={english} unread dex={dex}>
+          <CardNavigation
+            share={art ? () => setPoster('share') : undefined}
+            english={english}
+            unread
+            dex={dex}
+          >
             <StatusDisplay>
               {name}
               <strong>{tr(copies + '\u00a0张卡', copies + (copies === 1 ? ' CARD' : ' CARDS'))}</strong>
@@ -108,7 +114,12 @@ export function PendingCard({
         ) : (
           <>
             <ControlPanel>
-              <button data-key="side" disabled aria-describedby="pending-actions">
+              <button
+                data-key="side"
+                disabled={!art || blocked}
+                onClick={() => setPoster('preview')}
+                aria-haspopup="dialog"
+              >
                 <Icon kind="card" />
                 {tr('卡面', 'CARD')}
               </button>
@@ -161,6 +172,13 @@ export function PendingCard({
         signIn={signIn}
         pending={view.slot}
         copies={copies}
+        poster={
+          poster && {
+            mode: poster,
+            close: () => setPoster(undefined),
+            countdown: !copies && <Countdown preview left={left} english={english} />,
+          }
+        }
       />
       {confirming && !copies && (
         <DiscardDialog

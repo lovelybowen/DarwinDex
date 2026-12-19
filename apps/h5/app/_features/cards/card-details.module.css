@@ -87,8 +87,7 @@
 }
 .traits:lang(en),
 .page button.fact:lang(en),
-.credit:lang(en),
-.note:lang(en) {
+.credit:lang(en) {
   font: var(--caption-en);
 }
 .page .traits svg:first-child {
@@ -137,10 +136,6 @@
   border-top: 1px solid var(--raised);
   padding-top: 12px;
   line-height: 1.4;
-}
-.note {
-  color: var(--muted);
-  margin: 16px 0 0;
 }
 .viewer,
 .modal {

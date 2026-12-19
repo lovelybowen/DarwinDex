@@ -164,3 +164,40 @@ test('card details release the visible original when a foreground permission che
     )
     .toBe(false)
 })
+
+test(
+  'pending poster zooms without sharing and stays open through automatic collection',
+  mock,
+  async ({ page }) => {
+    const { cardId, writes } = await pendingCard(page)
+    await page.route('**/v1/player/cards/' + cardId + '?*', (r) =>
+      r.fulfill({
+        json: {
+          id: cardId,
+          original: false,
+          status: 'collected',
+          currentCopies: 1,
+          receipt: { copies: 1, method: 'automatic' },
+        },
+      }),
+    )
+    await page.getByRole('button', { name: 'CARD', exact: true }).click()
+    const modal = page.getByRole('dialog')
+    await expect(modal.locator('canvas')).toBeVisible()
+    await expect(modal.getByRole('button', { name: /SHARE|SAVE IMAGE/ })).toHaveCount(0)
+    await page.setViewportSize({ width: 640, height: 320 })
+    const zoom = modal.getByRole('button', { name: 'Zoom in' })
+    await expect(modal.getByText('AUTO-SAVE IN')).toBeVisible()
+    const width = await zoom.evaluate((el) => el.clientWidth)
+    await zoom.click()
+    const reset = modal.getByRole('button', { name: 'Reset zoom' })
+    expect(await reset.evaluate((el) => el.clientWidth)).toBeGreaterThan(width)
+    await reset.click()
+    await page.clock.fastForward(56000)
+    await expect(modal.getByText(/AUTO-SAVE|Checking collection/)).toHaveCount(0)
+    await expect(modal.locator('canvas')).toBeVisible()
+    await modal.getByText('BACK TO CARD').click()
+    await expect(page.getByRole('button', { name: 'SHARE' })).toBeEnabled()
+    expect(writes).toEqual([])
+  },
+)

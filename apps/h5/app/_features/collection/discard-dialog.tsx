@@ -1,3 +1,4 @@
+import sheet from '../../_ui/card-sheet.module.css'
 import { useEffect, useRef } from 'react'
 import { Countdown } from './countdown'
 import s from './discard-dialog.module.css'
@@ -46,7 +47,7 @@ export function DiscardDialog({
   return (
     <dialog
       ref={dialog}
-      className={s.sheet}
+      className={sheet.sheet}
       aria-labelledby="discard-title"
       aria-describedby="consequences no-return"
       onCancel={(event) => {
@@ -54,7 +55,7 @@ export function DiscardDialog({
         back()
       }}
     >
-      <div className={s.summary}>
+      <div className={sheet.summary}>
         <img src={art} alt="" />
         <div>
           <b>{name}</b>
@@ -77,7 +78,7 @@ export function DiscardDialog({
           {tr('丢弃未确认，请联网后重试。', 'Discard not confirmed. Reconnect and retry.')}
         </p>
       )}
-      <button ref={keep} type="button" className={s.keep} disabled={pending} onClick={back}>
+      <button ref={keep} type="button" className={sheet.primary} disabled={pending} onClick={back}>
         {tr('返回卡片', 'BACK TO CARD')}
       </button>
       <button type="button" className={s.confirm} disabled={pending || !left} onClick={confirm}>

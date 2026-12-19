@@ -108,6 +108,7 @@ function Opened({
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { card } = item
   const art = useAsset(item.art)
+  const [sharing, setSharing] = useState(false)
   const [failed, setFailed] = useState(false)
   const start = useRef<{ x: number; y: number } | undefined>(undefined)
   const [displayed, setDisplayed] = useState(false)
@@ -144,7 +145,7 @@ function Opened({
       title={tr('我的卡片', 'MY CARD')}
       secondary={
         <CardNavigation
-          shareDescriptionId="pending-actions"
+          share={art ? () => setSharing(true) : undefined}
           english={english}
           unread={unread}
           dex={back}
@@ -222,6 +223,7 @@ function Opened({
           playerId={playerId}
           signIn={signIn}
           copies={card.copies}
+          poster={sharing ? { mode: 'share', close: () => setSharing(false) } : undefined}
           onIllustrated={() => setDisplayed(true)}
         />
       </div>
