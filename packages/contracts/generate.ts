@@ -28,6 +28,11 @@ import {
   touchAdmin,
   endAdmin,
   catalogIdentity,
+  listCategories,
+  createCategory,
+  updateCategory,
+  readDraft,
+  updateDraft,
   readBudgets,
   changeBudget,
 } from './admin.js'
@@ -93,6 +98,11 @@ for (const route of [
   touchAdmin,
   endAdmin,
   catalogIdentity,
+  listCategories,
+  createCategory,
+  updateCategory,
+  readDraft,
+  updateDraft,
   readBudgets,
   changeBudget,
 ])

@@ -11,6 +11,8 @@ export function List({
   filter,
   setFilter,
   search,
+  edit,
+  categories,
   view,
   busy,
 }: {
@@ -18,6 +20,8 @@ export function List({
   result?: Result
   filter: string
   setFilter: (term: string) => void
+  edit: (record: Species) => void
+  categories: () => void
   search: (term: string) => void
   view: (species: Species) => void
   busy: boolean
@@ -32,6 +36,9 @@ export function List({
     <>
       <div className={css.path}>
         <b>{t('Catalog', '图鉴')}</b>
+        <button onClick={categories} disabled={busy}>
+          {t('Categories', '分类')}
+        </button>
       </div>
       <section className={css.list}>
         <form
@@ -84,9 +91,14 @@ export function List({
                   </td>
                   <td>
                     {!ambiguous && (
-                      <button disabled={busy} onClick={() => view(record)}>
-                        {t('View', '查看')}
-                      </button>
+                      <>
+                        <button disabled={busy} onClick={() => edit(record)}>
+                          {t('Edit', '编辑')}
+                        </button>{' '}
+                        <button disabled={busy} onClick={() => view(record)}>
+                          {t('View', '查看')}
+                        </button>
+                      </>
                     )}
                   </td>
                 </tr>

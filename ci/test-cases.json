@@ -10,7 +10,8 @@
       "revocation removes all sessions and pending codes even after reauthorization",
       "passive checks do not extend 30min idle, activity never extends 12h, logout rejects replay",
       "catalog identity preserves provenance, rejects conflicts and serializes competing editors",
-      "source outages and uncertain matches leave the live catalog and drafts unchanged"
+      "source outages and uncertain matches leave the live catalog and drafts unchanged",
+      "category retirement follows publication and concurrent manual drafts preserve the winner"
     ],
     "tests/api/collection/discard.test.ts": [
       "discard revokes all access, removes stored content once and preserves quota and billing",
@@ -339,6 +340,7 @@
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",
       "admin language, change email and sign-out are available on a short screen",
       "a missing red fox keeps its name through manual source entry and reopens by synonym",
+      "two editors compare a partial bilingual draft before reapplying local changes",
       "budget changes require confirmation, survive failure and recover a lost receipt"
     ]
   },
