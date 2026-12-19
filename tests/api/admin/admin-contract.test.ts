@@ -9,6 +9,7 @@ test('only the dedicated admin contract describes management paths and credentia
   assert.deepEqual(Object.keys(admin.paths).sort(), [
     '/v1/admin/auth/challenges',
     '/v1/admin/auth/sessions',
+    '/v1/admin/budgets',
     '/v1/admin/catalog/identity',
     '/v1/admin/session',
   ])
@@ -17,6 +18,8 @@ test('only the dedicated admin contract describes management paths and credentia
   })
   for (const operation of Object.values<{ security: unknown }>({
     ...admin.paths['/v1/admin/session'],
+    budgets: admin.paths['/v1/admin/budgets'].get,
+    changeBudget: admin.paths['/v1/admin/budgets'].post,
     catalog: admin.paths['/v1/admin/catalog/identity'].post,
   }))
     assert.deepEqual(operation.security, [{ admin: [] }])

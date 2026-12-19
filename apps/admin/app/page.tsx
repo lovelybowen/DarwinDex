@@ -2,6 +2,7 @@
 
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
+import { Budgets } from './_features/budgets'
 import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
@@ -9,6 +10,7 @@ const primary = `primary ${action.primary}`
 
 export default function Admin() {
   const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
+  const [budget, setBudget] = useState<string>()
   const [catalog, setCatalog] = useState<string>()
   const session = typeof view === 'object' ? view : undefined
   const account = session && session.email + '/' + session.absoluteExpiresAt
@@ -31,6 +33,20 @@ export default function Admin() {
     </div>
   )
   const lang = zh ? 'zh-CN' : 'en'
+  if (budget && (budget === account || view === 'checking' || view === 'hidden' || view === 'offline')) {
+    return (
+      <Budgets
+        t={t}
+        lang={lang}
+        language={language}
+        email={session?.email}
+        back={() => setBudget(undefined)}
+        logout={logout}
+        recheck={recheck}
+        retry={view === 'offline' ? retry : undefined}
+      />
+    )
+  }
   if (
     catalog &&
     (catalog === account || view === 'checking' || view === 'hidden' || view === 'offline')
@@ -60,6 +76,7 @@ export default function Admin() {
               <>
                 {heading(t('Admin workspace', '管理工作区'))}
                 <p>{view.email}</p>
+                <button onClick={() => setBudget(account)}>{t('Usage & Budget', '用量与预算')}</button>
                 <button onClick={() => setCatalog(account)}>{t('Species', '物种')}</button>
                 <button className={primary} onClick={logout}>
                   {t('Sign out', '退出登录')}

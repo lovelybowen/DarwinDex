@@ -1,5 +1,8 @@
 {
   "apps/admin/app/_features/auth/index.tsx": { "FieldPixel": { "字": 1, "指": 1, "秒": 1 } },
+  "apps/admin/app/_features/budgets/model.ts": { "FieldPixel": {"—": 1} },
+  "apps/admin/app/_features/budgets/settings.tsx": { "FieldPixel": {"警": 1, "阈": 2, "值": 3, "立": 1, "耗": 1, "从": 1, "整": 1, "各": 1, "醒": 1, "由": 1, "—": 1} },
+  "apps/admin/app/_features/budgets/usage.tsx": { "FieldPixel": {"警": 2, "阈": 2, "值": 2, "—": 2, "占": 1, "笔": 1, "足": 2, "绕": 1, "充": 1, "整": 1, "构": 1, "估": 1, "付": 2, "耗": 1, "模": 3, "型": 3, "金": 1} },
   "apps/admin/app/page.tsx": {
     "FieldPixel": { "▾": 1, "切": 1, "工": 2, "英": 1, "话": 1 },
     "Press Start 2P": { "▾": 1 },

@@ -122,6 +122,9 @@
       "receive_located_scan committed before JSON 500 preserves the photo and recovers once",
       "receive_located_scan rollback removes the private copy and leaves the scan uncharged"
     ],
+    "tests/api/scans/budgets.test.ts": [
+      "UTC budgets isolate intake, settle once against the original day and mail each threshold once"
+    ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
     ],
@@ -335,7 +338,8 @@
     "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",
       "admin language, change email and sign-out are available on a short screen",
-      "a missing red fox keeps its name through manual source entry and reopens by synonym"
+      "a missing red fox keeps its name through manual source entry and reopens by synonym",
+      "budget changes require confirmation, survive failure and recover a lost receipt"
     ]
   },
   "nightly": {

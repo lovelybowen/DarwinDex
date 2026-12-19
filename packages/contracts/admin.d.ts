@@ -482,6 +482,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description UTC budgets in millionths of a US dollar */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Budgets"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BudgetChange"];
+                };
+            };
+            responses: {
+                /** @description UTC budgets in millionths of a US dollar */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Budgets"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Budget changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "conflict";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -536,6 +702,54 @@ export interface components {
             scientificName: string;
             synonyms: string[];
             source: components["schemas"]["CatalogSource"];
+        };
+        Budgets: {
+            /** Format: date */
+            day: string;
+            scan: components["schemas"]["DailyBudget"];
+            catalog: components["schemas"]["DailyBudget"];
+        };
+        DailyBudget: {
+            /** Format: uuid */
+            revision: string;
+            limitMicros: number;
+            thresholds: number[];
+            /** Format: email */
+            email: string | null;
+            settled: number;
+            reserved: number;
+            reviewing: number;
+            available: number;
+            limited: boolean;
+            unknownCalls: number;
+            scans: number;
+            cards: number;
+            manual: number;
+            ledger: {
+                /** @enum {string} */
+                step: "identification" | "illustration" | "text" | "clues" | "artwork";
+                calls: number;
+                retries: number;
+                settled: number | null;
+                unknown: number;
+            }[];
+            alerts: {
+                threshold: number;
+                /** Format: date-time */
+                sentAt: string | null;
+                claimed: boolean;
+            }[];
+        };
+        BudgetChange: {
+            /** @enum {string} */
+            kind: "scan" | "catalog";
+            /** Format: uuid */
+            revision: string;
+            /** Format: uuid */
+            requestId: string;
+            limitMicros: number;
+            thresholds: number[];
+            email: string;
         };
     };
     responses: never;

@@ -153,3 +153,58 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     )
   }
 })
+
+test('budget changes require confirmation, survive failure and recover a lost receipt', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  localSql("insert into public.admin_grants(email) values (:'email')", { email })
+  await page.goto('/')
+  await page.getByLabel('Administrator email').fill(email)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Send code').click()
+  await page.getByLabel('Email code').fill(await adminCode(email))
+  await button('Verify and sign in').click()
+  await button('Usage & Budget').click()
+  await button('Catalog costs').click()
+  await expect(page.getByRole('heading', { name: 'Catalog production' })).toBeVisible()
+  await button('Budget settings').click()
+  await button('Catalog budget').click()
+  const dialog = page.getByRole('dialog')
+  const amount = dialog.getByLabel('Daily limit')
+  await amount.fill('-1')
+  await dialog.getByLabel('Notify by email').fill(email)
+  await button('Save budget').click()
+  await expect(dialog.getByRole('alert')).toContainText('non-negative')
+  await amount.fill('5.00')
+  await button('Save budget').click()
+  await expect(dialog).toContainText('$5.00')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(amount).toHaveValue('5.00')
+  await button('Save budget').click()
+  let post = 0
+  await page.route('**/v1/admin/budgets', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    if (++post === 1) return route.fulfill({ status: 503, json: { code: 'unavailable' } })
+    await route.fetch()
+    await route.abort()
+  })
+  const save = dialog.getByRole('button', { name: 'Save changes' })
+  await save.click()
+  await expect(dialog).toContainText('Settings not saved')
+  await expect(dialog).toContainText('$5.00')
+  await button('Try again').click()
+  await save.click()
+  await expect(dialog).toContainText('Settings saved')
+  await button('Close').click()
+  await button('Catalog budget').click()
+  await expect(amount).toHaveValue('5.00')
+  await expect(dialog.getByLabel('Notify by email')).toHaveValue(email)
+  expect(
+    localSql(
+      "select count(*) from public.budget_changes where requested->>'email'=:'email' and result='saved'",
+      { email },
+    ),
+  ).toBe('1')
+})

@@ -28,6 +28,8 @@ import {
   touchAdmin,
   endAdmin,
   catalogIdentity,
+  readBudgets,
+  changeBudget,
 } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
@@ -91,6 +93,8 @@ for (const route of [
   touchAdmin,
   endAdmin,
   catalogIdentity,
+  readBudgets,
+  changeBudget,
 ])
   admin.openAPIRegistry.registerPath(route)
 
