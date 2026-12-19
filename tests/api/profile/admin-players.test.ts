@@ -292,6 +292,16 @@ test('daily grants replay only for the same administrator and preview, expire an
   assert.equal((await activityRequest(cookie, { from, until: from })).status, 400)
   assert.equal((await activityRequest('player=' + token, filters)).status, 401)
   assert.equal((await activityRequest(cookie, filters, process.env.H5_ORIGIN)).status, 403)
+  const historical = (reason: string) =>
+    localSql("update public.scan_grant_events set reason=:'reason' where id=:'id'", {
+      reason,
+      id: one.receipt.auditId,
+    })
+  historical('N31.2304 E121.4737')
+  const recovered = await check(first.requestId)
+  assert.equal(recovered.status, 200)
+  assert.deepEqual((await recovered.json()).receipt, { ...one.receipt, reason: '******' })
+  historical(first.reason)
   const hidden = randomUUID()
   localSql(
     `insert into public.scan_grant_events(id,administrator,result,reason,player_id)
@@ -305,6 +315,7 @@ test('daily grants replay only for the same administrator and preview, expire an
     ['N31.2304 E121.4737', null],
     ['N 31.2304, E 121.4737', null],
     ['admin=' + 'a'.repeat(64), null],
+    ['安卓 14.0 升级 15.0 后闪退', '安卓 14.0 升级 15.0 后闪退'],
     ['验证码过期，补偿玩家', '验证码过期，补偿玩家'],
     ['客服补发：20261219 扫描失败', '客服补发：20261219 扫描失败'],
     ['客服工单 #123456 手机卡顿', '客服工单 #****** 手机卡顿'],
