@@ -109,23 +109,7 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 - 交付规则：[决策 #206](https://github.com/lovelybowen/DarwinDex/issues/206)、[堆叠和发布 #207](https://github.com/lovelybowen/DarwinDex/issues/207)、[统一验收 #208](https://github.com/lovelybowen/DarwinDex/issues/208)、[兼容验证 #209](https://github.com/lovelybowen/DarwinDex/issues/209)。
 - [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 按[补充决定](https://github.com/lovelybowen/DarwinDex/issues/210#issuecomment-7838546605)核对有效全量运行中位数、连续三次稳定、逐例覆盖、失败保护和夜间回归。持续跟踪最近五次全量中位数，目标不超过 300 秒。按[计时口径](pr-verification.md#比较-pr-检查耗时)保存前后对照。
 
-[验证策略专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238) 延续以上四组工程证据。按 [ADR 0018](../adr/0018-verification-strategy.md) 和[实施清单](verification-rollout.md)逐项验证，保留 #42 第 5 节的验收与发布保护。
-
-| 任务 | 直接前置 | 验收重点 |
-| --- | --- | --- |
-| [V1 #239](https://github.com/lovelybowen/DarwinDex/issues/239) | 无 | 回放领取、验证、合并和关单，区分经过时间和 Runner 用量 |
-| [V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) | 无 | 核对主干最低范围与候选计划，保留原检查 |
-| [V3 #241](https://github.com/lovelybowen/DarwinDex/issues/241) | V1、V2 | 只取消已有等效证据的本地回归 |
-| [V4 #242](https://github.com/lovelybowen/DarwinDex/issues/242) | V1、V2 | 已核对建议范围，未启用远端裁剪 |
-| [V5 #247](https://github.com/lovelybowen/DarwinDex/issues/247) | V3、V4 | 官网两项作业内部并行，保留 H5 联动、6 条用例和 6 张 W101 图 |
-| [V6 #248](https://github.com/lovelybowen/DarwinDex/issues/248) | V3 | 一次性试验结束，提前推送与复用默认关闭 |
-| [V7 #243](https://github.com/lovelybowen/DarwinDex/issues/243) | V3、V4、V5 | [分组实测、停用与恢复](verification-rollout.md#v7)，未达预算，暂停扩围 |
-
-[独立验证评估 #253](https://github.com/lovelybowen/DarwinDex/issues/253) · [自管 GitHub App 的收益与风险](independent-check-assessment.md)。仅评估 V4 的可信来源，保留现行检查。安装和修改保护须分别确认。
-
-[官网误发布 #246](https://github.com/lovelybowen/DarwinDex/issues/246) · 故事 01、WEB-01、W101。[只读回放 #220](verification-rollout.md#v4-路径回放与历史基线) 确认两份队列说明不触发官网构建。未知文件和混入官网输入仍触发构建。远端必跑范围保持全量。UAT-01 真实访问另验。
-
-[交付明细与 P90](https://github.com/lovelybowen/DarwinDex/issues/243#issuecomment-7857215515)按实际执行范围分组。功能与架构开发等待维护者恢复。
+[验证策略专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238#issuecomment-7857316318) 已验收，耗时未达目标。专项关单时功能与架构开发仍暂停，恢复派发须有维护者指令。验证范围与停用条件见 [ADR 0018](../adr/0018-verification-strategy.md#生效范围)。[官网构建输入 #246](https://github.com/lovelybowen/DarwinDex/issues/246) 对应故事 01、WEB-01、W101，UAT-01 真实访问另验。
 
 <a id="architecture"></a>
 

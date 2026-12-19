@@ -1,6 +1,6 @@
 # UI 复用与 Storybook
 
-[设计规范](../../DESIGN.md)定义共享视觉值，[页面清单](../product/screens-1.0.md)和[产品规格](../product/darwindex-1.0-prd.md)定义业务行为。开始实现前查现有用例与调用点，按[视觉验收流程](visual-verification.md)核对 Stitch 画布实例和原稿一致性。
+先按[代码架构](codebase-architecture.md#先找已有实现)查调用方和示例，再按[视觉验收流程](visual-verification.md)核对原稿。共享视觉值见[设计规范](../../DESIGN.md)，业务行为见[对应版本规格](../README.md#按版本查规格)。
 
 ## 先选归属，再选表现
 

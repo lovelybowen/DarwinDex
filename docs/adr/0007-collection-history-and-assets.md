@@ -8,8 +8,10 @@
 
 ## 私人资产与历史记录
 
-- 更新 [ADR 0002](0002-private-discovery-location.md) 的删除边界。原照和发现地点随观察保留，不再提供单独删除入口。坐标与原照分别存储，只有本人可读坐标。管理员查看尚存原照须留痕，不能取得独立坐标。
-- 更新 [ADR 0003](0003-collection-backups.md) 的备份范围。玩家可长期对照原照与插画，因此已收藏的两者均纳入备份。代价是增加私有副本、存储费用和删除核对工作。沿用每日备份、滚动七天的目标，恢复时重放删除与撤权决定，实际能力待演练。
+2026-12-15 更新[原照与地点、备份的旧决定](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/engineering/mvp-review-decisions.md)。
+
+- 取代 ADR 0002 的单独删除规则。原照和发现地点随观察保留，不再提供单独删除入口。坐标与原照分别存储，只有本人可读坐标。管理员查看尚存原照须留痕，不能取得独立坐标。
+- 取代 ADR 0003 排除原照的备份规则。玩家可长期对照原照与插画，因此已收藏的两者均纳入备份。代价是增加私有副本、存储费用和删除核对工作。备份频率、保留期和恢复演练按[恢复目标](../engineering/darwindex-1.0-architecture.md#ops)执行，恢复时重放删除与撤权决定。
 - 丢弃、删卡和删号均清理相应私人资产。删卡后保留必要的入鉴统计与奖励依据，不得据此取回资产。独立头像副本可保留至替换或删号。删号按 [ADR 0006](0006-identity-and-sessions.md) 和 [1.0 数据清理规则](../product/darwindex-1.0-prd.md#profile)执行。
 
 工程实现见[收藏与结算](../engineering/darwindex-1.0-architecture.md#scan)。

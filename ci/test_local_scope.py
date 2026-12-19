@@ -41,7 +41,7 @@ class LocalScopeTests(unittest.TestCase):
 
     def test_irregular_files_override_otherwise_eligible_paths(self):
         for path, mode in [("apps/h5/app/page.tsx", "120000"), ("apps/api/src/login.ts", "000000"), ("docs/x.md", "120000"),
-                           ("docs/x.md", "000000"), ("docs/settings.py", "100644")]:
+                           ("docs/settings.py", "000000"), ("docs/settings.py", "100644")]:
             with self.subTest(path=path):
                 status = "D" if mode == "000000" else "M"
                 raw = f":100644 {mode} {'a'*40} {'b'*40} {status}\0{path}\0"
