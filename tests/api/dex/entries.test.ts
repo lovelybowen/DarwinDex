@@ -240,7 +240,19 @@ test('card detail binds private assets to the session, current card and browser 
   await passiveAccess(activeCheck, before + '/illustration' + query, before + '/photo' + query)
   assert.equal((await p.request(savedCheck)).status, 404)
   const identity = (await (await p.request(before + query)).json()).identification
-  await save()
+  const key = localSql("select photo_key from public.player_scans where id=:'observation'", {
+    observation,
+  })
+  const photoPath = new URL(bucket + '/' + key).pathname
+  const released = await beforeReply(
+    photoPath,
+    async () => p.request(before + '/photo' + query),
+    async () => {
+      assert.equal((await save()).status, 200)
+    },
+  )
+  assert.equal(released.status, 404)
+  assert.equal(released.headers.get('cache-control'), 'private, no-store')
   await passiveAccess(savedCheck, stored + '/illustration', stored + '/original')
   assert.equal((await p.request(activeCheck)).status, 404)
   const grid = await (await p.request('dex')).json()
@@ -261,11 +273,8 @@ test('card detail binds private assets to the session, current card and browser 
     assert.equal((await p.request(before + '/' + source + query)).status, 404)
   }
   assert.equal((await other.request(slot)).status, 404)
-  const key = localSql("select photo_key from public.player_scans where id=:'observation'", {
-    observation,
-  })
   const revoked = await beforeReply(
-    new URL(bucket + '/' + key).pathname,
+    photoPath,
     async () => p.request(stored + '/original'),
     async () => {
       localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })

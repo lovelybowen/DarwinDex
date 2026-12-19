@@ -1,5 +1,5 @@
 import { collectDue } from './modules/collection/index.js'
-import type { Context } from 'hono'
+import { activeScan } from './modules/scans/index.js'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import {
@@ -8,24 +8,10 @@ import {
   playerUpload,
   submitScan,
   submission,
-  activePhoto,
-  activeIllustration,
-  pendingCard,
-  PendingCard,
   DrawingStage,
   scanProgress,
   scanOutcome,
   ScanOutcome,
-  DexPage,
-  dexPage,
-  dexCard,
-  DexCard,
-  markRead,
-  ReadMarker,
-  collectedOriginal,
-  growthSummary,
-  GrowthSummary,
-  collectedIllustration,
   ScanStage,
   Identification,
   ScanReceipt,
@@ -34,14 +20,13 @@ import {
 import { database } from './infrastructure/database.js'
 import { playerAccess, type PlayerEnv } from './middleware/player.js'
 import { apiRouter } from './middleware/router.js'
-import { publishedRange } from './species-range.js'
 import { privatePhotos } from './infrastructure/photos.js'
 
 export function playerScans(now: () => number, startScan?: (id: string) => Promise<void>) {
   const db = database()
   const photos = privatePhotos()
   const app = apiRouter<PlayerEnv>((code, c) => scanError(code, c.get('submissionId')))
-  const { verify, renew, photo, authorized } = playerAccess(db)
+  const { renew } = playerAccess(db)
   function scans(owner: string) {
     return db
       .from('player_scans')
@@ -72,23 +57,6 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
     }
   }
   const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
-  app.openapi({ ...growthSummary, middleware: verify }, async (c) => {
-    const owner = c.get('owner')
-    await collectDue(db, owner)
-    const { data } = await db
-      .rpc('growth_summary', { owner_id: owner, decision: new Date(now()).toISOString() })
-      .throwOnError()
-    if (!data) return c.json(scanError('unauthorized'), 401)
-    return c.json(GrowthSummary.parse(data), 200)
-  })
-  app.openapi({ ...dexPage, middleware: verify }, async (c) => {
-    const owner = c.get('owner')
-    await collectDue(db, owner)
-    const { data } = await db
-      .rpc('browse_dex', { owner_id: owner, filters: c.req.valid('query') })
-      .throwOnError()
-    return c.json(DexPage.parse(data), 200)
-  })
   app.openapi({ ...scanner, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     const nextDeadline = await collectDue(db, owner)
@@ -195,22 +163,6 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
     if (result.photoKey === key) await dispatch(result.id)
     return c.json(receipt(result), 200)
   })
-  function activeScan<Fields extends string>(
-    owner: string,
-    id: string,
-    instance: string,
-    fields: Fields,
-  ) {
-    return db
-      .from('player_scans')
-      .select(fields)
-      .eq('id', id)
-      .eq('instance_id', instance)
-      .eq('player_id', owner)
-      .is('released_at', null)
-      .maybeSingle()
-      .throwOnError()
-  }
   function settledScan(owner: string, id: string, instance: string) {
     return db
       .from('player_scans')
@@ -237,9 +189,12 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
   })
   app.openapi({ ...scanProgress, middleware: renew }, async (c) => {
     const { data } = await activeScan(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
+      db,
+      {
+        owner: c.get('owner'),
+        observationId: c.req.valid('param').id,
+        instanceId: c.req.valid('query').instanceId,
+      },
       'id,scan_tasks!inner(stage,identification,drawing),player_cards(id)',
     )
     if (!data) {
@@ -267,148 +222,6 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
       },
       200,
     )
-  })
-  async function withRange(data: unknown) {
-    const fields = data && typeof data === 'object' ? data : {}
-    const range = 'rangeDigest' in fields ? await publishedRange(fields.rangeDigest) : undefined
-    return { ...fields, range }
-  }
-  app.openapi({ ...pendingCard, middleware: renew }, async (c) => {
-    const { data } = await activeScan(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
-      'game_day,discovery_locations(latitude,longitude),players!inner(nickname),player_cards!inner(id,created_at,expires_at,species_id,rarity)',
-    )
-    if (!data?.player_cards) return c.json(scanError('not_found'), 404)
-    const pending = data.player_cards
-    const { data: species } = await db
-      .from('published_scan_species')
-      .select('card_profile')
-      .eq('species_id', pending.species_id)
-      .single()
-      .throwOnError()
-    const card = PendingCard.parse({
-      ...(await withRange(species.card_profile)),
-      id: pending.id,
-      createdAt: pending.created_at,
-      expiresAt: pending.expires_at,
-      serverTime: new Date(now()).toISOString(),
-      foundOn: data.game_day,
-      discovery: data.discovery_locations,
-      nickname: data.players.nickname,
-      rarity: pending.rarity,
-    })
-
-    if (card.discovery) {
-      const active = await activeScan(
-        c.get('owner'),
-        c.req.valid('param').id,
-        c.req.valid('query').instanceId,
-        'id',
-      )
-      if (!active.data) return c.json(scanError('not_found'), 404)
-      if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    }
-    return c.json(card, 200)
-  })
-  async function readActive(owner: string, id: string, instance: string, key: string) {
-    const bytes = await photos.find(key)
-    if (!bytes) return null
-    // Storage may have been slow enough for a disposition to commit.
-    const { data } = await activeScan(owner, id, instance, 'id')
-    return data ? bytes : null
-  }
-  app.openapi({ ...activeIllustration, middleware: verify }, async (c) => {
-    const { data } = await activeScan(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
-      'player_cards!inner(illustration_key)',
-    )
-    if (!data?.player_cards) return c.json(scanError('not_found'), 404)
-    const bytes = await readActive(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
-      data.player_cards.illustration_key,
-    )
-    if (!bytes) return c.json(scanError('not_found'), 404)
-    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    return c.body(bytes, 200, {
-      'Content-Type': 'image/png',
-    })
-  })
-  app.openapi({ ...activePhoto, middleware: photo }, async (c) => {
-    const { data } = await activeScan(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
-      'photo_key',
-    )
-    if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
-    if (c.req.valid('query').verify) return c.body(null, 204)
-    const bytes = await readActive(
-      c.get('owner'),
-      c.req.valid('param').id,
-      c.req.valid('query').instanceId,
-      data.photo_key,
-    )
-    if (!bytes) return c.json(scanError('not_found'), 404)
-    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    return c.body(bytes, 200, { 'Content-Type': 'image/jpeg' })
-  })
-  app.openapi({ ...dexCard, middleware: renew }, async (c) => {
-    const owner = c.get('owner')
-    await collectDue(db, owner)
-    const { data } = await db
-      .rpc('dex_card', {
-        owner_id: owner,
-        slot: c.req.valid('param').speciesId,
-        target: c.req.valid('query').cardId,
-      })
-      .throwOnError()
-    if (!data) return c.json(scanError('not_found'), 404)
-    const card = DexCard.parse(await withRange(data))
-    if (card.discovery) {
-      if (!(await ownedCard(c, card.id)).data) return c.json(scanError('not_found'), 404)
-      if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    }
-    return c.json(card, 200)
-  })
-  app.openapi({ ...markRead, middleware: renew }, async (c) => {
-    const { data } = await db
-      .rpc('mark_card_read', { owner_id: c.get('owner'), target: c.req.valid('param').id })
-      .throwOnError()
-    if (!data) return c.json(scanError('not_found'), 404)
-    return c.json(ReadMarker.parse(data), 200)
-  })
-  function ownedCard(c: Context<PlayerEnv>, id: string) {
-    return db
-      .from('card_collections')
-      .select('player_cards!inner(illustration_key,player_scans!inner(photo_key))')
-      .eq('card_id', id)
-      .eq('player_id', c.get('owner'))
-      .maybeSingle()
-      .throwOnError()
-  }
-  async function collectedImage(c: Context<PlayerEnv>, id: string, original: boolean) {
-    const { data } = await ownedCard(c, id)
-    if (!data) return c.json(scanError('not_found'), 404)
-    const card = data.player_cards
-    const bytes = await photos.find(original ? card.player_scans.photo_key : card.illustration_key)
-    if (!bytes || !(await ownedCard(c, id)).data) return c.json(scanError('not_found'), 404)
-    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    return c.body(bytes, 200, { 'Content-Type': original ? 'image/jpeg' : 'image/png' })
-  }
-  app.openapi({ ...collectedIllustration, middleware: verify }, (c) =>
-    collectedImage(c, c.req.valid('param').id, false),
-  )
-  app.openapi({ ...collectedOriginal, middleware: photo }, async (c) => {
-    const id = c.req.valid('param').id
-    if (!c.req.valid('query').verify) return collectedImage(c, id, true)
-    if (!(await ownedCard(c, id)).data) return c.json(scanError('not_found'), 404)
-    return c.body(null, 204)
   })
   app.use('/v1/player/*', renew)
   return app
