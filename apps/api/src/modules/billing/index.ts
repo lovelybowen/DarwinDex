@@ -7,8 +7,9 @@ type Invoices = Pick<ScanReceipts, 'invoice'>
 
 export async function reconcileFee(db: DatabaseClient, task: string, ref: string, services: Invoices) {
   const invoice = await services.invoice(ref)
-  if (!invoice) return
+  if (!invoice) return false
   await db.rpc('record_scan_invoice', { task, ref, ...invoice }).throwOnError()
+  return true
 }
 
 export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
@@ -21,7 +22,7 @@ export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
     .eq('channel', 'controlled')
     .throwOnError()
   for (const { call_id: ref, actual_micros } of calls) {
-    if (actual_micros === null) await reconcileFee(db, task, ref, receipts)
+    if (actual_micros === null && !(await reconcileFee(db, task, ref, receipts))) continue
     await privatePhotos().discardFixtureReceipt(ref)
   }
 }

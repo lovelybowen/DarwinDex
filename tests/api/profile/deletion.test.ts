@@ -1,3 +1,4 @@
+import { beforeReply } from '../../helpers/concurrency.js'
 import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -140,38 +141,51 @@ test('deletion requires a fresh session-bound code and a separate one-use decisi
 })
 
 test('an in-flight illustration after account deletion can settle fees but cannot create a card', async () => {
-  const { p, id, check } = await acceptedScan()
-  await identifyScan(id, identifyFixture)
-  const decision = await deletionReview(p)
-  const ref = id + '/illustration'
-  let returned = false
-  await illustrateScan(id, async (input) => {
-    const image = await illustrateFixture(input)
-    const result = await p.request('account/deletions', decision)
-    returned = result.status === 204
-    return image
-  })
-  assert.ok(returned)
-  assert.equal((await check()).status, 401)
-  await reportCall(id, ref, 'saved')
-  assert.equal(await privatePhotos().find('illustrations/players/' + id), null)
-  assert.equal(
-    localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
-    '0',
-  )
-  localSql("update public.player_deletions set requested_at='2021-01-01Z' where player_id=:'id'", {
-    id: p.id,
-  })
-  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
-  assert.equal(await privatePhotos().find('fixtures/receipts/' + ref), null)
-  for (const call of [ref, id + '/identification', ref]) await reconcileFee(admin, id, call, recovery)
-  assert.equal(
-    localSql(
-      "select micros,reconciled_at is not null from public.scan_reservations where observation_id=:'id'",
-      { id },
-    ),
-    '51000|t',
-  )
+  for (const arrival of ['before', 'during', 'after']) {
+    const { p, id, check } = await acceptedScan()
+    await identifyScan(id, identifyFixture)
+    const decision = await deletionReview(p)
+    const ref = id + '/illustration'
+    let returned = false
+    await illustrateScan(id, async (input) => {
+      let image = arrival === 'before' ? await illustrateFixture(input) : undefined
+      const result = await p.request('account/deletions', decision)
+      localSql("update public.player_deletions set requested_at='2021-01-01Z' where player_id=:'id'", {
+        id: p.id,
+      })
+      const clean = () => cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+      if (arrival === 'during') {
+        await beforeReply(
+          new URL(process.env.R2_BUCKET_URL + '/fixtures/receipts/' + ref).pathname,
+          clean,
+          async () => {
+            image = await illustrateFixture(input)
+          },
+        )
+      } else await clean()
+      returned = result.status === 204
+      return image ?? (await illustrateFixture(input))
+    })
+    assert.ok(returned)
+    assert.equal((await check()).status, 401)
+    await reportCall(id, ref, 'saved')
+    assert.equal(await privatePhotos().find('illustrations/players/' + id), null)
+    assert.equal(
+      localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
+      '0',
+    )
+    for (const call of [ref, id + '/identification', ref]) await reconcileFee(admin, id, call, recovery)
+    await cleanPrivateAssets(admin)
+    assert.equal(await privatePhotos().find('fixtures/receipts/' + ref), null)
+    assert.equal(
+      localSql(
+        "select micros,reconciled_at is not null from public.scan_reservations where observation_id=:'id'",
+        { id },
+      ),
+      '51000|t',
+      arrival,
+    )
+  }
 })
 
 test('deletion stops queued work and automatic collection without refunding or awarding a card', async () => {

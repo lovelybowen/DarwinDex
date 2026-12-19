@@ -135,6 +135,18 @@ begin
   update public.player_deletions set scrubbed_at=cutoff where player_id=owner_id;
 end $$;
 
+create function public.retire_billed_receipt() returns trigger language plpgsql set search_path='' as $$
+begin
+  insert into public.private_cleanup(kind,player_id,objects,due_at)
+    select 'receipt',s.player_id,array['fixtures/receipts/'||new.call_id],clock_timestamp()
+    from public.player_scans s join public.scan_tasks t on t.observation_id=s.id
+    where s.id=new.observation_id and (t.stage in ('deleted','discarded') or t.cleanup_queued_at is not null);
+  return null;
+end $$;
+create trigger retire_billed_receipt after update of actual_micros on public.scan_calls
+  for each row when (new.channel='controlled' and old.actual_micros is null and new.actual_micros is not null)
+  execute function public.retire_billed_receipt();
+
 create function public.claim_private_cleanup(cutoff timestamptz default now())
 returns setof public.private_cleanup language plpgsql security definer set search_path='' as $$
 declare
@@ -210,7 +222,7 @@ begin
 end $$;
 
 revoke execute on function public.stage_private_upload,public.adopt_scan_photo,public.scrub_deleted_player,
-  public.retire_feedback,
+  public.retire_feedback,public.retire_billed_receipt,
   public.claim_private_cleanup,public.finish_private_cleanup from public,anon,authenticated,service_role;
 grant execute on function public.stage_private_upload,public.claim_private_cleanup,public.finish_private_cleanup
   to service_role;
