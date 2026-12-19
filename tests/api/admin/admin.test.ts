@@ -359,7 +359,7 @@ test('category retirement follows publication and concurrent manual drafts prese
   assert.ok(category)
   localSql(
     `update public.category_changes set saved_at='2001-01-01Z' where category_id=:'category';
-    select count(*) from public.claim_private_cleanup('2002-01-01Z')`,
+    select public.prepare_private_cleanup('2002-01-01Z')`,
     { category },
   )
   assert.equal(

@@ -39,10 +39,25 @@ test('temporary player upload leaves the game-day balance and browser slot untou
     process.env.R2_SECRET_ACCESS_KEY = prior
   }
   assert.ok(await privatePhotos().find(key))
+  localSql(
+    `insert into public.private_cleanup(kind,asset_id,objects,due_at)
+    select 'staged',:'owner',array['synthetic/'||:'owner'||'/'||i],'2021-01-01T22:30:00Z'
+    from generate_series(1,100) i`,
+    { owner: p.id },
+  )
   await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  assert.equal(
+    localSql(
+      `select count(*) from public.private_cleanup where asset_id=:'owner'
+    and attempts=1 and cleaned_at='2021-01-02T00:00:00Z'`,
+      { owner: p.id },
+    ),
+    '100',
+  )
   assert.equal(await privatePhotos().find(key), null)
   assert.equal(
     localSql(`select not has_function_privilege('anon','public.claim_private_cleanup(timestamptz)','execute')
+    and not has_function_privilege('authenticated','public.prepare_private_cleanup(timestamptz)','execute')
     and not has_table_privilege('authenticated','public.private_cleanup','select')`),
     't',
   )

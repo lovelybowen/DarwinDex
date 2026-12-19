@@ -2104,7 +2104,7 @@ export type Database = {
       };
       claim_identification: { Args: { task: string }; Returns: string };
       claim_private_cleanup: {
-        Args: { cutoff?: string };
+        Args: { cutoff: string };
         Returns: {
           asset_id: string | null;
           attempts: number;
@@ -2242,6 +2242,7 @@ export type Database = {
         Args: { after_card?: string; owner_id: string; section?: string };
         Returns: Json;
       };
+      prepare_private_cleanup: { Args: { cutoff?: string }; Returns: string };
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;

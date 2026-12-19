@@ -212,14 +212,14 @@ begin
   return jsonb_build_object('status',receipt.result,'at',receipt.finished_at,'requestId',receipt.request_id);
 end $$;
 
-create function public.claim_private_cleanup(cutoff timestamptz default now())
-returns setof public.private_cleanup language plpgsql security definer set search_path='' as $$
+create function public.prepare_private_cleanup(cutoff timestamptz default now())
+returns timestamptz language plpgsql security definer set search_path='' as $$
 declare
   owner_id uuid;
 begin
   for owner_id in select player_id from public.player_deletions
     where scrubbed_at is null and requested_at<=cutoff-interval '10 minutes'
-    order by requested_at limit 10 for update skip locked
+    order by requested_at for update skip locked
   loop
     perform public.scrub_deleted_player(owner_id,cutoff);
   end loop;
@@ -274,13 +274,18 @@ begin
   delete from public.private_cleanup where cleaned_at<=cutoff-interval '365 days';
   delete from public.player_deletions where cleaned_at<=cutoff-interval '365 days';
 
-  return query with due as (
+  return cutoff;
+end $$;
+
+create function public.claim_private_cleanup(cutoff timestamptz)
+returns setof public.private_cleanup language sql set search_path='' as $$
+  with due as (
     select id from public.private_cleanup where cleaned_at is null and coalesce(retry_at,due_at)<=cutoff
       order by coalesce(retry_at,due_at),id limit 50 for update skip locked
   )
   update public.private_cleanup q set retry_at=cutoff+interval '1 minute', attempts=attempts+1
     from due where q.id=due.id returning q.*;
-end $$;
+$$;
 
 create function public.finish_private_cleanup(completed uuid[], finished timestamptz default clock_timestamp())
 returns void language plpgsql set search_path='' as $$
@@ -296,6 +301,7 @@ end $$;
 
 revoke execute on function public.stage_private_upload,public.adopt_scan_photo,public.scrub_deleted_player,
   public.retire_feedback,public.retire_billed_receipt,
-  public.claim_private_cleanup,public.finish_private_cleanup from public,anon,authenticated,service_role;
-grant execute on function public.stage_private_upload,public.claim_private_cleanup,public.finish_private_cleanup
-  to service_role;
+  public.prepare_private_cleanup,public.claim_private_cleanup,public.finish_private_cleanup
+  from public,anon,authenticated,service_role;
+grant execute on function public.stage_private_upload,public.prepare_private_cleanup,
+  public.claim_private_cleanup,public.finish_private_cleanup to service_role;
