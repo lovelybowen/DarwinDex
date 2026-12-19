@@ -120,7 +120,7 @@ export function BatchHistory({
             </h2>
             {failed && (
               <button className={s.failure} onClick={() => open(failed.id)}>
-                {t('Inspect failed modules', '查看失败模块')} · {failed.failed}
+                {t('Inspect failed rows', '查看失败项')} · {failed.failed}
                 <p>
                   {t(
                     'Successful modules, sources and manual edits are preserved.',

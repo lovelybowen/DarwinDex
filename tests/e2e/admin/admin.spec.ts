@@ -542,6 +542,7 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await button('Inspect').click()
     await button('Enter manually').click()
     await expect(page.getByLabel('Scientific name', { exact: true })).toHaveValue('Missing species')
+    await expect(page.getByLabel('Original URL')).not.toBeFocused()
     await button('Back').click()
     await page.route(
       '**/batches/*/retry',

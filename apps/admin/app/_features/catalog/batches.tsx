@@ -192,6 +192,8 @@ export function Batches({
             </button>
             {!row.species && (
               <button
+                key="enter-manually"
+                type="button"
                 className={css.secondary}
                 onClick={() => setSource({ row, form: startForm(row.name) })}
               >
