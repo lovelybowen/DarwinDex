@@ -82,7 +82,6 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
             load,
             list,
             feedback: confirmation ? null : feedback,
-            impact,
             availability,
             rollback,
           }}

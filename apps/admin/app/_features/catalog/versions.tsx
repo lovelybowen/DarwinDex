@@ -13,7 +13,6 @@ type HistoryProps = Pick<
   back: () => void
   list: React.ReactNode
   feedback: React.ReactNode
-  impact: string
 }
 export function Versions({
   t,
@@ -25,7 +24,6 @@ export function Versions({
   load,
   list,
   feedback,
-  impact,
   availability,
   rollback,
 }: HistoryProps) {
@@ -220,7 +218,12 @@ export function Versions({
                 '核对所有变更。已成卡保留，历史未成卡不补发。',
               )}
             </div>
-            <small>{impact}</small>
+            <small>
+              {t(
+                'Pauses stay in effect. Cards keep their rarity and XP. Scans blocked by a withdrawal receive a credit.',
+                '暂停仍生效，卡片保留取得档与经验。因撤下未成卡的扫描返还一次。',
+              )}
+            </small>
           </section>
         </div>
       </>

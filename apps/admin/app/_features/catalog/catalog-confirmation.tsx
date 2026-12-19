@@ -82,8 +82,8 @@ export function CatalogConfirmation({
       </div>
       <div className="note warn">
         {t(
-          'The next Dex visit or refresh shows this version. Pauses remain in effect. Saved and pending cards stay. Blocked scans receive a credit. Earlier scans receive no cards.',
-          '下次进入或刷新图鉴生效。独立暂停继续生效，已有卡和待收藏卡保留。因撤下未成卡返还一次，历史扫描不补卡。',
+          'The next Dex visit or refresh shows this version. Pauses remain in effect. Saved and pending cards keep their rarity. Scans blocked by a withdrawal receive a credit. Earlier scans receive no cards.',
+          '下次进入或刷新图鉴生效。独立暂停继续生效，已有卡和待收藏卡保留取得档。因撤下未成卡返还一次，历史扫描不补卡。',
         )}
       </div>
       {actions(t('Roll back', '回滚'), () => publish(record))}

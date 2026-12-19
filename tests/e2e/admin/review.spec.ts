@@ -321,8 +321,16 @@ test('species review requires independent samples and six bilingual previews wit
     await button('Species').click()
     await button('Versions').click()
     await button('Roll back').click()
+    const rollbacks = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/rollbacks'
+    await page.route(rollbacks, (route) => route.abort(), { times: 1 })
+    await dialog.getByRole('button', { name: 'Roll back' }).click()
+    await expect(dialog).toContainText('The result is unknown')
+    await button('Close').click()
+    await button('Versions').click()
+    await expect(dialog).toContainText('Roll back to version 1?')
+    await expect(dialog).toContainText('Removed from open Dex')
     await page.route(
-      process.env.NEXT_PUBLIC_API_URL + '/v1/admin/rollbacks',
+      rollbacks,
       async (route) => {
         await route.fetch()
         await route.abort()

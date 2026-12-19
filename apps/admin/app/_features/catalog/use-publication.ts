@@ -50,7 +50,7 @@ export function usePublication(history: boolean, initial: string | undefined, re
   function display(record: Publication) {
     if (sessionStorage.getItem(pending)?.split(':')[0] === record.id) sessionStorage.removeItem(pending)
     if (record.target != null && record.status === 'preview') {
-      if (screen.kind !== 'detail' && screen.kind !== 'history') show({ kind: 'history' })
+      show((current) => (current.kind === 'detail' ? current : { kind: 'history' }))
       ask({ kind: 'rollback', record })
       return
     }
