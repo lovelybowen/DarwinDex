@@ -1,5 +1,4 @@
 import { collectDue } from './modules/collection/index.js'
-import { cleanDiscards } from './discard-cleanup.js'
 import type { Context } from 'hono'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -26,10 +25,6 @@ import {
   collectedOriginal,
   growthSummary,
   GrowthSummary,
-  CardDecision,
-  cardDecision,
-  saveCard,
-  discardCard,
   collectedIllustration,
   ScanStage,
   Identification,
@@ -363,42 +358,6 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
     if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': 'image/jpeg' })
   })
-  async function decide(
-    c: Context<PlayerEnv>,
-    id: string,
-    key: { instanceId: string; requestId: string },
-    action: 'save' | 'discard' | 'check',
-  ) {
-    if (action === 'check') await collectDue(db, c.get('owner'))
-    const params = {
-      owner_id: c.get('owner'),
-      session_hash: c.get('sessionHash'),
-      browser_id: key.instanceId,
-      target: id,
-      operation: key.requestId,
-    }
-    const { data } = await db.rpc('pending_decision', { ...params, action }).throwOnError()
-    const value = z
-      .union([z.object({ code: z.enum(['unauthorized', 'not_found', 'conflict']) }), CardDecision])
-      .parse(data)
-    if ('code' in value)
-      return c.json(
-        scanError(value.code),
-        value.code === 'not_found' ? 404 : value.code === 'conflict' ? 409 : 401,
-      )
-    if (action === 'discard' && value.status === 'discarded')
-      await cleanDiscards(id).catch(() => console.warn('Discard cleanup queued', id))
-    return c.json(value, 200)
-  }
-  app.openapi({ ...discardCard, middleware: renew }, (c) =>
-    decide(c, c.req.valid('param').id, c.req.valid('json'), 'discard'),
-  )
-  app.openapi({ ...saveCard, middleware: renew }, (c) =>
-    decide(c, c.req.valid('param').id, c.req.valid('json'), 'save'),
-  )
-  app.openapi({ ...cardDecision, middleware: renew }, (c) =>
-    decide(c, c.req.valid('param').id, c.req.valid('query'), 'check'),
-  )
   app.openapi({ ...dexCard, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     await collectDue(db, owner)

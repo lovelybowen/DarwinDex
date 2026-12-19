@@ -5,6 +5,7 @@ import { controlledIdentification } from '../../../packages/ai/controlled-identi
 import type { Identify } from '../../../packages/jobs/identification.js'
 import type { Illustrate } from '../../../packages/jobs/illustration.js'
 import { controlledScansEnabled } from './identification.js'
+import type { DatabaseClient } from './infrastructure/database.js'
 import { privatePhotos } from './infrastructure/photos.js'
 import type { ScanReceipts } from './scan-calls.js'
 
@@ -47,4 +48,21 @@ export const controlledReceipts: ScanReceipts = {
       amount: isDrawing(ref) ? 50000 : 1000,
     }
   },
+}
+
+export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
+  if (!controlledScansEnabled()) return
+  const { data: calls } = await db
+    .from('scan_calls')
+    .select('call_id,actual_micros')
+    .eq('observation_id', task)
+    .eq('channel', 'controlled')
+    .throwOnError()
+  for (const { call_id: ref, actual_micros } of calls) {
+    if (actual_micros === null) {
+      const invoice = await controlledReceipts.invoice(ref)
+      if (invoice) await db.rpc('record_scan_invoice', { task, ref, ...invoice }).throwOnError()
+    }
+    await privatePhotos().discard('fixtures/receipts/' + ref)
+  }
 }

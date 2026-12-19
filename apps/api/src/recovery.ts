@@ -1,6 +1,5 @@
 import { clearAvatars } from './modules/profile/index.js'
-import { cleanDiscards } from './discard-cleanup.js'
-import { z } from 'zod'
+import { recoverCollections } from './modules/collection/index.js'
 import { timingSafeEqual } from 'node:crypto'
 import { parseIdentification } from '../../../packages/jobs/identification.js'
 import { database } from './infrastructure/database.js'
@@ -116,16 +115,11 @@ export async function reconcileFee(task: string, ref: string, services: Recovery
 // One failed provider lookup should not strand unrelated receipts or invoices.
 export async function recoveryTick(services?: Recovery) {
   const db = database()
-  const { data } = await db.rpc('collect_due').throwOnError()
-  const { players, errors: collectionErrors } = z
-    .object({ players: z.number(), errors: z.number() })
-    .parse(data)
-  if (collectionErrors) console.warn('Automatic collection deferred', collectionErrors)
-  const cleanupErrors = (await cleanDiscards()) + (await clearAvatars(db))
-  if (!services) return { players, scans: 0, invoices: 0, errors: collectionErrors + cleanupErrors }
+  const { players, errors: collectionErrors } = await recoverCollections(db)
+  let errors = collectionErrors + (await clearAvatars(db))
+  if (!services) return { players, scans: 0, invoices: 0, errors }
   const { data: tasks } = await db.rpc('due_scan_tasks').throwOnError()
   const { data: fees } = await db.rpc('due_scan_fees').throwOnError()
-  let errors = collectionErrors + cleanupErrors
   for (const { task, workflow } of tasks) {
     try {
       await recoverScan(task, workflow, services)
