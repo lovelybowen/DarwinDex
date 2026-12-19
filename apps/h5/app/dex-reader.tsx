@@ -3,7 +3,7 @@ import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from './_features/auth'
 import { Handheld } from './_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
-import { CardContent, useAsset } from './card-details'
+import { CardContent, readIllustration, useAsset } from './_features/cards'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']
@@ -43,12 +43,7 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       })
       if (!card) throw error
       if (selected && card.id !== selected) throw new Error('Unexpected card')
-      const params = { header, path: { id: card.id } }
-      const art = await api.GET('/v1/player/cards/{id}/illustration', {
-        params,
-        signal,
-        parseAs: 'blob',
-      })
+      const art = await readIllustration(playerId, card.id, signal)
       if (!art.data) throw art.error
       if (!signal.aborted) setItem({ card, art: art.data })
     }

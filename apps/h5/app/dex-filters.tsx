@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { paths } from '@darwindex/contracts/player'
-import { tiers } from './card-details'
+import { rarityOptions } from './_features/cards'
 import s from './dex.module.css'
 
 type Query = NonNullable<paths['/v1/player/dex']['get']['parameters']['query']>
@@ -116,17 +116,7 @@ export function DexFilters({
         <Choices
           label={tr('稀有度', 'Rarity')}
           value={draft.rarity ?? 'any'}
-          options={
-            {
-              any: tr('不限档位', 'Any tier'),
-              ...Object.fromEntries(
-                Object.entries(tiers).map(([key, [zh]]) => [
-                  key,
-                  tr(zh, key[0]!.toUpperCase() + key.slice(1)),
-                ]),
-              ),
-            } as Record<keyof typeof tiers | 'any', string>
-          }
+          options={{ any: tr('不限档位', 'Any tier'), ...rarityOptions(english) }}
           choose={(rarity) => setDraft({ ...draft, rarity: rarity === 'any' ? undefined : rarity })}
         />
         <label>
