@@ -9,7 +9,7 @@ import css from './players.module.css'
 
 type Dex = components['schemas']['AdminDex']
 type Translate = WorkspaceProps['t']
-type Props = { t: Translate; data: Dex; paging: React.ReactNode }
+type Props = { inspect: (id: string) => void; t: Translate; data: Dex; paging: React.ReactNode }
 function Art({ id, t }: { id: string; t: Translate }) {
   const [failed, fail] = useState(false)
   return failed ? (
@@ -26,6 +26,8 @@ function Art({ id, t }: { id: string; t: Translate }) {
   )
 }
 export function Collection({
+  inspect,
+  selectedScan,
   t,
   data,
   paging,
@@ -33,8 +35,16 @@ export function Collection({
   species,
   filter,
   back,
-}: Props & { english: boolean; species: string; filter: (id: string) => void; back: () => void }) {
-  const [picked, pick] = useState(data.items[0])
+}: Props & {
+  selectedScan?: string
+  english: boolean
+  species: string
+  filter: (id: string) => void
+  back: () => void
+}) {
+  const [picked, pick] = useState(
+    data.items.find((item) => item.scanId === selectedScan) ?? data.items[0],
+  )
   const [source, open] = useState(false)
   const tier = rarityOptions(english)
   return (
@@ -157,7 +167,7 @@ export function Collection({
             </div>
             {source && (
               <div className={css.source}>
-                <Timeline item={picked} t={t} close={() => open(false)} />
+                <Timeline inspect={inspect} item={picked} t={t} close={() => open(false)} />
               </div>
             )}
           </div>

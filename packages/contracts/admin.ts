@@ -939,3 +939,111 @@ export const readCardArt = createRoute({
     404: missing,
   },
 })
+
+const reasons = z.enum(['no_animal', 'unclear', 'ambiguous', 'outside', 'paused', 'failed'])
+const outcomes = AdminPlayer.shape.items.element.shape.outcome
+const scanFilters = z.object({
+  q: z.string().regex(/^[a-fA-F0-9-]{0,36}$/),
+  day: z.union([z.literal(''), z.iso.date()]),
+  outcome: z.enum(['', ...outcomes.options, ...reasons.options]),
+  species: z.string().max(200),
+})
+const scanRow = z.object({
+  scanId: z.uuid(),
+  playerId: z.uuid(),
+  cursor,
+  receivedAt: instant,
+  name: labels.nullable(),
+  scientificName: z.string().nullable(),
+  speciesId: z.string().nullable(),
+  outcome: outcomes,
+  deletedAt: instant.nullable(),
+  reason: reasons.nullable(),
+  balance: z.enum(['used', 'reserved', 'returned', 'carryover']),
+  paid: micros.nullable(),
+  unknown: micros,
+  reviewing: micros.nullable(),
+  reserved: micros.nullable(),
+})
+export const AdminScans = z
+  .object({
+    filters: scanFilters,
+    first: micros,
+    total: micros,
+    species: z.array(z.string()),
+    items: z.array(scanRow),
+  })
+  .openapi('AdminScans')
+export const AdminScan = scanRow
+  .extend({
+    nickname: z.string(),
+    timeZone: z.string(),
+    gameDay: z.iso.date(),
+    creditDay: z.iso.date().nullable(),
+    allowance: z.enum(['free', 'extra']),
+    stage: z.string(),
+    settledAt: instant.nullable(),
+    cardId: z.uuid().nullable(),
+    readyAt: instant.nullable(),
+    savedAt: instant.nullable(),
+    discardedAt: instant.nullable(),
+    readable: z.boolean(),
+    cleanedAt: instant.nullable(),
+    budgetDay: z.iso.date().nullable(),
+    initialMicros: micros.nullable(),
+    reconciledAt: instant.nullable(),
+    calls: z.array(
+      z.object({
+        step: z.enum(['identification', 'illustration']),
+        attempt: z.int().positive(),
+        model: z.string(),
+        status: z.enum(['prepared', 'sent', 'unknown', 'not_sent', 'rejected', 'failed', 'saved']),
+        sentAt: instant.nullable(),
+        reportedAt: instant.nullable(),
+        actualMicros: micros.nullable(),
+        billing: z.enum(['reserved', 'reviewing', 'settled']),
+      }),
+    ),
+  })
+  .openapi('AdminScan')
+export const listScans = createRoute({
+  method: 'get',
+  path: '/v1/admin/scans',
+  security: protectedSession.security,
+  request: { query: scanFilters.partial().extend({ after }).strict() },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Observations by UTC receipt and ID', content: json(AdminScans) },
+  },
+})
+const scanRequest = {
+  method: 'get',
+  security: protectedSession.security,
+  request: { params: playerParams },
+} as const
+const scanResponses = { ...protectedSession.responses, 404: failure('Scan unavailable', 'not_found') }
+export const readScan = createRoute({
+  ...scanRequest,
+  path: '/v1/admin/scans/{id}',
+  responses: {
+    ...scanResponses,
+    200: { description: 'Observation, decisions and model attempts', content: json(AdminScan) },
+  },
+})
+const binary = { schema: { type: 'string', format: 'binary' } } as const
+export const readScanOriginal = createRoute({
+  ...scanRequest,
+  path: '/v1/admin/scans/{id}/original',
+  responses: {
+    ...scanResponses,
+    200: { description: 'Audited original', content: { 'image/jpeg': binary } },
+  },
+})
+export const readScanIllustration = createRoute({
+  ...scanRequest,
+  path: '/v1/admin/scans/{id}/illustration',
+  responses: {
+    ...scanResponses,
+    200: { description: 'Available scan illustration', content: { 'image/png': binary } },
+  },
+})

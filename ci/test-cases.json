@@ -114,6 +114,11 @@
       "avatar replacement invalidates an in-flight read and retries failed cleanup offline",
       "only profile lists collect expired cards before reading"
     ],
+    "tests/api/scans/admin.test.ts": [
+      "scan photos require live access and leave a result for each original read",
+      "scan history counts one receipt across retries, cross-day credit, late invoices and cleanup",
+      "UTC budgets retain an outstanding sent call after account deletion and scrubbing"
+    ],
     "tests/api/scans/acceptance.test.ts": [
       "temporary player upload leaves the game-day balance and browser slot untouched",
       "concurrent submissions return one immutable receipt, charge and task",
@@ -376,7 +381,8 @@
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
     ],
     "e2e/admin/players.spec.ts": [
-      "A103 and A104 preserve namesake filters through the read-only Dex and source scan"
+      "A103 and A104 preserve namesake filters through the read-only Dex and source scan",
+      "A106 keeps filters and A107 audits original reads and rejects the discarded image"
     ],
     "e2e/admin/feedback.spec.ts": [
       "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"

@@ -181,6 +181,13 @@ export type Database = {
             foreignKeyName: "card_discards_card_id_fkey";
             columns: ["card_id"];
             isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "card_discards_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
             referencedRelation: "player_cards";
             referencedColumns: ["id"];
           },
@@ -210,6 +217,13 @@ export type Database = {
           request_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "card_operations_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
           {
             foreignKeyName: "card_operations_card_id_fkey";
             columns: ["card_id"];
@@ -735,6 +749,13 @@ export type Database = {
             foreignKeyName: "card_collections_card_id_fkey";
             columns: ["card_id"];
             isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "card_collections_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
             referencedRelation: "player_cards";
             referencedColumns: ["id"];
           },
@@ -854,6 +875,13 @@ export type Database = {
           observation_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "discovery_locations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "discovery_locations_observation_id_fkey";
             columns: ["observation_id"];
@@ -1070,6 +1098,31 @@ export type Database = {
           },
         ];
       };
+      original_views: {
+        Row: {
+          administrator: string | null;
+          id: string;
+          observation_id: string;
+          occurred_at: string;
+          result: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          administrator?: string | null;
+          id?: string;
+          observation_id: string;
+          occurred_at?: string;
+          result: string;
+        };
+        Update: {
+          administrator?: string | null;
+          id?: string;
+          observation_id?: string;
+          occurred_at?: string;
+          result?: string;
+        };
+        Relationships: [];
+      };
       pending_tasks: {
         Row: {
           dispatched_at: string | null;
@@ -1155,6 +1208,13 @@ export type Database = {
             foreignKeyName: "player_avatars_source_card_id_fkey";
             columns: ["source_card_id"];
             isOneToOne: false;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "player_avatars_source_card_id_fkey";
+            columns: ["source_card_id"];
+            isOneToOne: false;
             referencedRelation: "player_cards";
             referencedColumns: ["id"];
           },
@@ -1199,6 +1259,13 @@ export type Database = {
           species_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "player_cards_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "player_cards_observation_id_fkey";
             columns: ["observation_id"];
@@ -1300,6 +1367,13 @@ export type Database = {
           request_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "player_feedback_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
           {
             foreignKeyName: "player_feedback_card_id_fkey";
             columns: ["card_id"];
@@ -1824,6 +1898,13 @@ export type Database = {
             foreignKeyName: "scan_reservations_observation_id_fkey";
             columns: ["observation_id"];
             isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
             referencedRelation: "player_scans";
             referencedColumns: ["id"];
           },
@@ -1892,6 +1973,13 @@ export type Database = {
           workflow_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "scan_tasks_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "scan_tasks_observation_id_fkey";
             columns: ["observation_id"];
@@ -1984,6 +2072,51 @@ export type Database = {
       };
     };
     Views: {
+      admin_scan_records: {
+        Row: {
+          allowance_kind: string;
+          balance: string | null;
+          budget_day: string | null;
+          card_id: string | null;
+          cleaned_at: string | null;
+          credit_day: string | null;
+          deleted_at: string | null;
+          discarded_at: string | null;
+          game_day: string;
+          id: string;
+          initial_micros: number | null;
+          labels: Json | null;
+          nickname: string;
+          outcome: string | null;
+          paid: number | null;
+          player_id: string | null;
+          readable: boolean | null;
+          ready_at: string | null;
+          received_at: string;
+          reconciled_at: string | null;
+          reserved: number | null;
+          result_reason: string | null;
+          reviewing: number | null;
+          saved_at: string | null;
+          scientific_name: string | null;
+          settled_at: string | null;
+          species_id: string | null;
+          stage: string;
+          time_zone: string;
+          unknown: number | null;
+          scan_summary: Json | null;
+        };
+        ComputedFields: "scan_summary";
+        Relationships: [
+          {
+            foreignKeyName: "player_scans_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       budget_policies: {
         Row: {
           daily_limit_micros: number | null;
@@ -2036,6 +2169,13 @@ export type Database = {
             foreignKeyName: "card_collections_card_id_fkey";
             columns: ["card_id"];
             isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "card_collections_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
             referencedRelation: "player_cards";
             referencedColumns: ["id"];
           },
@@ -2044,6 +2184,58 @@ export type Database = {
             columns: ["player_id"];
             isOneToOne: false;
             referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      scan_call_costs: {
+        Row: {
+          actual_micros: number | null;
+          attempt: number;
+          billing: string | null;
+          model: string;
+          observation_id: string;
+          reported_at: string | null;
+          sent_at: string | null;
+          status: string;
+          step: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "scan_calls_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: false;
+            referencedRelation: "scan_tasks";
+            referencedColumns: ["observation_id"];
+          },
+        ];
+      };
+      scan_costs: {
+        Row: {
+          budget_day: string;
+          initial_micros: number | null;
+          observation_id: string;
+          paid: number | null;
+          reconciled_at: string | null;
+          reserved: number | null;
+          reviewing: number | null;
+          unknown: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
             referencedColumns: ["id"];
           },
         ];
@@ -2095,6 +2287,32 @@ export type Database = {
           joined_days: number;
           search_text: string;
           session_hash: string;
+        };
+        Returns: Json;
+      };
+      admin_scan: {
+        Args: { session_hash: string; target: string };
+        Returns: Json;
+      };
+      admin_scan_asset: {
+        Args: {
+          original: boolean;
+          phase: string;
+          request_id: string;
+          session_hash: string;
+          target: string;
+        };
+        Returns: string;
+      };
+      admin_scans: {
+        Args: {
+          before_id: string;
+          before_time: string;
+          day_filter: string;
+          outcome_filter: string;
+          search_text: string;
+          session_hash: string;
+          species_filter: string;
         };
         Returns: Json;
       };
@@ -2348,6 +2566,7 @@ export type Database = {
         Args: { after_card?: string; owner_id: string; section?: string };
         Returns: Json;
       };
+      prepare_asset_cleanup: { Args: { cutoff?: string }; Returns: string };
       prepare_private_cleanup: { Args: { cutoff?: string }; Returns: string };
       prepare_scan_call: {
         Args: { phase: string; task: string };
@@ -2501,6 +2720,15 @@ export type Database = {
       scan_interrupted: {
         Args: { species: string; task: string };
         Returns: boolean;
+      };
+      scan_summary: {
+        Args: {
+          item: Omit<
+            Database["public"]["Views"]["admin_scan_records"]["Row"],
+            Database["public"]["Views"]["admin_scan_records"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
       };
       scanner_state: {
         Args: {
