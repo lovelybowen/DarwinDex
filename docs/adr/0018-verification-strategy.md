@@ -69,7 +69,9 @@
 
 ## 生效范围
 
-[V3 #241](https://github.com/lovelybowen/DarwinDex/issues/241) 合入后，[项目入口](../../AGENTS.md)和[验证矩阵](../engineering/pr-verification.md#本地复验)执行本地分级。此项不授权提前推送草稿，不改变 PR 的必跑范围。V4 至 V7 依据各自证据另行启用。
+截至 2026-12-19 UTC，[V7 对账](../engineering/verification-rollout.md#v7)后暂停扩围。V1 记录交付时间，V2 从主干计算最低要求并核对证据，V3 按[项目入口](../../AGENTS.md)和[验证矩阵](../engineering/pr-verification.md#本地复验)执行本地分级。V5 仅并行准备已有的官网检查，保留全部作业、用例和截图。
+
+V4 对队列说明和离线工具只给出建议。独立工作流约束和真实减量验收尚未满足，[暂不创建自管应用](../engineering/independent-check-assessment.md)。V6 的[一次草稿试验](../engineering/pr-verification.md#草稿验证试验记录)已结束。提前推送、常规草稿复用和新增远端裁剪均未启用。仍须本地验证与独立评审通过后推送。
 
 ## 影响与代价
 
