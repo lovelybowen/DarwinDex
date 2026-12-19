@@ -130,5 +130,11 @@ export function useAdminSession() {
       setView('logoutFailed')
     }
   }
-  return { view, setView, entered, logout }
+  return {
+    view,
+    entered,
+    logout,
+    returnToLogin: () => setView('login'),
+    retry: view === 'logoutFailed' ? logout : () => setView('checking'),
+  }
 }

@@ -1,6 +1,7 @@
 {
+  "apps/admin/app/_features/auth/index.tsx": { "FieldPixel": { "字": 1, "指": 1, "秒": 1 } },
   "apps/admin/app/page.tsx": {
-    "FieldPixel": { "▾": 1, "切": 1, "字": 1, "工": 2, "指": 1, "秒": 1, "英": 1, "话": 1 },
+    "FieldPixel": { "▾": 1, "切": 1, "工": 2, "英": 1, "话": 1 },
     "Press Start 2P": { "▾": 1 },
     "VT323": { "▾": 1 }
   },

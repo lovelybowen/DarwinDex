@@ -1,16 +1,15 @@
 'use client'
 
 import action from '@darwindex/ui/action.module.css'
-import { useState, useEffect, useRef } from 'react'
-import { api, useAdminSession } from './session'
+import { useState } from 'react'
+import { Login, useAdminSession } from './_features/auth'
 
 const primary = `primary ${action.primary}`
 
-type Translate = (en: string, zh: string) => string
 export default function Admin() {
-  const { view, entered, logout, setView } = useAdminSession()
+  const { view, entered, logout, returnToLogin, retry } = useAdminSession()
   const [zh, setZh] = useState(false)
-  const t: Translate = (en, cn) => (zh ? cn : en)
+  const t = (en: string, cn: string) => (zh ? cn : en)
   const language = (
     <button
       type="button"
@@ -58,7 +57,7 @@ export default function Admin() {
                     '上次操作未提交，数据没有变更。',
                   )}
                 </div>
-                <button className={primary} onClick={() => setView('login')}>
+                <button className={primary} onClick={returnToLogin}>
                   {t('Return to admin sign-in', '返回管理员登录')}
                 </button>
                 <div className="row">
@@ -79,10 +78,7 @@ export default function Admin() {
                         '退出未完成，请重试以结束会话。',
                       )}
                 </p>
-                <button
-                  className={primary}
-                  onClick={view === 'logoutFailed' ? logout : () => setView('checking')}
-                >
+                <button className={primary} onClick={retry}>
                   {t('Retry', '重试')}
                 </button>
               </>
@@ -93,187 +89,5 @@ export default function Admin() {
         )}
       </div>
     </main>
-  )
-}
-
-function Login({
-  t,
-  zh,
-  entered,
-  heading,
-}: {
-  t: Translate
-  zh: boolean
-  entered: ReturnType<typeof useAdminSession>['entered']
-  heading: React.ReactNode
-}) {
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [challenge, setChallenge] = useState<{ id: string; resend: number; expires: number }>()
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [now, setNow] = useState(0)
-  const address = useRef<HTMLInputElement>(null)
-  const digits = useRef<HTMLInputElement>(null)
-  const remaining = challenge ? Math.max(0, Math.ceil((challenge.resend - now) / 1000)) : 0
-  const errors: Record<string, string> = {
-    invalid_request: t('Check the email address and code.', '请检查邮箱地址和验证码。'),
-    forbidden: t('This email is not authorized for Admin.', '该邮箱没有管理权限。'),
-    rate_limited: t('Please wait before requesting another code.', '发送过于频繁，请稍后重试。'),
-    unavailable: t('Service unavailable. Please try again.', '服务暂不可用，请重试。'),
-    wrong_code: t(
-      'Incorrect code. Check the six digits and try again.',
-      '验证码错误，请核对六位数字后重试。',
-    ),
-    expired_code: t('This code has expired. Request a new code.', '验证码已失效，请重新发送。'),
-  }
-  const expired = challenge && now >= challenge.expires
-  const error =
-    expired && !['forbidden', 'rate_limited', 'unavailable'].includes(message)
-      ? errors.expired_code
-      : errors[message]
-  useEffect(() => {
-    if (!challenge) return
-    digits.current?.focus()
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [challenge])
-  async function send() {
-    if (busy || remaining) return
-    setBusy(true)
-    try {
-      const { data, error } = await api.POST('/v1/admin/auth/challenges', {
-        body: { email, language: zh ? 'zh' : 'en' },
-        signal: AbortSignal.timeout(15000),
-      })
-      if (!data) {
-        setMessage(error?.code ?? 'unavailable')
-        return
-      }
-      const start = Date.now()
-      setNow(start)
-      setChallenge({
-        id: data.challengeId,
-        resend: start + data.resendAfter * 1000,
-        expires: start + data.expiresIn * 1000,
-      })
-      setCode('')
-      setMessage(challenge ? 'sent' : '')
-    } catch {
-      setMessage('unavailable')
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function verify() {
-    if (!challenge || busy) return
-    setBusy(true)
-    try {
-      const { data, error } = await api.POST('/v1/admin/auth/sessions', {
-        body: { email, code, challengeId: challenge.id },
-        signal: AbortSignal.timeout(15000),
-      })
-      if (!data) {
-        setMessage(error?.code ?? 'unavailable')
-        digits.current?.select()
-        return
-      }
-      entered(data)
-    } catch {
-      setMessage('unavailable')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <form
-      className="panel"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void (challenge ? verify() : send())
-      }}
-    >
-      {heading}
-      <p>{t('Only designated administrators can sign in.', '仅限指定管理员登录。')}</p>
-      <label>
-        {t('Administrator email', '管理员邮箱')}
-        <input
-          ref={address}
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          value={email}
-          readOnly={!!challenge || busy}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            setMessage('')
-          }}
-        />
-      </label>
-      {challenge && (
-        <label>
-          {t('Email code', '邮箱验证码')}
-          <input
-            ref={digits}
-            className="code"
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            required
-            maxLength={6}
-            pattern="[0-9]{6}"
-            value={code}
-            readOnly={busy}
-            onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, ''))
-              if (message !== 'sent') setMessage('')
-            }}
-          />
-        </label>
-      )}
-      {(challenge || error) && (
-        <small>
-          {error ? (
-            <span role="alert">{error}</span>
-          ) : message === 'sent' ? (
-            t('A new code was sent. Use the latest email.', '验证码已重新发送，请查看最新邮件。')
-          ) : remaining ? (
-            t(`A new code will be available in ${remaining} seconds.`, `${remaining} 秒后可重新发送。`)
-          ) : (
-            t('You can request a new code.', '现在可以重新发送。')
-          )}
-        </small>
-      )}
-      <button className={primary} disabled={busy || (challenge ? code.length !== 6 : !email.trim())}>
-        {busy
-          ? t('Please wait…', '请稍候…')
-          : challenge
-            ? t('Verify and sign in', '验证并登录')
-            : t('Send code', '发送验证码')}
-      </button>
-      <div className="note">
-        {t('Only authorized accounts can sign in.', '仅已授权的账号可以登录。')}
-      </div>
-      {challenge && (
-        <div className="row">
-          <button type="button" disabled={busy || remaining > 0} onClick={send}>
-            {t('Send new code', '重新发送')}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setChallenge(undefined)
-              setCode('')
-              setMessage('')
-              address.current?.select()
-            }}
-          >
-            {t('Change email', '更换邮箱')}
-          </button>
-        </div>
-      )}
-    </form>
   )
 }
