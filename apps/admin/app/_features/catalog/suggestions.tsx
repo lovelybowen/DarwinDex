@@ -56,7 +56,7 @@ export function Suggestions({
     clues: t('Discovery clues', '发现线索'),
   }
   const keys = Object.keys(modules) as (keyof typeof modules)[]
-  const ready = keys.filter((key) => job?.suggestions[key]).length
+  const ready = keys.filter((key) => job?.suggestions[key] && !job.failed.includes(key)).length
   const generate = (module: Generate['module']) =>
     load({ module, version, requestId: crypto.randomUUID() })
   const details = (
@@ -186,7 +186,8 @@ export function Suggestions({
                     {modules[key]}
                     <b>
                       {(!request || (request.module !== 'all' && request.module !== key)) &&
-                      job?.suggestions[key]
+                      job?.suggestions[key] &&
+                      !job.failed.includes(key)
                         ? t('Ready', '已就绪')
                         : t('Pending', '待核对')}
                     </b>
@@ -211,7 +212,7 @@ export function Suggestions({
             job={job}
             retry={(key) => (
               <div className="row">
-                {job.suggestions[key] ? (
+                {!job.failed.includes(key) ? (
                   <small>{t('AI suggestion', 'AI 建议')}</small>
                 ) : (
                   <p role="alert">
@@ -223,7 +224,7 @@ export function Suggestions({
                   disabled={!state?.source}
                   onClick={() => generate(key)}
                 >
-                  {job.suggestions[key] ? t('Regenerate', '重新生成') : t('Retry', '重试')} ·{' '}
+                  {!job.failed.includes(key) ? t('Regenerate', '重新生成') : t('Retry', '重试')} ·{' '}
                   {modules[key]}
                 </button>
               </div>
@@ -233,6 +234,7 @@ export function Suggestions({
             {details}
             <section>
               <h2>{t('Source record', '出处记录')}</h2>
+              <small>{t('Local sample · $0.001 per request', '本地样例，每次 0.001 美元')}</small>
               {source?.provider} · {source?.externalId} · {source?.version} · {source?.date}
             </section>
           </div>

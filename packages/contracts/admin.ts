@@ -458,6 +458,7 @@ export const GenerationResult = z
         version: assetVersion,
         startedAt: z.string(),
         module: generate.shape.module,
+        failed: z.array(generate.shape.module.exclude(['all'])),
         source,
         preset,
         status: z.enum(['pending', 'complete']),

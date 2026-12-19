@@ -13,6 +13,7 @@ create table public.catalog_generations (
   attempt integer not null,
   work text not null,
   status text not null check (status in ('pending','budget','complete')),
+  failed text[] not null default '{}',
   suggestions jsonb not null
 );
 create unique index catalog_generation_version on public.catalog_generations(species_id,version)
@@ -58,11 +59,12 @@ begin
       or (part<>'all' and (latest.id is null or latest.source<>basis or latest.preset<>settings)) then
       outcome := 'conflict';
     else
-      if part<>'all' and not latest.suggestions ? part then number := latest.attempt+1; end if;
+      if part<>'all' and part=any(latest.failed) then number := latest.attempt+1; end if;
       insert into public.catalog_generations(editor,request_id,species_id,request,version,scientific_name,
-          source,preset,attempt,work,status,suggestions)
+          source,preset,attempt,work,status,failed,suggestions)
         values(actor,(command->>'requestId')::uuid,target,command,(draft->>'version')::int+1,species,
           basis,settings,number,case when part='clues' then 'clues' else 'text' end,'budget',
+          case when part='all' then '{}' else latest.failed end,
           case when part='all' then '{}'::jsonb else latest.suggestions end)
         returning * into receipt;
       if public.reserve_catalog_call(receipt.id,receipt.work,number,1000) then
@@ -77,7 +79,7 @@ begin
   if latest.id is not null then
     select jsonb_build_object('id',latest.id,'version',latest.version,'startedAt',latest.started_at,
       'module',latest.request->'module','source',latest.source,'preset',latest.preset,
-      'status',latest.status,'suggestions',latest.suggestions,'attempt',latest.attempt,
+      'status',latest.status,'failed',latest.failed,'suggestions',latest.suggestions,'attempt',latest.attempt,
       'charge',c.actual_micros) into job
       from public.catalog_generations g left join public.catalog_calls c on c.task=g.id
       where g.id=latest.id;
@@ -94,7 +96,10 @@ begin
   if job.status<>'pending' then return; end if;
   perform public.report_catalog_cost(job.id,job.work,job.attempt,charge);
   if modules is not null then
-    update public.catalog_generations set status='complete',suggestions=suggestions||modules where id=job.id;
+    update public.catalog_generations set status='complete',suggestions=suggestions||modules,
+      failed=array(select key from unnest(array['guide','facts','scores','clues']) key
+        where not modules ? key and (key=any(job.failed) or (job.request->>'module') in ('all',key)))
+      where id=job.id;
   end if;
 end $$;
 

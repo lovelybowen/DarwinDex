@@ -458,6 +458,7 @@ export type Database = {
         Row: {
           attempt: number;
           editor: string;
+          failed: string[];
           id: string;
           preset: NonNullable<Json>;
           request: NonNullable<Json>;
@@ -475,6 +476,7 @@ export type Database = {
         Insert: {
           attempt: number;
           editor: string;
+          failed?: string[];
           id?: string;
           preset: NonNullable<Json>;
           request: NonNullable<Json>;
@@ -491,6 +493,7 @@ export type Database = {
         Update: {
           attempt?: number;
           editor?: string;
+          failed?: string[];
           id?: string;
           preset?: NonNullable<Json>;
           request?: NonNullable<Json>;

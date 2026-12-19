@@ -1355,6 +1355,18 @@
                   "scores"
                 ]
               },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "guide",
+                    "facts",
+                    "clues",
+                    "scores"
+                  ]
+                }
+              },
               "source": {
                 "$ref": "#/components/schemas/CatalogSource"
               },
@@ -1539,6 +1551,7 @@
               "version",
               "startedAt",
               "module",
+              "failed",
               "source",
               "preset",
               "status",

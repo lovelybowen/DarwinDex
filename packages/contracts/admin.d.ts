@@ -3746,6 +3746,7 @@ export interface components {
                 startedAt: string;
                 /** @enum {string} */
                 module: "all" | "guide" | "facts" | "clues" | "scores";
+                failed: ("guide" | "facts" | "clues" | "scores")[];
                 source: components["schemas"]["CatalogSource"];
                 preset: components["schemas"]["CatalogPreset"];
                 /** @enum {string} */
