@@ -73,7 +73,6 @@ class BrowserJobTests(unittest.TestCase):
             duplicate = report(False, "offline")
             self.assertFalse(inventory.browser_matches(inventory.camera_report(mock, duplicate), "camera"))
             for bad in (dict(live, errors=[{}]), dict(live, suites=[]), mock):
-                with self.assertRaises(ValueError):
-                    inventory.camera_report(mock, bad)
+                self.assertFalse(inventory.browser_matches(inventory.camera_report(mock, bad), "camera"))
             live["suites"][0]["specs"][0]["tests"][0]["results"][0]["status"] = "skipped"
             self.assertFalse(inventory.browser_matches(inventory.camera_report(mock, live), "camera"))

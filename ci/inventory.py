@@ -109,22 +109,25 @@ def browser_matches(raw, profile, *, listing=False):
 
 
 def camera_report(mock, live, *, listing=False):
-    combined = dict(suites=[], stats=Counter())
+    combined = dict(suites=[], stats=Counter(), errors=False)
     for raw, mocked in [(mock, True), (live, False)]:
+        if not raw:
+            combined["errors"] = True
+            continue
         count = 0
         for _, spec in specs(raw):
             if ("mock" in spec.get("tags", [])) != mocked:
-                raise ValueError("Camera case in wrong partition")
+                combined["errors"] = True
             count += len(spec["tests"])
         if not count or raw.get("errors"):
-            raise ValueError("Incomplete camera partition")
-        if not listing and (raw["stats"]["expected"] != count
-                            or any(raw["stats"][key] for key in ("skipped", "unexpected", "flaky"))):
-            raise ValueError("Incomplete camera partition")
+            combined["errors"] = True
         combined["suites"].extend(raw["suites"])
         if not listing:
+            stats = raw["stats"]
+            if stats["expected"] != count or any(stats[key] for key in ("skipped", "unexpected", "flaky")):
+                combined["errors"] = True
             for key in ("expected", "skipped", "unexpected", "flaky"):
-                combined["stats"][key] += raw["stats"][key]
+                combined["stats"][key] += stats[key]
     return combined
 
 
