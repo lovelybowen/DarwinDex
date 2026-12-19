@@ -4,6 +4,7 @@ const profile = process.env.DARWINDEX_E2E ?? 'application'
 // Match legacy names only at the root. Nested suites belong to their directory.
 const root = import.meta.dirname + '/tests/'
 const cameraSpec = root + 'camera.spec.ts'
+const mockTag = /(?:^|\s)@mock(?:\s|$)/
 const wwwSpecs = [root + 'website.spec.ts', root + 'e2e/www/**/*.spec.ts']
 const adminSpecs = [
   root + 'admin.spec.ts',
@@ -21,10 +22,13 @@ const servers = {
 }
 
 // Keep broad discovery for the complement so new files cannot disappear between jobs.
-const suites: Record<string, { testMatch?: string[]; testIgnore?: string[] }> = {
+type Suite = { testMatch?: string[]; testIgnore?: string[]; grep?: RegExp; grepInvert?: RegExp }
+const suites: Record<string, Suite> = {
   www: { testMatch: wwwSpecs },
   admin: { testMatch: adminSpecs },
   camera: { testMatch: [cameraSpec] },
+  'camera-mock': { testMatch: [cameraSpec], grep: mockTag },
+  'camera-live': { testMatch: [cameraSpec], grepInvert: mockTag },
   player: { testIgnore: [...adminSpecs, cameraSpec] },
   h5: { testIgnore: adminSpecs },
 }
@@ -46,9 +50,9 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: [
-    ...(['admin', 'camera'].includes(profile) ? [] : [servers.www]),
+    ...(['admin', 'camera', 'camera-mock', 'camera-live'].includes(profile) ? [] : [servers.www]),
     ...(profile === 'admin' ? [] : [servers.h5]),
-    ...(profile === 'www' ? [] : [servers.api]),
+    ...(['www', 'camera-mock'].includes(profile) ? [] : [servers.api]),
     ...(['admin', 'application'].includes(profile) ? [servers.admin] : []),
   ],
 })

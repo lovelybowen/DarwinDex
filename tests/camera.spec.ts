@@ -5,10 +5,10 @@ import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 import type { Decision } from '../apps/h5/app/collection-client'
 import type { ScannerState } from '../apps/h5/app/scan-client'
-import { localSql } from './fixtures'
 import { playerCode } from './mail'
 import { expect, test, type Page } from '@playwright/test'
 
+const mock = { tag: '@mock' }
 const player = {
   id: 'one',
   nickname: 'Scout',
@@ -94,7 +94,7 @@ async function camera(
   }, mode)
 }
 
-test('denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot', async ({
+test('denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot', mock, async ({
   page,
   context,
 }) => {
@@ -162,7 +162,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   expect(writes).toEqual([])
 })
 
-test('unsupported browser copies only the landing URL and offers manual copy', async ({ page }) => {
+test('unsupported browser copies only the landing URL and offers manual copy', mock, async ({ page }) => {
   await camera(page, 'missing')
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -188,7 +188,7 @@ test('unsupported browser copies only the landing URL and offers manual copy', a
 })
 
 for (const mode of ['front', 'unknown'] as const)
-  test('rejects a ' + mode + ' camera even when the browser ignores constraints', async ({ page }) => {
+  test('rejects a ' + mode + ' camera even when the browser ignores constraints', mock, async ({ page }) => {
     await camera(page, mode)
     await page.goto('/')
     await expect(page.getByText(/Safari or Chrome/)).toBeVisible()
@@ -196,7 +196,7 @@ for (const mode of ['front', 'unknown'] as const)
     await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
   })
 
-test('backgrounding releases the stream and a fresh view resets the torch', async ({ page }) => {
+test('backgrounding releases the stream and a fresh view resets the torch', mock, async ({ page }) => {
   await camera(page, 'live')
   await page.goto('/')
   const flash = page.getByRole('button', { name: 'Flash' })
@@ -214,7 +214,7 @@ test('backgrounding releases the stream and a fresh view resets the torch', asyn
   await expect(flash).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('session change discards a late permission grant', async ({ page }) => {
+test('session change discards a late permission grant', mock, async ({ page }) => {
   await camera(page, 'late')
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-request', /environment/)
@@ -229,7 +229,7 @@ test('session change discards a late permission grant', async ({ page }) => {
 })
 
 for (const locale of ['zh-CN', 'en'])
-  test('basic camera, interruption and large text in ' + locale, async ({ page, context }) => {
+  test('basic camera, interruption and large text in ' + locale, mock, async ({ page, context }) => {
     await context.addCookies([
       { name: 'darwindex_language', value: locale.slice(0, 2), url: 'http://127.0.0.1' },
     ])
@@ -284,6 +284,7 @@ for (const lost of [false, true])
       ? 'one SCAN freezes the camera and recovers a lost receipt without a second upload'
       : 'one SCAN shows the guide before the pending card, which can reopen the same guide',
     async ({ page }) => {
+      const { localSql } = await import('./fixtures')
       const email = randomUUID() + '@example.test'
       localSql("insert into public.player_admissions(email) values (:'email')", { email })
       await camera(page, 'live')
@@ -479,7 +480,7 @@ for (const lost of [false, true])
     },
   )
 
-test('a second open tab switches its live view to the accepted scan, without uploading', async ({
+test('a second open tab switches its live view to the accepted scan, without uploading', mock, async ({
   page,
   context,
 }) => {
@@ -519,7 +520,7 @@ test('a second open tab switches its live view to the accepted scan, without upl
   expect(uploads).toBe(1)
 })
 
-test('without broadcast, a hidden scan must not reappear after the account changes', async ({
+test('without broadcast, a hidden scan must not reappear after the account changes', mock, async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -549,7 +550,7 @@ test('without broadcast, a hidden scan must not reappear after the account chang
   await expect(image).toHaveCount(0)
 })
 
-test('simultaneous first visits share a single browser ID without Web Locks', async ({
+test('simultaneous first visits share a single browser ID without Web Locks', mock, async ({
   page,
   context,
 }) => {
@@ -572,7 +573,7 @@ test('simultaneous first visits share a single browser ID without Web Locks', as
   expect([...ids]).toEqual([expect.stringMatching(/^[a-f0-9-]{36}$/)])
 })
 
-test('the guide waits for confirmation, switches languages, closes and reopens without another identification', async ({
+test('the guide waits for confirmation, switches languages, closes and reopens without another identification', mock, async ({
   page,
 }) => {
   await camera(page, 'live')
@@ -647,7 +648,7 @@ test('the guide waits for confirmation, switches languages, closes and reopens w
   expect(writes).toEqual([])
 })
 
-test('a late identification cannot reveal the previous player’s guide after an account switch', async ({
+test('a late identification cannot reveal the previous player’s guide after an account switch', mock, async ({
   page,
 }) => {
   await camera(page, 'live')
@@ -719,7 +720,7 @@ function scannerState(changes: Partial<ScannerState>): ScannerState {
   return { ...state, remaining: state.dailyRemaining + state.extraRemaining }
 }
 
-test('extra balance shows the total until the registered reset even while framing a shot', async ({
+test('extra balance shows the total until the registered reset even while framing a shot', mock, async ({
   page,
 }) => {
   await page.clock.install()
@@ -742,7 +743,7 @@ test('extra balance shows the total until the registered reset even while framin
   expect(reads).toBe(2)
 })
 
-test('clearing the browser identity does not take over an active scan', async ({ page }) => {
+test('clearing the browser identity does not take over an active scan', mock, async ({ page }) => {
   await camera(page, 'live')
   const active = {
     id: randomUUID(),
@@ -783,7 +784,7 @@ for (const [restriction, heading] of [
   ['paused', 'Scanning paused'],
   ['budget', 'Daily capacity reached'],
 ] as const)
-  test('no camera for ' + restriction + ', with the correct personal balance', async ({ page }) => {
+  test('no camera for ' + restriction + ', with the correct personal balance', mock, async ({ page }) => {
     await camera(page, 'live')
     const empty = restriction === 'exhausted'
     await page.route('**/v1/player/scanner?*', (r) =>
@@ -805,7 +806,7 @@ for (const [restriction, heading] of [
     await expect(page.getByRole('button', { name: 'PROFILE' })).toBeEnabled()
   })
 
-test('budget restriction is rechecked at UTC midnight before the next personal reset', async ({
+test('budget restriction is rechecked at UTC midnight before the next personal reset', mock, async ({
   page,
 }) => {
   await page.clock.install()
@@ -831,7 +832,7 @@ test('budget restriction is rechecked at UTC midnight before the next personal r
   expect(reads).toBe(2)
 })
 
-test('three-digit scan totals keep their unit on a narrow screen at 125%', async ({ page }) => {
+test('three-digit scan totals keep their unit on a narrow screen at 125%', mock, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await camera(page, 'live')
   await page.route('**/v1/player/scanner?*', (r) =>
@@ -856,6 +857,7 @@ test('three-digit scan totals keep their unit on a narrow screen at 125%', async
 for (const reason of ['no_animal', 'unclear', 'ambiguous', 'outside', 'paused', 'failed'] as const) {
   test(
     'scan result ' + reason + ' releases the camera and Scan Again never submits',
+    mock,
     async ({ page }) => {
       await camera(page, 'live')
       const id = randomUUID()
@@ -931,6 +933,7 @@ for (const revoked of [false, true])
     'a terminal result during ' +
       (revoked ? 'photo restore' : 'progress polling') +
       ' replaces the frozen view',
+    mock,
     async ({ page }) => {
       await camera(page, 'live')
       const id = randomUUID()
@@ -978,7 +981,7 @@ for (const revoked of [false, true])
     },
   )
 
-test('dismissed scan results stay dismissed across two accounts sharing a browser', async ({ page }) => {
+test('dismissed scan results stay dismissed across two accounts sharing a browser', mock, async ({ page }) => {
   await camera(page, 'live')
   const accounts = [randomUUID(), randomUUID()]
   const outcomes = [randomUUID(), randomUUID()]
@@ -1006,7 +1009,7 @@ test('dismissed scan results stay dismissed across two accounts sharing a browse
   for (const account of accounts) expect(keys).not.toContain(account)
 })
 
-test('waiting from the tap includes upload time and exits only at 60 seconds without starting over', async ({
+test('waiting from the tap includes upload time and exits only at 60 seconds without starting over', mock, async ({
   page,
 }) => {
   await page.clock.install()
@@ -1115,6 +1118,7 @@ for (const late of [false, true])
     late
       ? 'a delayed save with an automatic receipt keeps the current card open'
       : 'last scan becomes a pending card while away and keeps the original 29th minute deadline',
+    mock,
     async ({ page, context }) => {
       await page.clock.install()
       await camera(page, 'live')
@@ -1237,7 +1241,7 @@ for (const late of [false, true])
     },
   )
 
-test('unconfirmed receipt stays pending while away and is looked up before any retry', async ({
+test('unconfirmed receipt stays pending while away and is looked up before any retry', mock, async ({
   page,
 }) => {
   await page.clock.install()
@@ -1307,7 +1311,7 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   expect(attempts).toBe(1)
 })
 
-test('signing back in on the same browser restores the long wait without replaying a closed guide', async ({
+test('signing back in on the same browser restores the long wait without replaying a closed guide', mock, async ({
   page,
 }) => {
   await camera(page, 'live')
@@ -1388,7 +1392,7 @@ test('signing back in on the same browser restores the long wait without replayi
   expect([...instances]).toEqual([expect.stringMatching(/^[a-f0-9-]{36}$/)])
 })
 
-test('disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload', async ({
+test('disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload', mock, async ({
   page,
   context,
 }) => {
@@ -1519,6 +1523,7 @@ for (const disconnect of [false, true])
     disconnect
       ? 'discard recovers on reconnect when the sender closes without a receipt'
       : 'discard hides a frozen photo in a restoring tab before the progress reply arrives',
+    mock,
     async ({ page, context }) => {
       const source = await pendingCard(page)
       const other = await context.newPage()
@@ -1564,6 +1569,7 @@ for (const disconnect of [false, true])
 for (const english of [true, false])
   test(
     'discard confirmation keeps the safe choice and separates repeated taps ' + (english ? 'en' : 'zh'),
+    mock,
     async ({ page, context }) => {
       if (!english)
         await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
@@ -1617,7 +1623,7 @@ for (const english of [true, false])
     },
   )
 
-test('discard waits for explicit confirmation, recovers a lost reply and returns to the final summary', async ({
+test('discard waits for explicit confirmation, recovers a lost reply and returns to the final summary', mock, async ({
   page,
 }) => {
   const { cardId, writes, commit } = await pendingCard(page, true)
@@ -1659,7 +1665,7 @@ test('discard waits for explicit confirmation, recovers a lost reply and returns
   expect(writes).toHaveLength(1)
 })
 
-test('collection at expiry closes a stale discard prompt without deleting the card', async ({
+test('collection at expiry closes a stale discard prompt without deleting the card', mock, async ({
   page,
 }) => {
   const { cardId, writes } = await pendingCard(page)
@@ -1702,6 +1708,7 @@ for (const first of [true, false]) {
   test(
     'growth shows a single manual upgrade ' +
       (first ? 'with first discovery' : 'for a repeat collection'),
+    mock,
     async ({ page }) => {
       const { cardId, commit, writes } = await pendingCard(page)
       await page.route('**/cards/' + cardId + '/save', (r) => {
@@ -1747,7 +1754,7 @@ for (const first of [true, false]) {
   )
 }
 
-test('card details recheck pending photo access for every visit and drop a revoked viewer', async ({
+test('card details recheck pending photo access for every visit and drop a revoked viewer', mock, async ({
   page,
 }) => {
   const { id, writes } = await pendingCard(page)
@@ -1773,7 +1780,7 @@ test('card details recheck pending photo access for every visit and drop a revok
   expect(writes).toEqual([])
 })
 
-test('card details keep pending controls separate and replay only the stored individual guide', async ({
+test('card details keep pending controls separate and replay only the stored individual guide', mock, async ({
   page,
 }) => {
   const { writes } = await pendingCard(page)
@@ -1796,7 +1803,7 @@ test('card details keep pending controls separate and replay only the stored ind
   expect(writes).toEqual([])
 })
 
-test('card details can only reopen the same original after an automatic save releases the slot', async ({
+test('card details can only reopen the same original after an automatic save releases the slot', mock, async ({
   page,
 }) => {
   const { id, cardId, writes } = await pendingCard(page)
@@ -1820,7 +1827,7 @@ test('card details can only reopen the same original after an automatic save rel
   expect(writes).toEqual([])
 })
 
-test('card details release the visible original when a foreground permission check fails', async ({
+test('card details release the visible original when a foreground permission check fails', mock, async ({
   page,
 }) => {
   const { id } = await pendingCard(page)
@@ -1853,7 +1860,7 @@ test('card details release the visible original when a foreground permission che
 })
 
 for (const mode of ['unavailable', 'timeout', 'stale', 'late'] as const)
-  test('optional discovery fix never blocks SCAN when ' + mode, async ({ page }) => {
+  test('optional discovery fix never blocks SCAN when ' + mode, mock, async ({ page }) => {
     await camera(page, 'live')
     await page.addInitScript((mode) => {
       if (mode === 'unavailable') Object.defineProperty(navigator, 'geolocation', { value: undefined })
@@ -1888,7 +1895,7 @@ for (const mode of ['unavailable', 'timeout', 'stale', 'late'] as const)
     )
   })
 
-test('pending map layers stay private and an open map survives automatic collection', async ({
+test('pending map layers stay private and an open map survives automatic collection', mock, async ({
   page,
 }) => {
   const sent: string[] = []
@@ -1933,7 +1940,7 @@ test('pending map layers stay private and an open map survives automatic collect
 })
 for (const distribution of [true, false])
   for (const located of [true, false]) {
-    test('pending map range=' + distribution + ' point=' + located, async ({ page }) => {
+    test('pending map range=' + distribution + ' point=' + located, mock, async ({ page }) => {
       const layers = { range: distribution ? range : undefined, discovery: located ? point : null }
       await pendingCard(page, false, undefined, layers)
       await checkMap(page, layers, 'Found by Scout · Dec 15, 2026')
@@ -1941,7 +1948,7 @@ for (const distribution of [true, false])
     })
   }
 
-test('pending map keeps the marker usable near the projection edge without a place name', async ({
+test('pending map keeps the marker usable near the projection edge without a place name', mock, async ({
   page,
 }) => {
   await page.route('**/regions.json', (r) => r.abort())
@@ -1955,7 +1962,7 @@ test('pending map keeps the marker usable near the projection edge without a pla
   await expect(panel.locator('section:focus')).toContainText('Place name unavailable')
 })
 
-test('pending map returns focus to the visible card map after rotation', async ({ page }) => {
+test('pending map returns focus to the visible card map after rotation', mock, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await pendingCard(page, false, undefined, { range })
   const open = page.getByRole('button', { name: 'Enlarge map' })

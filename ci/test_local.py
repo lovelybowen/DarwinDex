@@ -1,6 +1,7 @@
 """Exercise local configuration without a running Docker daemon or credentials."""
 import fcntl
 import hashlib
+import os
 import json
 import subprocess
 import tempfile
@@ -165,7 +166,7 @@ if [[ $1 == status && -f dirty ]]; then echo '?? dirty'; fi''')
     def test_browser_jobs_build_only_their_own_apps_and_never_share_services(self):
         self.stub_browser_services()
         projects = set()
-        for part, suite, apps in [("camera", "camera", ["api", "h5"]),
+        for part, suite, apps in [("camera", "camera-live", ["api", "h5"]),
                                   ("browser", "player", ["api", "www", "h5"]),
                                   ("management", "admin", ["api", "admin"])]:
             result = subprocess.run(["bash", "ci/application.sh", "application", part],
@@ -174,12 +175,43 @@ if [[ $1 == status && -f dirty ]]; then echo '?? dirty'; fi''')
             self.assertEqual(result.returncode, 0, result.stderr)
             lines = result.stdout.splitlines()
             self.assertIn("run e2e " + suite, lines)
+            if part == "camera":
+                self.assertLess(lines.index("run e2e camera-mock"), lines.index("run e2e camera-live"))
             builds = [line.split("@darwindex/")[1].strip() for line in lines if "run build -w" in line]
             self.assertCountEqual(builds, apps)
             started, = [line.split()[1] for line in lines if line.startswith("--start ")]
             self.assertIn("--load " + started, lines)
             projects.add(started)
         self.assertEqual(len(projects), 3)
+
+    def test_camera_waits_for_services_and_mock_before_live_and_propagates_failures(self):
+        self.stub_browser_services()
+        (self.root / "tests/local.sh").write_text("""if [[ $1 == --start ]]; then
+  read -r _ < rendezvous
+  touch ready
+  if [[ $FAIL == services ]]; then exit 16; fi
+else
+  [[ -f ready && -f mocked ]]
+fi
+""")
+        self.stub("npm", """if [[ $DARWINDEX_E2E == camera-mock ]]; then
+  echo ok > rendezvous
+  if [[ $FAIL == mock ]]; then exit 17; fi
+  touch mocked
+elif [[ $DARWINDEX_E2E == camera-live ]]; then
+  touch live
+  if [[ $FAIL == live ]]; then exit 18; fi
+fi""")
+        os.mkfifo(self.root / "rendezvous")
+        for failure, code in [("services", 16), ("mock", 17), ("live", 18), ("none", 0)]:
+            for mark in ("ready", "mocked", "live"):
+                (self.root / mark).unlink(missing_ok=True)
+            result = subprocess.run(["timeout", "5", "bash", "ci/application.sh", "h5", "camera"],
+                                    cwd=self.root, text=True, capture_output=True,
+                                    env={"PATH": "/usr/bin:/bin", "FAIL": failure})
+            self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+            self.assertTrue((self.root / "ready").exists())
+            self.assertEqual((self.root / "live").exists(), failure in ("live", "none"))
 
     def test_website_parts_run_only_their_own_commands(self):
         self.stub("node", "exit 0")

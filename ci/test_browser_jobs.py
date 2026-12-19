@@ -1,5 +1,6 @@
 """Check isolated browser jobs against the original complete browser inventory."""
 import unittest
+from unittest.mock import patch
 
 import evidence
 import inventory
@@ -41,6 +42,8 @@ class BrowserJobTests(unittest.TestCase):
         for part in ("browser", "management", "camera"):
             suite = inventory.BROWSER_JOBS["application"][part]
             phases = [dict(name=n, exit_code=0) for n in evidence.required_phases("application", part)]
+            if part == "camera":
+                phases.insert(-1, dict(name="Mock camera tests", exit_code=0))
             browser = dict(expected=1, unexpected=0, flaky=0, skipped=0, failures=[],
                            screenshots=[n + ".png" for n in evidence.entries(suite)],
                            guest_matches=sorted(evidence.GUEST) if part == "browser" else [])
@@ -56,3 +59,21 @@ class BrowserJobTests(unittest.TestCase):
             if part == "camera":
                 self.assertEqual(browser["screenshots"], [])
                 self.assertTrue(evidence.check_results("application", None, None, phases, part)[1])
+
+    def test_camera_reports_must_be_disjoint_complete_and_successful(self):
+        def report(mocked, title):
+            test = dict(projectName="", expectedStatus="passed", results=[dict(status="passed")])
+            spec = dict(file="camera.spec.ts", title=title, tags=["mock"] if mocked else [], tests=[test])
+            return dict(suites=[dict(specs=[spec])], stats=dict(expected=1, unexpected=0, skipped=0, flaky=0))
+
+        with patch.dict(inventory.CASES, h5={"camera.spec.ts": ["offline", "integration"]}):
+            mock = report(True, "offline")
+            live = report(False, "integration")
+            self.assertTrue(inventory.browser_matches(inventory.camera_report(mock, live), "camera"))
+            duplicate = report(False, "offline")
+            self.assertFalse(inventory.browser_matches(inventory.camera_report(mock, duplicate), "camera"))
+            for bad in (dict(live, errors=[{}]), dict(live, suites=[]), mock):
+                with self.assertRaises(ValueError):
+                    inventory.camera_report(mock, bad)
+            live["suites"][0]["specs"][0]["tests"][0]["results"][0]["status"] = "skipped"
+            self.assertFalse(inventory.browser_matches(inventory.camera_report(mock, live), "camera"))

@@ -176,6 +176,9 @@ def check_results(profile, node, browser, phases, part="all"):
         if (node is not None and part not in ("data", "node")) or (browser is not None and not suite):
             missing.append("unexpected suite")
         required = required_phases(profile, part)
+        if part == "camera":
+            # The existing trunk receipt binds both partitions to one browser inventory.
+            required.append("Mock camera tests")
         # Startup and app builds overlap. Chromium installation also runs in parallel.
         names = [row["name"] for row in phases if row["name"] != "Chromium"]
         if profile == "www" and part == "build" and names[1:3] == ["Types", "Lint"]:
@@ -205,6 +208,8 @@ def collect(work, output, profile, status, part="all"):
     try:
         raw = json.loads(path.read_text()) if path.exists() else None
         suite = inventory.BROWSER_JOBS[profile].get(part, profile)
+        if part == "camera":
+            raw = inventory.camera_report(json.loads((work / "mock.json").read_text()), raw)
         browser = browser_results(raw, suite, output) if raw else None
         browser_valid = not path.exists() or bool(raw and inventory.browser_matches(raw, suite))
     except (ValueError, TypeError, AttributeError, KeyError, OSError):

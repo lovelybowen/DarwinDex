@@ -104,7 +104,7 @@ contracts() {
 # Prefetch only pinned local versions. The real startup handles cache misses.
 prefetch() {
   supabase services -o json | jq -r '.[] | select(.name == "supabase/storage-api" or .name == "supabase/realtime") | "public.ecr.aws/\(.name):\(.local)"' |
-    xargs -r -n1 -P2 docker pull --quiet
+    xargs -r -n1 -P2 bash -c 'docker image inspect "$1" >/dev/null 2>&1 || docker pull --quiet "$1"' _
 }
 
 static_checks() {
@@ -189,7 +189,19 @@ if [[ $profile != www ]]; then
   cp -R supabase/migrations "$workdir/supabase/"
   sed -e "s/^project_id = .*/project_id = \"$project\"/" -e 's/port = 5632/port = 5642/g' \
     supabase/config.toml > "$workdir/supabase/config.toml"
-  timed "Supabase and storage startup" bash tests/local.sh --start "$workdir"
+  timed "Supabase and storage startup" bash tests/local.sh --start "$workdir" &
+  services_pid=$!
+  if [[ $suite == camera ]]; then
+    wait "$build_pid"
+    unset build_pid
+    if [[ -n ${browser_pid:-} ]]; then
+      wait "$browser_pid"
+      unset browser_pid
+    fi
+    DARWINDEX_BROWSER_REPORT="$workdir/mock.json" DARWINDEX_E2E=camera-mock timed "Mock camera tests" npm run e2e
+    suite=camera-live
+  fi
+  wait "$services_pid"
   source tests/local.sh --load "$workdir"
   if [[ -n ${prefetch_pid:-} ]]; then
     wait "$prefetch_pid" || echo "Optional image prefetch missed; service startup succeeded."

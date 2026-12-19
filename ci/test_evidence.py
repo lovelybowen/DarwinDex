@@ -242,6 +242,8 @@ class PartTests(unittest.TestCase):
                         return evidence.check_results(profile, node, browser, phases, part)
 
                     rows = [dict(name=n, exit_code=0) for n in evidence.required_phases(profile, part)]
+                    if part == "camera":
+                        rows.insert(-1, dict(name="Mock camera tests", exit_code=0))
                     self.assertEqual(check(rows), ([], []))
                     for i in range(len(rows)):
                         self.assertTrue(check(rows[:i] + rows[i+1:])[1])
