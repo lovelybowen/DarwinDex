@@ -254,3 +254,28 @@ test('a late rare thumbnail denial cannot sign out the next player', async ({ pa
   await page.getByRole('button', { name: 'Choose avatar' }).click()
   await expect(page.getByRole('button', { name: 'Pixel rabbit' })).toBeVisible()
 })
+
+test('nickname stays open while saving and accepts Escape after a failure', async ({ page }) => {
+  await profile(page)
+  const edit = page.getByRole('button', { name: /Edit profile/ })
+  await edit.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox').fill('Willow')
+  let hold!: (route: Route) => void
+  const held = new Promise<Route>((resolve) => {
+    hold = resolve
+  })
+  await page.route('**/v1/player/profile', hold, { times: 1 })
+  await dialog.getByRole('button', { name: 'SAVE NAME' }).click()
+  const pending = await held
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await pending.abort()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(dialog.getByRole('textbox')).toHaveValue('Willow')
+  await page.keyboard.press('Escape')
+  await expect(edit).toBeFocused()
+  await edit.click()
+  await expect(dialog.getByRole('textbox')).toHaveValue('Scout')
+})

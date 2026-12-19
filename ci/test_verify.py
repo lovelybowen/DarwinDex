@@ -350,7 +350,8 @@ class PlanTests(unittest.TestCase):
 
     def test_high_risk_path(self):
         for path in ("apps/h5/app/_features/auth/player-session.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
-                     "apps/h5/app/dex-reader.tsx"):
+                     "apps/h5/app/_features/profile-data/index.ts", "apps/h5/app/_features/profile/profile-client.ts",
+                     "apps/h5/app/_features/dex/dex-reader.tsx"):
             with self.subTest(path=path):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
                 plan = self.preview(path)

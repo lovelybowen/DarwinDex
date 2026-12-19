@@ -287,7 +287,8 @@
       "profile shows avatar failure beside the controls and keeps the selected animal en",
       "profile shows avatar failure beside the controls and keeps the selected animal zh",
       "profile releases rare thumbnails and rechecks avatar candidates on access denial",
-      "a late rare thumbnail denial cannot sign out the next player"
+      "a late rare thumbnail denial cannot sign out the next player",
+      "nickname stays open while saving and accepts Escape after a failure"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",

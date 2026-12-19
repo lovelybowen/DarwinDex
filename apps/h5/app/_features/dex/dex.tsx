@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { components } from '@darwindex/contracts/player'
-import { playerApi as api } from './_features/auth'
-import { Handheld } from './_ui/handheld'
-import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
-import { ClueGuide, rarity, readIllustration } from './_features/cards'
-import { PrivateImage } from './_ui/private-image'
+import { useEffect, useRef, useState } from 'react'
+import { useDex, type Entry } from './use-dex'
+import { Handheld } from '../../_ui/handheld'
+import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
+import { ClueGuide, rarity, readIllustration } from '../cards'
+import { PrivateImage } from '../../_ui/private-image'
 import { DexReader } from './dex-reader'
-import { DexFilters, type Filters, orderNames } from './dex-filters'
-import { Icon } from './_ui/icon'
+import { DexFilters, orderNames } from './dex-filters'
+import { Icon } from '../../_ui/icon'
+import { Dialog } from '../../_ui/dialog'
+import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
-
-type Page = components['schemas']['DexPage']
 
 // Category silhouettes are public hints. Unlit entries carry no identity or cover.
 const shapes = {
@@ -28,8 +27,6 @@ const shapes = {
     'M34 43Q32 32 46 29L42 16 49 25 59 14 56 29Q71 34 66 43L90 14 95 21 72 47 96 66 93 72 68 57 82 87 77 90 58 67Q48 87 35 66L20 89 15 86 31 55 5 72 2 66 27 46 4 21 9 14Z',
   frog: 'M8 68Q3 46 31 40L49 21Q57 18 69 29L86 27 92 35 80 42 74 66 85 81H65L61 72H40L38 81H8L20 71Z',
 }
-
-type Entry = Page['entries'][number]
 
 function Silhouette({ entry }: { entry: Entry }) {
   return (
@@ -85,26 +82,12 @@ const hints: Record<Entry['silhouette'], [string, string]> = {
 }
 
 function Clue({ entry, english, close }: { entry: Entry; english: boolean; close: () => void }) {
-  function dismiss() {
-    dialog.current?.close()
-    close()
-  }
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const panel = dialog.current!
-    panel.showModal()
-    panel.scrollTop = 0
-    return () => panel.close()
-  }, [])
   const [zh, en] = hints[entry.silhouette]
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className={s.dialog + ' ' + s.clue}
-      onCancel={(e) => {
-        e.preventDefault()
-        dismiss()
-      }}
+      onDismiss={close}
+      scroll="top"
       aria-label={english ? 'Discovery clue' : '发现线索'}
     >
       <div className={s.image}>
@@ -112,8 +95,8 @@ function Clue({ entry, english, close }: { entry: Entry; english: boolean; close
       </div>
       <h2>???</h2>
       <Badge entry={entry} english={english} />
-      <ClueGuide className={s.hint} english={english} guide={entry.clue ?? { zh, en }} close={dismiss} />
-    </dialog>
+      <ClueGuide className={s.hint} english={english} guide={entry.clue ?? { zh, en }} close={close} />
+    </Dialog>
   )
 }
 
@@ -133,13 +116,11 @@ export function Dex({
   signIn: () => void
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const [page, setPage] = useState<Page>()
-  const [failed, setFailed] = useState(false)
-  const [filters, setFilters] = useState<Filters>(collected ? { collection: 'collected' } : {})
+  const { page, failed, filters, filtered, paused, switchSection, apply, reload, updateUnread, more } =
+    useDex(playerId, signIn, collected)
   const [editing, edit] = useState(false)
   const [clue, setClue] = useState<Entry>()
   const [slot, setSlot] = useState<string>()
-  const depth = useRef(1)
   const origin = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (slot || !origin.current) return
@@ -149,105 +130,6 @@ export function Dex({
       ?.focus()
     origin.current = undefined
   }, [slot])
-  const filtered = !!(
-    filters.q ||
-    filters.category ||
-    filters.rarity ||
-    (filters.collection && filters.collection !== 'all')
-  )
-  const updateUnread = useCallback(
-    (unread: boolean) => setPage((current) => current && { ...current, unread }),
-    [],
-  )
-  function resetPages() {
-    depth.current = 1
-    setPage(undefined)
-    setAfter(undefined)
-  }
-  function apply(next: Filters) {
-    edit(false)
-    setFilters(next)
-    resetPages()
-  }
-  const [paused, setPaused] = useState(false)
-  function switchSection() {
-    resetPages()
-    setPaused((v) => !v)
-  }
-  const [after, setAfter] = useState<string>()
-  const [revision, refresh] = useState(0)
-  const reload = () => {
-    setAfter(undefined)
-    refresh((n) => n + 1)
-  }
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    async function fetchPage(cursor?: string) {
-      const { data, error } = await api.GET('/v1/player/dex', {
-        params: {
-          header: { 'x-player-id': playerId },
-          query: { ...(!paused ? filters : {}), after: cursor, section: paused ? 'paused' : 'open' },
-        },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-      })
-      if (signal.aborted) return
-      if (error?.code === 'unauthorized' || error?.code === 'forbidden') return signIn()
-      if (!data) throw new Error('Dex unavailable')
-      return data
-    }
-    async function read() {
-      setFailed(false)
-      const data = await fetchPage(after)
-      if (!data || signal.aborted) return
-      if (after && !data.restart) {
-        depth.current++
-        setPage((previous) =>
-          previous ? { ...data, entries: [...previous.entries, ...data.entries] } : data,
-        )
-        return
-      }
-      // Refresh all loaded pages together. An invalid cursor replaces the old
-      // result, never joining entries across two catalog revisions.
-      let pages = 1
-      let fresh = data
-      while (!fresh.restart && fresh.next && pages < depth.current) {
-        const next = await fetchPage(fresh.next)
-        if (!next || signal.aborted) return
-        if (next.restart) {
-          fresh = next
-          pages = 1
-          break
-        }
-        fresh = { ...next, entries: [...fresh.entries, ...next.entries] }
-        pages++
-      }
-      depth.current = pages
-      setPage(fresh)
-    }
-    void read().catch(() => {
-      if (!signal.aborted) setFailed(true)
-    })
-    const channel = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
-    if (channel) channel.onmessage = reload
-    window.addEventListener('online', reload)
-    return () => {
-      controller.abort()
-      channel?.close()
-      window.removeEventListener('online', reload)
-    }
-  }, [playerId, after, revision, signIn, paused, filters])
-  // A slow page fetch cannot cancel the refresh for a card coming due.
-  useEffect(() => {
-    if (!page?.serverTime) return
-    const timer = window.setTimeout(
-      reload,
-      page.nextDeadline
-        ? Math.min(60000, Math.max(1000, Date.parse(page.nextDeadline) - Date.parse(page.serverTime)))
-        : 60000,
-    )
-    return () => clearTimeout(timer)
-  }, [page])
   if (slot)
     return (
       <DexReader
@@ -300,11 +182,14 @@ export function Dex({
     >
       <section className={s.page}>
         {!page && <h1>{tr('图鉴', 'Dex')}</h1>}
-        {!page && !failed && <p role="status">{tr('正在加载…', 'Loading…')}</p>}
+        {!page && !failed && <ReadFeedback state="loading">{tr('正在加载…', 'Loading…')}</ReadFeedback>}
         {failed && (
-          <button onClick={reload} className={s.retry}>
-            {tr('无法读取图鉴，点击重试。', 'Cannot load your Dex. Tap to retry.')}
-          </button>
+          <ReadFeedback
+            state="error"
+            retry={reload}
+            className={s.retry}
+            label={tr('无法读取图鉴，点击重试。', 'Cannot load your Dex. Tap to retry.')}
+          />
         )}
         {page && (
           <>
@@ -321,7 +206,7 @@ export function Dex({
             ) : (
               <>
                 {filtered && page.entries.length === 0 ? (
-                  <div className={s.none}>
+                  <ReadFeedback state="empty" className={s.none}>
                     <button className={s.query} onClick={() => edit(true)}>
                       {filters.q ?? tr('筛选和排序', 'Filter & sort')}
                     </button>
@@ -336,7 +221,7 @@ export function Dex({
                     <button className={s.clear} onClick={() => apply({})}>
                       {tr('清除筛选', 'CLEAR FILTERS')}
                     </button>
-                  </div>
+                  </ReadFeedback>
                 ) : (
                   <>
                     <div className={s.tools}>
@@ -355,12 +240,12 @@ export function Dex({
                       </button>
                     )}
                     {!page.collectedSpecies && !filtered && (
-                      <p>
+                      <ReadFeedback state="empty">
                         {tr(
                           '点击剪影查看线索。扫描动物，点亮图鉴。',
                           'Tap a silhouette for a clue. Scan an animal to light up its spot.',
                         )}
-                      </p>
+                      </ReadFeedback>
                     )}
                   </>
                 )}
@@ -439,14 +324,22 @@ export function Dex({
               </p>
             )}
             {page.next && (
-              <button type="button" className={s.more} onClick={() => setAfter(page.next!)}>
+              <button type="button" className={s.more} onClick={() => more(page.next!)}>
                 {tr('加载更多', 'Load more')}
               </button>
             )}
           </>
         )}
         {editing && (
-          <DexFilters english={english} filters={filters} apply={apply} close={() => edit(false)} />
+          <DexFilters
+            english={english}
+            filters={filters}
+            apply={(next) => {
+              edit(false)
+              apply(next)
+            }}
+            close={() => edit(false)}
+          />
         )}
         {clue && <Clue entry={clue} english={english} close={() => setClue(undefined)} />}
       </section>

@@ -30,6 +30,9 @@ const config: StorybookConfig = {
         if (id.endsWith('/apps/h5/app/_features/cards/index.ts')) {
           return "export { Guide } from './guide'; export { rarity, rarityOptions } from './rarity'"
         }
+        if (id.endsWith('/apps/h5/app/_features/dex/index.ts')) {
+          return "export { DexFilters } from './dex-filters'"
+        }
         const session =
           /\/apps\/(admin\/app\/session|h5\/app\/_features\/auth\/(player-session|client))\.ts/.test(id)
         if (session || /\/(apps\/api|packages\/(ai|jobs))\//.test(id)) {

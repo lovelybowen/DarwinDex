@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { paths } from '@darwindex/contracts/player'
-import { rarityOptions } from './_features/cards'
+import { rarityOptions } from '../cards'
+import { Dialog } from '../../_ui/dialog'
 import s from './dex.module.css'
 
 type Query = NonNullable<paths['/v1/player/dex']['get']['parameters']['query']>
@@ -61,36 +62,17 @@ export function DexFilters({
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [draft, setDraft] = useState(filters)
-  function dismiss() {
-    dialog.current?.close()
-    close()
-  }
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const panel = dialog.current!
-    panel.showModal()
-    return () => panel.close()
-  }, [])
   return (
-    <dialog
-      ref={dialog}
-      className={s.dialog}
-      aria-labelledby="filters-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        dismiss()
-      }}
-    >
+    <Dialog className={s.dialog} aria-labelledby="filters-title" onDismiss={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          dialog.current?.close()
           apply({ ...draft, q: draft.q?.trim() || undefined })
         }}
       >
         <div className={s.heading}>
           <h2 id="filters-title">{tr('筛选和排序', 'Filter & sort')}</h2>
-          <button type="button" onClick={dismiss} aria-label={tr('关闭', 'Close')}>
+          <button type="button" onClick={close} aria-label={tr('关闭', 'Close')}>
             ×
           </button>
         </div>
@@ -148,6 +130,6 @@ export function DexFilters({
           {tr('重置筛选', 'Reset filters')}
         </button>
       </form>
-    </dialog>
+    </Dialog>
   )
 }

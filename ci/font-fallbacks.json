@@ -6,16 +6,17 @@
   },
   "apps/h5/app/_features/cards/card-details.tsx": { "FieldPixel": { "\u00a0": 1, "\u3000": 1 } },
   "apps/h5/app/collection-saved.tsx": { "FieldPixel": { "\u00a0": 5, "—": 1, "！": 2 } },
-  "apps/h5/app/dex-filters.tsx": { "FieldPixel": { "×": 1 } },
-  "apps/h5/app/dex-reader.tsx": { "FieldPixel": { "‹": 1, "›": 1 } },
-  "apps/h5/app/dex.tsx": {
+  "apps/h5/app/_features/dex/dex-filters.tsx": { "FieldPixel": { "×": 1 } },
+  "apps/h5/app/_features/dex/dex-reader.tsx": { "FieldPixel": { "‹": 1, "›": 1 } },
+  "apps/h5/app/_features/dex/dex.tsx": {
     "FieldPixel": { "\u00a0": 1, "×": 1, "—": 1, "›": 1, "↓": 1 },
     "VT323": { "↓": 1 }
   },
   "apps/h5/app/_features/cards/guide.tsx": { "FieldPixel": { "！": 1 } },
   "apps/h5/app/pending-card.tsx": { "FieldPixel": { "\u00a0": 1 } },
-  "apps/h5/app/profile-edit.tsx": { "FieldPixel": { "›": 2 } },
-  "apps/h5/app/profile.tsx": { "FieldPixel": { "\u00a0": 14, "–": 2, "—": 1, "›": 8 } },
+  "apps/h5/app/_features/profile/profile-cards.tsx": { "FieldPixel": { "›": 2 } },
+  "apps/h5/app/_features/profile/growth.tsx": { "FieldPixel": { "\u00a0": 13, "–": 2, "›": 1 } },
+  "apps/h5/app/_features/profile/profile.tsx": { "FieldPixel": { "\u00a0": 1, "—": 1, "›": 7 } },
   "apps/h5/app/scan-result.tsx": { "FieldPixel": { "\u00a0": 3 } },
   "apps/h5/app/scanner.tsx": { "FieldPixel": { "\u00a0": 4, "×": 2, "—": 4 } },
   "apps/h5/app/_features/cards/species-map.tsx": {

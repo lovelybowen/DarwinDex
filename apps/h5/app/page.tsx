@@ -3,9 +3,9 @@
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useState, useCallback } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
-import { Dex } from './dex'
+import { Dex } from './_features/dex'
 import { ScanFlow } from './scan-flow'
-import { Profile } from './profile'
+import { Profile } from './_features/profile'
 
 export default function PlayerEntry() {
   const tabs = usePlayerTabs()
