@@ -61,6 +61,31 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertCountEqual([json.loads(row)["file"] for row in report.read_text().splitlines()], expected)
 
+    def test_login_shares_cleanup_worker_but_player_contracts_stay_independent(self):
+        login = "tests/api/player/login.test.ts"
+        deletion = "tests/api/profile/deletion.test.ts"
+        scans = "tests/api/scans/recovery.test.ts"
+        contracts = "tests/api/player/contracts.test.ts"
+        files = [login, deletion, scans, contracts]
+        for folder in ("apps", "packages"):
+            (self.root / folder).mkdir()
+        for path in files:
+            self.write(path, "import test from 'node:test'; test(String(process.pid), () => {})")
+
+        for part in ("", "data"):
+            with self.subTest(part=part or "all"):
+                report = self.root / (part or "all")
+                result = subprocess.run(["npm", "test"], cwd=self.root, text=True, capture_output=True,
+                                        env={**os.environ, "DARWINDEX_NODE_REPORT": str(report),
+                                             "DARWINDEX_NODE_PART": part})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                cases = [json.loads(line) for line in report.read_text().splitlines()]
+                self.assertCountEqual([case["file"] for case in cases], files)
+                workers = {case["file"]: case["title"] for case in cases}
+                self.assertEqual(workers[login], workers[deletion])
+                self.assertEqual(workers[login], workers[scans])
+                self.assertNotEqual(workers[login], workers[contracts])
+
     def test_browser_profiles_use_relative_paths_and_keep_required_servers(self):
         www = ["e2e/www/website.spec.ts", "e2e/www/nav/admin.spec.ts"]
         admin = ["e2e/admin/admin.spec.ts", "e2e/admin/website.spec.ts"]
