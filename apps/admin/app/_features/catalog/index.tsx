@@ -130,6 +130,10 @@ export function Catalog({
   function open(record: Species) {
     go({ kind: 'detail', record, previous: page })
   }
+  function catalogList(term = filter) {
+    go({ kind: 'list' })
+    if (page.kind === 'release') search(term)
+  }
   function previous() {
     switch (page.kind) {
       case 'release':
@@ -184,7 +188,7 @@ export function Catalog({
       <aside>
         <div className="brand" role="img" aria-label="DarwinDex" />
         <h3>{t('Workspace', '管理区')}</h3>
-        <button disabled={busy} onClick={() => go({ kind: 'list' })}>
+        <button disabled={busy} onClick={() => catalogList()}>
           <svg
             width="18"
             height="18"
@@ -223,14 +227,8 @@ export function Catalog({
               history={page.history}
               initial={page.initial}
               recheck={recheck}
-              back={() => {
-                previous()
-                search(filter)
-              }}
-              repair={(term) => {
-                previous()
-                search(term)
-              }}
+              back={() => catalogList()}
+              repair={catalogList}
             />
           ) : page.kind === 'categories' ? (
             <Categories

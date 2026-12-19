@@ -118,6 +118,7 @@ export function usePublication(history: boolean, initial: string | undefined, re
     review,
     publish,
     detail,
+    cancel: () => go({ kind: 'select' }),
     check: (id: string) => void request((signal) => lookup(id, signal)),
   }
 }

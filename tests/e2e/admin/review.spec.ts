@@ -195,6 +195,7 @@ test('species review requires independent samples and six bilingual previews bef
     await expect(page.getByRole('dialog')).toContainText('New species')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(button('Review selection')).toBeFocused()
     const confirmed = (await read()).decision
     const { range } = await import('../../helpers/map')
     const attach = {
@@ -292,6 +293,11 @@ test('species review requires independent samples and six bilingual previews bef
     await button('Close').click()
     await button('View version').first().click()
     await expect(page.getByRole('heading', { name: 'Version details' })).toBeVisible()
+    await button('Species').click()
+    const published = page.getByRole('row').filter({ hasText: id })
+    await expect(published).toContainText('Published')
+    await published.getByRole('button', { name: 'View' }).click()
+    await expect(page.getByRole('link', { name: source.url })).toBeVisible()
     expect(writes).toBe(1)
   } finally {
     localSql(

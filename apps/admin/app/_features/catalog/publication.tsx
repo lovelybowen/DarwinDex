@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { rarityOptions } from '@darwindex/ui/rarity'
 import { Versions, Blocked, utc } from './versions'
 import { Modal, primary } from './editing'
@@ -16,8 +17,21 @@ type Props = {
   repair: (term: string) => void
 }
 export function PublishCatalog({ t, history, initial, recheck, back, repair }: Props) {
-  const { screen, busy, error, load, catalog, selected, choose, review, detail, publish, check } =
-    usePublication(history, initial, recheck)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const {
+    cancel,
+    screen,
+    busy,
+    error,
+    load,
+    catalog,
+    selected,
+    choose,
+    review,
+    detail,
+    publish,
+    check,
+  } = usePublication(history, initial, recheck)
   const drafts = catalog?.drafts ?? []
   const feedback = error ? (
     <p role="alert">{t('Unable to verify. Please retry.', '无法核对，请重试。')}</p>
@@ -66,7 +80,11 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
       ? t('Publish version ', '确认发布版本 ') + number + '?'
       : version + number + (success ? t(' published', ' 已发布') : t(' was not published', ' 未发布'))
   const close = () => {
-    if (!busy) load(success ? 'history' : 'select')
+    if (busy) return
+    if (confirm) {
+      cancel()
+      requestAnimationFrame(() => trigger.current?.focus())
+    } else load(success ? 'history' : 'select')
   }
   return (
     <>
@@ -83,7 +101,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
           <button className={css.secondary} onClick={back} disabled={busy}>
             {t('Cancel', '取消')}
           </button>
-          <button className={primary} disabled={busy || !selected.length} onClick={review}>
+          <button className={primary} ref={trigger} disabled={busy || !selected.length} onClick={review}>
             {t('Review selection', '核对清单')}
           </button>
         </div>
