@@ -1043,9 +1043,9 @@ function safeGrantReason(value: string) {
   const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
   if (basic && /[A-Z0-9+/=]/.test(basic)) return false
   const coordinate =
-    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;、/|\s]\s*[-+]?\d+\.\d+)/i
+    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?|[nsew])\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[nsew]\b|[^\d]+\d+\.\d+)/i
   const credential =
-    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|密码|口令|验证码|密钥|令牌)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i
+    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|admin|player|密码|口令|验证码|密钥|令牌|凭据)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|凭据|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[a-f0-9]{64}|\bsk-[\w-]+/i
   return (
     text.length > 0 &&
     !text.includes('\0') &&
@@ -1442,8 +1442,9 @@ export const readDashboard = createRoute({
 function activityReason(value: string | null) {
   if (!value || !safeGrantReason(value)) return null
   const text = value.normalize('NFKC').replace(/\p{Cf}/gu, '')
-  if (/@|password|secret|token|api[_ -]?key|验证码|密钥|凭据|\bsk-[\w-]+/i.test(text)) return null
-  return text.replace(/(?<!\d)\d{6}(?!\d)/g, '******')
+  if (/@|(?:password|secret|token|api[_ -]?key)\s+\S+/i.test(text)) return null
+  const masked = text.replace(/(?<!\d)\d{6}(?!\d)/g, '******')
+  return masked === text ? value : masked
 }
 
 const activityAction = z.enum([

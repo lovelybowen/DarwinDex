@@ -195,6 +195,9 @@ test('daily grants replay only for the same administrator and preview, expire an
     { reason: '42.123, -122.111' },
     { reason: '31.2304、121.4737' },
     { reason: '31.2304 / 121.4737' },
+    { reason: 'N31.2304 E121.4737' },
+    { reason: 'N 31.2304, E 121.4737' },
+    { reason: 'admin=' + 'a'.repeat(64) },
     { reason: '纬度 42.123 经度 -122.111' },
     { reason: 'lat=42.123 lng=-122.111' },
     { reason: '密码：测试' },
@@ -299,7 +302,11 @@ test('daily grants replay only for the same administrator and preview, expire an
     ['OTP 542816', null],
     ['31.2304 / 121.4737', null],
     ['31.2304、121.4737', null],
-    ['客服补发：20261219 扫描失败', '客服补发:20261219 扫描失败'],
+    ['N31.2304 E121.4737', null],
+    ['N 31.2304, E 121.4737', null],
+    ['admin=' + 'a'.repeat(64), null],
+    ['验证码过期，补偿玩家', '验证码过期，补偿玩家'],
+    ['客服补发：20261219 扫描失败', '客服补发：20261219 扫描失败'],
     ['客服工单 #123456 手机卡顿', '客服工单 #****** 手机卡顿'],
   ] as const) {
     localSql("update public.scan_grant_events set reason=:'reason' where id=:'id'", {

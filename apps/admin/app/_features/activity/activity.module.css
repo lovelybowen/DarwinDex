@@ -18,7 +18,7 @@
 .search {
   display: flex;
   align-items: center;
-  flex: 1 1 300px;
+  flex: 1 1 28rem;
   position: relative;
   min-width: 0;
 }
@@ -109,4 +109,52 @@
 }
 .activity input[type='date'] {
   color-scheme: dark;
+}
+.activity [role='alert'] button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  text-decoration: underline;
+}
+.activity button:active:not(:disabled) {
+  color: var(--ink);
+}
+.activity .scroll {
+  scroll-padding: 90px 0 0 122px;
+}
+@media (max-width: 1300px) {
+  .activity section :is(th, td):first-child {
+    left: auto;
+  }
+  .activity section :is(th, td):nth-child(4) {
+    position: sticky;
+    left: 0;
+    right: 0;
+    z-index: 1;
+  }
+  .activity section th:nth-child(4) {
+    z-index: 2;
+  }
+  .activity section td:nth-child(4) {
+    background: var(--surface);
+  }
+}
+@media (max-width: 1100px) {
+  .search {
+    flex-basis: 100%;
+  }
+  .search input:first-of-type {
+    flex-basis: 300px;
+  }
+}
+@media (max-width: 900px) {
+  .search {
+    display: grid;
+    gap: var(--gap);
+  }
+  .search svg {
+    top: 14px;
+  }
+  .activity .search input {
+    border-radius: var(--key);
+  }
 }

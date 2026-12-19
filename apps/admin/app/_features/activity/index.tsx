@@ -219,7 +219,7 @@ function Log(props: WorkspaceProps) {
                 {!data.items.length ? (
                   <p>{t('No matching activity.', '没有匹配的操作。')}</p>
                 ) : (
-                  <div className={table.scroll}>
+                  <div className={table.scroll + ' ' + css.scroll}>
                     <table key={page}>
                       <thead>
                         <tr>
