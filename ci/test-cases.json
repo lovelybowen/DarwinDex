@@ -27,7 +27,8 @@
       "minute 29 remains pending, the scheduler processes disabled accounts and never touches session activity",
       "automatic tick racing a manual save never doubles a same-species first reward or cover",
       "returning to the scanner or Dex catches up an overdue card even before a missed tick runs",
-      "an invalid reward snapshot defers only its owner and can be retried without duplicating the healthy account"
+      "an invalid reward snapshot defers only its owner and can be retried without duplicating the healthy account",
+      "growth, card detail, receipt lookup and new submissions catch up only the current player"
     ],
     "tests/api/dex/entries.test.ts": [
       "Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change",
