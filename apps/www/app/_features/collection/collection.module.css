@@ -1,0 +1,290 @@
+.collection {
+  scroll-margin-top: var(--bar);
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+}
+.collection :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+  scroll-margin-top: var(--bar);
+  -webkit-tap-highlight-color: transparent;
+}
+.collection :where(small) {
+  font: var(--section-en);
+  color: var(--primary-top);
+}
+.collection :where(h2) {
+  font: var(--heading-en);
+  font-size: clamp(1.3125rem, 2.05vw, 1.875rem);
+  line-height: 1.5;
+  letter-spacing: -0.06em;
+  margin: 18px 0;
+  text-wrap: balance;
+}
+.collection :where(p) {
+  font-size: clamp(1.4375rem, 1.9vw, 1.6875rem);
+  line-height: 1.2;
+  margin: 8px 0 18px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.collection:lang(zh) :is(small, p, .row b, .tiers b, .mark) {
+  font: var(--body-zh);
+  font-size: 1.125rem;
+  line-height: 1.32;
+}
+.collection:lang(zh) h2 {
+  font: var(--heading-zh);
+  font-size: 1.4375rem;
+  font-weight: bold;
+  line-height: 1.32;
+  letter-spacing: 0;
+}
+.album,
+.rarity {
+  text-align: center;
+}
+.album {
+  width: min(86%, 1120px);
+  margin: auto;
+  padding: clamp(40px, 7vh, 85px) 0 clamp(42px, 7vh, 80px);
+}
+.row,
+.tiers {
+  display: grid;
+  align-items: start;
+}
+.row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3.3%;
+  margin: clamp(26px, 4.4vh, 48px) auto 0;
+  max-width: min(1080px, 127vh);
+}
+.art {
+  display: block;
+  position: relative;
+  background: var(--surface);
+  border: 3px solid var(--edge);
+  box-shadow:
+    0 5px var(--edge),
+    inset 0 0 0 2px var(--rim, var(--neutral-top));
+  padding: 9px;
+  border-radius: 10px;
+}
+.art img,
+.tiers img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.art img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border-radius: 4px;
+}
+.art svg {
+  position: absolute;
+  right: 17px;
+  bottom: 17px;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 2px solid var(--edge);
+  background: var(--canvas);
+}
+.row b,
+.tiers b {
+  display: block;
+  font: var(--heading-en);
+  font-size: clamp(0.8125rem, 1.16vw, 1.125rem);
+  line-height: 1.4;
+  margin: 26px 0 11px;
+}
+.mark {
+  display: inline-block;
+  font: var(--admin-action-en);
+  line-height: 1;
+  color: var(--edge);
+  background: var(--muted);
+  padding: 7px 10px 6px;
+  border-radius: 5px;
+}
+.strip {
+  display: none;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  font: var(--body-en);
+  font-size: 1.75rem;
+  background: var(--raised);
+  border: 2px solid var(--edge);
+  border-radius: var(--key);
+  width: 46px;
+  height: 46px;
+}
+.rarity {
+  padding: 52px 5% 48px;
+  background: color-mix(in srgb, var(--edge) 48%, var(--canvas));
+  border-block: 2px solid var(--edge);
+}
+.rarity p {
+  max-width: 790px;
+  margin: 0 auto 38px;
+}
+.tiers {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.6%;
+  max-width: 1240px;
+  margin: auto;
+}
+.tiers img {
+  box-shadow: 0 6px var(--edge);
+}
+.tiers b {
+  margin: 24px 0 0;
+  font-size: clamp(0.8125rem, 1.12vw, 1.0625rem);
+}
+.tiers button:first-child {
+  color: var(--muted);
+}
+.tiers button:nth-child(2) {
+  color: var(--frame-uncommon);
+}
+.tiers button:nth-child(3) {
+  color: var(--frame-rare);
+}
+.tiers button:nth-child(4) {
+  color: var(--frame-epic);
+}
+.tiers button:last-child {
+  color: var(--frame-legendary);
+}
+.collection button:active {
+  filter: brightness(1.15);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    scroll-behavior: smooth;
+  }
+  .arrow:active {
+    transform: translateY(3px);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .art,
+  .tiers img {
+    transition: transform 0.18s;
+  }
+  .row button:is(:hover, :focus-visible) .art,
+  .tiers button:is(:hover, :focus-visible) img {
+    --rim: var(--primary-top);
+    transform: translateY(-5px);
+  }
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  .collection {
+    font-size: 1.375rem;
+  }
+  .collection :where(p) {
+    font-size: 1.375rem;
+    line-height: 1.18;
+  }
+  .collection :where(small) {
+    font-size: 0.75rem;
+  }
+  .tiers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 26px 14px;
+    max-width: 730px;
+  }
+  .tiers button {
+    grid-column: span 2;
+  }
+  .tiers button:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+  .tiers b {
+    font-size: 0.8125rem;
+    margin-top: 15px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait), (max-width: 520px) {
+  .album {
+    padding: 34px 0 26px;
+    width: 100%;
+  }
+  .album h2,
+  .rarity h2 {
+    font-size: clamp(1rem, 4.7vw, 1.375rem);
+    line-height: 1.4;
+    margin: 13px auto;
+    max-width: 92%;
+  }
+  .album p {
+    width: 90%;
+    max-width: 440px;
+    margin: 0 auto 20px;
+  }
+  .row {
+    display: flex;
+    gap: 16px;
+    max-width: none;
+    margin: 0;
+    padding: 7px max(12%, 50% - 172px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .row button {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+  .row button[aria-current='false'] {
+    opacity: 0.58;
+  }
+  .row b {
+    margin-top: 20px;
+    font-size: 0.875rem;
+  }
+  .strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    margin-top: 12px;
+  }
+  .strip output {
+    font: var(--action-en);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .strip button {
+    height: 44px;
+    box-shadow: 0 2px var(--edge);
+  }
+  .rarity {
+    padding: 32px 4% 38px;
+  }
+  .rarity p {
+    margin-bottom: 24px;
+  }
+  .tiers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 25px 12px;
+  }
+  .tiers button:nth-child(4) {
+    grid-column: span 2;
+  }
+  .tiers button:last-child {
+    grid-column: 2 / span 2;
+  }
+  .tiers b {
+    font-size: clamp(0.625rem, 3vw, 0.875rem);
+  }
+}

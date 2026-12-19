@@ -1,0 +1,346 @@
+.progress,
+.guide {
+  width: min(86%, 1120px);
+  margin: auto;
+  display: grid;
+}
+.progress {
+  padding: 58px 0;
+  grid-template-columns: 53% 1fr;
+  column-gap: 7%;
+  align-content: center;
+  grid-template-rows: 1fr auto auto auto 1fr;
+}
+.progress > small {
+  align-self: end;
+}
+.progress h2 {
+  font-size: clamp(1.25rem, 1.89vw, 1.6875rem);
+}
+.progress > p {
+  margin: 0;
+}
+.tiles {
+  grid-area: 1/2/6;
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.tiles div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  border-radius: var(--key);
+  background: linear-gradient(color-mix(in srgb, var(--check-border) 60%, var(--muted)), var(--muted));
+  color: var(--canvas);
+  font-size: clamp(1rem, 1.55vw, 1.375rem);
+  padding: 4px 4px 7px;
+  box-shadow: 0 0 0 3px var(--edge);
+}
+.tiles :is(svg, img) {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.tiles svg {
+  padding: 9%;
+  fill: var(--surface);
+}
+.tiles :is(b, span) {
+  font: var(--section-en);
+  line-height: 1;
+}
+.tiles b {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--ink);
+  padding: 8px;
+  background: var(--canvas);
+  border-radius: 5px;
+}
+.tiles span {
+  color: var(--edge);
+  background: var(--muted);
+  border-radius: 4px;
+  font-size: clamp(0.5rem, 0.78vw, 0.6875rem);
+  max-width: 100%;
+  padding: 6px;
+  margin-top: 4px;
+}
+.tiles [data-tier='UNCOMMON'] {
+  background: var(--frame-uncommon);
+}
+.tiles [data-tier='RARE'] {
+  background: var(--frame-rare);
+}
+.stats,
+.choices {
+  border: 2px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.stats {
+  margin: 25px 0;
+  padding: 18px 21px;
+}
+.stats div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.stats div:first-child::after {
+  content: '';
+  box-sizing: border-box;
+  width: 100%;
+  height: 16px;
+  margin: 6px 0 13px;
+  border: 2px solid var(--edge);
+  background: linear-gradient(to right, var(--frame-uncommon) 60%, var(--raised) 60%);
+}
+.stats b {
+  font: var(--heading-en);
+  font-size: 1.0625rem;
+  color: var(--gold);
+}
+.stats strong {
+  color: var(--primary-top);
+  font-weight: 400;
+}
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: clamp(1.25rem, 1.78vw, 1.5625rem);
+  align-self: start;
+}
+.streak svg {
+  flex: none;
+}
+.guide {
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-bottom: 64px;
+  border-bottom: 2px solid var(--raised);
+  margin-bottom: 15px;
+}
+.talk,
+.choices {
+  display: grid;
+  align-content: center;
+  border-radius: var(--panel);
+  box-shadow: 0 5px var(--edge);
+}
+.talk {
+  grid-template-columns: 19% 1fr;
+  column-gap: 24px;
+  padding: 32px 26px;
+  border: 3px solid var(--edge);
+  background: var(--speech);
+  color: var(--on-speech);
+}
+.talk img {
+  width: 100%;
+  border-radius: 50%;
+  border: 3px solid var(--on-speech);
+  grid-row: 1/4;
+  align-self: center;
+}
+.talk small {
+  color: var(--speaker);
+  font-size: 0.875rem;
+}
+.talk h2 {
+  font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  margin: 14px 0;
+}
+.talk p {
+  font-size: 1.5rem;
+  line-height: 1.17;
+  margin: 0;
+  color: inherit;
+}
+.choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  gap: 20px 10px;
+  padding: 15px;
+}
+.choices span {
+  grid-column: 1/-1;
+}
+.choices button {
+  position: relative;
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--on-speech);
+  fill: currentColor;
+  border: 4px solid transparent;
+  padding: 0 5px 4px;
+  font: var(--stage-en);
+}
+.choices svg {
+  display: block;
+  width: 100%;
+}
+.choices button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-top) 13%, var(--ink));
+}
+.choices [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 20px;
+  height: 20px;
+  background: var(--primary);
+  border: 2px solid var(--canvas);
+  border-radius: 50%;
+}
+.choices [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 9px;
+  height: 5px;
+  border: solid var(--on-primary);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.progress:lang(zh) :is(.tiles div, .stats span, strong),
+.choices:lang(zh) span {
+  font: var(--body-zh);
+  font-size: 1.0625rem;
+}
+.tiles:lang(zh) span {
+  font: var(--body-zh);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  .progress,
+  .guide {
+    width: 94%;
+    gap: 0 24px;
+  }
+  .progress {
+    padding: 42px 0;
+    grid-template-columns: 47% 1fr;
+  }
+  .progress h2 {
+    font-size: 1rem;
+  }
+  .stats {
+    margin: 14px 0;
+    padding: 13px 14px;
+    font-size: 1.25rem;
+  }
+  .tiles {
+    gap: 10px;
+  }
+  .tiles div {
+    font-size: 1.0625rem;
+  }
+  .tiles div:first-child {
+    border: 2px solid var(--frame-uncommon);
+    padding: 2px 2px 5px;
+  }
+  .tiles b {
+    top: 4px;
+    right: 4px;
+    padding: 5px;
+    font-size: 0.625rem;
+  }
+  .tiles span {
+    font-size: 0.5625rem;
+    padding: 5px 3px;
+    letter-spacing: -0.5px;
+  }
+  .guide {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 20px 0 44px;
+  }
+  .talk {
+    padding: 22px 18px;
+    column-gap: 14px;
+  }
+  .talk p {
+    font-size: 1.375rem;
+    min-height: 3.6em;
+  }
+  .choices {
+    grid-template-columns: repeat(3, minmax(0, 106px));
+    justify-content: center;
+    row-gap: 13px;
+  }
+  .choices button {
+    font-size: 0.625rem;
+  }
+}
+@media (max-width: 680px) {
+  .progress {
+    width: min(91%, 480px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 12px;
+    text-align: center;
+    padding: 37px 0 20px;
+  }
+  .progress h2 {
+    font-size: clamp(0.875rem, 4.1vw, 1.1875rem);
+    margin: 0;
+    line-height: 1.45;
+  }
+  .tiles {
+    grid-area: auto;
+    margin-top: 10px;
+  }
+  .tiles span {
+    font-size: 0.5rem;
+  }
+  .stats {
+    margin: 12px 0 3px;
+  }
+  .streak {
+    text-align: left;
+    font-size: 1.25rem;
+  }
+  .guide {
+    width: 92%;
+    gap: 13px;
+  }
+  .talk {
+    grid-template-columns: 62px 1fr;
+    row-gap: 6px;
+    padding: 16px;
+  }
+  .talk img {
+    grid-row: 1/3;
+    align-self: start;
+  }
+  .talk h2 {
+    font-size: 0.8125rem;
+    margin: 0;
+  }
+  .talk small {
+    font-size: 0.6875rem;
+  }
+  .talk p {
+    grid-column: 1/-1;
+    margin-top: 6px;
+    min-height: 4.8em;
+  }
+  .choices {
+    padding: 14px 10px;
+  }
+}
