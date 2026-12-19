@@ -13,7 +13,7 @@ type Submission = z.infer<(typeof submitScan.request.body.content)['application/
 const postgresRollback = z.object({
   code: z.union([
     z.string().regex(/^(22|23)[0-9A-Z]{3}$/),
-    z.enum(['40001', '40P01', 'P0001', 'P0002', 'P0003', 'P0004']),
+    z.enum(['40001', '40P01', '55P03', '57014', 'P0001', 'P0002', 'P0003', 'P0004']),
   ]),
   message: z.string(),
   details: z.string().nullable(),
