@@ -2457,6 +2457,10 @@ export type Database = {
       };
     };
     Functions: {
+      admin_activity: {
+        Args: { filters: Json; session_hash: string };
+        Returns: Json;
+      };
       admin_budgets: {
         Args: { change?: Json; lookup?: string; session_hash: string };
         Returns: Json;

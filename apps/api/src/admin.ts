@@ -9,6 +9,8 @@ import { createHmac, randomBytes } from 'node:crypto'
 import { loginMailer } from './infrastructure/mail.js'
 import {
   catalogIdentity,
+  readActivity,
+  ActivityPage,
   readDashboard,
   Dashboard,
   readBudgets,
@@ -126,6 +128,16 @@ export function adminLogin(origin: string, now: () => number) {
   registerAdminScans(app, db, digest)
   registerFeedback(app, db, digest)
   registerEditing(app, db, digest)
+  app.openapi(readActivity, async (c) => {
+    const { data } = await db
+      .rpc('admin_activity', {
+        session_hash: digest(getCookie(c, 'admin') ?? ''),
+        filters: c.req.valid('query'),
+      })
+      .throwOnError()
+    if (!data) return c.json({ code: 'unauthorized' } as const, 401)
+    return c.json(ActivityPage.parse(data), 200)
+  })
   app.openapi(readDashboard, async (c) => {
     const { data } = await db
       .rpc('admin_dashboard', {

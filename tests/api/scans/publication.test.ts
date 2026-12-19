@@ -1,3 +1,4 @@
+import { activity } from '../../helpers/activity.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
@@ -424,6 +425,30 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
     ),
     '4',
   )
+  const logs = (filters: Record<string, string>) => activity('admin=' + token, { actor, ...filters })
+  for (const action of ['pause', 'resume', 'rollback']) {
+    const events = await logs({ action })
+    assert.deepEqual(new Set(events.items.map((row) => row.success)), new Set([true, false]))
+  }
+  assert.partialDeepStrictEqual((await logs({ object: rollback.id })).items, [
+    { action: 'rollback', base: 2, target: 1, object: 'v3', success: true },
+  ])
+  assert.equal((await logs({ object: failed.id })).items[0]!.outcome, 'failed')
+  assert.equal((await logs({ object: single.id })).items[0]!.outcome, 'published')
+  const invalidObject = change(4)
+  await request('species/654321/pause', invalidObject, 404)
+  assert.partialDeepStrictEqual((await logs({ object: invalidObject.requestId })).items, [
+    { action: 'pause', outcome: 'missing', object: null },
+  ])
+  localSql("delete from public.catalog_availability_events where request_id=:'id'", {
+    id: invalidObject.requestId,
+  })
+  const head = await logs({})
+  const tail = await logs({ page: '2' })
+  assert.equal(head.items.length, 8)
+  assert.ok(
+    tail.items.length > 0 && tail.items.every((row) => head.items.every((first) => first.id !== row.id)),
+  )
   const terminal = [delayed, withdrawn, drawing]
   const photos = terminal.map((job) =>
     localSql(
@@ -459,6 +484,8 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
   sql(`update public.catalog_availability_events set finished_at='2021-01-01Z' where species_id in (:'a',:'b');
     update public.catalog_releases set finished_at='2021-01-01Z'
       where finished_at is not null and manifest ? :'a'`)
+  assert.equal((await logs({ object: rollback.id })).total, 0)
+  assert.equal((await logs({ object: a, action: 'pause' })).total, 0)
   const availability = () =>
     sql(`select count(*) filter(where result='applied'),count(administrator),
     count(*) filter(where result<>'applied')>0 from public.catalog_availability_events where species_id in (:'a',:'b')`)

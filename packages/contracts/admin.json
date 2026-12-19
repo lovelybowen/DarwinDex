@@ -13,6 +13,488 @@
       }
     },
     "schemas": {
+      "ActivityPage": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityItem"
+            },
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "asOf",
+          "total",
+          "items"
+        ]
+      },
+      "ActivityItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "object": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "viewed",
+                  "applied",
+                  "published",
+                  "saved",
+                  "denied",
+                  "unauthorized",
+                  "missing",
+                  "unavailable",
+                  "not_found",
+                  "conflict",
+                  "blocked",
+                  "failed"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "original",
+                  "disable",
+                  "restore"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "actor",
+              "object",
+              "id",
+              "success",
+              "outcome",
+              "action"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "object": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "viewed",
+                  "applied",
+                  "published",
+                  "saved",
+                  "denied",
+                  "unauthorized",
+                  "missing",
+                  "unavailable",
+                  "not_found",
+                  "conflict",
+                  "blocked",
+                  "failed"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "grant"
+                ]
+              },
+              "before": {
+                "type": "integer",
+                "nullable": true
+              },
+              "after": {
+                "type": "integer",
+                "nullable": true
+              },
+              "quantity": {
+                "type": "integer",
+                "nullable": true
+              },
+              "resetAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "at",
+              "actor",
+              "object",
+              "id",
+              "success",
+              "outcome",
+              "action",
+              "before",
+              "after",
+              "quantity",
+              "resetAt",
+              "reason"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "object": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "viewed",
+                  "applied",
+                  "published",
+                  "saved",
+                  "denied",
+                  "unauthorized",
+                  "missing",
+                  "unavailable",
+                  "not_found",
+                  "conflict",
+                  "blocked",
+                  "failed"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "settings"
+                ]
+              },
+              "revision": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "savedRevision": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "before": {
+                "$ref": "#/components/schemas/ActivityPolicy"
+              },
+              "requested": {
+                "$ref": "#/components/schemas/ActivityPolicy"
+              },
+              "emailChanged": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "at",
+              "actor",
+              "object",
+              "id",
+              "success",
+              "outcome",
+              "action",
+              "revision",
+              "savedRevision",
+              "before",
+              "requested",
+              "emailChanged"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "object": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "viewed",
+                  "applied",
+                  "published",
+                  "saved",
+                  "denied",
+                  "unauthorized",
+                  "missing",
+                  "unavailable",
+                  "not_found",
+                  "conflict",
+                  "blocked",
+                  "failed"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "publish",
+                  "rollback"
+                ]
+              },
+              "base": {
+                "type": "integer"
+              },
+              "target": {
+                "type": "integer",
+                "nullable": true
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "actor",
+              "object",
+              "id",
+              "success",
+              "outcome",
+              "action",
+              "base",
+              "target",
+              "count"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "object": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "viewed",
+                  "applied",
+                  "published",
+                  "saved",
+                  "denied",
+                  "unauthorized",
+                  "missing",
+                  "unavailable",
+                  "not_found",
+                  "conflict",
+                  "blocked",
+                  "failed"
+                ]
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "resume"
+                ]
+              },
+              "base": {
+                "type": "integer"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "actor",
+              "object",
+              "id",
+              "success",
+              "outcome",
+              "action",
+              "base",
+              "revision"
+            ]
+          }
+        ]
+      },
+      "ActivityPolicy": {
+        "type": "object",
+        "properties": {
+          "limitMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "thresholds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettings"
+          }
+        },
+        "required": [
+          "limitMicros",
+          "thresholds"
+        ]
+      },
+      "GameSettings": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "type": "boolean"
+          },
+          "scanning": {
+            "type": "boolean"
+          },
+          "allowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999
+          },
+          "levelStep": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "common": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "uncommon": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "rare": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "epic": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "legendary": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "first": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              }
+            },
+            "required": [
+              "common",
+              "uncommon",
+              "rare",
+              "epic",
+              "legendary",
+              "first"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "registration",
+          "scanning",
+          "allowance",
+          "levelStep",
+          "rewards"
+        ],
+        "additionalProperties": false
+      },
       "AdminPlayers": {
         "type": "object",
         "properties": {
@@ -3810,84 +4292,200 @@
           "email"
         ],
         "additionalProperties": false
-      },
-      "GameSettings": {
-        "type": "object",
-        "properties": {
-          "registration": {
-            "type": "boolean"
-          },
-          "scanning": {
-            "type": "boolean"
-          },
-          "allowance": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9999
-          },
-          "levelStep": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9999
-          },
-          "rewards": {
-            "type": "object",
-            "properties": {
-              "common": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              },
-              "uncommon": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              },
-              "rare": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              },
-              "epic": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              },
-              "legendary": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              },
-              "first": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9999
-              }
-            },
-            "required": [
-              "common",
-              "uncommon",
-              "rare",
-              "epic",
-              "legendary",
-              "first"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "registration",
-          "scanning",
-          "allowance",
-          "levelStep",
-          "rewards"
-        ],
-        "additionalProperties": false
       }
     },
     "parameters": {}
   },
   "paths": {
+    "/v1/admin/activity": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9-]{1,36}$"
+            },
+            "required": false,
+            "name": "actor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            },
+            "required": false,
+            "name": "object",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "grant",
+                "disable",
+                "restore",
+                "settings",
+                "publish",
+                "rollback",
+                "pause",
+                "resume"
+              ]
+            },
+            "required": false,
+            "name": "action",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "success",
+                "failure"
+              ]
+            },
+            "required": false,
+            "name": "result",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "name": "until",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Administrator activity within 365 days, from inclusive until exclusive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/players": {
       "get": {
         "security": [

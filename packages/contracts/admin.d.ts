@@ -1,4 +1,95 @@
 export interface paths {
+    "/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    actor?: string;
+                    object?: string;
+                    action?: "original" | "grant" | "disable" | "restore" | "settings" | "publish" | "rollback" | "pause" | "resume";
+                    result?: "success" | "failure";
+                    from: string;
+                    until: string;
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Administrator activity within 365 days, from inclusive until exclusive */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/players": {
         parameters: {
             query?: never;
@@ -5101,6 +5192,110 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActivityPage: {
+            /** Format: date-time */
+            asOf: string;
+            total: number;
+            items: components["schemas"]["ActivityItem"][];
+        };
+        ActivityItem: {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor: string | null;
+            object: string | null;
+            id: string;
+            success: boolean;
+            /** @enum {string} */
+            outcome: "viewed" | "applied" | "published" | "saved" | "denied" | "unauthorized" | "missing" | "unavailable" | "not_found" | "conflict" | "blocked" | "failed";
+            /** @enum {string} */
+            action: "original" | "disable" | "restore";
+        } | {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor: string | null;
+            object: string | null;
+            id: string;
+            success: boolean;
+            /** @enum {string} */
+            outcome: "viewed" | "applied" | "published" | "saved" | "denied" | "unauthorized" | "missing" | "unavailable" | "not_found" | "conflict" | "blocked" | "failed";
+            /** @enum {string} */
+            action: "grant";
+            before: number | null;
+            after: number | null;
+            quantity: number | null;
+            /** Format: date-time */
+            resetAt: string | null;
+            reason: string | null;
+        } | {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor: string | null;
+            object: string | null;
+            id: string;
+            success: boolean;
+            /** @enum {string} */
+            outcome: "viewed" | "applied" | "published" | "saved" | "denied" | "unauthorized" | "missing" | "unavailable" | "not_found" | "conflict" | "blocked" | "failed";
+            /** @enum {string} */
+            action: "settings";
+            /** Format: uuid */
+            revision: string;
+            /** Format: uuid */
+            savedRevision: string | null;
+            before: components["schemas"]["ActivityPolicy"];
+            requested: components["schemas"]["ActivityPolicy"];
+            emailChanged: boolean;
+        } | {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor: string | null;
+            object: string | null;
+            id: string;
+            success: boolean;
+            /** @enum {string} */
+            outcome: "viewed" | "applied" | "published" | "saved" | "denied" | "unauthorized" | "missing" | "unavailable" | "not_found" | "conflict" | "blocked" | "failed";
+            /** @enum {string} */
+            action: "publish" | "rollback";
+            base: number;
+            target: number | null;
+            count: number;
+        } | {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor: string | null;
+            object: string | null;
+            id: string;
+            success: boolean;
+            /** @enum {string} */
+            outcome: "viewed" | "applied" | "published" | "saved" | "denied" | "unauthorized" | "missing" | "unavailable" | "not_found" | "conflict" | "blocked" | "failed";
+            /** @enum {string} */
+            action: "pause" | "resume";
+            base: number;
+            revision: number;
+        };
+        ActivityPolicy: {
+            limitMicros: number;
+            thresholds: number[];
+            settings?: components["schemas"]["GameSettings"];
+        };
+        GameSettings: {
+            registration: boolean;
+            scanning: boolean;
+            allowance: number;
+            levelStep: number;
+            rewards: {
+                common: number;
+                uncommon: number;
+                rare: number;
+                epic: number;
+                legendary: number;
+                first: number;
+            };
+        };
         AdminPlayers: {
             first: number;
             total: number;
@@ -5952,20 +6147,6 @@ export interface components {
             thresholds: number[];
             email: string | null;
             settings?: components["schemas"]["GameSettings"];
-        };
-        GameSettings: {
-            registration: boolean;
-            scanning: boolean;
-            allowance: number;
-            levelStep: number;
-            rewards: {
-                common: number;
-                uncommon: number;
-                rare: number;
-                epic: number;
-                legendary: number;
-                first: number;
-            };
         };
     };
     responses: never;

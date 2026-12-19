@@ -1,3 +1,4 @@
+import { activity } from '../../helpers/activity.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
@@ -43,6 +44,7 @@ function operator() {
     return AdminScan.parse(JSON.parse(text))
   }
   return {
+    cookie: 'admin=' + token,
     read,
     detail,
     list: async (q: string) => AdminScans.parse(await (await read('?q=' + q)).json()),
@@ -54,7 +56,7 @@ function operator() {
 }
 
 test('scan photos require live access and leave a result for each original read', async () => {
-  const { detail, read, revoke } = operator()
+  const { detail, read, revoke, cookie } = operator()
   const { p, observation, id, save } = await readyCard()
   const path = '/' + observation
   const photo = path + '/original'
@@ -102,6 +104,10 @@ test('scan photos require live access and leave a result for each original read'
   assert.equal(removed.readable, false)
   for (const route of [photo, art]) assert.equal((await read(route)).status, 404)
   assert.equal(views(), 'viewed\nviewed\nunavailable')
+  assert.deepEqual(
+    (await activity(cookie, { object: observation })).items.map((row) => row.outcome),
+    ['unavailable', 'viewed', 'viewed'],
+  )
   const second = await readyCard(p)
   await second.discard()
   const discard = await detail(second.observation)
@@ -113,9 +119,13 @@ test('scan photos require live access and leave a result for each original read'
   const original = '/' + live.observation + '/original'
   assert.equal((await read(original, 'player=invalid')).status, 401)
   assert.equal((await read(original)).status, 200)
+  const { id: auditId } = (await activity(cookie, { object: live.observation, result: 'success' }))
+    .items[0]!
   const decision = await deletionReview(live.p)
   assert.equal((await live.p.request('account/deletions', decision)).status, 204)
   assert.equal((await read(original)).status, 404)
+  assert.equal((await activity(cookie, { object: live.observation })).total, 0)
+  assert.equal((await activity(cookie, { object: auditId })).items[0]!.object, null)
   assert.equal((await read('/' + live.observation)).status, 404)
   localSql(
     `update public.player_deletions set requested_at='2021-01-01Z',cleanup_due='2021-01-02Z' where player_id=:'id';

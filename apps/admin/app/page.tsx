@@ -2,6 +2,7 @@
 
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
+import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
 import type { WorkspaceProps } from './_ui/workspace-nav'
 import { Budgets } from './_features/budgets'
@@ -44,6 +45,7 @@ export default function Admin() {
     (workspace.account === account || view === 'checking' || view === 'hidden' || view === 'offline')
   ) {
     const Workspace = {
+      activity: Activity,
       budgets: Budgets,
       settings: Budgets,
       catalog: Catalog,

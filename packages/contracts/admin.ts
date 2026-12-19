@@ -1035,24 +1035,52 @@ export const readPlayer = createRoute({
     404: missing,
   },
 })
+function containsCoordinates(text: string) {
+  if (
+    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\b[nsew]\s*[:=]?\s*[-+]?\d+\.\d+|\d\.\d+\s*[nsew]\b/i.test(
+      text,
+    )
+  )
+    return true
+  const pairs =
+    /(?<![\d.])(?=([-+]?\d{1,3}(?:\.\d+)?)\s*[,;、/|\s]\s*([-+]?\d{1,3}(?:\.\d+)?)(?!\d|\.\d))/g
+  const withoutDates = text.replace(
+    /(?<![\d.])(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})(?!\d|\.\d)/g,
+    '#',
+  )
+  for (const pair of withoutDates.matchAll(pairs)) {
+    const first = Math.abs(Number(pair[1]))
+    const second = Math.abs(Number(pair[2]))
+    if (Math.min(first, second) <= 90 && Math.max(first, second) <= 180) return true
+  }
+  return false
+}
+
 function safeGrantReason(value: string) {
   const text = value
     .normalize('NFKC')
+    .replace(/[−﹣–—]/g, '-')
     .replace(/[\p{Cf}"'`]/gu, '')
     .trim()
   const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
   if (basic && /[A-Z0-9+/=]/.test(basic)) return false
-  const coordinate =
-    /(?:经度|纬度|坐标|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;\s]\s*[-+]?\d+\.\d+)/i
   const credential =
-    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|密码|口令|验证码|密钥|令牌)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i
+    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|admin|player|密码|口令|验证码|密钥|令牌|凭据)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|凭据|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+|[a-f0-9]{64}|\bsk-[\w-]+/i
   return (
     text.length > 0 &&
     !text.includes('\0') &&
     !/https?:\/\/|data:image/i.test(text) &&
-    !coordinate.test(text) &&
+    !containsCoordinates(text) &&
     !credential.test(text)
   )
+}
+
+function auditGrantReason(value: string | null) {
+  if (!value || !safeGrantReason(value)) return null
+  const text = value.normalize('NFKC').replace(/\p{Cf}/gu, '')
+  if (/@|(?:password|secret|token|api[_ -]?key)\s+\S+/i.test(text)) return null
+  const masked = text.replace(/(?<!\d)\d{6}(?!\d)/g, '******')
+  return masked === text ? value : masked
 }
 
 export const ScanGrant = z
@@ -1067,7 +1095,11 @@ export const ScanGrant = z
   .openapi('ScanGrant')
 export const GrantResult = z
   .object({
-    receipt: ScanGrant.omit({ operator: true }).extend({ auditId: z.uuid(), after: z.number() }),
+    receipt: ScanGrant.omit({ operator: true }).extend({
+      auditId: z.uuid(),
+      after: z.number(),
+      reason: field.transform((value) => auditGrantReason(value) ?? '******'),
+    }),
     balance: AdminPlayer.shape.balance,
     grants: z.number(),
   })
@@ -1435,6 +1467,117 @@ export const readDashboard = createRoute({
       description:
         'UTC trends and top species through asOf. Processing by receipt, conversion by card creation and saves by collection. Costs in USD micros.',
       content: json(Dashboard),
+    },
+  },
+})
+
+const activityAction = z.enum([
+  'original',
+  'grant',
+  'disable',
+  'restore',
+  'settings',
+  'publish',
+  'rollback',
+  'pause',
+  'resume',
+])
+const activityPolicy = z
+  .object({
+    limitMicros: micros,
+    thresholds,
+    settings: gameSettings.optional(),
+  })
+  .openapi('ActivityPolicy')
+const eventFields = {
+  at: instant,
+  actor: z.uuid().nullable(),
+  object: z.string().nullable(),
+  id: z.string(),
+  success: z.boolean(),
+  outcome: z.enum([
+    'viewed',
+    'applied',
+    'published',
+    'saved',
+    'denied',
+    'unauthorized',
+    'missing',
+    'unavailable',
+    'not_found',
+    'conflict',
+    'blocked',
+    'failed',
+  ]),
+}
+const activityItem = z
+  .discriminatedUnion('action', [
+    z.object({ ...eventFields, action: z.enum(['original', 'disable', 'restore']) }),
+    z.object({
+      ...eventFields,
+      action: z.literal('grant'),
+      before: z.int().nullable(),
+      after: z.int().nullable(),
+      quantity: z.int().nullable(),
+      resetAt: instant.nullable(),
+      reason: z.string().nullable().transform(auditGrantReason),
+    }),
+    z.object({
+      ...eventFields,
+      action: z.literal('settings'),
+      revision: z.uuid(),
+      savedRevision: z.uuid().nullable(),
+      before: activityPolicy,
+      requested: activityPolicy,
+      emailChanged: z.boolean(),
+    }),
+    z.object({
+      ...eventFields,
+      action: z.enum(['publish', 'rollback']),
+      base: z.int(),
+      target: z.int().nullable(),
+      count: z.int(),
+    }),
+    z.object({ ...eventFields, action: z.enum(['pause', 'resume']), base: z.int(), revision: z.int() }),
+  ])
+  .openapi('ActivityItem')
+export const ActivityPage = z
+  .object({
+    asOf: instant,
+    total: z.int().nonnegative(),
+    items: z.array(activityItem).max(8),
+  })
+  .openapi('ActivityPage')
+export const readActivity = createRoute({
+  method: 'get',
+  path: '/v1/admin/activity',
+  security: protectedSession.security,
+  request: {
+    query: z
+      .strictObject({
+        actor: z
+          .string()
+          .trim()
+          .regex(/^[a-fA-F0-9-]{1,36}$/)
+          .optional(),
+        object: z
+          .string()
+          .trim()
+          .regex(/^[a-zA-Z0-9_-]{1,80}$/)
+          .optional(),
+        action: activityAction.optional(),
+        result: z.enum(['success', 'failure']).optional(),
+        from: instant,
+        until: instant,
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+      })
+      .refine(({ from, until }) => Date.parse(from) < Date.parse(until)),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: {
+      description: 'Administrator activity within 365 days, from inclusive until exclusive',
+      content: json(ActivityPage),
     },
   },
 })

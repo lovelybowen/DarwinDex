@@ -25,8 +25,10 @@ if (!files.length) throw new Error('No Node tests discovered')
 const player = []
 const parallel = []
 for (const file of files) {
-  if (/^tests\/api\/(collection|dex|growth|location|profile|scans)\//.test(file)) player.push(file)
-  else parallel.push(file)
+  if (file === 'tests/api/player/login.test.ts' ||
+      /^tests\/api\/(collection|dex|growth|location|profile|scans)\//.test(file)) {
+    player.push(file)
+  } else parallel.push(file)
 }
 if (player.length) parallel.push('ci/player-tests.mjs')
 const options = ['--import', 'tsx', '--test']
