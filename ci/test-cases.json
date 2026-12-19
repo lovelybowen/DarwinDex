@@ -108,7 +108,17 @@
       "free scans precede extra credits, which expire at the registered midnight",
       "the next game day begins at the first local midnight, including DST changes",
       "private storage failure leaves the submission uncharged and retryable",
-      "dispatch sees committed reservations and replay retries only a missing workflow"
+      "dispatch sees committed reservations and replay retries only a missing workflow",
+      "receive_scan committed before disconnect preserves the photo and recovers once",
+      "receive_scan committed before text 502 preserves the photo and recovers once",
+      "receive_scan committed before JSON 502 preserves the photo and recovers once",
+      "receive_scan committed before JSON 500 preserves the photo and recovers once",
+      "receive_scan rollback removes the private copy and leaves the scan uncharged",
+      "receive_located_scan committed before disconnect preserves the photo and recovers once",
+      "receive_located_scan committed before text 502 preserves the photo and recovers once",
+      "receive_located_scan committed before JSON 502 preserves the photo and recovers once",
+      "receive_located_scan committed before JSON 500 preserves the photo and recovers once",
+      "receive_located_scan rollback removes the private copy and leaves the scan uncharged"
     ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
