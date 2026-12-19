@@ -1,4 +1,5 @@
 import { point, range, checkMap, type Layers } from '../../helpers/map'
+import { whileHeld } from '../../helpers/concurrency'
 import { defaultProfile } from '../../fixtures/growth'
 import { test, expect, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -28,6 +29,7 @@ async function openDex(
   const reads: string[] = []
   const requests: URLSearchParams[] = []
   const pending = new Set([older, latest])
+  const held = new Set([latest, older])
   const base = {
     available: !paused,
     rarity: 'rare',
@@ -57,7 +59,9 @@ async function openDex(
     const q = new URL(r.request().url()).searchParams
     requests.push(q)
     const showPaused = q.get('section') === 'paused'
-    const dog = { ...base, unread: pending.size > 0 }
+    const dog = held.size
+      ? { ...base, copies: held.size, unread: pending.size > 0 }
+      : { ...hidden, key: slot }
     return r.fulfill({
       json: {
         serverTime: new Date().toISOString(),
@@ -65,7 +69,7 @@ async function openDex(
         nextDeadline: null,
         next: null,
         openSpecies: paused ? 1 : 2,
-        collectedSpecies: paused ? 0 : 1,
+        collectedSpecies: paused || !held.size ? 0 : 1,
         pausedSpecies: paused ? 1 : 0,
         unread: pending.size > 0,
         order: 'recent',
@@ -84,10 +88,10 @@ async function openDex(
         ...layers?.(newest),
         foundOn: newest ? '2026-12-16' : '2026-12-15',
         nickname: 'Scout',
-        copies: 2,
+        copies: held.size,
         position: newest ? 1 : 2,
-        previous: newest ? older : latest,
-        next: newest ? older : latest,
+        previous: held.size === 1 ? null : newest ? older : latest,
+        next: held.size === 1 ? null : newest ? older : latest,
         stats: [58, 62, 44, 86, 65, 72],
         introduction: commonName,
         fact: { en: 'Look closer.', zh: '仔细看。' },
@@ -128,7 +132,7 @@ async function openDex(
   await page.goto('/')
   await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
   await expect(page.locator('article').first()).toBeVisible()
-  return { older, latest, reads, requests, pending }
+  return { older, latest, reads, requests, pending, held }
 }
 
 test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
@@ -472,4 +476,68 @@ test('poster generation retries and unsupported sharing downloads all five tiers
     }
   }
   await expect(page.getByText('Short legs')).toBeVisible()
+})
+
+test('deleting the selected card needs a separate confirmation for each holding', async ({ page }) => {
+  const { older, latest, held } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.getByRole('button', { name: 'Next card' }).click()
+  const actions = page.getByRole('button', { name: 'Card actions' })
+  const sheet = page.getByRole('dialog')
+  const remove = sheet.getByRole('button', { name: 'Delete card' })
+  const keep = sheet.getByRole('button', { name: 'KEEP CARD' })
+  const writes: string[] = []
+  for (const id of [older, latest]) {
+    const last = id === latest
+    await expect(page.getByText(last ? 'Short legs' : 'Golden coat')).toBeVisible()
+    await actions.click()
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await expect(actions).toBeFocused()
+    for (const [width, height, scale] of [
+      [390, 884, 100],
+      [320, 568, 125],
+      [640, 320, 125],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate((n) => (document.documentElement.style.fontSize = n + '%'), scale)
+      await actions.click()
+      await expect(sheet).toContainText(last ? 'Canis familiaris' : '2/2')
+      await remove.scrollIntoViewIfNeeded()
+      const box = (await remove.boundingBox())!
+      await remove.click()
+      await expect(keep).toBeFocused()
+      await expect(sheet).toContainText(last ? 'silhouette' : 'other cards')
+      await expect(sheet).toContainText('avatar copy')
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      expect(
+        await remove.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), center),
+      ).toBe(false)
+      await page.mouse.click(center.x, center.y)
+      await keep.click()
+      await expect(actions).toBeFocused()
+      expect(writes).toEqual(last ? [older] : [])
+    }
+    await actions.click()
+    await remove.click()
+    await whileHeld(async (release) => {
+      await page.route('**/cards/' + id + '?*', async (route) => {
+        expect(route.request().method()).toBe('DELETE')
+        const query = new URL(route.request().url()).searchParams
+        expect(Object.fromEntries(query)).toEqual({ confirm: 'delete', copies: last ? '1' : '2' })
+        writes.push(id)
+        await release
+        held.delete(id)
+        await route.fulfill({ json: { remaining: last ? null : latest } })
+      })
+      await remove.dblclick()
+      await expect(remove.or(sheet.getByText('Deleting…'))).toBeDisabled()
+      await expect(keep).toBeDisabled()
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeVisible()
+      await expect.poll(() => writes).toEqual(last ? [older, latest] : [older])
+    })
+    await expect(sheet).toHaveCount(0)
+  }
+  await expect(page.locator('article').first()).toContainText('???')
+  expect(writes).toEqual([older, latest])
 })

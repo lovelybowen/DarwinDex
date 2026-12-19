@@ -27,9 +27,9 @@ export function player(existingId?: string, api = app) {
      insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id')`,
     { id, email, hash },
   )
-  const request = (path: string, body?: object, expectedPlayer = id) =>
+  const request = (path: string, body?: object, expectedPlayer = id, method?: 'DELETE') =>
     api.request('/v1/player/' + path, {
-      method: body ? (path === 'profile' ? 'PATCH' : 'POST') : 'GET',
+      method: method ?? (body ? (path === 'profile' ? 'PATCH' : 'POST') : 'GET'),
       headers: {
         cookie: 'player=' + token,
         'content-type': 'application/json',

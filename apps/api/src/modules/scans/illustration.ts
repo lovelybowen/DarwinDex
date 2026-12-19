@@ -17,7 +17,7 @@ async function discarded(task: string) {
     .eq('observation_id', task)
     .single()
     .throwOnError()
-  return data.stage === 'discarded'
+  return data.stage === 'discarded' || data.stage === 'deleted'
 }
 
 export async function saveIllustration(task: string, bytes: Uint8Array) {

@@ -18,7 +18,9 @@
       "discard retries a failed storage cleanup without reopening a released card",
       "a stale discard never deletes either a manual or an automatic collection",
       "a manual save racing discard leaves one durable disposition",
-      "save and discard cannot reuse a request ID for a different card in either direction"
+      "save and discard cannot reuse a request ID for a different card in either direction",
+      "deleting a collected card removes only that holding and preserves its avatar and historical awards",
+      "deleting an automatic cover revokes access before the cleanup retry and restores the previous cover"
     ],
     "tests/api/collection/save.test.ts": [
       "manual save exposes one private receipt, one lit entry and 60 XP even after replay",
@@ -286,7 +288,8 @@
       "individual map follows the selected card, published range=false",
       "Dex keeps a revoked cover unavailable without signing out or marking it read",
       "share sends only the selected illustration PNG and cancel keeps the card",
-      "poster generation retries and unsupported sharing downloads all five tiers"
+      "poster generation retries and unsupported sharing downloads all five tiers",
+      "deleting the selected card needs a separate confirmation for each holding"
     ],
     "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",

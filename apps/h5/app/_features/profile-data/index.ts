@@ -7,7 +7,7 @@ type Section = 'cards' | 'rare'
 export type Identity = { playerId: string; signIn: () => void }
 
 const profileChannel = (playerId: string) => 'profile.' + playerId
-function announce(playerId: string) {
+export function announceProfileChange(playerId: string) {
   const key = profileChannel(playerId)
   if ('BroadcastChannel' in window) {
     const channel = new BroadcastChannel(key)
@@ -88,7 +88,7 @@ export function useProfile(
   function changed(saved: ProfileData) {
     request.current?.abort()
     setData(saved)
-    announce(playerId)
+    announceProfileChange(playerId)
     reload()
   }
   return { data, failed, reload, more, changed }

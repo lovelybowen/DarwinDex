@@ -156,58 +156,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      card_collections: {
-        Row: {
-          card_id: string;
-          collected_at: string;
-          game_day: string;
-          method: string;
-          player_id: string;
-          processed_at: string;
-          read_at: string | null;
-          receipt: NonNullable<Json>;
-          species_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          card_id: string;
-          collected_at: string;
-          game_day: string;
-          method: string;
-          player_id: string;
-          processed_at: string;
-          read_at?: string | null;
-          receipt: NonNullable<Json>;
-          species_id: string;
-        };
-        Update: {
-          card_id?: string;
-          collected_at?: string;
-          game_day?: string;
-          method?: string;
-          player_id?: string;
-          processed_at?: string;
-          read_at?: string | null;
-          receipt?: NonNullable<Json>;
-          species_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "card_collections_card_id_fkey";
-            columns: ["card_id"];
-            isOneToOne: true;
-            referencedRelation: "player_cards";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "card_collections_player_id_fkey";
-            columns: ["player_id"];
-            isOneToOne: false;
-            referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       card_discards: {
         Row: {
           card_id: string;
@@ -566,6 +514,68 @@ export type Database = {
             referencedRelation: "card_collections";
             referencedColumns: ["card_id"];
           },
+          {
+            foreignKeyName: "collection_events_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
+            referencedRelation: "collection_ledger";
+            referencedColumns: ["card_id"];
+          },
+        ];
+      };
+      collection_ledger: {
+        Row: {
+          card_id: string;
+          collected_at: string;
+          deleted_at: string | null;
+          game_day: string;
+          method: string;
+          player_id: string;
+          processed_at: string;
+          read_at: string | null;
+          receipt: NonNullable<Json>;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          card_id: string;
+          collected_at: string;
+          deleted_at?: string | null;
+          game_day: string;
+          method: string;
+          player_id: string;
+          processed_at: string;
+          read_at?: string | null;
+          receipt: NonNullable<Json>;
+          species_id: string;
+        };
+        Update: {
+          card_id?: string;
+          collected_at?: string;
+          deleted_at?: string | null;
+          game_day?: string;
+          method?: string;
+          player_id?: string;
+          processed_at?: string;
+          read_at?: string | null;
+          receipt?: NonNullable<Json>;
+          species_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_collections_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "card_collections_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
         ];
       };
       dex_entries: {
@@ -597,6 +607,13 @@ export type Database = {
             columns: ["cover_id"];
             isOneToOne: false;
             referencedRelation: "card_collections";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "dex_entries_cover_id_fkey";
+            columns: ["cover_id"];
+            isOneToOne: false;
+            referencedRelation: "collection_ledger";
             referencedColumns: ["card_id"];
           },
           {
@@ -723,6 +740,13 @@ export type Database = {
             columns: ["card_id"];
             isOneToOne: true;
             referencedRelation: "card_collections";
+            referencedColumns: ["card_id"];
+          },
+          {
+            foreignKeyName: "first_discoveries_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
+            referencedRelation: "collection_ledger";
             referencedColumns: ["card_id"];
           },
           {
@@ -1206,6 +1230,13 @@ export type Database = {
             referencedColumns: ["card_id"];
           },
           {
+            foreignKeyName: "save_requests_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "collection_ledger";
+            referencedColumns: ["card_id"];
+          },
+          {
             foreignKeyName: "save_requests_player_id_fkey";
             columns: ["player_id"];
             isOneToOne: false;
@@ -1556,6 +1587,13 @@ export type Database = {
             referencedColumns: ["card_id"];
           },
           {
+            foreignKeyName: "xp_events_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "collection_ledger";
+            referencedColumns: ["card_id"];
+          },
+          {
             foreignKeyName: "xp_events_player_id_fkey";
             columns: ["player_id"];
             isOneToOne: false;
@@ -1577,6 +1615,58 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      card_collections: {
+        Row: {
+          card_id: string;
+          collected_at: string;
+          game_day: string;
+          method: string;
+          player_id: string;
+          processed_at: string;
+          read_at: string | null;
+          receipt: NonNullable<Json>;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          card_id?: string | null;
+          collected_at?: string | null;
+          game_day?: string | null;
+          method?: string | null;
+          player_id?: string | null;
+          processed_at?: string | null;
+          read_at?: string | null;
+          receipt?: Json | null;
+          species_id?: string | null;
+        };
+        Update: {
+          card_id?: string | null;
+          collected_at?: string | null;
+          game_day?: string | null;
+          method?: string | null;
+          player_id?: string | null;
+          processed_at?: string | null;
+          read_at?: string | null;
+          receipt?: Json | null;
+          species_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_collections_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: true;
+            referencedRelation: "player_cards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "card_collections_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Functions: {
@@ -1666,6 +1756,15 @@ export type Database = {
       };
       daily_budget: {
         Args: { category: string; day_key: string };
+        Returns: Json;
+      };
+      delete_collected_card: {
+        Args: {
+          expected_copies: number;
+          owner_id: string;
+          session_hash: string;
+          target: string;
+        };
         Returns: Json;
       };
       dex_card: {

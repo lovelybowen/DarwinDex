@@ -1,3 +1,4 @@
+import { beforeReply } from '../../helpers/concurrency.js'
 import { reportCall, saveIllustration } from '../../../apps/api/src/modules/scans/index.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import assert from 'node:assert/strict'
@@ -5,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { admin, localSql } from '../../fixtures/services.js'
 import { player, acceptedScan, readyCard } from '../../fixtures/player.js'
-import { recovery, offlineTick, tickWithoutModels } from '../../helpers/player.js'
+import { growth, recovery, offlineTick, tickWithoutModels } from '../../helpers/player.js'
 
 test('discard revokes all access, removes stored content once and preserves quota and billing', async () => {
   const { p, id: observation } = await acceptedScan()
@@ -183,4 +184,129 @@ test('save and discard cannot reuse a request ID for a different card in either 
   assert.equal((await c.save(b.key.requestId)).status, 409)
   assert.deepEqual(await (await b.decision()).json(), discarded)
   assert.equal((await (await c.decision()).json()).status, 'pending')
+})
+
+test('deleting a collected card removes only that holding and preserves its avatar and historical awards', async () => {
+  const first = await readyCard()
+  const { p, id, observation, path } = first
+  const remove = (copies: number, actor = p, card = id) =>
+    actor.request('cards/' + card + '?confirm=delete&copies=' + copies, undefined, actor.id, 'DELETE')
+  assert.equal((await remove(1)).status, 404)
+  localSql("insert into public.discovery_locations values(:'observation',45,-120)", { observation })
+  await first.save()
+  const { avatar } = await (await p.request('profile', { avatar: { cardId: id } })).json()
+  const avatarPath = 'profile/avatar/' + avatar.version
+  const copy = await (await p.request(avatarPath)).arrayBuffer()
+  assert.ok(copy.byteLength)
+  const other = await readyCard(p)
+  await other.save()
+  const { cards } = await (await p.request('profile?section=cards')).json()
+  const detail = 'dex/' + cards[0].speciesId + '/cards?cardId=' + id
+  assert.deepEqual((await (await p.request(detail)).json()).discovery, { latitude: 45, longitude: -120 })
+  const art = path + '/illustration'
+  const original = path + '/original'
+  for (const url of [art, original]) assert.equal((await p.request(url)).status, 200)
+  const bytes = Buffer.from(await (await p.request(art)).arrayBuffer())
+  assert.equal((await p.request(path + '?copies=2', undefined, p.id, 'DELETE')).status, 400)
+  assert.equal((await remove(2, player())).status, 404)
+  assert.equal((await remove(1)).status, 409)
+  const photo = localSql("select photo_key from public.player_scans where id=:'observation'", {
+    observation,
+  })
+  const key = 'illustrations/players/' + observation
+  const held = await beforeReply(
+    new URL(process.env.R2_BUCKET_URL + '/' + photo).pathname,
+    async () => p.request(original),
+    async () => {
+      const responses = await Promise.all([remove(2), remove(2, player(p.id))])
+      for (const response of responses) assert.deepEqual(await response.json(), { remaining: other.id })
+    },
+  )
+  assert.equal(held.status, 404)
+  for (const url of [detail, art, original, original + '?verify=1'])
+    assert.equal((await p.request(url)).status, 404)
+  assert.equal((await first.decision()).status, 404)
+  assert.equal((await first.discard(randomUUID())).status, 404)
+  assert.equal((await p.request('profile', { avatar: { cardId: id } })).status, 404)
+  assert.equal(await privatePhotos().find(key), null)
+  assert.equal(await privatePhotos().find(photo), null)
+  await assert.rejects(saveIllustration(observation, bytes), /Discarded scan/)
+  assert.equal(
+    localSql("select count(*) from public.discovery_locations where observation_id=:'observation'", {
+      observation,
+    }),
+    '0',
+  )
+  assert.partialDeepStrictEqual(await growth(p), { cards: 1, species: 1, totalXp: 60, unread: true })
+  assert.equal((await p.request(other.path + '/original')).status, 200)
+  assert.equal((await remove(2, p, other.id)).status, 409)
+  assert.deepEqual(await (await remove(1, p, other.id)).json(), { remaining: null })
+  assert.partialDeepStrictEqual(await growth(p), {
+    cards: 0,
+    species: 0,
+    totalXp: 60,
+    streak: 1,
+    unread: false,
+  })
+  assert.partialDeepStrictEqual(await (await p.request('profile?section=cards')).json(), {
+    total: 0,
+    avatar: { version: avatar.version, cardId: null },
+  })
+  assert.deepEqual(await (await p.request(avatarPath)).arrayBuffer(), copy)
+  const again = await readyCard(p)
+  assert.partialDeepStrictEqual(await (await again.save()).json(), {
+    receipt: { copies: 1, dailyXp: 0, firstXp: 0, totalXp: 60 },
+  })
+  assert.deepEqual(await (await remove(1)).json(), { remaining: again.id })
+  assert.equal(
+    localSql(
+      `select f.card_id,f.method,count(*) from public.first_discoveries f
+     join public.collection_ledger l using(player_id,species_id)
+     where f.player_id=:'owner' and l.method='manual' and l.deleted_at is not null group by f.card_id,f.method`,
+      { owner: p.id },
+    ),
+    id + '|manual|2',
+  )
+  assert.partialDeepStrictEqual(await growth(p), { cards: 1, species: 1, totalXp: 60 })
+})
+
+test('deleting an automatic cover revokes access before the cleanup retry and restores the previous cover', async () => {
+  const first = await readyCard()
+  const { p } = first
+  await first.save()
+  await p.request(first.path + '/read', {})
+  const { id, path, observation, discard } = await readyCard(p)
+  localSql(
+    "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+    { id },
+  )
+  assert.partialDeepStrictEqual(await (await discard()).json(), { receipt: { method: 'automatic' } })
+  const grid = async () => (await (await p.request('dex')).json()).entries[0]
+  assert.partialDeepStrictEqual(await grid(), { copies: 2, coverId: id, unread: true })
+  const prior = process.env.R2_SECRET_ACCESS_KEY
+  try {
+    process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+    const removed = await p.request(path + '?confirm=delete&copies=2', undefined, p.id, 'DELETE')
+    assert.deepEqual(await removed.json(), { remaining: first.id })
+  } finally {
+    process.env.R2_SECRET_ACCESS_KEY = prior
+  }
+  const art = 'illustrations/players/' + observation
+  assert.ok(await privatePhotos().find(art))
+  assert.equal((await p.request(path + '/illustration')).status, 404)
+  assert.partialDeepStrictEqual(await grid(), { copies: 1, coverId: first.id, unread: false })
+  localSql(
+    `update public.player_scans set received_at=now()-interval '6 minutes' where id=:'observation';
+     update public.card_discards set cleanup_at=now() where card_id=:'id'`,
+    { observation, id },
+  )
+  await tickWithoutModels()
+  assert.equal(await privatePhotos().find(art), null)
+  assert.equal(
+    localSql(
+      "select method from public.collection_ledger where card_id=:'id' and deleted_at is not null",
+      { id },
+    ),
+    'automatic',
+  )
 })
