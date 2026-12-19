@@ -187,12 +187,15 @@ class PlanTests(unittest.TestCase):
         self.assertIn("management", plan["checks"])
         self.assertEqual(plan["suggested_jobs"], [])
         self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_timing"])
-        plan = self.preview(".agents/skills/issue-queue/SKILL.md")
+        plan = self.preview("ci/issue_queue.py")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "offline"))
         self.assertEqual(plan["baseline_modules"], ["test_cycle", "test_delivery", "test_issue_queue", "test_timing"])
         plan = self.preview("apps/www/app/site.css")
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
         self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
+        with patch.object(selector, "STOP", frozenset({"www"})):
+            self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
+        self.assertEqual(self.preview("apps/admin/app/layout.tsx")["suggested"], "application")
         plan = self.preview("ci/verify.py", ".github/workflows/verification.yml", message='print("[]")')
         self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
 
@@ -214,7 +217,7 @@ class PlanTests(unittest.TestCase):
             ("apps/admin/app/layout.tsx", "admin"), ("apps/h5/app/styles.css", "h5"),
             ("apps/h5/app/login.tsx", "application"), ("ci/test_cycle.py", "application"),
             ("ci/new.py", "application"), ("docs/example.sh", "application"),
-            (".agents/skills/issue-queue/references/other.md", "application"),
+            (".agents/skills/example/SKILL.md", "application"),
             (".github/workflows/website.yml", "application"), ("ci/production.py", "application"),
             ("ci/acceptance.py", "application"), ("ci/release_check.py", "application"),
             ("ci/delivery.py", "application"), ("ci/verify.py", "application"),
@@ -225,20 +228,6 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual((plan["required"], plan["suggested"]), ("application", expected))
                 self.assertIn("management", plan["checks"])
                 self.assertIn("test_issue_queue", plan["baseline_modules"])
-
-    def test_queue_docs_only_suggest_website_checks_with_website_changes(self):
-        plan = self.preview(".agents/skills/issue-queue/references/execution.md", "README.md")
-        self.assertEqual((plan["required"], plan["suggested"]), ("application", "docs"))
-        self.assertEqual(plan["suggested_jobs"], [])
-        self.assertEqual(plan["baseline_modules"], ["test_delivery", "test_issue_queue"])
-        self.assertIn("management", plan["checks"])
-        plan = self.preview("apps/www/app/site.css")
-        self.assertEqual((plan["required"], plan["suggested"]), ("application", "www"))
-        self.assertEqual(plan["suggested_jobs"], ["browser", "build"])
-        for group in ("www", "queue"):
-            with patch.object(selector, "STOP", frozenset({group})):
-                self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
-        self.assertEqual(self.preview("apps/admin/app/layout.tsx")["suggested"], "application")
 
     def test_website_style_and_player_links_keep_both_builds_and_entry_evidence(self):
         for path in ("apps/www/app/home.module.css", "apps/www/app/page.tsx"):
@@ -302,12 +291,12 @@ class PlanTests(unittest.TestCase):
             self.assertFalse(self.gate(needs))
 
     def test_group_and_global_stops_and_retry_sampling(self):
-        plan = self.preview(".agents/skills/issue-queue/SKILL.md")
+        plan = self.preview("docs/notes.md")
         self.assertEqual(plan["suggested"], "docs")
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
         with patch.object(selector, "STOP", frozenset({"offline"})):
             self.assertEqual(selector.plan(evidence.candidate()), plan)
-        for stop in (frozenset({"all"}), frozenset({"queue"}), frozenset({"typo"}), None):
+        for stop in (frozenset({"all"}), frozenset({"docs"}), frozenset({"typo"}), None):
             with patch.object(selector, "STOP", stop):
                 current = selector.plan(evidence.candidate())
                 self.assertTrue(current["stopped"])

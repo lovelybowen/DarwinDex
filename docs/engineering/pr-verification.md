@@ -35,19 +35,19 @@ bash ci/local.sh  # 门禁、范围不明、隔离不等价改用 bash ci/local.
 
 | 风险与范围 | 推送前本地检查 | PR |
 | --- | --- | --- |
-| 文档、项目说明、队列的两份 Markdown、已登记的离线工具 | `baseline`，核对条款、引用、对应测试及必要的只读回放 | 普通文档只需基本检查。队列说明和离线工具仍跑全量 |
+| 文档、项目说明、已登记的离线工具 | `baseline`，核对条款、引用、对应测试及必要的只读回放 | 普通文档只需基本检查。离线工具仍跑全量 |
 | 可识别的普通前端文件、已登记的浏览器用例、共享 `packages/ui/action.module.css` | `static`，基线、设计、Lint、类型与受影响行为。按影响做视觉评审 | 同端按下表。跨端、共享样式或混入工程工具时全量 |
 | API 源码、工作流业务代码、契约、AI 与任务包的常规 TS、数据库类型、规范命名的 SQL 迁移、已登记 Node 测试及成长样例 | `static`，基线、重新生成契约和设计值、检查工作树、设计、Lint、类型与受影响行为 | 远端全量，数据库类型、迁移和契约兼容以实际报告为准 |
 | 门禁、测试环境、未知或不完整差异、移除文件、非普通文件、主干未同步、显式风险增项 | `full`，隔离全量及专项 | CI 独立验证 |
 | 身份、权限、隐私、费用、写入与迁移 | 在所选级别上验证拒绝路径、并发或升级等实际风险。隔离不等价或无法证明远端覆盖时用 `--full` 并补专项 | 核对全量，必要时用下文增项机制 |
 
-[已登记路径](../../ci/verify.py)见 `PROPOSALS` 的 `queue` 与 `offline`。混合改动取本地最高级别。显式指定 `EVIDENCE_DIR` 请求新的全量产物，优先于复用。即使 CI 预计全量，也只在本地需要独有证据或上表要求时重复执行全量。
+[已登记路径](../../ci/verify.py)见 `OFFLINE_TESTS`。混合改动取本地最高级别。显式指定 `EVIDENCE_DIR` 请求新的全量产物，优先于复用。即使 CI 预计全量，也只在本地需要独有证据或上表要求时重复执行全量。
 
 按 [ADR 0018](../adr/0018-verification-strategy.md) 独立评审复核风险分级。说明本地命令、专项实得和待 CI 证明的条件。若实际 CI 范围未覆盖所需行为，暂停合并并补验。主干、提交或工作树在等待或执行期间变化时重新核对。不要把上一候选成功记录用于新提交。
 
 ### 队列执行约定
 
-[任务队列](../../.agents/skills/issue-queue/references/execution.md)按本节执行。各层只选一次验证命令。每条队列按[计时约定](#交付时间线)绑定任务，交付记录列出实际本地级别、专项与待 CI 证明项。等待期间提交、主干或工作树改变时，先复核候选再重新运行，不沿用旧评审或报告。不要关闭其他工作树的应用或借用其报告。
+各层只选一次验证命令。每条队列按[计时约定](#交付时间线)绑定任务，交付记录列出实际本地级别、专项与待 CI 证明项。等待期间提交、主干或工作树改变时，先复核候选再重新运行，不沿用旧评审或报告。不要关闭其他工作树的应用或借用其报告。
 
 ### 原生堆叠的检查范围和发布来源
 
@@ -85,7 +85,7 @@ bash ci/local.sh  # 门禁、范围不明、隔离不等价改用 bash ci/local.
 
 非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。H5 和全量还要通过 camera，全量另需 management。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
-### 队列说明与离线工具对照
+### 离线工具对照
 
 [V4 #242](https://github.com/lovelybowen/DarwinDex/issues/242) 只改变建议范围。下表各行实际仍跑全量。摘要的 `Expected in baseline` 列出要核对的模块。混改时合并模块，保留受影响端的检查。跨端、未登记脚本、验证规则、验收写入或发布保护仍建议全量。
 
@@ -94,11 +94,10 @@ bash ci/local.sh  # 门禁、范围不明、隔离不等价改用 bash ci/local.
 | `ci/timing.py` | 只读统计运行与重试，`test_timing` 及其调用方测试 `test_cycle` | `offline` |
 | `ci/issue_queue.py` | 只读查询任务和交付记录，`test_issue_queue`、`test_delivery` 核对阻塞、暂停与恢复 | `offline` |
 | `ci/test_timing.py`、`ci/test_issue_queue.py`、`ci/test_delivery.py` | 相应模块用固定输入或模拟接口执行，含交付、关单和发布拒绝场景 | `offline` |
-| `.agents/skills/issue-queue/SKILL.md`、`.agents/skills/issue-queue/references/execution.md` | 本地链接、`test_issue_queue` 和 `test_delivery`。独立评审按只读示例核对操作条款 | `docs`，无应用作业 |
 
 [基线](../../ci/baseline_tests.py)只发现和运行一次 Python 测试。对上述四个测试模块，按候选源码的类名和方法名逐例核对开始和成功记录。未发现、重复、跳过或失败均不通过。基线对比基准提交，将移除或改名的用例列在日志与摘要中。方法名无法证明断言等价。删改测试时，评审须逐项核对主干原断言和候选断言。未确认时暂停合并。
 
-[官网发布判定](production.md#website-inputs)已排除表中两份队列说明。与官网源码混改时仍建议检查官网。验证计划不能授权发布或跳过发布。独立可信的工作流约束、每类前五个有效对照、故障检出和[其他启用条件](verification-rollout.md#判断是否值得启用)满足前，保持原范围。
+验证计划不能授权或跳过[官网发布](production.md#website-inputs)。独立可信的工作流约束、每类前五个有效对照、故障检出和[其他启用条件](verification-rollout.md#判断是否值得启用)满足前，保持原范围。
 
 ### 测试发现与迁移核对
 

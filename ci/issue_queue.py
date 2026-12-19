@@ -1,4 +1,4 @@
-"""Read-only gates for the DarwinDex issue-queue skill. No claims or launches."""
+"""Read-only issue queries and delivery checks. No claims or launches."""
 import argparse
 from datetime import datetime, timezone
 import json
