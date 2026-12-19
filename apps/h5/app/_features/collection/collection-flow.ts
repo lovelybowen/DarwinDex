@@ -50,7 +50,7 @@ export function collectionFlow(session: CollectionSession, events: Events) {
     const manualSave = source === 'save' && receipt.method === 'manual'
     if (manualSave) events.collected()
     if (source !== 'discard' && decision.original && receipt.method === 'manual') {
-      const celebrate = receipt.firstXp > 0 || receipt.levelUp
+      const celebrate = (receipt.firstDiscovery ?? receipt.firstXp > 0) || receipt.levelUp
       const art = celebrate ? (illustration ?? (await client.art(id))) : undefined
       if (!events.active()) return
       const first = await firstPresentation('collection.' + id)

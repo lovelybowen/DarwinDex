@@ -1098,6 +1098,31 @@ export type Database = {
           },
         ];
       };
+      game_rules: {
+        Row: {
+          allowance: number;
+          level_step: number;
+          published_at: string;
+          rewards: NonNullable<Json>;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          allowance: number;
+          level_step: number;
+          published_at?: string;
+          rewards: NonNullable<Json>;
+          version: string;
+        };
+        Update: {
+          allowance?: number;
+          level_step?: number;
+          published_at?: string;
+          rewards?: NonNullable<Json>;
+          version?: string;
+        };
+        Relationships: [];
+      };
       guest_intake: {
         Row: {
           closed_at: string | null;
@@ -2006,7 +2031,15 @@ export type Database = {
           singleton?: boolean;
           thresholds?: number[];
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "scan_policy_reward_version_fkey";
+            columns: ["reward_version"];
+            isOneToOne: false;
+            referencedRelation: "game_rules";
+            referencedColumns: ["version"];
+          },
+        ];
       };
       scan_reservations: {
         Row: {
@@ -2473,6 +2506,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_settings: {
+        Args: { change?: Json; lookup?: string; session_hash: string };
+        Returns: Json;
+      };
       advance_catalog_batch: {
         Args: {
           position_in_batch: number;
@@ -2616,6 +2653,10 @@ export type Database = {
       collect_player_cards: {
         Args: { owner_id: string; target: string };
         Returns: undefined;
+      };
+      current_game_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       daily_budget: {
         Args: { category: string; day_key: string };

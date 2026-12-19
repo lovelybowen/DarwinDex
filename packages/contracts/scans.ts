@@ -308,6 +308,7 @@ export const CollectionReceipt = z
     commonName: localized,
     rarity: PendingCard.shape.rarity,
     dailyXp: z.number().int().nonnegative(),
+    firstDiscovery: z.boolean().optional(),
     firstXp: z.number().int().nonnegative(),
     level: z.number().int().positive(),
     levelUp: z.boolean(),

@@ -150,6 +150,11 @@
           "progress": {
             "type": "number"
           },
+          "nextLevelXp": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
           "streak": {
             "type": "number"
           },
@@ -296,6 +301,7 @@
           "accessVersion",
           "xp",
           "progress",
+          "nextLevelXp",
           "streak",
           "longest",
           "species",
@@ -3370,6 +3376,211 @@
           "limitMicros",
           "thresholds",
           "email"
+        ],
+        "additionalProperties": false
+      },
+      "SettingsSummary": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/DailyBudget"
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/DailyBudget"
+          },
+          "receipt": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "revision": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "change": {
+                "$ref": "#/components/schemas/SettingsChange"
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "limitMicros": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "email"
+                  },
+                  "settings": {
+                    "$ref": "#/components/schemas/GameSettings"
+                  }
+                },
+                "required": [
+                  "limitMicros",
+                  "thresholds",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "revision",
+              "change",
+              "previous"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettings"
+          }
+        },
+        "required": [
+          "day",
+          "asOf",
+          "scan",
+          "catalog",
+          "receipt",
+          "settings"
+        ],
+        "additionalProperties": false
+      },
+      "SettingsChange": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scan",
+              "catalog"
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "limitMicros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "thresholds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettings"
+          }
+        },
+        "required": [
+          "kind",
+          "revision",
+          "requestId",
+          "limitMicros",
+          "thresholds",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "GameSettings": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "type": "boolean"
+          },
+          "scanning": {
+            "type": "boolean"
+          },
+          "allowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999
+          },
+          "levelStep": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "common": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "uncommon": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "rare": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "epic": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "legendary": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "first": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              }
+            },
+            "required": [
+              "common",
+              "uncommon",
+              "rare",
+              "epic",
+              "legendary",
+              "first"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "registration",
+          "scanning",
+          "allowance",
+          "levelStep",
+          "rewards"
         ],
         "additionalProperties": false
       }
@@ -11091,6 +11302,265 @@
           },
           "409": {
             "description": "Budget changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "conflict"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/settings": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "requestId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Game settings and UTC budgets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Game settings and UTC budgets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Settings changed",
             "content": {
               "application/json": {
                 "schema": {

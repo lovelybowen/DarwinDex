@@ -24,7 +24,7 @@ export function CollectionSaved({
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { dailyXp, firstXp, level, levelUp, progress, openSpecies, collectedSpecies } = receipt
-  const first = firstXp > 0
+  const first = receipt.firstDiscovery ?? firstXp > 0
   const name = receipt.commonName[english ? 'en' : 'zh']
   const tier = rarity(receipt.rarity, english)
   const src = useAsset(art)

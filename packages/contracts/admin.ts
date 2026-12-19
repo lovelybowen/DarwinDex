@@ -251,6 +251,23 @@ export const updateDraft = createRoute({
 
 const micros = z.int().nonnegative()
 const thresholds = z.array(z.int().min(1).max(100)).min(1).max(100)
+const points = z.int().min(0).max(9999)
+const gameSettings = z
+  .strictObject({
+    registration: z.boolean(),
+    scanning: z.boolean(),
+    allowance: points,
+    levelStep: points.min(1),
+    rewards: z.strictObject({
+      common: points,
+      uncommon: points,
+      rare: points,
+      epic: points,
+      legendary: points,
+      first: points,
+    }),
+  })
+  .openapi('GameSettings')
 export const BudgetChange = z
   .strictObject({
     kind: z.enum(['scan', 'catalog']),
@@ -333,6 +350,55 @@ export const changeBudget = createRoute({
   method: 'post',
   request: body(BudgetChange),
   responses: { ...budgets.responses, 409: failure('Budget changed', 'conflict') },
+})
+
+export const SettingsChange = z
+  .strictObject({
+    ...BudgetChange.shape,
+    email: email.nullable(),
+    settings: gameSettings.optional(),
+  })
+  .refine((value) =>
+    value.kind === 'scan' ? !!value.settings : !value.settings && value.email !== null,
+  )
+  .refine((value) => value.requestId !== value.revision)
+  .openapi('SettingsChange')
+export const SettingsSummary = z
+  .strictObject({
+    ...Budgets.shape,
+    settings: gameSettings,
+    receipt: z
+      .object({
+        revision: z.uuid(),
+        change: SettingsChange,
+        previous: z.strictObject({
+          limitMicros: micros,
+          thresholds,
+          email: z.email().nullable(),
+          settings: gameSettings.optional(),
+        }),
+      })
+      .nullable(),
+  })
+  .openapi('SettingsSummary')
+const settingsRoute = {
+  path: '/v1/admin/settings',
+  security: budgets.security,
+  responses: {
+    ...budgets.responses,
+    200: { description: 'Game settings and UTC budgets', content: json(SettingsSummary) },
+  },
+}
+export const readSettings = createRoute({
+  ...settingsRoute,
+  method: 'get',
+  request: { query: z.strictObject({ requestId: z.uuid().optional() }) },
+})
+export const changeSettings = createRoute({
+  ...settingsRoute,
+  method: 'post',
+  request: body(SettingsChange),
+  responses: { ...settingsRoute.responses, 409: failure('Settings changed', 'conflict') },
 })
 const image = z.string().min(1).max(700000)
 const artwork = z.strictObject({
@@ -881,6 +947,7 @@ export const AdminPlayer = playerInfo
     accessVersion: z.uuid(),
     xp: z.number(),
     progress: z.number(),
+    nextLevelXp: z.int().positive(),
     streak: z.number(),
     longest: z.number(),
     species: z.number(),

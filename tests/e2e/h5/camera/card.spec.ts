@@ -3,10 +3,11 @@ import type { components } from '@darwindex/contracts/player'
 import { mock, player } from '../../../fixtures/camera'
 import { pendingCard } from '../../../helpers/camera'
 
-for (const [title, first, levelUp, progress, revoke] of [
+for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
   ['deletion in another tab releases the discovery illustration', true, true, 20, 'tab'],
   ['deletion on another device releases the upgrade illustration', false, true, 0, 'device'],
   ['growth shows a single manual upgrade with first discovery', true, true, 20],
+  ['first discovery still celebrates when its bonus is zero', true, true, 5, undefined, true],
   ['growth shows a single manual upgrade for a repeat collection', false, true, 0],
   ['a repeat manual save without an upgrade shows a temporary notice once', false, false, 10],
 ] as const) {
@@ -27,7 +28,8 @@ for (const [title, first, levelUp, progress, revoke] of [
             commonName: { zh: '家猫', en: 'Domestic Cat' },
             rarity: 'common',
             dailyXp: 10,
-            firstXp: first ? 50 : 0,
+            firstXp: first && !zeroBonus ? 50 : 0,
+            firstDiscovery: zeroBonus ? true : undefined,
             level: 2,
             levelUp,
             progress,
@@ -54,8 +56,8 @@ for (const [title, first, levelUp, progress, revoke] of [
     if (levelUp) {
       await expect(page.locator('header')).toHaveText(first ? 'FIRST DISCOVERY' : 'LEVEL UP')
       await expect(page.getByText('LEVEL 2!')).toBeVisible()
-      await expect(page.getByText(first ? '+60 XP' : '+10 XP')).toBeVisible()
-      await expect(page.getByText(first ? '20 / 200 XP' : '0 / 200 XP')).toBeVisible()
+      await expect(page.getByText(first && !zeroBonus ? '+60 XP' : '+10 XP')).toBeVisible()
+      await expect(page.getByText(progress + ' / 200 XP')).toBeVisible()
       await expect(page.getByText('2/36')).toBeVisible()
       const proceed = page.getByRole('button', { name: 'CONTINUE' })
       if (!revoke) await proceed.click()

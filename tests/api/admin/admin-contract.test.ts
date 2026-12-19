@@ -43,6 +43,7 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/scans/{id}/illustration',
     '/v1/admin/scans/{id}/original',
     '/v1/admin/session',
+    '/v1/admin/settings',
     '/v1/admin/species/{id}/pause',
     '/v1/admin/species/{id}/resume',
   ])

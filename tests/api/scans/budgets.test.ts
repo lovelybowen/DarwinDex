@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { test } from 'node:test'
 import { admin, localSql, sample } from '../../fixtures/services.js'
-import { app, player } from '../../fixtures/player.js'
-import { offlineTick } from '../../helpers/player.js'
+import { app, player, acceptedScan, readyCard } from '../../fixtures/player.js'
+import { growth, offlineTick, recovery } from '../../helpers/player.js'
 import { sendBudgetAlerts } from '../../../apps/api/src/modules/billing/index.js'
-import { Budgets } from '../../../packages/contracts/admin.js'
+import { Budgets, SettingsSummary } from '../../../packages/contracts/admin.js'
 
-test('UTC budgets isolate intake, settle once against the original day and mail each threshold once', async (t) => {
+function operator(path: string) {
   const email = randomUUID() + '@example.test'
   const token = randomUUID()
   const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -17,13 +17,11 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     .digest('hex')
   const origin = process.env.ADMIN_ORIGIN!
   const request = (body?: object, cookie = 'admin=' + token) =>
-    app.request('/v1/admin/budgets', {
+    app.request('/v1/admin/' + path, {
       method: body ? 'POST' : 'GET',
       headers: { origin, cookie, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-  const read = async () => Budgets.parse(await (await request()).json())
-  const prior = localSql('select daily_limit_micros from public.scan_policy')
   localSql(
     `insert into auth.users(id,email,email_confirmed_at) values (gen_random_uuid(),:'email',now());
     insert into public.admin_grants(email) values(:'email');
@@ -31,6 +29,13 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
       select :'hash',g.id,u.id from public.admin_grants g join auth.users u using(email) where email=:'email'`,
     { email, hash },
   )
+  return { email, token, request }
+}
+
+test('UTC budgets isolate intake, settle once against the original day and mail each threshold once', async (t) => {
+  const { email, token, request } = operator('budgets')
+  const read = async () => Budgets.parse(await (await request()).json())
+  const prior = localSql('select daily_limit_micros from public.scan_policy')
   t.after(() =>
     localSql(
       `update public.scan_policy set daily_limit_micros=:'prior',notify_email=null;
@@ -232,4 +237,165 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
   assert.equal(await privatePhotos().findFixtureReceipt(id), null)
   localSql("delete from public.admin_grants where email=:'email'", { email })
   assert.equal((await request(scanChange)).status, 401)
+})
+
+test('settings serialize edits and separate intake, local reset, card rewards and level progression', async (t) => {
+  const { email, request } = operator('settings')
+  const other = operator('settings')
+  const read = async () => SettingsSummary.parse(await (await request()).json())
+  const start = await read()
+  const { limitMicros, thresholds, revision } = start.scan
+  const old = await readyCard()
+  const inFlight = await acceptedScan()
+  const fresh = player()
+  const upload = await fresh.put((await sample()).photo)
+  const settings = {
+    ...start.settings,
+    registration: false,
+    scanning: false,
+    allowance: 7,
+    levelStep: 40,
+    rewards: { ...start.settings.rewards, common: 30, first: 0 },
+  }
+  const command = {
+    kind: 'scan',
+    requestId: randomUUID(),
+    revision,
+    settings,
+    limitMicros,
+    thresholds,
+    email: start.scan.email,
+  }
+  const before = localSql(
+    "select format('update public.scan_policy set reward_version=%L,enabled=%L,revision=%L,reserve_micros=%L',reward_version,enabled,revision,reserve_micros) from public.scan_policy",
+  )
+  t.after(() =>
+    localSql(
+      `${before};
+    update public.player_registration set enabled=:'registration';
+    delete from public.game_rules where version in (select saved_revision::text from public.budget_changes b join public.admin_grants a on b.actor=a.id where a.email in (:'email',:'other'));
+    delete from public.admin_grants where email in (:'email',:'other')`,
+      { email, other: other.email, registration: String(start.settings.registration) },
+    ),
+  )
+  assert.equal((await request(command, 'player=wrong')).status, 401)
+  for (const bad of [
+    { levelStep: 0 },
+    { allowance: -1 },
+    { scanning: 'yes' },
+    { rewards: { ...settings.rewards, epic: 1.5 } },
+    { rewards: { ...settings.rewards, first: 10000 } },
+  ]) {
+    assert.equal((await request({ ...command, settings: { ...settings, ...bad } })).status, 400)
+  }
+  assert.equal((await request({ ...command, kind: 'catalog', email })).status, 400)
+  assert.equal((await read()).scan.revision, revision)
+  const competing = { ...command, requestId: randomUUID() }
+  const [a, b] = await Promise.all([request(command), other.request(competing)])
+  assert.deepEqual([a.status, b.status].sort(), [200, 409])
+  const retry = a.ok ? request : other.request
+  const winner = a.ok ? command : competing
+  const saved = SettingsSummary.parse(await (a.ok ? a : b).json())
+  assert.deepEqual(saved.settings, settings)
+  assert.deepEqual(saved.receipt?.previous.settings, start.settings)
+  assert.deepEqual(saved.receipt?.change, winner)
+  assert.deepEqual((await (await retry(winner)).json()).receipt, saved.receipt)
+  assert.equal((await retry({ ...winner, settings: start.settings })).status, 409)
+  assert.equal(saved.catalog.revision, start.catalog.revision)
+  assert.equal(
+    localSql(
+      `select count(*) from public.budget_changes where requested->>'requestId'=:'op' and result='saved'
+    and previous->'settings'->>'scanning'='true' and requested->'settings'->>'scanning'='false'`,
+      { op: winner.requestId },
+    ),
+    '1',
+  )
+  const newcomer = localSql(
+    "insert into public.player_admissions(email) values (:'email'); select id from auth.users where email=:'email'",
+    { email },
+  )
+  const login = (verified_id: string, mailbox: string) =>
+    admin
+      .rpc('login_player', {
+        verified_id,
+        mailbox,
+        initial_name: 'Scout',
+        zone: 'UTC',
+        session_hash: randomUUID(),
+      })
+      .throwOnError()
+  assert.deepEqual((await login(newcomer, email)).data, { code: 'registration_closed' })
+  assert.partialDeepStrictEqual((await login(fresh.id, fresh.id + '@example.test')).data, {
+    player: { id: fresh.id },
+  })
+  assert.partialDeepStrictEqual(await (await fresh.request('observations', upload)).json(), {
+    code: 'paused',
+  })
+  assert.partialDeepStrictEqual(await fresh.scanner(), {
+    remaining: 5,
+    allowance: 5,
+    restriction: 'paused',
+  })
+  assert.partialDeepStrictEqual(await (await old.save()).json(), {
+    receipt: { firstXp: 50, dailyXp: 10, level: 2, progress: 20, totalXp: 60, nextLevelXp: 80 },
+  })
+  await recovery.resume(inFlight.id)
+  const card = await (
+    await inFlight.p.request(inFlight.path.replace('?', '/card?') + inFlight.p.instanceId)
+  ).json()
+  const collect = await inFlight.p.request('cards/' + card.id + '/save', {
+    requestId: randomUUID(),
+    instanceId: inFlight.p.instanceId,
+  })
+  assert.partialDeepStrictEqual(await collect.json(), {
+    receipt: { firstDiscovery: true, firstXp: 0, dailyXp: 30, totalXp: 30 },
+  })
+  assert.partialDeepStrictEqual(await growth(old.p), {
+    rewards: settings.rewards,
+    level: 2,
+    totalXp: 60,
+    progress: 20,
+    nextLevelXp: 80,
+  })
+  for (const zone of ['Asia/Tokyo', 'America/Los_Angeles']) {
+    assert.equal(
+      localSql(
+        `with times as (select (((published_at at time zone :'zone')::date+1)::timestamp at time zone :'zone') as reset
+      from public.game_rules where version=:'version')
+      select public.scan_availability(:'owner',:'zone',reset-interval '1 second')->>'allowance',
+      public.scan_availability(:'owner',:'zone',reset)->>'allowance' from times`,
+        { zone, owner: fresh.id, version: saved.scan.revision },
+      ),
+      '5|7',
+    )
+  }
+  const resume = {
+    ...command,
+    requestId: randomUUID(),
+    revision: saved.scan.revision,
+    settings: { ...settings, registration: true, scanning: true, levelStep: 250 },
+  }
+  const reserve = localSql('select reserve_micros from public.scan_policy')
+  localSql('update public.scan_policy set reserve_micros=0')
+  assert.equal((await request(resume)).status, 503)
+  assert.deepEqual((await read()).settings, settings)
+  assert.equal(
+    localSql("select result from public.budget_changes where requested->>'requestId'=:'op'", {
+      op: resume.requestId,
+    }),
+    'failed',
+  )
+  localSql("update public.scan_policy set reserve_micros=:'reserve'", { reserve })
+  assert.equal((await request(resume)).status, 200)
+  assert.partialDeepStrictEqual(await growth(old.p), {
+    level: 2,
+    totalXp: 60,
+    progress: 20,
+    nextLevelXp: 500,
+  })
+  assert.partialDeepStrictEqual(await (await old.decision()).json(), {
+    receipt: { nextLevelXp: 80, totalXp: 60 },
+  })
+  assert.equal((await fresh.scanner()).restriction, null)
+  assert.partialDeepStrictEqual((await login(newcomer, email)).data, { player: { email } })
 })
