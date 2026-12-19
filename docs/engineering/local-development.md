@@ -37,6 +37,7 @@ npm run test:storybook
 | Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/page.tsx)直达链接和[后台](../../apps/admin/app/page.tsx)主按钮。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
 | Website / W101 Demo | [官网入口](../../apps/www/app/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
 | H5 / H101 Handheld | [玩家登录](../../apps/h5/app/_features/auth/sign-in.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
+| H5 / Dex | [图鉴示例](../../tools/storybook/stories/dex.stories.tsx)用[筛选弹窗](../../apps/h5/app/_features/dex/dex-filters.tsx)和[读取反馈](../../apps/h5/app/_ui/read-feedback.tsx)演示双语重试、空结果与加载。Esc 取消草稿并恢复入口焦点，清空名称后应用进入加载态 |
 | H5 / Cards | [卡片示例](../../tools/storybook/stories/cards.stories.tsx)复用[个体卡与图鉴的展示逻辑](../../apps/h5/app/_features/cards/index.ts)。核对五档双语标签、英文筛选大小写、林博士讲解与开关焦点。只加载展示代码 |
 | Admin / A101 Sign in | [管理入口](../../apps/admin/app/page.tsx)空表单禁用发送。Unavailable 切到中文并提交合成邮箱，显示可重试错误。[本地替身](../../tools/storybook/.storybook/admin-session.ts)不读写会话、不发邮件 |
 

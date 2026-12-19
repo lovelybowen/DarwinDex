@@ -1,45 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
-import { playerApi as api } from '../auth'
+import { useState } from 'react'
 import { Handheld } from '../../_ui/handheld'
 import { catSrc } from '../../_ui/animal-art'
-import { Icon } from '../../_ui/icon'
-import { DexReader } from '../dex'
-import { rarity, readIllustration } from '../cards'
-import { PrivateImage } from '../../_ui/private-image'
+import { ProfileImage, Paging } from './profile-cards'
 import { useProfile, type Identity, type ProfileData } from '../profile-data'
 import { useProfileEdit, type Change } from './profile-client'
+import { Dialog } from '../../_ui/dialog'
+import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './profile.module.css'
 
 type Base = Identity & { english: boolean; back: () => void }
 type Edit = Base & { profile: ProfileData; saved: (value: ProfileData) => void }
-type Card = ProfileData['cards'][number]
 type Selection = Extract<Change, { avatar: unknown }>['avatar']
 
 export function Nickname(props: Edit) {
   const { profile, english, back, saved } = props
   const [value, setValue] = useState(profile.nickname)
   const { busy, failed, save } = useProfileEdit(props, saved)
-  const dialog = useRef<HTMLDialogElement>(null)
   const tr = (zh: string, en: string) => (english ? en : zh)
-  useEffect(() => {
-    const el = dialog.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
-  function dismiss() {
-    if (busy) return
-    dialog.current?.close()
-    back()
-  }
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className={s.dialog + ' ' + s.rename}
       aria-labelledby="rename-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        dismiss()
-      }}
+      busy={busy}
+      onDismiss={back}
     >
       <form
         onSubmit={(e) => {
@@ -68,11 +51,11 @@ export function Nickname(props: Edit) {
         <button type="submit" className={s.save} disabled={busy || !value.trim()}>
           {busy ? tr('正在保存…', 'SAVING…') : tr('保存昵称', 'SAVE NAME')}
         </button>
-        <button type="button" className={s.cancel} onClick={dismiss} disabled={busy}>
+        <button type="button" className={s.cancel} onClick={back} disabled={busy}>
           {tr('取消', 'Cancel')}
         </button>
       </form>
-    </dialog>
+    </Dialog>
   )
 }
 
@@ -81,30 +64,6 @@ const official = {
   rabbit: ['像素兔子', 'Pixel rabbit'],
   cat: ['像素家猫', 'Pixel cat'],
 } as const
-
-function readAvatar(playerId: string, version: string, signal: AbortSignal) {
-  return api.GET('/v1/player/profile/avatar/{version}', {
-    params: { header: { 'x-player-id': playerId }, path: { version } },
-    signal,
-    parseAs: 'blob',
-  })
-}
-
-function ProfileImage(props: Identity & ({ cardId: string } | { version: string; alt: string })) {
-  const avatar = 'version' in props
-  const id = avatar ? props.version : props.cardId
-  return (
-    <PrivateImage
-      key={props.playerId + ':' + id}
-      read={avatar ? readAvatar : readIllustration}
-      playerId={props.playerId}
-      id={id}
-      onDenied={props.signIn}
-      timeout={20000}
-      alt={avatar ? props.alt : ''}
-    />
-  )
-}
 
 function Fox({ label }: { label: string }) {
   return (
@@ -127,22 +86,6 @@ export function Avatar(props: Identity & { english: boolean; avatar: ProfileData
   const { avatar, english } = props
   if ('official' in avatar) return <Animal animal={avatar.official} english={english} />
   return <ProfileImage {...props} version={avatar.version} alt={english ? 'Your avatar' : '当前头像'} />
-}
-
-function Paging({ list, english }: { list: ReturnType<typeof useProfile>; english: boolean }) {
-  if (list.failed)
-    return (
-      <button className={s.retry} onClick={list.reload}>
-        {english ? 'Cannot load cards. Retry' : '卡片读取失败，重试'}
-      </button>
-    )
-  if (!list.data) return <p role="status">{english ? 'Loading…' : '正在读取…'}</p>
-  if (!list.data.next) return null
-  return (
-    <button className={s.more} type="button" onClick={() => list.more(list.data!.next!)}>
-      {english ? 'Load more' : '加载更多'}
-    </button>
-  )
 }
 
 export function AvatarPicker(props: Edit) {
@@ -209,7 +152,9 @@ export function AvatarPicker(props: Edit) {
         </div>
         <h2>{tr('来自我的图鉴', 'From your Dex')}</h2>
         {list.data?.total === 0 && (
-          <p>{tr('收藏卡片后，可以在这里选择插画。', 'Save a card to choose its illustration here.')}</p>
+          <ReadFeedback state="empty">
+            {tr('收藏卡片后，可以在这里选择插画。', 'Save a card to choose its illustration here.')}
+          </ReadFeedback>
         )}
         <div className={s.choices}>
           {list.data?.cards.map((card, index) => {
@@ -236,102 +181,6 @@ export function AvatarPicker(props: Edit) {
             'We save a separate copy. Deleting the original card won’t remove your avatar.',
           )}
         </p>
-      </section>
-    </Handheld>
-  )
-}
-
-export function RareCards(
-  props: Base & { dex: () => void; scan: () => void; unread: boolean; refresh: () => void },
-) {
-  const { english, back, scan, playerId, signIn, refresh } = props
-  const tr = (zh: string, en: string) => (english ? en : zh)
-  const list = useProfile(props, { section: 'rare' })
-  const { data } = list
-  const [opened, open] = useState<Card>()
-  if (opened)
-    return (
-      <DexReader
-        playerId={playerId}
-        signIn={signIn}
-        slot={opened.speciesId}
-        initialId={opened.id}
-        unread={props.unread}
-        updateUnread={refresh}
-        english={english}
-        scan={scan}
-        back={props.dex}
-        returnToRare={() => open(undefined)}
-      />
-    )
-  return (
-    <Handheld
-      english={english}
-      title={tr('稀有卡片', 'RARE CARDS')}
-      primary={
-        <button data-key="neutral" type="button" onClick={back}>
-          {tr('返回个人资料', 'BACK TO PROFILE')}
-        </button>
-      }
-    >
-      <section className={s.rare}>
-        {data?.total === 0 ? (
-          <div className={s.empty}>
-            <div className={s.badge}>
-              <Icon name="gem" />
-            </div>
-            <h1>{tr('还没有稀有卡片', 'No rare cards yet')}</h1>
-            <p>
-              {tr(
-                '取得时为稀有、史诗或传说的卡片会显示在这里。',
-                'Rare, Epic and Legendary cards you collect will appear here.',
-              )}
-            </p>
-            <small>{tr('其他卡片都在图鉴中。', 'Your other cards are in your Dex.')}</small>
-          </div>
-        ) : (
-          data && (
-            <>
-              <p>
-                {tr(
-                  '取得时为稀有、史诗或传说的卡片会保留在这里，即使物种后来调档。',
-                  'Rare, Epic and Legendary cards stay here even if the species changes tier.',
-                )}
-              </p>
-              {data.cards.map((card) => {
-                const tier = rarity(card.rarity, english)
-                const name = card.commonName[english ? 'en' : 'zh']
-                const date = new Date(card.collectedOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
-                  timeZone: 'UTC',
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })
-                return (
-                  <button type="button" className={s.panel} key={card.id} onClick={() => open(card)}>
-                    <ProfileImage {...props} cardId={card.id} />
-                    <span className={s.pair}>
-                      {name}
-                      <b style={{ backgroundColor: tier.backgroundColor }}>{tier.label}</b>
-                    </span>
-                    <small>
-                      {tr(date + ' 入鉴 · 打开卡片 ›', 'Collected ' + date + ' · Open card ›')}
-                    </small>
-                  </button>
-                )
-              })}
-              <small>
-                {tr(
-                  '共 ' + data.total + ' 张 · 按取得档',
-                  data.total +
-                    (data.total === 1 ? ' qualifying card' : ' qualifying cards') +
-                    ' · Tier when created',
-                )}
-              </small>
-            </>
-          )
-        )}
-        <Paging list={list} english={english} />
       </section>
     </Handheld>
   )

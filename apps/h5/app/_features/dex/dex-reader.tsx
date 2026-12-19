@@ -4,6 +4,7 @@ import { playerApi as api } from '../auth'
 import { Handheld } from '../../_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
 import { CardContent, readIllustration, useAsset } from '../cards'
+import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']
@@ -73,20 +74,19 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
           </button>
         )}
         {failed ? (
-          <>
-            <p role="alert">{tr('无法读取这张卡片。', 'Could not load this card.')}</p>
-            <button
-              className={s.more}
-              onClick={() => {
-                setFailed(false)
-                retry((n) => n + 1)
-              }}
-            >
-              {tr('重试', 'Retry')}
-            </button>
-          </>
+          <ReadFeedback
+            state="error"
+            className={s.more}
+            label={tr('重试', 'Retry')}
+            retry={() => {
+              setFailed(false)
+              retry((n) => n + 1)
+            }}
+          >
+            {tr('无法读取这张卡片。', 'Could not load this card.')}
+          </ReadFeedback>
         ) : (
-          <p role="status">{tr('正在读取卡片…', 'Loading card…')}</p>
+          <ReadFeedback state="loading">{tr('正在读取卡片…', 'Loading card…')}</ReadFeedback>
         )}
       </div>
     </Handheld>
