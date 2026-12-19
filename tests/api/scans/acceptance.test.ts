@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
-import { localSql, reference, sample } from '../../fixtures/services.js'
+import { bucket, localSql, reference, sample, storage } from '../../fixtures/services.js'
 import { player } from '../../fixtures/player.js'
 
 test('temporary player upload leaves the game-day balance and browser slot untouched', async () => {
@@ -375,3 +375,109 @@ test('dispatch sees committed reservations and replay retries only a missing wor
   assert.deepEqual(attempts, [receipt.id, receipt.id])
   assert.equal((await p.scanner()).remaining, 4)
 })
+
+for (const located of [false, true]) {
+  const rpc = located ? 'receive_located_scan' : 'receive_scan'
+  const discovery = located ? { latitude: 43.12345, longitude: -122.0321 } : undefined
+
+  for (const fault of ['disconnect', 'text 502', 'JSON 502']) {
+    test(`${rpc} committed before ${fault} preserves the photo and recovers once`, async (t) => {
+      const dispatched: string[] = []
+      const api = createApp(undefined, Date.now, async (id) => {
+        dispatched.push(id)
+        localSql("update public.scan_tasks set workflow_id='started' where observation_id=:'id'", { id })
+      })
+      const p = player(undefined, api)
+      const body = { ...(await p.put((await sample()).photo)), discovery }
+      const send = () => p.request('observations', body)
+      const original = globalThis.fetch
+      let committedId: string | undefined
+      const upstream = t.mock.method(globalThis, 'fetch', async (...args: Parameters<typeof fetch>) => {
+        const response = await original(...args)
+        if (!response.url.endsWith('/rpc/' + rpc) || !response.ok) return response
+        committedId = (await response.json()).id
+        if (fault === 'disconnect') throw new TypeError('Connection lost')
+        if (fault === 'text 502') return new Response('Bad Gateway', { status: 502 })
+        return Response.json({ code: 'PROXY', message: 'Bad Gateway' }, { status: 502 })
+      })
+      const failed = await send()
+      upstream.mock.restore()
+      assert.ok(committedId)
+      assert.equal(failed.status, 503)
+      assert.deepEqual(await failed.json(), {
+        code: 'unavailable',
+        retryable: true,
+        submissionId: body.submissionId,
+      })
+
+      const lookup = await p.request('submissions/' + body.submissionId)
+      assert.equal(lookup.status, 200)
+      const receipt = await lookup.json()
+      assert.partialDeepStrictEqual(receipt, {
+        id: committedId,
+        submissionId: body.submissionId,
+        remaining: 4,
+        charged: 1,
+      })
+      assert.deepEqual(dispatched, [])
+      assert.deepEqual(await (await send()).json(), receipt)
+      assert.deepEqual(await (await send()).json(), receipt)
+      assert.deepEqual(dispatched, [committedId])
+      assert.equal((await p.scanner()).remaining, 4)
+      const photo = await p.request('observations/' + committedId + '/photo?instanceId=' + p.instanceId)
+      assert.equal(photo.status, 200)
+      assert.equal((await sharp(await photo.arrayBuffer()).metadata()).format, 'jpeg')
+      assert.equal(
+        localSql(
+          `select count(*), sum(micros), count(l.observation_id) from public.player_scans s
+           join public.scan_reservations r on r.observation_id=s.id
+           join public.scan_tasks t on t.observation_id=s.id
+           left join public.discovery_locations l on l.observation_id=s.id
+           where s.submission_id=:'submission'`,
+          { submission: body.submissionId },
+        ),
+        located ? '1|60000|1' : '1|60000|0',
+      )
+    })
+  }
+
+  test(`${rpc} rollback removes the private copy and leaves the scan uncharged`, async (t) => {
+    const p = player()
+    const body = { ...(await p.put((await sample()).photo)), discovery }
+    const original = globalThis.fetch
+    let key = ''
+    let stored = false
+    let sqlState = ''
+    const upstream = t.mock.method(
+      globalThis,
+      'fetch',
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(input).endsWith('/rpc/' + rpc)) return original(input, init)
+        const intake = JSON.parse(String(init?.body))
+        key = intake.asset_key
+        stored = (await storage.fetch(bucket + '/' + key, { method: 'HEAD' })).ok
+        const invalid = located ? { lat: 91 } : { size_bytes: 0 }
+        const response = await original(input, {
+          ...init,
+          body: JSON.stringify({ ...intake, ...invalid }),
+        })
+        sqlState = (await response.clone().json()).code
+        return response
+      },
+    )
+    const failed = await p.request('observations', body)
+    upstream.mock.restore()
+    assert.equal(sqlState, '23514')
+    assert.equal(failed.status, 503)
+    assert.deepEqual(await failed.json(), {
+      code: 'unavailable',
+      retryable: true,
+      submissionId: body.submissionId,
+    })
+    assert.ok(stored)
+    assert.equal((await storage.fetch(bucket + '/' + key)).status, 404)
+    assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
+    assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
+    assert.equal((await p.request('observations', body)).status, 200)
+  })
+}
