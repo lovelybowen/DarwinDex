@@ -1,4 +1,4 @@
-import { defaultProfile, summary } from '../../fixtures/growth'
+import { balance, defaultProfile, summary } from '../../fixtures/growth'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { playerCode } from '../../helpers/mail'
@@ -17,6 +17,7 @@ function gate() {
 }
 
 async function profile(page: Page) {
+  await page.route('**/v1/player/scan-balance', (r) => r.fulfill({ json: balance }))
   await page.route(session, (route) => route.fulfill({ json: { player: first } }))
   await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
@@ -157,6 +158,7 @@ test('two tabs cannot race to set the shared sign-in cookie', async ({ page, con
   let attempts = 0
   let signedIn = false
   await context.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
+  await context.route('**/v1/player/scan-balance', (r) => r.fulfill({ json: balance }))
   await context.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await context.route(session, (route) =>
     route.fulfill(

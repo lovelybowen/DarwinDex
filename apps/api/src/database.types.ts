@@ -1889,6 +1889,7 @@ export type Database = {
           id: string;
           occurred_at: string;
           player_id: string | null;
+          preview_balance: number | null;
           quantity: number | null;
           reason: string | null;
           request_id: string | null;
@@ -1903,6 +1904,7 @@ export type Database = {
           id?: string;
           occurred_at?: string;
           player_id?: string | null;
+          preview_balance?: number | null;
           quantity?: number | null;
           reason?: string | null;
           request_id?: string | null;
@@ -1916,6 +1918,7 @@ export type Database = {
           id?: string;
           occurred_at?: string;
           player_id?: string | null;
+          preview_balance?: number | null;
           quantity?: number | null;
           reason?: string | null;
           request_id?: string | null;

@@ -7,6 +7,7 @@ create table public.scan_grant_events (
   result text not null check(result in ('applied','denied','missing','conflict')),
   reason text,
   quantity integer,
+  preview_balance integer,
   before_balance integer,
   after_balance integer,
   reset_at timestamptz
@@ -34,6 +35,7 @@ declare
   balance jsonb;
   event public.scan_grant_events;
   amount integer := (command->>'quantity')::integer;
+  preview integer := (command->>'before')::integer;
   prior integer;
   expiry timestamptz;
   today date;
@@ -70,21 +72,24 @@ begin
     end if;
   elsif found then
     if event.administrator<>actor or event.player_id<>owner_id or event.reason<>command->>'reason'
-      or event.quantity<>amount or event.before_balance<>(command->>'before')::integer
+      or event.quantity<>amount or event.preview_balance<>preview
       or event.reset_at<>(command->>'resetAt')::timestamptz then
-      insert into public.scan_grant_events(administrator,player_id,result) values(actor,owner_id,'conflict');
+      insert into public.scan_grant_events(administrator,player_id,result,reason,quantity,
+        preview_balance,before_balance,after_balance,reset_at)
+        values(actor,owner_id,'conflict',command->>'reason',amount,preview,prior,prior,expiry);
       return '"conflict"';
     end if;
-  elsif prior<>(command->>'before')::integer or expiry<>(command->>'resetAt')::timestamptz
+  elsif prior<>preview or expiry<>(command->>'resetAt')::timestamptz
     or amount>2147483647-prior then
-    insert into public.scan_grant_events(administrator,player_id,request_id,result,reason,quantity,before_balance,reset_at)
-      values(actor,owner_id,operation,'conflict',command->>'reason',amount,(command->>'before')::integer,
+    insert into public.scan_grant_events(administrator,player_id,request_id,result,reason,quantity,
+      preview_balance,before_balance,after_balance,reset_at)
+      values(actor,owner_id,operation,'conflict',command->>'reason',amount,preview,prior,prior,
         (command->>'resetAt')::timestamptz);
     return '"conflict"';
   else
     insert into public.scan_grant_events(administrator,player_id,request_id,result,reason,quantity,
-      before_balance,after_balance,reset_at,occurred_at)
-      values(actor,owner_id,operation,'applied',command->>'reason',amount,prior,prior+amount,expiry,decision)
+      preview_balance,before_balance,after_balance,reset_at,occurred_at)
+      values(actor,owner_id,operation,'applied',command->>'reason',amount,preview,prior,prior+amount,expiry,decision)
       returning * into event;
     insert into public.scan_credits(player_id,game_day,source,source_id,quantity)
       values(owner_id,today,'manual',event.id,amount);

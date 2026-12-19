@@ -192,6 +192,10 @@ test('daily grants replay only for the same administrator and preview, expire an
     { reason: '  ' },
     { reason: 'https://example.test/file' },
     { reason: '42.123, -122.111' },
+    { reason: '纬度 42.123 经度 -122.111' },
+    { reason: 'lat=42.123 lng=-122.111' },
+    { reason: '密码：测试' },
+    { reason: 'Authorization: Basic sample' },
     { quantity: 0 },
     { quantity: 1.5 },
     { quantity: -2 },
@@ -280,10 +284,11 @@ test('daily grants replay only for the same administrator and preview, expire an
   assert.equal((await p.scanner()).remaining, 8)
   assert.equal(
     localSql(
-      `select count(*) from public.scan_grant_events where player_id=:'id' and result='conflict'`,
+      `select reason,quantity,preview_balance,before_balance,after_balance
+        from public.scan_grant_events where player_id=:'id' and result='conflict' order by occurred_at`,
       { id: p.id },
     ),
-    '3',
+    'Another|2|4|6|6\nField session|2|6|6|6\nSecond session|2|6|8|8',
   )
   assert.equal(
     localSql(

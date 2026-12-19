@@ -9,6 +9,7 @@ export async function camera(
   page: Page,
   mode: 'denied' | 'live' | 'missing' | 'late' | 'basic' | 'unknown' | 'front',
 ) {
+  await page.route('**/v1/player/scan-balance', (route) => route.abort())
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
   await page.route('**/v1/player/profile', (r) => r.fulfill({ json: defaultProfile }))
   await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))

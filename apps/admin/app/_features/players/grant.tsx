@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
@@ -13,7 +13,7 @@ type Command = components['schemas']['ScanGrant']
 type Result = components['schemas']['GrantResult']
 type Phase =
   | { kind: 'closed' | 'edit' | 'busy' | 'changed' | 'invalid' }
-  | { kind: 'unknown'; requestId: string; command?: Command; checking?: boolean }
+  | { kind: 'unknown'; requestId: string; command?: Command; checking?: boolean; retry?: boolean }
   | { kind: 'saved'; receipt: Result['receipt']; repeated: boolean }
 
 const path = '/v1/admin/players/{id}/grants'
@@ -48,6 +48,7 @@ export function Grant({
   updated: (data: Result) => void
 }) {
   const { id, balance: b } = p
+  const trigger = useRef<HTMLButtonElement>(null)
   const [phase, set] = useState<Phase>(() => {
     const requestId = grantMarker(id)
     return requestId ? { kind: 'unknown', requestId } : { kind: 'closed' }
@@ -63,9 +64,11 @@ export function Grant({
   function close() {
     if (busy) return
     if (phase.kind === 'changed') reload()
+    if (phase.kind === 'saved') trigger.current?.focus()
     set({ kind: 'closed' })
   }
   async function submit(requestId: string, command?: Command) {
+    const original = phase.kind === 'unknown' ? phase.command : command
     set(phase.kind === 'unknown' ? { ...phase, checking: true } : { kind: 'busy' })
     const params = { path: { id } }
     const signal = AbortSignal.timeout(10000)
@@ -76,13 +79,15 @@ export function Grant({
         : await api.GET(path, { params: { ...params, query: { requestId } }, signal })
       if ([401, 403].includes(reply.response.status)) return recheck()
       if (!reply.data && ![400, 404, 409].includes(reply.response.status)) throw new Error()
+      if (!command && original && reply.response.status === 404)
+        return set({ kind: 'unknown', requestId, command: original, retry: true })
       grantMarker(id, null)
       if (command && reply.response.status === 400) return set({ kind: 'invalid' })
       if (!reply.data) return set({ kind: 'changed' })
       updated(reply.data)
-      set({ kind: 'saved', receipt: reply.data.receipt, repeated: repeat && !!command })
+      set({ kind: 'saved', receipt: reply.data.receipt, repeated: repeat && !!original })
     } catch {
-      set({ kind: 'unknown', requestId, command })
+      set({ kind: 'unknown', requestId, command: original })
     }
   }
   function confirm() {
@@ -128,6 +133,7 @@ export function Grant({
   return (
     <div className={css.source + ' ' + css.grant}>
       <button
+        ref={trigger}
         className={primary}
         onClick={() => {
           write('')
@@ -241,10 +247,15 @@ export function Grant({
           }}
         >
           <p role="alert">
-            {t(
-              'No receipt yet. Check this request before granting again.',
-              '尚未收到回执，请先核对原请求。',
-            )}
+            {phase.retry
+              ? t(
+                  'No grant found. Retry with the same request ID?',
+                  '未查到补发记录，用原请求编号重试？',
+                )
+              : t(
+                  'No receipt yet. Check this request before granting again.',
+                  '尚未收到回执，请先核对原请求。',
+                )}
           </p>
           <small>{phase.requestId}</small>
           <div className={css.grantActions}>
@@ -254,9 +265,13 @@ export function Grant({
             <button
               disabled={phase.checking}
               className={primary}
-              onClick={() => void submit(phase.requestId, phase.command)}
+              onClick={() => void submit(phase.requestId, phase.retry ? phase.command : undefined)}
             >
-              {phase.checking ? t('Checking…', '正在核对…') : t('Check grant', '核对补发')}
+              {phase.checking
+                ? t('Checking…', '正在核对…')
+                : phase.retry
+                  ? t('Retry original grant', '重试原补发')
+                  : t('Check grant', '核对补发')}
             </button>
           </div>
         </Modal>
@@ -277,7 +292,7 @@ export function Grant({
       {saved &&
         (saved.repeated ? (
           <Modal title={t('Another grant recorded', '已记录再次补发')} close={close}>
-            <div className="note" title={saved.receipt.auditId}>
+            <div className={'note ' + css.settled} title={saved.receipt.auditId}>
               {saved.receipt.auditId.slice(0, 8)} · {saved.receipt.before} {t('to', '至')}{' '}
               {scans(saved.receipt.after)} · {operator} · {id.slice(0, 8)}
             </div>
@@ -303,7 +318,7 @@ export function Grant({
               {t(' available · Grant expires ', ' 次可用 · 补发失效时间 ')}
               {stamp(saved.receipt.resetAt, true)} UTC
             </div>
-            <button aria-label={t('Close', '关闭')} onClick={close}>
+            <button autoFocus aria-label={t('Close', '关闭')} onClick={close}>
               <svg width="18" height="18" viewBox="0 0 12 12" aria-hidden>
                 <path
                   fill="currentColor"

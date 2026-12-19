@@ -314,7 +314,9 @@ section.list {
   padding-top: 18px;
   border-top: 1px solid var(--raised);
 }
-.grantActions button {
+.grantActions button:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
   min-height: var(--tap-min);
   padding: 10px 14px;
 }

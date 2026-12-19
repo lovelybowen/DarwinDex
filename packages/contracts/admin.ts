@@ -910,19 +910,27 @@ export const readPlayer = createRoute({
     404: missing,
   },
 })
+function safeGrantReason(value: string) {
+  const text = value.normalize('NFKC')
+  const location =
+    /(?:经度|纬度|坐标|\b(?:lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|[-+]?\d{1,2}\.\d+\s*[,;\s]\s*[-+]?\d{1,3}\.\d+/i
+  const credential =
+    /\bbearer\s+\S+|(?:authorization|cookie|token|password|secret|api[_-]?key|密码|口令|验证码|密钥|令牌)\s*[:=]\s*\S/i
+  return (
+    !text.includes('\0') &&
+    !/https?:\/\/|data:image/i.test(text) &&
+    !location.test(text) &&
+    !credential.test(text)
+  )
+}
+
 export const ScanGrant = z
   .strictObject({
     requestId,
     operator: email,
     before: z.int().min(0).max(2147483647),
     quantity: z.int().positive().max(2147483647),
-    reason: field.refine(
-      (value) =>
-        !value.includes('\0') &&
-        !/https?:\/\/|data:image|bearer\s+|(?:token|password|secret|api[_-]?key)\s*[:=]|-?\d{1,2}\.\d+\s*[,，]\s*-?\d{1,3}\.\d+/i.test(
-          value,
-        ),
-    ),
+    reason: field.refine(safeGrantReason),
     resetAt: instant,
   })
   .openapi('ScanGrant')
