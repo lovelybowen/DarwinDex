@@ -1,6 +1,7 @@
 import type { components } from '@darwindex/contracts/player'
 
 export const summary: components['schemas']['GrowthSummary'] = {
+  today: { scans: 5, used: 5, returned: 0, xp: 190, discoveries: 3, cards: 4, thumbnails: [] },
   joinedOn: '2026-12-10',
   serverTime: '2026-12-15T10:00:00Z',
   resetAt: '2026-12-16T00:00:00Z',

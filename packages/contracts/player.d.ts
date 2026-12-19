@@ -4651,6 +4651,24 @@ export interface components {
             unread: boolean;
         };
         GrowthSummary: {
+            today: {
+                /** @description Accepted scans on this account day, including pending and returned scans */
+                scans: number;
+                used: number;
+                /** @description Refunds and cross-day credits confirmed today, excluding manual grants */
+                returned: number;
+                xp: number;
+                discoveries: number;
+                cards: number;
+                thumbnails: {
+                    /** Format: uuid */
+                    id: string;
+                    commonName: {
+                        zh: string;
+                        en: string;
+                    };
+                }[];
+            };
             /** Format: date */
             joinedOn: string;
             /** Format: date-time */

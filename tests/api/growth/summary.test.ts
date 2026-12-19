@@ -12,6 +12,7 @@ test('growth summary starts empty and accounts for 190 XP, three species, four c
   const p = player()
   const empty = await growth(p)
   assert.partialDeepStrictEqual(empty, {
+    today: { scans: 0, used: 0, returned: 0, xp: 0, discoveries: 0, cards: 0, thumbnails: [] },
     level: 1,
     progress: 0,
     totalXp: 0,
@@ -26,6 +27,7 @@ test('growth summary starts empty and accounts for 190 XP, three species, four c
   assert.equal(empty.days.length, 7)
   assert.ok(empty.days.every((day: { explored: boolean }) => !day.explored))
   assert.equal((await app.request('/v1/player/growth')).status, 401)
+  const ids: string[] = []
   for (const [species, tier, points] of [
     ['cat', 'common', 60],
     ['cat', 'common', 0],
@@ -33,6 +35,7 @@ test('growth summary starts empty and accounts for 190 XP, three species, four c
     ['bird', 'uncommon', 70],
   ] as const) {
     const card = await readyCard(p)
+    ids.unshift(card.id)
     localSql("update public.player_cards set species_id=:'species',rarity=:'tier' where id=:'id'", {
       id: card.id,
       species,
@@ -44,7 +47,13 @@ test('growth summary starts empty and accounts for 190 XP, three species, four c
   }
   const { id } = await (await p.request('observations', await p.put((await sample()).photo))).json()
   await identifyScan(id, async () => ({ clear: false, reason: 'no_animal' }))
-  assert.partialDeepStrictEqual(await growth(p), {
+  const result = await growth(p)
+  assert.deepEqual(
+    result.today.thumbnails.map((card: { id: string }) => card.id),
+    ids,
+  )
+  assert.partialDeepStrictEqual(result, {
+    today: { scans: 5, used: 5, returned: 0, xp: 190, discoveries: 3, cards: 4 },
     totalXp: 190,
     level: 2,
     progress: 90,
@@ -115,8 +124,23 @@ test('growth history uses account dates across short and long DST days and prese
         ),
       )
     collectedCard(p, { deadline: first })
-    collectedCard(p, { deadline: second })
+    const id = collectedCard(p, { deadline: second })
+    assert.partialDeepStrictEqual((await at(first)).today, {
+      scans: 2,
+      used: 2,
+      cards: 1,
+      discoveries: 1,
+      xp: 60,
+    })
     const day = await at(second)
+    assert.partialDeepStrictEqual(day.today, {
+      scans: 0,
+      used: 0,
+      cards: 1,
+      discoveries: 0,
+      xp: 10,
+      thumbnails: [{ id }],
+    })
     assert.equal(Date.parse(day.resetAt), Date.parse(reset))
     assert.equal(day.days[5].date, start)
     assert.deepEqual(
@@ -145,6 +169,8 @@ test('growth summary checks the current player and admission without extending i
   )
   assert.equal((await p.request('growth', undefined, randomUUID())).status, 403)
   assert.equal((await p.request('growth')).status, 200)
+  assert.equal((await p.request('scan-balance')).status, 200)
+  assert.equal(localSql("select last_visit_day is null from public.players where id=:'id'", vars), 't')
   assert.equal(
     localSql(
       "select active_at < now()-interval '28 days' from public.player_sessions where player_id=:'id'",

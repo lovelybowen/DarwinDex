@@ -21,7 +21,9 @@ function readAvatar(playerId: string, version: string, signal: AbortSignal) {
   })
 }
 
-export function ProfileImage(props: Identity & ({ cardId: string } | { version: string; alt: string })) {
+export function ProfileImage(
+  props: Identity & ({ cardId: string; alt?: string } | { version: string; alt: string }),
+) {
   const avatar = 'version' in props
   const id = avatar ? props.version : props.cardId
   return (
@@ -32,7 +34,7 @@ export function ProfileImage(props: Identity & ({ cardId: string } | { version: 
       id={id}
       onDenied={props.signIn}
       timeout={20000}
-      alt={avatar ? props.alt : ''}
+      alt={props.alt}
     />
   )
 }

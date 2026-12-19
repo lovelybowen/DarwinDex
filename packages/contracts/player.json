@@ -1376,6 +1376,80 @@
       "GrowthSummary": {
         "type": "object",
         "properties": {
+          "today": {
+            "type": "object",
+            "properties": {
+              "scans": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Accepted scans on this account day, including pending and returned scans"
+              },
+              "used": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "returned": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Refunds and cross-day credits confirmed today, excluding manual grants"
+              },
+              "xp": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "discoveries": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cards": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "thumbnails": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "commonName": {
+                      "type": "object",
+                      "properties": {
+                        "zh": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "en": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "zh",
+                        "en"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "commonName"
+                  ]
+                },
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "scans",
+              "used",
+              "returned",
+              "xp",
+              "discoveries",
+              "cards",
+              "thumbnails"
+            ]
+          },
           "joinedOn": {
             "type": "string",
             "format": "date"
@@ -1505,6 +1579,7 @@
           }
         },
         "required": [
+          "today",
           "joinedOn",
           "serverTime",
           "nextDeadline",

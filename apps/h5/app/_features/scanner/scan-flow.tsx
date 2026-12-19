@@ -450,6 +450,8 @@ export function ScanFlow({
     return (
       <Scanner
         {...props}
+        playerId={playerId}
+        signIn={signIn}
         stateInfo={balance ? { ...view.state, ...balance } : view.state}
         saved={saved}
         outcome={view.outcome}

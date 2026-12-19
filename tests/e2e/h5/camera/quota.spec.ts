@@ -143,11 +143,15 @@ test(
   async ({ page }) => {
     await page.clock.install()
     await camera(page, 'live')
-    const initial = scannerState({})
+    const initial = scannerState({ serverTime: '2026-12-15T23:59:30Z', resetAt: '2026-12-16T00:00:00Z' })
     await page.route('**/v1/player/scanner?*', (r) => r.fulfill({ json: initial }))
     let dailyRemaining = 5
+    let granted = false
+    let tomorrow = false
     await page.route('**/v1/player/scan-balance', (r) =>
-      r.fulfill({ json: scannerState({ ...initial, dailyRemaining, extraRemaining: 3 }) }),
+      r.fulfill({
+        json: scannerState({ ...initial, dailyRemaining, extraRemaining: 3, used: 5 - dailyRemaining }),
+      }),
     )
     await page.goto('/')
     await expect(page.getByText('5/5')).toBeVisible()
@@ -159,15 +163,63 @@ test(
     await expect(page.getByText('7 SCANS')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.dataset.released)).toBeUndefined()
     const { summary } = await import('../../../fixtures/growth')
-    await page.route('**/v1/player/growth', (r) =>
-      r.fulfill({ json: { ...summary, ...initial, dailyRemaining } }),
+    const card = { id: randomUUID(), commonName: { en: 'Domestic Cat', zh: '家猫' } }
+    await page.route('**/cards/' + card.id + '/illustration', (r) =>
+      r.fulfill({ path: 'tests/fixtures/01D.png' }),
     )
+    await page.route('**/v1/player/growth', (r) => {
+      expect(r.request().headers()['x-player-entry']).toBeUndefined()
+      return r.fulfill({
+        json: tomorrow
+          ? {
+              ...summary,
+              allowance: 0,
+              serverTime: initial.resetAt,
+              resetAt: '2026-12-17T00:00:00Z',
+              today: { scans: 0, used: 0, returned: 0, cards: 0, thumbnails: [], discoveries: 0, xp: 0 },
+            }
+          : {
+              ...summary,
+              ...initial,
+              dailyRemaining,
+              extraRemaining: granted ? 3 : 0,
+              today: {
+                scans: 1,
+                used: 1,
+                returned: 0,
+                cards: 1,
+                thumbnails: [card],
+                discoveries: 1,
+                xp: 60,
+              },
+            },
+      })
+    })
     await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
     await expect(page.getByText('4 / 5 left')).toBeVisible()
+    granted = true
     await page.clock.fastForward(4500)
     await expect(page.getByText('7 left')).toBeVisible()
     await expect(page.getByText('Daily scans left')).toContainText('4 / 5')
     await expect(page.getByText('Extra scans left')).toContainText('3')
     await expect(page.getByText('Daily reset in')).toBeVisible()
+    await page.getByRole('button', { name: /Today’s scans/ }).click()
+    await expect(page.getByText('7 scans left')).toBeVisible()
+    await expect(page.getByText('Daily scans left')).toContainText('4/5')
+    await expect(page.getByText('1 card · 1 new species')).toBeVisible()
+    await expect(page.getByText('XP earned')).toContainText('60')
+    await expect(page.locator('section img')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'SCAN', exact: true })).toBeEnabled()
+    await expect(page.locator('video')).toHaveCount(0)
+    tomorrow = true
+    await page.clock.fastForward(31000)
+    await expect(page.getByText('All scans used')).toBeVisible()
+    await expect(page.getByText('Daily scans left')).toContainText('0/0')
+    await expect(page.getByText('0 cards · 0 new species')).toBeVisible()
+    await expect(page.getByText('XP earned')).toContainText('0')
+    await expect(page.locator('section img')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'NO SCANS LEFT' })).toBeDisabled()
+    await page.getByRole('button', { name: 'PROFILE' }).click()
+    await expect(page.getByText('0 / 0 left')).toBeVisible()
   },
 )
