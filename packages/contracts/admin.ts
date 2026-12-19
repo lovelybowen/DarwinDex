@@ -93,9 +93,10 @@ const source = z
     if (!URL.canParse(url)) return false
     const { protocol, hostname, username, password, pathname } = new URL(url)
     const domain = { gbif: 'gbif.org', inat: 'inaturalist.org', col: 'catalogueoflife.org' }[provider]
-    const taxon = pathname.match(/\/(?:species|taxa|taxon)\/([a-zA-Z0-9-]+)(?:\/|$)/i)?.[1]
+    const segment = pathname.match(/\/(?:species|taxa|taxon)\/([^/]+)/i)?.[1]
+    const taxon = provider === 'inat' ? segment?.split('-', 1)[0] : segment
     return (
-      (!taxon || taxon.toLowerCase() === externalId.toLowerCase()) &&
+      (taxon === undefined || taxon.toLowerCase() === externalId.toLowerCase()) &&
       protocol === 'https:' &&
       !username &&
       !password &&

@@ -213,6 +213,25 @@ test('catalog identity preserves provenance, rejects conflicts and serializes co
   ]) {
     assert.equal((await post(name, { ...draft, source: { ...source, ...patch } })).status, 400)
   }
+  const inat = { ...source, provider: 'inat', externalId: '900051' }
+  for (const path of ['900051', '900051-Fixture-first']) {
+    const existing = await identity('Fixture first', {
+      scientificName: 'Fixture first',
+      synonyms: [],
+      source: { ...inat, url: 'https://www.inaturalist.org/taxa/' + path },
+    })
+    assert.equal(existing.status, 'existing')
+    assert.equal(existing.records[0].speciesId, published)
+  }
+  assert.equal(
+    (
+      await post(name, {
+        ...draft,
+        source: { ...inat, url: 'https://www.inaturalist.org/taxa/900052-Fixture-second' },
+      })
+    ).status,
+    400,
+  )
   assert.equal((await identity('Fixture alias')).status, 'ambiguous')
   assert.equal((await identity('inat:900051')).records[0].state, 'paused')
   assert.equal(
