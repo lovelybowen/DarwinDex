@@ -1043,7 +1043,7 @@ function safeGrantReason(value: string) {
   const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
   if (basic && /[A-Z0-9+/=]/.test(basic)) return false
   const coordinate =
-    /(?:经度|纬度|坐标|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;\s]\s*[-+]?\d+\.\d+)/i
+    /(?:经度|纬度|坐标|位置|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;、/|\s]\s*[-+]?\d+\.\d+)/i
   const credential =
     /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|密码|口令|验证码|密钥|令牌)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i
   return (
@@ -1439,6 +1439,13 @@ export const readDashboard = createRoute({
   },
 })
 
+function activityReason(value: string | null) {
+  if (!value || !safeGrantReason(value)) return null
+  const text = value.normalize('NFKC').replace(/\p{Cf}/gu, '')
+  if (/@|password|secret|token|api[_ -]?key|验证码|密钥|凭据|\bsk-[\w-]+/i.test(text)) return null
+  return text.replace(/(?<!\d)\d{6}(?!\d)/g, '******')
+}
+
 const activityAction = z.enum([
   'original',
   'grant',
@@ -1488,18 +1495,7 @@ const activityItem = z
       after: z.int().nullable(),
       quantity: z.int().nullable(),
       resetAt: instant.nullable(),
-      reason: z
-        .string()
-        .nullable()
-        .transform((value) =>
-          value &&
-          safeGrantReason(value) &&
-          !/@|\d{6}|(?:password|secret|token|api[_ -]?key|验证码|密钥|凭据)/i.test(
-            value.normalize('NFKC'),
-          )
-            ? value
-            : null,
-        ),
+      reason: z.string().nullable().transform(activityReason),
     }),
     z.object({
       ...eventFields,

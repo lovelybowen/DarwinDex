@@ -435,6 +435,14 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
   ])
   assert.equal((await logs({ object: failed.id })).items[0]!.outcome, 'failed')
   assert.equal((await logs({ object: single.id })).items[0]!.outcome, 'published')
+  const invalidObject = change(4)
+  await request('species/654321/pause', invalidObject, 404)
+  assert.partialDeepStrictEqual((await logs({ object: invalidObject.requestId })).items, [
+    { action: 'pause', outcome: 'missing', object: null },
+  ])
+  localSql("delete from public.catalog_availability_events where request_id=:'id'", {
+    id: invalidObject.requestId,
+  })
   const head = await logs({})
   const tail = await logs({ page: '2' })
   assert.equal(head.items.length, 8)

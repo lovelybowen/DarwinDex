@@ -24,5 +24,8 @@ export async function activity(cookie: string, filters: Record<string, string>) 
     text,
     /email@|@example|https?:|photo_key|photoKey|manifest|coordinates|latitude|longitude|verification code|bearer |secret|token|password|data:image|replay_key/i,
   )
-  return ActivityPage.parse(JSON.parse(text))
+  const raw = JSON.parse(text)
+  const page = ActivityPage.parse(raw)
+  assert.deepEqual(raw, page)
+  return page
 }

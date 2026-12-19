@@ -36,7 +36,7 @@ begin
       from public.catalog_releases where status<>'preview'
       union all
       select finished_at,administrator,action,
-        case when species_id ~ '^[A-Za-z0-9_-]{1,80}$' then species_id end,request_id::text,result,
+        case when species_id ~* '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' then species_id end,request_id::text,result,
         jsonb_build_object('base',base_version,'revision',revision)
       from public.catalog_availability_events where action is not null
     ), filtered as (
