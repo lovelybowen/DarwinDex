@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
+import { Access } from './access'
 import { Grant } from './grant'
 import { Timeline, outcome } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
@@ -37,18 +38,20 @@ export function Account({
 }) {
   const [scan, setScan] = useState<Scan>()
   const b = p.balance
+  const actions = { ...grant, t, player: p, person: <Person player={p} /> }
   return (
     <>
       <div className="row">
-        <div>
+        <div className={css.identity}>
           <h1>{p.nickname}</h1>
           {p.id} · {p.email}
         </div>
         <div className="row">
+          {!p.disabled && <Access {...actions} />}
           <button className={ui.secondary} onClick={dex}>
             {t('View Dex', '查看图鉴')}
           </button>
-          <Grant {...grant} t={t} player={p} person={<Person player={p} />} />
+          {p.disabled ? <Access {...actions} /> : <Grant {...actions} />}
         </div>
       </div>
       <div className={css.metrics}>

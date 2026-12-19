@@ -220,3 +220,63 @@ test('A105 confirms a daily grant, recovers a lost receipt and requires a fresh 
   await button('Close').click()
   await expect(page.getByText('4 daily + 4 extra')).toBeVisible()
 })
+
+test('A105 confirms player access changes, checks a lost reply and closes on revocation', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const { player } = await import('../../fixtures/player')
+  const p = player()
+  const email = randomUUID() + '@example.test'
+  localSql(
+    "insert into public.admin_grants(email) values(:'email');update public.players set nickname='Sam' where id=:'id'",
+    { email, id: p.id },
+  )
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('/')
+  await page.getByLabel('Administrator email').fill(email)
+  await button('Send code').click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
+  await page.getByLabel('Email code').fill(await adminCode(email))
+  await button('Verify and sign in').click()
+  await button('Users').click()
+  await page.getByRole('searchbox').fill(p.id)
+  await page
+    .getByRole('row')
+    .filter({ hasText: p.id + '@example.test' })
+    .getByRole('button')
+    .click()
+  const dialog = page.getByRole('dialog')
+  const disable = button('Disable account')
+  await disable.click()
+  await expect(button('Cancel')).toBeFocused()
+  await expect(dialog).toContainText(p.id + '@example.test')
+  await expect(dialog).toContainText('original deadline')
+  await page.keyboard.press('Escape')
+  await expect(disable).toBeFocused()
+  await disable.click()
+  await page.route(
+    '**/players/*/disable',
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(200)
+      await route.abort()
+    },
+    { times: 1 },
+  )
+  await dialog.getByRole('button', { name: 'Disable account' }).click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await button('Refresh account').click()
+  await expect(page.getByText('Disabled', { exact: true })).toBeVisible()
+  await expect(button('Grant scans')).toHaveCount(0)
+  await button('Restore account').click()
+  await expect(button('Cancel')).toBeFocused()
+  await expect(dialog).toContainText('Previous sessions stay signed out')
+  await dialog.getByRole('button', { name: 'Restore account' }).click()
+  await expect(page.getByText('Active', { exact: true })).toBeVisible()
+  await expect(button('Grant scans')).toBeVisible()
+  await disable.click()
+  localSql("delete from public.admin_grants where email=:'email'", { email })
+  await expect(page.getByText('Access no longer available')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText(p.id + '@example.test', { exact: false })).toHaveCount(0)
+})

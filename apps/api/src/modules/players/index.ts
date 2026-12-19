@@ -8,6 +8,9 @@ import {
   listPlayers,
   readPlayer,
   readPlayerDex,
+  PlayerAccessResult,
+  disablePlayer,
+  restorePlayer,
   GrantResult,
   type ScanGrant,
   grantScans,
@@ -55,6 +58,28 @@ export function registerPlayers(
     if (data === 'not_found') return c.json({ code: 'not_found' } as const, 404)
     return c.json(AdminPlayer.parse(data), 200)
   })
+  async function access(
+    c: Context,
+    owner_id: string,
+    command: { operator: string; accessVersion: string },
+    disable_account: boolean,
+  ) {
+    const { data } = await db
+      .rpc('admin_player_access', {
+        session_hash: digest(getCookie(c, 'admin') ?? ''),
+        owner_id,
+        operator_email: command.operator,
+        expected_version: command.accessVersion,
+        disable_account,
+      })
+      .throwOnError()
+    if (data === 'unauthorized') return c.json({ code: data } as const, 401)
+    if (data === 'not_found') return c.json({ code: data } as const, 404)
+    if (data === 'conflict') return c.json({ code: data } as const, 409)
+    return c.json(PlayerAccessResult.parse(data), 200)
+  }
+  app.openapi(disablePlayer, (c) => access(c, c.req.valid('param').id, c.req.valid('json'), true))
+  app.openapi(restorePlayer, (c) => access(c, c.req.valid('param').id, c.req.valid('json'), false))
   async function grant(
     c: Context,
     owner_id: string,

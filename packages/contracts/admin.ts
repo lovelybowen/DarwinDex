@@ -878,6 +878,7 @@ export const AdminPlayers = z
   .openapi('AdminPlayers')
 export const AdminPlayer = playerInfo
   .extend({
+    accessVersion: z.uuid(),
     xp: z.number(),
     progress: z.number(),
     streak: z.number(),
@@ -1014,6 +1015,25 @@ export const readScanGrant = createRoute({
   method: 'get',
   request: { params: playerParams, query: z.strictObject({ requestId }) },
 })
+export const PlayerAccessResult = z
+  .object({ disabled: z.boolean(), auditId: z.uuid() })
+  .openapi('PlayerAccessResult')
+const playerAccess = {
+  method: 'post' as const,
+  security: protectedSession.security,
+  request: {
+    params: playerParams,
+    ...body(z.strictObject({ operator: email, accessVersion: z.uuid() })),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Effective player access', content: json(PlayerAccessResult) },
+    404: missing,
+    409: failure('Player access changed', 'conflict'),
+  },
+}
+export const disablePlayer = createRoute({ ...playerAccess, path: '/v1/admin/players/{id}/disable' })
+export const restorePlayer = createRoute({ ...playerAccess, path: '/v1/admin/players/{id}/restore' })
 export const readPlayerDex = createRoute({
   method: 'get',
   path: '/v1/admin/players/{id}/dex',
