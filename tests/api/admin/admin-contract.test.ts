@@ -15,6 +15,9 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/drafts/{id}',
     '/v1/admin/session',
   ])
+  const stats = admin.components.schemas.DraftContent.properties.stats
+  assert.equal(stats.minItems, 6)
+  assert.equal(stats.maxItems, 6)
   const fields = ['en', 'zh', 'icon', 'position', 'enabled']
   const create = admin.paths['/v1/admin/categories'].post.requestBody.content['application/json'].schema
   const update =

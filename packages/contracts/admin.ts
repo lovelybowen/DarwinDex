@@ -214,7 +214,7 @@ const draftContent = z
     name: translation,
     introduction: translation,
     trait: translation,
-    stats: z.array(z.number().int().min(1).max(100).nullable()).length(6),
+    stats: z.array(z.number().int().min(1).max(100).nullable()).min(6).max(6),
     facts: z.array(translation).max(10),
     clues: z.array(translation).max(5),
   })

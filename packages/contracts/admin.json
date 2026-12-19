@@ -396,7 +396,9 @@
               "nullable": true,
               "minimum": 1,
               "maximum": 100
-            }
+            },
+            "minItems": 6,
+            "maxItems": 6
           },
           "facts": {
             "type": "array",
