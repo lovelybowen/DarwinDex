@@ -365,6 +365,9 @@
 .workspace .list table:not(.categories) th:last-child {
   width: 15%;
 }
+.workspace .list table.versions th:last-child {
+  width: 22%;
+}
 .art {
   image-rendering: pixelated;
   border-radius: var(--key);

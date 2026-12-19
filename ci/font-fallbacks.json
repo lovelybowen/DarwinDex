@@ -1,7 +1,8 @@
 {
-  "apps/admin/app/_features/catalog/versions.tsx": {"FieldPixel":{"比":1,"材":2,"映":1,"射":1,"冲":1,"突":1,"缺":3,"少":2,"翻":1,"译":1,"字":1,"阻":2,"均":1,"校":2,"整":1}},
-  "apps/admin/app/_features/catalog/publication.tsx": {"FieldPixel":{"刷":2,"增":1,"整":2,"校":2,"翻":1,"译":1,"值":1,"材":1,"映":1,"射":1,"双":1,"旧":1,"沿":1}},
-  "apps/admin/app/_features/catalog/manifest.tsx": {"FieldPixel":{"—":1,"英":1,"介":1,"绍":1,"特":1,"材":2,"增":1,"化":1}},
+  "apps/admin/app/_features/catalog/versions.tsx": {"FieldPixel":{"滚":4,"旧":1,"因":2,"比":1,"材":2,"映":1,"射":1,"冲":1,"突":1,"缺":3,"少":2,"翻":1,"译":1,"字":1,"阻":2,"均":1,"校":2,"整":1}},
+  "apps/admin/app/_features/catalog/manifest.tsx": {"FieldPixel":{"—":1,"英":1,"介":1,"绍":1,"特":1,"材":2,"滚":1,"架":1,"增":1,"化":1,"旧":1,"立":1}},
+  "apps/admin/app/_features/catalog/publication.tsx": {"FieldPixel":{"刷":2,"增":1,"整":2,"校":2,"翻":1,"译":1,"值":1,"材":1,"映":1,"射":1,"滚":1,"双":1,"旧":1,"沿":1}},
+  "apps/admin/app/_features/catalog/catalog-confirmation.tsx": {"FieldPixel":{"立":3,"沿":1,"奖":1,"励":1,"滚":2,"比":1,"刷":1,"因":1}},
   "apps/admin/app/_features/catalog/preview.tsx": {
     "FieldPixel": {"映":2,"射":2,"英":3,"事":1,"值":3,"似":2,"署":3,"字":3,"均":1,"冲":1,"突":1,"立":3,"齐":2,"缺":1,"材":2,"▾":1,"工":1,"逐":1,"旧":1,"各":1,"依":2,"报":1,"论":2,"填":2,"写":2,"脱":1,"翻":4,"译":4,"×":1,"锁":2,"框":1,"星":1,"维":1},
     "Press Start 2P": {"▾":1},

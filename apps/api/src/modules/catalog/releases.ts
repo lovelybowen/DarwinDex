@@ -1,4 +1,9 @@
 import {
+  previewRollback,
+  confirmRollback,
+  pauseSpecies,
+  resumeSpecies,
+  AvailabilityReceipt,
   listReleases,
   previewRelease,
   publishRelease,
@@ -27,7 +32,7 @@ export function registerReleases(
   })
   async function release(
     c: Context,
-    operation: 'preview' | 'publish' | 'detail' | 'lookup',
+    operation: 'preview' | 'publish' | 'detail' | 'lookup' | 'rollback-preview' | 'rollback',
     input: Json,
   ) {
     const call = async (checks?: Json) =>
@@ -54,4 +59,27 @@ export function registerReleases(
   app.openapi(publishRelease, (c) => release(c, 'publish', c.req.valid('json')))
   app.openapi(readRelease, (c) => release(c, 'detail', c.req.valid('param')))
   app.openapi(readOperation, (c) => release(c, 'lookup', c.req.valid('param')))
+
+  app.openapi(previewRollback, (c) => release(c, 'rollback-preview', c.req.valid('json')))
+  app.openapi(confirmRollback, (c) => release(c, 'rollback', c.req.valid('json')))
+  async function change(c: Context, action: 'pause' | 'resume', input: Json) {
+    const { data } = await db
+      .rpc('change_availability', {
+        session_hash: session(c),
+        action_name: action,
+        input,
+      })
+      .throwOnError()
+    if (!data || typeof data !== 'object' || !('status' in data)) return unauthorized(c)
+    if (data.status === 'missing') return c.json({ code: 'missing' } as const, 404)
+    if (data.status === 'conflict') return c.json({ code: 'conflict' } as const, 409)
+    if (data.status === 'failed') return c.json({ code: 'unavailable' } as const, 503)
+    return c.json(AvailabilityReceipt.parse(data), 200)
+  }
+  app.openapi(pauseSpecies, (c) =>
+    change(c, 'pause', { ...c.req.valid('param'), ...c.req.valid('json') }),
+  )
+  app.openapi(resumeSpecies, (c) =>
+    change(c, 'resume', { ...c.req.valid('param'), ...c.req.valid('json') }),
+  )
 }
