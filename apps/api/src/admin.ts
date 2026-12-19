@@ -1,3 +1,4 @@
+import { registerPlayers } from './modules/players/index.js'
 import { registerFeedback } from './modules/feedback/index.js'
 import { z } from 'zod'
 import { apiRouter } from './middleware/router.js'
@@ -116,6 +117,7 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     return data ? AdminSession.parse(data) : null
   }
+  registerPlayers(app, db, digest)
   registerFeedback(app, db, digest)
   registerEditing(app, db, digest)
   app.openapi(readBudgets, async (c) => {

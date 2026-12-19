@@ -3,6 +3,7 @@
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
 import { Budgets } from './_features/budgets'
+import { Players } from './_features/players'
 import { Feedback } from './_features/feedback'
 import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
@@ -13,7 +14,7 @@ export default function Admin() {
   const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const [workspace, setWorkspace] = useState<{
     account: string
-    page: 'budgets' | 'catalog' | 'feedback'
+    page: 'budgets' | 'catalog' | 'feedback' | 'players'
   }>()
   const session = typeof view === 'object' ? view : undefined
   const account = session && session.email + '/' + session.absoluteExpiresAt
@@ -40,14 +41,18 @@ export default function Admin() {
     workspace &&
     (workspace.account === account || view === 'checking' || view === 'hidden' || view === 'offline')
   ) {
-    const Workspace = { budgets: Budgets, catalog: Catalog, feedback: Feedback }[workspace.page]
+    const Workspace = { budgets: Budgets, catalog: Catalog, feedback: Feedback, players: Players }[
+      workspace.page
+    ]
     return (
       <Workspace
         t={t}
         lang={lang}
         language={language}
         email={session?.email}
-        navigate={(page: 'catalog' | 'budgets') => setWorkspace({ account: workspace.account, page })}
+        navigate={(page: 'catalog' | 'budgets' | 'feedback') =>
+          setWorkspace({ account: workspace.account, page })
+        }
         back={() => setWorkspace(undefined)}
         logout={logout}
         recheck={recheck}
@@ -67,6 +72,9 @@ export default function Admin() {
               <>
                 {heading(t('Admin workspace', '管理工作区'))}
                 <p>{session.email}</p>
+                <button onClick={() => setWorkspace({ account, page: 'players' })}>
+                  {t('Users', '用户')}
+                </button>
                 <button onClick={() => setWorkspace({ account, page: 'budgets' })}>
                   {t('Usage & Budget', '用量与预算')}
                 </button>

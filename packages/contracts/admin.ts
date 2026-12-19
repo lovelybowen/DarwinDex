@@ -723,3 +723,131 @@ const availability = {
 }
 export const pauseSpecies = createRoute({ ...availability, path: '/v1/admin/species/{id}/pause' })
 export const resumeSpecies = createRoute({ ...availability, path: '/v1/admin/species/{id}/resume' })
+
+const page = z.coerce.number().int().min(1).max(1000000).default(1)
+const playerParams = z.strictObject({ id: z.uuid() })
+const missing = failure('Player or card unavailable', 'not_found')
+const playerInfo = z.object({
+  id: z.uuid(),
+  nickname: z.string(),
+  email: z.string(),
+  disabled: z.boolean(),
+  joinedAt: instant,
+  lastLoginAt: instant.nullable(),
+  level: z.number(),
+  cards: z.number(),
+})
+const labels = z.object({ en: z.string(), zh: z.string() })
+const saved = z.object({
+  scanId: z.uuid(),
+  receivedAt: instant,
+  readyAt: instant,
+  savedAt: instant,
+  cardId: z.uuid(),
+  name: labels,
+  outcome: z.enum(['manual', 'automatic']),
+})
+export const AdminPlayers = z
+  .object({
+    total: z.number(),
+    items: z.array(playerInfo.extend({ remaining: z.number() })),
+  })
+  .openapi('AdminPlayers')
+export const AdminPlayer = playerInfo
+  .extend({
+    xp: z.number(),
+    progress: z.number(),
+    streak: z.number(),
+    longest: z.number(),
+    species: z.number(),
+    timeZone: z.string(),
+    grants: z.number(),
+    returned: z.number(),
+    balance: z.object({
+      remaining: z.number(),
+      allowance: z.number(),
+      dailyRemaining: z.number(),
+      extraRemaining: z.number(),
+      used: z.number(),
+      resetAt: instant,
+    }),
+    total: z.number(),
+    items: z.array(
+      saved.extend({
+        name: labels.nullable(),
+        readyAt: instant.nullable(),
+        savedAt: instant.nullable(),
+        cardId: z.uuid().nullable(),
+        outcome: z.enum(['manual', 'automatic', 'deleted', 'discarded', 'pending', 'no_card']),
+        xp: z.number(),
+      }),
+    ),
+  })
+  .openapi('AdminPlayer')
+export const AdminDex = z
+  .object({
+    id: z.uuid(),
+    nickname: z.string(),
+    cards: z.number(),
+    species: z.array(z.object({ id: z.string(), name: labels })),
+    total: z.number(),
+    items: z.array(saved.extend({ rarity: draftContent.shape.rarity.unwrap() })),
+  })
+  .openapi('AdminDex')
+
+export const listPlayers = createRoute({
+  method: 'get',
+  path: '/v1/admin/players',
+  security: protectedSession.security,
+  request: {
+    query: z.strictObject({
+      q: z.string().trim().max(254).optional(),
+      access: z.enum(['active', 'disabled', 'all']).default('all'),
+      days: z.enum(['0', '7', '30', '90']).default('0'),
+      page,
+    }),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Current accounts, newest first', content: json(AdminPlayers) },
+  },
+})
+export const readPlayer = createRoute({
+  method: 'get',
+  path: '/v1/admin/players/{id}',
+  security: protectedSession.security,
+  request: { params: playerParams, query: z.strictObject({ page }) },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Account and recent scans', content: json(AdminPlayer) },
+    404: missing,
+  },
+})
+export const readPlayerDex = createRoute({
+  method: 'get',
+  path: '/v1/admin/players/{id}/dex',
+  security: protectedSession.security,
+  request: {
+    params: playerParams,
+    query: z.strictObject({ species: z.string().max(200).optional(), page }),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Current holdings and source scans', content: json(AdminDex) },
+    404: missing,
+  },
+})
+export const readCardArt = createRoute({
+  method: 'get',
+  path: '/v1/admin/cards/{id}/illustration',
+  security: protectedSession.security,
+  request: { params: playerParams },
+  responses: {
+    ...protectedSession.responses,
+    200: {
+      description: 'Current card illustration',
+      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: missing,
+  },
+})

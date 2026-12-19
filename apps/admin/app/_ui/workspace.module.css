@@ -5,6 +5,7 @@
   overflow-wrap: anywhere;
 }
 .workspace aside {
+  overflow-y: auto;
   position: sticky;
   top: 0;
   align-self: start;
@@ -175,4 +176,9 @@
   .lines b {
     text-align: left;
   }
+}
+aside button.inactive {
+  box-shadow: none;
+  background: none;
+  color: var(--muted);
 }

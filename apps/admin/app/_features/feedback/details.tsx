@@ -1,23 +1,13 @@
+import { stamp } from '../../_lib/stamp'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { Modal } from '../../_ui/modal'
 import ui from '../../_ui/workspace.module.css'
 import css from './feedback.module.css'
 
-export type Translate = (en: string, zh: string) => string
+type Translate = (en: string, zh: string) => string
 type Item = components['schemas']['FeedbackItem']
 type Props = { t: Translate; item: Item }
-
-export function stamp(time: string, year = false) {
-  const date = new Date(time)
-  const day = date.toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: 'numeric',
-    year: year ? 'numeric' : undefined,
-  })
-  return day + ' · ' + date.toISOString().slice(11, 16)
-}
 
 function Card({ item, t }: Props) {
   if (!item.card) return null
