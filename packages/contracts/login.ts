@@ -74,6 +74,7 @@ export const getSession = createRoute({
   method: 'get',
   path: '/v1/player/session',
   security,
+  request: { headers: z.object({ 'x-player-entry': z.literal('foreground').optional() }) },
   responses: {
     ...errors,
     200: { description: 'Current player', content: json(Session) },

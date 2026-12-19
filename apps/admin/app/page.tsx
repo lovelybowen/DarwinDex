@@ -2,6 +2,8 @@
 
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
+import { Dashboard } from './_features/dashboard'
+import type { WorkspaceProps } from './_ui/workspace-nav'
 import { Budgets } from './_features/budgets'
 import { Players, Scans } from './_features/players'
 import { Feedback } from './_features/feedback'
@@ -14,7 +16,7 @@ export default function Admin() {
   const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const [workspace, setWorkspace] = useState<{
     account: string
-    page: 'budgets' | 'catalog' | 'feedback' | 'players' | 'scans'
+    page: Parameters<WorkspaceProps['navigate']>[0]
   }>()
   const session = typeof view === 'object' ? view : undefined
   const account = session && session.email + '/' + session.absoluteExpiresAt
@@ -43,6 +45,7 @@ export default function Admin() {
   ) {
     const Workspace = {
       budgets: Budgets,
+      settings: Budgets,
       catalog: Catalog,
       feedback: Feedback,
       players: Players,
@@ -53,10 +56,9 @@ export default function Admin() {
         t={t}
         lang={lang}
         language={language}
+        settingsOpen={workspace.page === 'settings'}
         email={session?.email}
-        navigate={(page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players') =>
-          setWorkspace({ account: workspace.account, page })
-        }
+        navigate={(page: typeof workspace.page) => setWorkspace({ account: workspace.account, page })}
         back={() => setWorkspace(undefined)}
         logout={logout}
         recheck={recheck}
@@ -64,6 +66,19 @@ export default function Admin() {
       />
     )
   }
+  if (session && account)
+    return (
+      <Dashboard
+        key={account}
+        t={t}
+        lang={lang}
+        email={session.email}
+        language={language}
+        logout={logout}
+        recheck={recheck}
+        navigate={(page) => setWorkspace({ account, page })}
+      />
+    )
   return (
     <main lang={lang}>
       <div className="entry">
@@ -72,30 +87,7 @@ export default function Admin() {
           <Login t={t} zh={zh} entered={entered} heading={heading(t('Admin sign-in', '管理员登录'))} />
         ) : (
           <section className="panel" aria-live="polite">
-            {session && account ? (
-              <>
-                {heading(t('Admin workspace', '管理工作区'))}
-                <p>{session.email}</p>
-                <button onClick={() => setWorkspace({ account, page: 'players' })}>
-                  {t('Users', '用户')}
-                </button>
-                <button onClick={() => setWorkspace({ account, page: 'scans' })}>
-                  {t('Scans', '扫描')}
-                </button>
-                <button onClick={() => setWorkspace({ account, page: 'budgets' })}>
-                  {t('Usage & Budget', '用量与预算')}
-                </button>
-                <button onClick={() => setWorkspace({ account, page: 'catalog' })}>
-                  {t('Species', '物种')}
-                </button>
-                <button onClick={() => setWorkspace({ account, page: 'feedback' })}>
-                  {t('Feedback', '反馈')}
-                </button>
-                <button className={primary} onClick={logout}>
-                  {t('Sign out', '退出登录')}
-                </button>
-              </>
-            ) : view === 'revoked' ? (
+            {view === 'revoked' ? (
               <>
                 <h1>{t('Access no longer available', '管理权限已失效')}</h1>
                 <p>

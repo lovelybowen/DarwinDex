@@ -10,3 +10,10 @@ export function money(value: number | null) {
     '$' + (value / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
   )
 }
+
+export function unitCost(budget: Daily, denominator: number, t: Translate) {
+  if (!denominator) return money(null)
+  const cost = money(budget.settled / denominator)
+  if (!budget.unknownCalls && !budget.reserved) return cost
+  return (budget.settled ? cost + ' · ' : '') + t('Unsettled', '未结算')
+}

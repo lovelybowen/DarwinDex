@@ -2776,6 +2776,19 @@
             "player": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "foreground"
+              ]
+            },
+            "required": false,
+            "name": "x-player-entry",
+            "in": "header"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Current player",

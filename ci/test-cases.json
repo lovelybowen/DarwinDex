@@ -4,6 +4,10 @@
     "tests/api/admin/admin-contract.test.ts": [
       "only the dedicated admin contract describes management paths and credentials"
     ],
+    "tests/api/admin/dashboard.test.ts": [
+      "only foreground entries count as visits and dashboard access follows the live admin grant",
+      "UTC dashboard separates receipt, creation, collection, holdings and billing cohorts"
+    ],
     "tests/api/admin/admin.test.ts": [
       "no admin registration, no Auth identity on denial, no H5 access",
       "only the latest challenge works, with 60s resend, 5 guesses and 10min expiry",
@@ -384,7 +388,8 @@
       "A101 en-US › public entry translation and layout",
       "A101 zh-CN › public entry translation and layout",
       "retry checks access after an outage and ends an unconfirmed sign-out",
-      "a previous budget session cannot displace a hidden catalog draft after signing in again"
+      "a previous budget session cannot displace a hidden catalog draft after signing in again",
+      "A102 switches UTC periods, separates saves, and shows missing costs and empty rates"
     ],
     "e2e/admin/players.spec.ts": [
       "A105 confirms a daily grant, recovers a lost receipt and requires a fresh reason",

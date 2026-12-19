@@ -17,6 +17,7 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/catalog/identity',
     '/v1/admin/categories',
     '/v1/admin/categories/{id}',
+    '/v1/admin/dashboard',
     '/v1/admin/drafts/{id}',
     '/v1/admin/drafts/{id}/assets',
     '/v1/admin/drafts/{id}/draw',

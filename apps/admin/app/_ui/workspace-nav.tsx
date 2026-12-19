@@ -6,7 +6,7 @@ export type WorkspaceProps = {
   email?: string
   back: () => void
   logout: () => void
-  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players') => void
+  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players' | 'settings') => void
   recheck: () => void
   retry?: () => void
 }
@@ -16,27 +16,33 @@ export function WorkspaceNav({
   email,
   navigate,
   reset,
+  dashboard,
   users,
   scans,
   administration,
   busy,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & {
   reset: () => void
+  dashboard?: boolean
   users?: boolean
   scans?: boolean
   administration?: React.ReactNode
   busy?: boolean
 }) {
-  const feedback = !users && !scans && !administration
+  const feedback = !users && !scans && !administration && !dashboard
   return (
     <aside inert={busy}>
       <div className="brand" role="img" aria-label="DarwinDex" />
       <h3>{t('Workspace', '管理区')}</h3>
-      <button className={ui.inactive} onClick={back}>
+      <button
+        className={dashboard ? undefined : ui.inactive}
+        aria-current={dashboard ? 'page' : undefined}
+        onClick={back}
+      >
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H7V7H2ZM10 2H15V7H10ZM2 10H7V15H2ZM10 10H15V15H10Z" />
         </svg>
-        {t('Admin workspace', '管理首页')}
+        {dashboard ? t('Dashboard', '运营概览') : t('Admin workspace', '管理首页')}
       </button>
       {!feedback && (
         <button
@@ -85,6 +91,14 @@ export function WorkspaceNav({
             <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
           </svg>
           {t('Usage & Budget', '用量与预算')}
+        </button>
+      )}
+      {dashboard && (
+        <button className={ui.inactive} onClick={() => navigate('settings')}>
+          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
+            <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
+          </svg>
+          {t('Settings', '设置')}
         </button>
       )}
       <footer>

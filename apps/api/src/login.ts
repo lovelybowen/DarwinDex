@@ -111,7 +111,11 @@ export function playerLogin(origin: string, now: () => number) {
   app.openapi(getSession, async (c) => {
     const token = getCookie(c, 'player')
     if (token) {
-      const session = await playerSession(db, digest(token), 'renew')
+      const session = await playerSession(
+        db,
+        digest(token),
+        c.req.valid('header')['x-player-entry'] ? 'foreground' : 'renew',
+      )
       if (session) return c.json({ ...session, sessionTag: sessionTag(token) }, 200)
     }
     return c.json(loginError('unauthorized'), 401)

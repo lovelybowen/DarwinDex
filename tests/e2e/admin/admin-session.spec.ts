@@ -7,6 +7,12 @@ test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 96
 const email = 'admin@example.test'
 const challenge = { challengeId: 'test', resendAfter: 0, expiresIn: 600 }
 
+function mockDashboardOutage(page: Page) {
+  return page.route('**/v1/admin/dashboard*', (route) =>
+    route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+  )
+}
+
 function gate() {
   let release!: () => void
   const pending = new Promise<void>((resolve) => {
@@ -104,6 +110,7 @@ test('a session past its stated deadline returns to sign-in without claiming rev
     (route) => route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 1000).toISOString() } }),
     { times: 1 },
   )
+  await mockDashboardOutage(page)
   await page.goto('/')
   await expect(page.getByText(email)).toBeVisible()
   await expect(page.getByLabel('Administrator email')).toBeVisible()
@@ -119,6 +126,7 @@ test('opening a hidden page defers the first session read until it is visible', 
     reads++
     return route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
   })
+  await mockDashboardOutage(page)
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
   await expect(page.getByText(email)).toHaveCount(0)
@@ -152,6 +160,7 @@ test('retry checks access after an outage and ends an unconfirmed sign-out', asy
     (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),
     { times: 1 },
   )
+  await mockDashboardOutage(page)
   await page.goto('/')
   const error = page.getByRole('main').getByRole('alert')
   const retry = page.getByRole('button', { name: 'Retry' })
@@ -200,4 +209,86 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   await expect(intro).toHaveCount(0)
   await visibility(page, false)
   await expect(intro).toHaveValue('Unsaved text')
+})
+
+test('A102 switches UTC periods, separates saves, and shows missing costs and empty rates', async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.route('**/v1/admin/session', (route) =>
+    route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } }),
+  )
+  const budget = {
+    unknownCalls: 1,
+    reserved: 0,
+    settled: 0,
+    scans: 120,
+    cards: 100,
+    manual: 65,
+    limitMicros: 10000000,
+    available: 0,
+    alerts: [],
+    limited: true,
+  }
+  await page.route('**/v1/admin/dashboard*', (route) => {
+    const week = new URL(route.request().url()).searchParams.get('days') === '7'
+    const trend = Array.from({ length: week ? 7 : 30 }, (_, i) => ({
+      day: new Date(Date.UTC(2026, 11, (week ? 9 : -14) + i)).toISOString().slice(0, 10),
+      players: 1,
+      scans: i === (week ? 6 : 29) ? 120 : 0,
+      settled: i === (week ? 6 : 29) ? null : 0,
+      unknown: i === (week ? 6 : 29) ? 1 : 0,
+      reserved: 0,
+    }))
+    return route.fulfill({
+      json: {
+        trend,
+        firstDay: trend[0]!.day,
+        day: '2026-12-15',
+        asOf: '2026-12-15T15:45:00Z',
+        registered: 1284,
+        yesterday: 0,
+        activity: { dau: 412, mau: 952, returned: 0 },
+        processing: {
+          received: 120,
+          finished: 118,
+          identified: 111,
+          generated: 100,
+          illustrations: 102,
+          illustrated: 100,
+          seconds: 18.4,
+          exceptions: 2,
+        },
+        cohort: { made: 100, manual: 65, automatic: 20, discarded: 10, pending: 5, cancelled: 0 },
+        saves: { total: 86, held: 85, manual: 65, automatic: 21, todayManual: 65, todayAutomatic: 21 },
+        feedback: 4,
+        scan: budget,
+        catalog: budget,
+        top: [{ id: 'cat', en: 'Cat', zh: '家猫', players: week ? 28 : 42 }],
+      },
+    })
+  })
+  await page.goto('/')
+  await expect(page.getByText('100 cards made · 85% saved')).toBeVisible()
+  await expect(page.getByText('65 manual · 21 automatic')).toBeVisible()
+  await expect(page.getByText('Next-day return').locator('b')).toHaveText('—')
+  await expect(page.getByText('Cost per card').locator('b')).toHaveText('Unsettled')
+  await button('Trends & top 10').press('Enter')
+  await expect(page.getByText('Identified · 111 / 118')).toContainText('94.1%')
+  await expect(page.getByText('Cards generated · 100 / 118')).toContainText('84.7%')
+  await expect(page.getByText('Illustrations · 100 / 102')).toContainText('98%')
+  await expect(
+    page.locator('section').filter({ hasText: 'Scan cost · USD' }).locator('strong'),
+  ).toHaveText('— Unsettled')
+  await button('30 days').click()
+  await expect(page.getByText(/Nov 16 – Dec 15/)).toBeVisible()
+  await expect(page.getByText('42', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 800, height: 420 })
+  await page.addStyleTag({ content: 'html{font-size:125%}' })
+  await page.getByLabel('Switch to Chinese').click()
+  await button('返回概览').click()
+  await expect(page.getByText('现持有').locator('b')).toHaveText('85')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800)
+  await visibility(page, true)
+  await expect(page.getByText('现持有')).toHaveCount(0)
 })

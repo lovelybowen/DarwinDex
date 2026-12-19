@@ -114,6 +114,7 @@ export function usePlayerSession() {
       const { signal } = controller
       try {
         const { data, response } = await authApi.GET('/v1/player/session', {
+          params: { header: { 'x-player-entry': 'foreground' } },
           signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
         })
         if (signal.aborted) return

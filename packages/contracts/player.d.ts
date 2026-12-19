@@ -743,7 +743,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    "x-player-entry"?: "foreground";
+                };
                 path?: never;
                 cookie?: never;
             };
