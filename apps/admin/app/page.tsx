@@ -2,6 +2,7 @@
 
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
+import { Budgets } from './_features/budgets'
 import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
@@ -9,7 +10,7 @@ const primary = `primary ${action.primary}`
 
 export default function Admin() {
   const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
-  const [catalog, setCatalog] = useState<string>()
+  const [workspace, setWorkspace] = useState<{ account: string; page: 'budgets' | 'catalog' }>()
   const session = typeof view === 'object' ? view : undefined
   const account = session && session.email + '/' + session.absoluteExpiresAt
   const [zh, setZh] = useState(false)
@@ -32,16 +33,17 @@ export default function Admin() {
   )
   const lang = zh ? 'zh-CN' : 'en'
   if (
-    catalog &&
-    (catalog === account || view === 'checking' || view === 'hidden' || view === 'offline')
+    workspace &&
+    (workspace.account === account || view === 'checking' || view === 'hidden' || view === 'offline')
   ) {
+    const Workspace = workspace.page === 'budgets' ? Budgets : Catalog
     return (
-      <Catalog
+      <Workspace
         t={t}
         lang={lang}
         language={language}
         email={session?.email}
-        back={() => setCatalog(undefined)}
+        back={() => setWorkspace(undefined)}
         logout={logout}
         recheck={recheck}
         retry={view === 'offline' ? retry : undefined}
@@ -56,11 +58,16 @@ export default function Admin() {
           <Login t={t} zh={zh} entered={entered} heading={heading(t('Admin sign-in', '管理员登录'))} />
         ) : (
           <section className="panel" aria-live="polite">
-            {typeof view === 'object' ? (
+            {session && account ? (
               <>
                 {heading(t('Admin workspace', '管理工作区'))}
-                <p>{view.email}</p>
-                <button onClick={() => setCatalog(account)}>{t('Species', '物种')}</button>
+                <p>{session.email}</p>
+                <button onClick={() => setWorkspace({ account, page: 'budgets' })}>
+                  {t('Usage & Budget', '用量与预算')}
+                </button>
+                <button onClick={() => setWorkspace({ account, page: 'catalog' })}>
+                  {t('Species', '物种')}
+                </button>
                 <button className={primary} onClick={logout}>
                   {t('Sign out', '退出登录')}
                 </button>

@@ -33,6 +33,8 @@ import {
   updateCategory,
   readDraft,
   updateDraft,
+  readBudgets,
+  changeBudget,
 } from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
@@ -101,6 +103,8 @@ for (const route of [
   updateCategory,
   readDraft,
   updateDraft,
+  readBudgets,
+  changeBudget,
 ])
   admin.openAPIRegistry.registerPath(route)
 

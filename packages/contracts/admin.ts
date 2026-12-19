@@ -248,3 +248,89 @@ export const updateDraft = createRoute({
     },
   },
 })
+
+const micros = z.int().nonnegative()
+const thresholds = z.array(z.int().min(1).max(100)).min(1).max(100)
+export const BudgetChange = z
+  .strictObject({
+    kind: z.enum(['scan', 'catalog']),
+    revision: z.uuid().toLowerCase(),
+    requestId: z.uuid().toLowerCase(),
+    limitMicros: micros.multipleOf(10000),
+    thresholds: thresholds.refine((values) => values.every((v, i) => i === 0 || v > values[i - 1]!)),
+    email,
+  })
+  .refine((value) => value.requestId !== value.revision)
+  .openapi('BudgetChange')
+
+const budget = z
+  .strictObject({
+    revision: z.uuid(),
+    limitMicros: micros,
+    thresholds,
+    email: z.email().nullable(),
+    settled: micros,
+    reserved: micros,
+    reviewing: micros,
+    available: micros,
+    limited: z.boolean(),
+    unknownCalls: micros,
+    scans: micros,
+    cards: micros,
+    manual: micros,
+    ledger: z.array(
+      z.strictObject({
+        step: z.enum(['identification', 'illustration', 'text', 'clues', 'artwork']),
+        calls: micros,
+        retries: micros,
+        reserved: micros,
+        settled: micros.nullable(),
+        unknown: micros,
+      }),
+    ),
+    alerts: z.array(
+      z.strictObject({
+        threshold: z.int(),
+        sentAt: z.iso.datetime({ offset: true }).nullable(),
+        claimed: z.boolean(),
+      }),
+    ),
+  })
+  .openapi('DailyBudget')
+export const Budgets = z
+  .strictObject({
+    day: z.iso.date(),
+    asOf: z.iso.datetime({ offset: true }),
+    scan: budget,
+    catalog: budget,
+    receipt: z
+      .strictObject({
+        revision: z.uuid(),
+        change: BudgetChange,
+        effective: z.literal('immediate'),
+        previous: z.strictObject({ limitMicros: micros, thresholds, email: z.email().nullable() }),
+      })
+      .nullable(),
+  })
+  .openapi('Budgets')
+
+const budgets = {
+  path: '/v1/admin/budgets',
+  security: [{ admin: [] }],
+  responses: {
+    ...errors,
+    401: failure('Session ended', 'unauthorized'),
+    200: { description: 'UTC budgets in millionths of a US dollar', content: json(Budgets) },
+  },
+}
+export const readBudgets = createRoute({
+  ...budgets,
+  method: 'get',
+  request: { query: z.strictObject({ requestId: z.uuid().optional() }) },
+})
+export const changeBudget = createRoute({
+  ...budgets,
+  method: 'post',
+  request: body(BudgetChange),
+  responses: { ...budgets.responses, 409: failure('Budget changed', 'conflict') },
+})

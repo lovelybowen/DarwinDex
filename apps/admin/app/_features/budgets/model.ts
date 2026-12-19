@@ -1,0 +1,12 @@
+import type { components } from '@darwindex/contracts/admin'
+export type Translate = (en: string, zh: string) => string
+export type Summary = components['schemas']['Budgets']
+export type Daily = components['schemas']['DailyBudget']
+export type Change = components['schemas']['BudgetChange']
+export type Kind = Change['kind']
+export function money(value: number | null) {
+  if (value === null) return '—'
+  return (
+    '$' + (value / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+  )
+}
