@@ -21,14 +21,29 @@ type Props = {
   english: boolean
   session?: Session
   checking: boolean
+  retrySession?: () => void
   signIn: () => void
 }
-export function FeedbackScope({ children, english, session, checking, signIn }: Props) {
+export function FeedbackScope({ children, english, session, checking, retrySession, signIn }: Props) {
   const [draft, setDraft] = useState<Draft>()
   const current =
     session && draft && draft.owner === session.player.id && draft.tag === session.sessionTag
-  const suspended = checking && !session
+  const suspended = (checking || !!retrySession) && !session
   const card = draft?.card
+  useEffect(() => {
+    if (!draft || !retrySession) return
+    const reconnect = () => {
+      if (!document.hidden) retrySession()
+    }
+    const timer = window.setTimeout(reconnect, 5000)
+    window.addEventListener('online', reconnect)
+    document.addEventListener('visibilitychange', reconnect)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', reconnect)
+      document.removeEventListener('visibilitychange', reconnect)
+    }
+  }, [draft, retrySession])
   useEffect(() => {
     if (!draft) return
     if (!current && !suspended) {

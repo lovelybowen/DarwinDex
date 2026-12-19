@@ -28,16 +28,18 @@ export function PlayerAuth({
     english: boolean
     session?: components['schemas']['PlayerSession']
     checking: boolean
+    retrySession?: () => void
     signIn: () => void
   }>
   children: (access: PlayerAccess) => ReactNode
 }) {
-  const { session, checking, unavailable, expire } = usePlayerSession()
+  const { session, checking, unavailable, expire, retry } = usePlayerSession()
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
   const busy = checking || signingOut
   useEffect(() => {
     if (unavailable) setError('unavailable')
+    else setError((current) => (current === 'unavailable' ? '' : current))
   }, [unavailable])
 
   const signIn = useCallback(() => {
@@ -66,7 +68,13 @@ export function PlayerAuth({
   }
 
   return (
-    <Scope english={english} session={session} checking={checking} signIn={signIn}>
+    <Scope
+      english={english}
+      session={session}
+      checking={checking}
+      retrySession={unavailable ? retry : undefined}
+      signIn={signIn}
+    >
       {!session ? (
         <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
       ) : (
