@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Decision } from '../../../../apps/h5/app/collection-client'
+import type { components } from '@darwindex/contracts/player'
 import { mock } from '../../../fixtures/camera'
 import { pendingCard } from '../../../helpers/camera'
 import { whileHeld } from '../../../helpers/concurrency'
@@ -30,7 +30,7 @@ for (const disconnect of [false, true])
               receipt: null,
               expiresAt: '2026-12-15T12:30:00Z',
               discardedAt: '2026-12-15T12:29:10Z',
-            } satisfies Decision,
+            } satisfies components['schemas']['CardDecision'],
           })
         })
         await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
@@ -134,7 +134,7 @@ test('discard waits for explicit confirmation, recovers a lost reply and returns
           original: false,
           discardedAt: '2026-12-15T12:29:10Z',
           expiresAt: '2026-12-15T12:30:00Z',
-        } satisfies Decision,
+        } satisfies components['schemas']['CardDecision'],
       })
     })
     await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
@@ -179,7 +179,7 @@ test('collection at expiry closes a stale discard prompt without deleting the ca
           collectedSpecies: 1,
           openSpecies: 1,
         },
-      } satisfies Decision,
+      } satisfies components['schemas']['CardDecision'],
     }),
   )
   await page.getByRole('button', { name: 'DISCARD', exact: true }).click()
