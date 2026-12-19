@@ -22,7 +22,6 @@ export function Editor({
   const { busy, change, latest, categories, saveDraft, message } = editing
   const { content, version } = editing.draft!
   const { language, setLanguage, more, setMore } = editing
-  const [requested, setRequested] = useState(false)
   const [art, setArt] = useState(false)
   const [sources, setSources] = useState(false)
   const { selected, candidate } = editing.assets!
@@ -134,21 +133,9 @@ export function Editor({
     )
   }
   const props = { record, editing, t, name }
-  if (sources)
-    return (
-      <Range key={editing.assets!.version} {...props} back={() => navigate(() => setSources(false))} />
-    )
+  if (sources) return <Range {...props} back={() => navigate(() => setSources(false))} />
   if (art)
-    return (
-      <Artwork
-        key={editing.assets!.version}
-        {...props}
-        requested={requested}
-        setRequested={setRequested}
-        openSources={openSources}
-        back={() => navigate(() => setArt(false))}
-      />
-    )
+    return <Artwork {...props} openSources={openSources} back={() => navigate(() => setArt(false))} />
   return (
     <>
       <form

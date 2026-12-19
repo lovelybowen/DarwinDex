@@ -77,6 +77,26 @@ export function Range({ t, record, editing, name, back }: AssetProps) {
             </div>
           </div>
           {message}
+          {status === 'conflict' && (
+            <div className={css.plate} role="alert">
+              {t(
+                'Sources changed. Check the latest record before saving again.',
+                '出处已更新，请核对最新记录后再保存。',
+              )}
+              {distribution ? (
+                <>
+                  {Object.entries(distribution.record).map(([key, value]) => (
+                    <div key={key}>
+                      {labels(t)[key as keyof RecordFields]} · {value}
+                    </div>
+                  ))}
+                  <small>SHA-256 · {distribution.digest}</small>
+                </>
+              ) : (
+                t('No range selected.', '暂无分布。')
+              )}
+            </div>
+          )}
           {invalid && <p role="alert">{t('Check file size and format.', '请核对文件大小和格式。')}</p>}
           <div className={css.columns}>
             <section>
@@ -106,7 +126,7 @@ export function Range({ t, record, editing, name, back }: AssetProps) {
               {field('attribution')}
               {field('processing')}
               <label className={css.plainToggle}>
-                <input type="checkbox" required />
+                <input key={version} type="checkbox" required />
                 {t(
                   'Source, rights and precision verified. No private locations.',
                   '已核对出处、许可和精度，未使用私人地点。',

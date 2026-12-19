@@ -37,22 +37,20 @@ export function Artwork({
   name,
   back,
   openSources,
-  requested,
-  setRequested,
-}: AssetProps & { openSources: () => void; requested: boolean; setRequested: (val: boolean) => void }) {
+}: AssetProps & { openSources: () => void }) {
   const { busy, updateAssets, message } = editing
   const { candidate, selected, history, version, status } = editing.assets!
   const id = record.speciesId
-  const [prompt, setModal] = useState<'upload' | 'draw' | 'replace'>()
-  const modal = requested ? 'requested' : prompt
+  const [modal, setModal] = useState<'upload' | 'draw' | 'replace' | 'requested'>()
   const [request, setRequest] = useState<Draw>()
   const [files, setFiles] = useState<{ illustration?: File; silhouette?: File }>({})
   const [invalid, setInvalid] = useState(false)
-  const [checks, setChecks] = useState<number[]>([])
+  const [approval, setApproval] = useState<{ version: number; checks: number[] }>()
+  const checks = approval?.version === version ? approval.checks : []
+  const missing = selected && (!selected.illustration || !selected.silhouette)
   const [rights, setRights] = useState('')
   const close = () => {
     if (!busy) {
-      setRequested(false)
       setModal(undefined)
       setInvalid(false)
       setFiles({})
@@ -68,7 +66,11 @@ export function Artwork({
     t('Matches the approved species', '与核准物种一致'),
   ]
   const canUse =
-    candidate?.illustration && candidate.silhouette && checks.length === labels.length && rights.trim()
+    !missing &&
+    candidate?.illustration &&
+    candidate.silhouette &&
+    checks.length === labels.length &&
+    rights.trim()
   const current = t('Current selection', '当前选择')
   const proposed = t('Candidate', '候选素材')
   const shown = candidate ?? selected
@@ -111,6 +113,14 @@ export function Artwork({
         </div>
       </div>
       {!modal && message}
+      {missing && (
+        <p role="alert">
+          {t(
+            'Current artwork unavailable. Refresh before replacing files.',
+            '无法读取当前素材，请刷新后再替换。',
+          )}
+        </p>
+      )}
       {status === 'conflict' && (
         <p role="alert">
           {t('Artwork changed. Review the latest selection.', '素材已变更，请核对最新选择。')}
@@ -174,7 +184,7 @@ export function Artwork({
             </div>
             <div className={css.actions}>
               <button onClick={draw}>{start}</button>
-              {!!history.length && (
+              {(!!history.length || !!selected || !!candidate) && (
                 <button onClick={() => updateAssets(id)}>{t('Refresh', '刷新')}</button>
               )}
             </div>
@@ -214,7 +224,10 @@ export function Artwork({
                     disabled={!candidate}
                     checked={checks.includes(i)}
                     onChange={(e) =>
-                      setChecks(e.target.checked ? [...checks, i] : checks.filter((x) => x !== i))
+                      setApproval({
+                        version,
+                        checks: e.target.checked ? [...checks, i] : checks.filter((x) => x !== i),
+                      })
                     }
                   />
                   {label}
@@ -273,6 +286,13 @@ export function Artwork({
                   '发布前请核对授权与小尺寸剪影。绘图可能产生费用。',
                 )}
               </div>
+              {status === 'conflict' && (
+                <div role="alert" className={css.actions}>
+                  {t('Review the latest files before resubmitting.', '请核对最新图片后重新提交。')}
+                  <Picture label={proposed} value={shown?.illustration} size={64} />
+                  <Picture label={proposed} value={shown?.silhouette} size={48} />
+                </div>
+              )}
               {invalid && <p role="alert">{failure}</p>}
             </>
           )}
@@ -330,10 +350,14 @@ export function Artwork({
               <button
                 className={primary}
                 onClick={() =>
-                  updateAssets(id, request, () => {
-                    setModal(undefined)
-                    setRequested(true)
-                  })
+                  updateAssets(
+                    id,
+                    request,
+                    () => {
+                      setModal('requested')
+                    },
+                    close,
+                  )
                 }
               >
                 {t('Start drawing', '开始绘图')}
@@ -354,6 +378,7 @@ export function Artwork({
                       matches: true,
                     },
                     back,
+                    close,
                   )
                 }
               >

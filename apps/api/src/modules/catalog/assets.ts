@@ -115,7 +115,11 @@ export function registerAssets(
     if (state.version !== version) return respond(c, { ...state, status: 'conflict' })
     const invalid = () => c.json({ code: 'invalid_request' } as const, 400)
     if (action === 'select') {
-      if (state.candidate && (!state.candidate.illustration || !state.candidate.silhouette))
+      if (
+        [state.candidate, state.selected].some(
+          (pair) => pair && (!pair.illustration || !pair.silhouette),
+        )
+      )
         return respond(c, { ...state, status: 'conflict' })
       return respond(c, await execute(c, id, change))
     }

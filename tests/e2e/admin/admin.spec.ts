@@ -330,9 +330,71 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await button('Keep current').click()
     await expect(page.getByText('Review required')).toBeVisible()
     await button('Use selected files').click()
+    const concurrentEdit = async (version: number) => {
+      const response = await page.request.post(
+        process.env.NEXT_PUBLIC_API_URL + '/v1/admin/drafts/' + id + '/assets',
+        {
+          headers: { Origin: 'http://127.0.0.1:3048' },
+          data: { action: 'hide', version },
+        },
+      )
+      expect(response.status()).toBe(200)
+    }
+    await concurrentEdit(1)
+    await button('Replace draft files').click()
+    await expect(page.getByText('Artwork changed. Review the latest selection.')).toBeVisible()
+    await expect(page.getByLabel('Credit and usage rights')).toHaveValue('Original local fixture')
+    await expect(button('Use selected files')).toBeDisabled()
+    for (const box of await page.getByRole('checkbox').all()) await box.check()
+    await button('Use selected files').click()
     await button('Replace draft files').click()
     await expect(page.getByLabel('Introduction')).toHaveValue('Unsaved introduction')
     await expect(page.getByRole('img', { name: 'Current' })).toBeVisible()
+    await button('Sources & range').click()
+    await button('Attach GeoJSON').click()
+    const file = page.locator('input[type=file]')
+    const source = { en: 'Synthetic', zh: '示例' }
+    const geojson = JSON.stringify({
+      type: 'Feature',
+      properties: { source, precision: source },
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: [
+          [
+            [
+              [0, 0],
+              [0, 2],
+              [2, 0],
+              [0, 0],
+            ],
+          ],
+        ],
+      },
+    })
+    await file.setInputFiles({
+      name: 'sample.geojson',
+      mimeType: 'application/geo+json',
+      buffer: Buffer.from(geojson),
+    })
+    for (const [field, value] of Object.entries({
+      'Original URL': 'https://example.test',
+      'Source version': 'test',
+      'Retrieved · UTC': '2026-12-19',
+      License: 'CC0',
+      Attribution: 'Example',
+      Processing: 'No edits',
+    }))
+      await page.getByLabel(field, { exact: true }).fill(value)
+    await page.getByRole('checkbox').check()
+    await concurrentEdit(3)
+    await button('Save source').click()
+    await expect(page.getByRole('alert')).toContainText('Sources changed')
+    await expect(file).toHaveValue(/sample.geojson$/)
+    await expect(page.getByLabel('Attribution', { exact: true })).toHaveValue('Example')
+    await expect(page.getByRole('checkbox')).not.toBeChecked()
+    await page.getByRole('checkbox').check()
+    await button('Save source').click()
+    await expect(button('Inspect current GeoJSON')).toBeVisible()
     expect(bills()).toBe('1')
   } finally {
     localSql(

@@ -48,7 +48,8 @@ begin
     select * into job from public.catalog_drawings where editor=actor and request_id=(changes->>'requestId')::uuid;
     if found then
       if job.species_id<>target or job.version<>(changes->>'version')::int then outcome := 'conflict';
-      elsif job.status='budget' then outcome := 'budget'; end if;
+      elsif job.status='budget' then outcome := 'budget';
+      elsif job.status in ('failed','superseded') then outcome := 'conflict'; end if;
     elsif snapshot.version<>(changes->>'version')::int then
       outcome := 'conflict';
     else

@@ -5,7 +5,7 @@
   "apps/admin/app/_features/budgets/usage.tsx": { "FieldPixel": {"警": 2, "阈": 2, "值": 2, "—": 2, "占": 1, "笔": 1, "足": 2, "绕": 1, "充": 1, "整": 1, "构": 1, "估": 1, "付": 2, "耗": 1, "模": 3, "型": 3, "金": 1} },
   "apps/admin/app/_features/catalog/range.tsx": { "FieldPixel": {"添": 1, "填": 1, "写": 1, "英": 1, "精": 2, "署": 2, "字": 1, "推": 1, "界": 1, "工": 1, "材": 1} },
   "apps/admin/app/_features/catalog/editor.tsx": { "FieldPixel": {"材": 2} },
-  "apps/admin/app/_features/catalog/artwork.tsx": { "FieldPixel": {"尺": 4, "寸": 4, "晰": 1, "辨": 1, "致": 1, "材": 11, "超": 1, "替": 4, "立": 2, "足": 2, "刷": 1, "姿": 1, "尾": 1, "巴": 1, "事": 1, "署": 1, "产": 1, "值": 1} },
+  "apps/admin/app/_features/catalog/artwork.tsx": { "FieldPixel": {"尺": 4, "寸": 4, "晰": 1, "辨": 1, "致": 1, "材": 12, "超": 1, "刷": 2, "替": 5, "立": 2, "足": 2, "姿": 1, "尾": 1, "巴": 1, "事": 1, "署": 1, "产": 1, "值": 1} },
   "apps/admin/app/page.tsx": {
     "FieldPixel": { "▾": 1, "切": 1, "工": 2, "英": 1, "话": 1 },
     "Press Start 2P": { "▾": 1 },

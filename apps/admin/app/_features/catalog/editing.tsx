@@ -99,7 +99,7 @@ export function useEditing(t: Translate, recheck: () => void) {
       show()
     })
   }
-  function updateAssets(id: string, change?: Change | Draw, done?: () => void) {
+  function updateAssets(id: string, change?: Change | Draw, done?: () => void, conflict?: () => void) {
     void request(async (signal) => {
       const params = { path: { id } }
       const path = '/v1/admin/drafts/{id}/assets'
@@ -117,8 +117,10 @@ export function useEditing(t: Translate, recheck: () => void) {
         setAssets(data)
         if (change && change.action !== 'draw') setNotice('saved')
         done?.()
-      } else if (error && 'history' in error) setAssets(error)
-      else failed(response.response.status)
+      } else if (error && 'history' in error) {
+        setAssets(error)
+        if (error.status === 'conflict') conflict?.()
+      } else failed(response.response.status)
     })
   }
   function saveDraft(id: string) {

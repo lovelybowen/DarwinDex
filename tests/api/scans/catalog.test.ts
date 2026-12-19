@@ -88,13 +88,15 @@ update public.catalog_policy set daily_limit_micros=:'prior'`,
   assert.equal(saved.selected?.illustration, result.candidate?.illustration)
   assert.deepEqual(await read(draw, 'draw'), saved)
   assert.equal((await request({ ...select, version: 4 })).status, 409)
+  const failure = { version: 5, requestId: randomUUID() }
   const key = process.env.CATALOG_R2_WRITE_SECRET!
   try {
     delete process.env.CATALOG_R2_WRITE_SECRET
-    assert.equal((await request({ version: 5, requestId: randomUUID() }, 'draw')).status, 503)
+    assert.equal((await request(failure, 'draw')).status, 503)
   } finally {
     process.env.CATALOG_R2_WRITE_SECRET = key
   }
+  assert.equal((await request(failure, 'draw')).status, 409)
   const failed = await read()
   assert.equal(failed.history[0]?.status, 'failed')
   assert.deepEqual(failed.selected, saved.selected)
@@ -138,6 +140,20 @@ update public.catalog_policy set daily_limit_micros=:'prior'`,
   })
   assert.equal((await read()).distribution?.geojson, null)
   assert.equal((await read({ action: 'hide', version: 6 })).distribution, null)
+  assert.deepEqual((await read()).selected, saved.selected)
+  const complete = await read({ action: 'upload', version: 7, illustration: png, silhouette: png })
+  assert.ok(complete.candidate?.illustration)
+  const current = sql(
+    "select selected->>'illustration' from public.catalog_asset_revisions where species_id=:'id' order by version desc limit 1",
+  )
+  const url = catalogBucket + '/artwork/' + current + '.png'
+  const original = await (await seedStorage.fetch(url)).arrayBuffer()
+  try {
+    assert.ok((await seedStorage.fetch(url, { method: 'DELETE' })).ok)
+    assert.equal((await request({ ...select, version: 8 })).status, 409)
+  } finally {
+    assert.ok((await seedStorage.fetch(url, { method: 'PUT', body: new Uint8Array(original) })).ok)
+  }
   assert.deepEqual((await read()).selected, saved.selected)
   assert.equal(calls(), '2|100000')
   assert.equal(
