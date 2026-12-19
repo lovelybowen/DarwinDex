@@ -23,6 +23,9 @@ if (report) {
   options.push('--test-reporter=tap', '--test-reporter-destination=stdout',
     '--test-reporter=./ci/node-cases.mjs', '--test-reporter-destination=' + report)
 }
-const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...files], { stdio: 'inherit' })
+const result = spawnSync(process.execPath, [...options, ...process.argv.slice(2), ...files], {
+  stdio: 'inherit',
+  env: { ...process.env, CONTROLLED_DRAW_MS: '1' },
+})
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1

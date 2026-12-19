@@ -1,5 +1,7 @@
 # ADR 0018 · 按变更影响和风险分配验证职责
 
+[ADR 0019](0019-parallel-review.md) 更新普通单 PR 的验证和评审时机、测试取舍与迁移顺序。
+
 **2026-12-18 · 已批准分项实施。** 目标是缩短领取 Issue 至验收关单的时间，减少重复运行，同时保留每项业务风险的有效验证。[专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238) 已交付计时、必跑计划和只读对照。V3 仅调整推送前本地分工。远端范围不缩小。具体执行见[现行验证指南](../engineering/pr-verification.md)。各项改动按[实施与验收清单](../engineering/verification-rollout.md)分别取证。
 
 ## 为什么要改

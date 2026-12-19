@@ -1,5 +1,7 @@
 # 验证策略实施与验收清单
 
+以下为 #238 实施快照。后续变更见 [ADR 0019](../adr/0019-parallel-review.md)。
+
 [专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238) 按 [ADR 0018](../adr/0018-verification-strategy.md#生效范围) 分阶段验证。现行规则见 [PR 验证指南](pr-verification.md)，交付数据和未达目标见 [V7](#v7)。功能与架构开发继续暂停。V 编号标识实施阶段，任务号见[验收追踪](darwindex-1.0-acceptance.md#efficiency)。
 
 ## 实施状态

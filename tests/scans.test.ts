@@ -36,19 +36,16 @@ function player(existingId?: string, api = app) {
   const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
     .update('player-login:' + token)
     .digest('hex')
-  if (!existingId)
-    localSql(
-      `
-    insert into auth.users(id,email,email_confirmed_at) values (:'id',:'email',now());
-    insert into public.player_admissions values (:'email');
-    insert into public.players(id,identity_id,nickname,time_zone) values (:'id',:'id','Scout','Asia/Tokyo');
-  `,
-      { id, email },
-    )
-  localSql("insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id')", {
-    id,
-    hash,
-  })
+  const createPlayer = existingId
+    ? ''
+    : `insert into auth.users(id,email,email_confirmed_at) values (:'id',:'email',now());
+       insert into public.player_admissions values (:'email');
+       insert into public.players(id,identity_id,nickname,time_zone) values (:'id',:'id','Scout','Asia/Tokyo');`
+  localSql(
+    `${createPlayer}
+     insert into public.player_sessions(token_hash,player_id) values (:'hash',:'id')`,
+    { id, email, hash },
+  )
   const request = (path: string, body?: object, expectedPlayer = id) =>
     api.request('/v1/player/' + path, {
       method: body ? (path === 'profile' ? 'PATCH' : 'POST') : 'GET',

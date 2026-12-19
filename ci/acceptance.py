@@ -44,6 +44,9 @@ def project_body(pr):
 
 
 def check_review(pr, issue, sha):
+    branch = pr["head"]["ref"]
+    if branch.startswith("parallel/"):
+        require(branch.startswith(f"parallel/{issue}-"), "Parallel branch must match the reviewed issue")
     require(sha == pr["head"]["sha"], "Review does not match the PR head")
     require(re.findall(r"#([0-9]+)", pr["title"]) == [issue]
             and re.search(rf"(?:^|[\s(（])#{issue}(?!\w)", pr["title"]),
@@ -162,6 +165,17 @@ def preflight(pr, *, changes=None):
     require("base" not in (changes or {}),
             "Base branch changed. Close and reopen this PR or push a new commit to verify against master.")
     body = pr.get("body") or ""
+    if pr["head"]["ref"].startswith("parallel/"):
+        body = project_body(pr)
+        require(not pr.get("stack") and delivery.PART not in body and delivery.LIST not in body,
+                "Parallel review requires a single PR")
+        if START not in body and END not in body:
+            reviewed = re.match(r"<!-- darwindex-reviewed #([1-9][0-9]*) ([a-f0-9]{40}) -->$", body, re.M)
+            require(reviewed and body.count("<!-- darwindex-reviewed") == 1,
+                    "Waiting for independent review of this head")
+            check_review(pr, *reviewed.groups())
+        else:
+            require("<!-- darwindex-reviewed" not in body, "Keep only the acceptance record")
     if delivery.PART in body:
         issue = part_issue(pr)
         entries = registered(issue)
