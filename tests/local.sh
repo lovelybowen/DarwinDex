@@ -42,6 +42,7 @@ export R2_BUCKET_URL=http://127.0.0.1:${ports}3/observations
 export R2_ACCESS_KEY_ID=private-local R2_SECRET_ACCESS_KEY=private-local-darwindex
 export CATALOG_R2_BUCKET_URL=http://127.0.0.1:${ports}3/catalog
 export CATALOG_R2_ACCESS_KEY_ID=catalog-local CATALOG_R2_SECRET_ACCESS_KEY=catalog-local-darwindex
+export CATALOG_R2_WRITE_KEY_ID=writer-local CATALOG_R2_WRITE_SECRET=writer-local-darwindex
 export NEXT_TELEMETRY_DISABLED=1
 export CONTROLLED_SPECIES='Felis catus'
 export WORKFLOW_LOCAL_BASE_URL=$NEXT_PUBLIC_API_URL NITRO_HOST=127.0.0.1

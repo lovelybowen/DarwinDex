@@ -1,3 +1,4 @@
+import { registerAssets } from './assets.js'
 import { getCookie } from 'hono/cookie'
 import type { Context } from 'hono'
 import type { apiRouter } from '../../middleware/router.js'
@@ -19,6 +20,7 @@ export function registerEditing(
   digest: (token: string) => string,
 ) {
   const session = (c: Context) => digest(getCookie(c, 'admin') ?? '')
+  registerAssets(app, db, session)
   const unauthorized = (c: Context) => c.json({ code: 'unauthorized' } as const, 401)
   async function categories(c: Context, settings?: Json, target?: string) {
     const { data } = await db

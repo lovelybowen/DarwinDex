@@ -11,6 +11,12 @@ test('private and catalog identities only access their own objects, catalog is r
     accessKeyId: process.env.CATALOG_R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.CATALOG_R2_SECRET_ACCESS_KEY!,
   })
+  const writer = new AwsClient({
+    service: 's3',
+    region: 'auto',
+    accessKeyId: process.env.CATALOG_R2_WRITE_KEY_ID!,
+    secretAccessKey: process.env.CATALOG_R2_WRITE_SECRET!,
+  })
   const key = '/ranges/' + randomUUID()
   const photo = bucket + key
   const range = catalogBucket + key
@@ -20,11 +26,21 @@ test('private and catalog identities only access their own objects, catalog is r
     })
   }
   assert.ok((await storage.fetch(photo, { method: 'PUT', body: 'private' })).ok)
-  assert.ok((await seedStorage.fetch(range, { method: 'PUT', body: 'public' })).ok)
-  for (const [client, url] of [[storage, range], [catalog, photo], [catalog, range]] as const) {
+  assert.ok((await writer.fetch(range, { method: 'PUT', body: 'public' })).ok)
+  for (const [client, url] of [
+    [writer, photo],
+    [writer, range],
+    [storage, range],
+    [catalog, photo],
+    [catalog, range],
+  ] as const) {
     for (const method of ['GET', 'PUT', 'DELETE']) {
+      if (client === writer && url === range && method === 'PUT') continue
       if (client === catalog && url === range && method === 'GET') continue
-      const response = await client.fetch(url, { method, body: method === 'PUT' ? 'overwrite' : undefined })
+      const response = await client.fetch(url, {
+        method,
+        body: method === 'PUT' ? 'overwrite' : undefined,
+      })
       assert.equal(response.status, 403, method + ' ' + url)
       assert.match(await response.text(), /AccessDenied/)
     }

@@ -33,6 +33,9 @@ import {
   updateCategory,
   readDraft,
   updateDraft,
+  readAssets,
+  changeAssets,
+  drawAssets,
   readBudgets,
   changeBudget,
 } from './admin.js'
@@ -103,6 +106,9 @@ for (const route of [
   updateCategory,
   readDraft,
   updateDraft,
+  readAssets,
+  changeAssets,
+  drawAssets,
   readBudgets,
   changeBudget,
 ])

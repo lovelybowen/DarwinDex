@@ -149,6 +149,10 @@ stateDiagram-v2
 
 身份匹配依次核对可信来源编号、规范学名和核准同物异名，不能只凭俗名或模糊相似度发卡。优先核对 Catalogue of Life 和 GBIF，与 iNaturalist 交叉验证。不同来源分别记录分类清单、编号、原址、版本、日期、许可、署名与加工说明。外部来源发生变化时须人工复核。分布数据在后台加工为版本化 GeoJSON，保存到 R2，注明来源、预测性质和精度限制。
 
+A115、A116 通过管理契约的 `drafts/{id}/assets` 管理独立的[素材版本](../../supabase/migrations/20261219008600_catalog_assets.sql)。目录桶写入凭据 `CATALOG_R2_WRITE_KEY_ID`、`CATALOG_R2_WRITE_SECRET` 仅授予该桶 PutObject。PNG 去掉元数据后按内容摘要写入 `artwork/{摘要}.png`。分布单独记录原址、版本、日期、许可、署名和加工说明。只有审核人确认来源、权利和精度后才能附加图层。隐藏分布保留历史版本。
+
+只有 `drafts/{id}/draw` 按管理员和请求编号去重并预留制作费。受控绘图回执独立核销，迟到结果遇到更新的素材版本时放弃候选。上传和绘图只准备候选。人工采纳检查版本和审核项，保留已发布版本及玩家个体插画。真实绘图渠道待验证，当前仅开放[本地模拟](local-development.md)。
+
 [个体卡地图](../product/screens-1.0.md#h122)从当前发布的 `card_profile.rangeDigest` 读取 SHA-256，从独立目录桶按 `ranges/{摘要}.geojson` 取不超过 512 KiB 的概览。使用[玩家契约](../../packages/contracts/scans.ts)中的 `SpeciesRange`，单个 Feature 的 MultiPolygon 按经度、纬度排列，跨日期变更线处拆分。双语 `source` 标来源，`precision` 说明精度与预测性质。服务端单独配置目录桶 `CATALOG_R2_BUCKET_URL` 和只读凭据 `CATALOG_R2_ACCESS_KEY_ID`、`CATALOG_R2_SECRET_ACCESS_KEY`。未配置、读取或核验失败时省略分布，不回退到私人资产桶。H5 仅在本机用[概览底图与地区轮廓](../../apps/h5/public/map-sources.txt)匹配发现点所在国家或地区，边界为近似值，无匹配时保留标记并提示缺少地名。
 
 **后续版本只检查兼容性。** [2.0](../product/darwindex-2.0-prd.md) 的个人地图读取已入鉴有效卡的私人地点，周挑战看入鉴时开放状态与分类，长期成就保留首次发现分类。[3.0](../product/darwindex-3.0-prd.md#settlement) 的好友动态只采用符合条件的手动入鉴，排行榜看有效持有量，Safari 分开判断首次接收与入鉴时刻。1.0 不提前交付这些功能。

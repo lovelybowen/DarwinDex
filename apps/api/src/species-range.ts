@@ -14,15 +14,22 @@ function validRing(ring: number[][]) {
   return twiceArea !== 0 && ring[0]![0] === ring.at(-1)![0] && ring[0]![1] === ring.at(-1)![1]
 }
 
+export function parseRange(text: string) {
+  try {
+    const feature = SpeciesRange.parse(JSON.parse(text))
+    const { source, precision } = feature.properties
+    if ([source.en, source.zh, precision.en, precision.zh].some((text) => !text.trim())) return
+    if (feature.geometry.coordinates.every((polygon) => polygon.every(validRing))) return feature
+  } catch {
+    return
+  }
+}
+
 export async function publishedRange(digest: unknown) {
   if (typeof digest !== 'string') return
   try {
     const bytes = await readCatalogRange(digest)
-    if (!bytes) return
-    const feature = SpeciesRange.parse(JSON.parse(new TextDecoder().decode(bytes)))
-    const { source, precision } = feature.properties
-    if ([source.en, source.zh, precision.en, precision.zh].some((text) => !text.trim())) return
-    if (feature.geometry.coordinates.every((polygon) => polygon.every(validRing))) return feature
+    if (bytes) return parseRange(new TextDecoder().decode(bytes))
   } catch {
     return
   }

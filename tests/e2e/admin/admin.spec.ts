@@ -283,3 +283,130 @@ test('budget changes require confirmation, survive failure and recover a lost re
     ),
   ).toBe('1')
 })
+
+test('artwork review preserves manual edits and only explicit drawing spends catalog budget', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  const id = randomUUID()
+  const prior = localSql('select daily_limit_micros from public.catalog_policy')
+  localSql(
+    `insert into public.admin_grants(email) values(:'email');
+    insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,zh,en,collecting,rarity)
+    values(:'id',gen_random_uuid(),array[:'id'],'Fixture artwork','家猫','Cat',false,'rare');
+    update public.catalog_policy set daily_limit_micros=10000000`,
+    { email, id },
+  )
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const bills = () =>
+    localSql(
+      "select count(*) from public.catalog_calls c join public.catalog_drawings d on c.task=d.id where species_id=:'id'",
+      { id },
+    )
+  try {
+    await page.goto('/')
+    await page.getByLabel('Administrator email').fill(email)
+    await button('Send code').click()
+    await expect(page.getByLabel('Email code')).toBeVisible()
+    await page.getByLabel('Email code').fill(await adminCode(email))
+    await page.getByLabel('Email code').press('Enter')
+    await button('Species').click()
+    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await page.getByLabel('Introduction').fill('Unsaved introduction')
+    await button('Manage artwork').click()
+    await button('Upload files').click()
+    await button('Review drawing request').click()
+    await button('Cancel').click()
+    expect(bills()).toBe('0')
+    await button('Review a new request').click()
+    await button('Start drawing').click()
+    await button('Close').click()
+    await expect(button('Use selected files')).toBeDisabled()
+    await expect(page.getByRole('img', { name: 'Silhouette 24' })).toHaveAttribute('width', '24')
+    for (const box of await page.getByRole('checkbox').all()) await box.check()
+    await page.getByLabel('Credit and usage rights').fill('Original local fixture')
+    await button('Use selected files').click()
+    await button('Keep current').click()
+    await expect(page.getByText('Review required')).toBeVisible()
+    await button('Use selected files').click()
+    const concurrentEdit = async (version: number) => {
+      const response = await page.request.post(
+        process.env.NEXT_PUBLIC_API_URL + '/v1/admin/drafts/' + id + '/assets',
+        {
+          headers: { Origin: 'http://127.0.0.1:3048' },
+          data: { action: 'hide', version },
+        },
+      )
+      expect(response.status()).toBe(200)
+    }
+    await concurrentEdit(1)
+    await button('Replace draft files').click()
+    await expect(page.getByText('Artwork changed. Review the latest selection.')).toBeVisible()
+    await button('Review source records').click()
+    await button('Back').click()
+    await expect(page.getByLabel('Credit and usage rights')).toHaveValue('Original local fixture')
+    await expect(button('Use selected files')).toBeDisabled()
+    for (const box of await page.getByRole('checkbox').all()) await box.check()
+    await button('Use selected files').click()
+    await button('Replace draft files').click()
+    await expect(page.getByLabel('Introduction')).toHaveValue('Unsaved introduction')
+    await expect(page.getByRole('img', { name: 'Current' })).toBeVisible()
+    await button('Sources & range').click()
+    await button('Attach GeoJSON').click()
+    const file = page.locator('input[type=file]')
+    const source = { en: 'Synthetic', zh: '示例' }
+    const geojson = JSON.stringify({
+      type: 'Feature',
+      properties: { source, precision: source },
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: [
+          [
+            [
+              [0, 0],
+              [0, 2],
+              [2, 0],
+              [0, 0],
+            ],
+          ],
+        ],
+      },
+    })
+    await file.setInputFiles({
+      name: 'sample.geojson',
+      mimeType: 'application/geo+json',
+      buffer: Buffer.from(geojson),
+    })
+    for (const [field, value] of Object.entries({
+      'Original URL': 'https://example.test',
+      'Source version': 'test',
+      'Retrieved · UTC': '2026-12-19',
+      License: 'CC0',
+      Attribution: 'Example',
+      Processing: 'No edits',
+    }))
+      await page.getByLabel(field, { exact: true }).fill(value)
+    await page.getByRole('checkbox').check()
+    await concurrentEdit(3)
+    await button('Save source').click()
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Sources changed')
+    await expect(file).toHaveValue(/sample.geojson$/)
+    await expect(page.getByLabel('Attribution', { exact: true })).toHaveValue('Example')
+    await expect(page.getByRole('checkbox')).not.toBeChecked()
+    await page.getByRole('checkbox').check()
+    await button('Save source').click()
+    await expect(button('Inspect current GeoJSON')).toBeVisible()
+    expect(bills()).toBe('1')
+  } finally {
+    localSql(
+      `delete from public.catalog_calls where task in (select id from public.catalog_drawings where species_id=:'id');
+      delete from public.catalog_drawings where species_id=:'id';
+      delete from public.catalog_asset_revisions where species_id=:'id';
+      delete from public.published_scan_species where species_id=:'id';
+      delete from public.admin_grants where email=:'email';
+      update public.catalog_policy set daily_limit_micros=:'prior'`,
+      { email, id, prior },
+    )
+  }
+})

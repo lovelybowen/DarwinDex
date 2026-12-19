@@ -19,9 +19,18 @@ const cors = await seedStorage.fetch(bucket + '?cors', {
 })
 if (!cors.ok) throw new Error('Local CORS setup failed: ' + cors.status)
 
-async function configureUser(name: 'observations' | 'catalog', user: string, secretKey: string) {
-  const policy = 'local-' + name
-  const action = name === 'catalog' ? ['s3:GetObject'] : ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']
+async function configureUser(
+  name: 'observations' | 'catalog',
+  user: string,
+  secretKey: string,
+  write = false,
+) {
+  const policy = 'local-' + name + (write ? '-writer' : '')
+  const action = write
+    ? ['s3:PutObject']
+    : name === 'catalog'
+      ? ['s3:GetObject']
+      : ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']
   async function configure(path: string, body: object, method = 'PUT') {
     const url = new URL('/rustfs/admin/v3/' + path, bucket)
     const result = await seedStorage.fetch(url.href, {
@@ -40,8 +49,18 @@ async function configureUser(name: 'observations' | 'catalog', user: string, sec
 }
 
 await configureUser('observations', process.env.R2_ACCESS_KEY_ID!, process.env.R2_SECRET_ACCESS_KEY!)
-await configureUser('catalog', process.env.CATALOG_R2_ACCESS_KEY_ID!, process.env.CATALOG_R2_SECRET_ACCESS_KEY!)
+await configureUser(
+  'catalog',
+  process.env.CATALOG_R2_ACCESS_KEY_ID!,
+  process.env.CATALOG_R2_SECRET_ACCESS_KEY!,
+)
 
+await configureUser(
+  'catalog',
+  process.env.CATALOG_R2_WRITE_KEY_ID!,
+  process.env.CATALOG_R2_WRITE_SECRET!,
+  true,
+)
 const cat = JSON.parse(readFileSync('tests/fixtures/cat.json', 'utf8'))
 await admin.from('species').upsert(cat).throwOnError()
 const sample = await storage.fetch(bucket + '/fixtures/01D.png', {
