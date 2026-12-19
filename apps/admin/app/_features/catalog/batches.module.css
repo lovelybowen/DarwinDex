@@ -123,3 +123,31 @@
 .layout section > button {
   width: 100%;
 }
+.error[role='alert'] {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rows button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+}
+.rows summary {
+  position: relative;
+}
+.rows summary::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--tap-min);
+}
+.amount {
+  display: inline-block;
+  font-weight: normal;
+}
+
+.success {
+  color: var(--primary-top);
+  border-color: currentColor;
+}

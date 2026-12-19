@@ -3,6 +3,7 @@ create table public.catalog_batches (
   number bigint generated always as identity unique,
   editor uuid not null,
   submitted timestamptz not null default clock_timestamp(),
+  actions jsonb not null default '{}',
   names text[] not null
 );
 create index on public.catalog_batches(editor,number desc);
@@ -26,7 +27,14 @@ declare
 begin
   if public.read_admin_session(session_hash,entries is not null) is null then return null; end if;
   select grant_id into strict actor from public.admin_sessions where token_hash=session_hash;
+  if target is not null and entries is null then
+    select b.id into target from public.catalog_batches b
+      where b.editor=actor and (b.id=target or b.actions ? target::text);
+    if not found then return '[]'; end if;
+  end if;
   if entries is not null then
+    perform pg_advisory_xact_lock(hashtextextended(actor||':'||target,0));
+    if exists(select from public.catalog_batches where editor=actor and actions ? target::text) then return '"conflict"'; end if;
     insert into public.catalog_batches(id,editor,names) values(target,actor,entries) on conflict(id) do nothing;
     if found then
       insert into public.catalog_batch_rows(batch,line) select target,generate_subscripts(entries,1);
@@ -72,6 +80,9 @@ create function public.advance_catalog_batch(session_hash text,target uuid,posit
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   item public.catalog_batch_rows;
+  actor uuid;
+  operation text := retry->>'requestId';
+  prior public.catalog_batches;
   term text;
   identity_result jsonb;
   record_id text;
@@ -83,10 +94,19 @@ declare
   job uuid;
 begin
   if public.read_admin_session(session_hash,true) is null then return null; end if;
-  select b.names[position_in_batch] into term from public.catalog_batches b
+  select b.names[position_in_batch],b.editor into term,actor from public.catalog_batches b
     join public.admin_sessions s on b.editor=s.grant_id where s.token_hash=session_hash and b.id=target;
   if term is null then return '"missing"'; end if;
   select * into strict item from public.catalog_batch_rows where batch=target and line=position_in_batch for update;
+
+  if operation is not null then
+    perform pg_advisory_xact_lock(hashtextextended(actor||':'||operation,0));
+    select * into prior from public.catalog_batches where editor=actor and (id=operation::uuid or actions ? operation);
+    if found then
+      if prior.id=target and prior.actions->operation=retry then return '"unchanged"'; end if;
+      return '"conflict"';
+    end if;
+  end if;
 
   if item.state='generated' then
     if retry is null then return '"unchanged"'; end if;
@@ -114,6 +134,9 @@ begin
         state=case identity_result->>'status' when 'existing' then 'duplicate' when 'missing' then 'missing' else 'conflict' end,
         species=case when identity_result->>'status'='existing' then item.species end
         where batch=target and line=position_in_batch;
+      if operation is not null then
+        update public.catalog_batches set actions=actions||jsonb_build_object(operation,retry) where id=target;
+      end if;
       return '"checked"';
     end if;
     record_id := item.species->>'speciesId';
@@ -123,9 +146,15 @@ begin
     jsonb_build_object('requestId',gen_random_uuid(),'version',snapshot#>'{draft,version}','module',part),
     item.species->'source',settings);
   job := coalesce(generated->>'start',generated#>>'{receipt,id}')::uuid;
-  if job is null then raise exception 'Invalid batch source or generation'; end if;
+  if job is null then
+    if item.state='generated' then return '"conflict"'; end if;
+    raise exception 'Invalid batch source or generation';
+  end if;
   update public.catalog_batch_rows set state='generated',species=item.species,receipts=array_append(receipts,job)
     where batch=target and line=position_in_batch;
+  if operation is not null then
+    update public.catalog_batches set actions=actions||jsonb_build_object(operation,retry) where id=target;
+  end if;
   if generated ? 'start' then return generated; end if;
   return '"budget"';
 end $$;

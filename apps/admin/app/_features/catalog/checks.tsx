@@ -215,7 +215,7 @@ export function Match({
   result: Result
   query: string
   view: (record: Species) => void
-  enter: () => void
+  enter?: () => void
 }) {
   const { candidate, records, lookup, status } = result
   const conflict = conflicting(result)
@@ -281,7 +281,7 @@ export function Match({
               {t('Open existing record', '查看已有记录')}
             </button>
           )}
-          {!conflict && lookup !== 'invalid' && status === 'missing' && (
+          {enter && !conflict && lookup !== 'invalid' && status === 'missing' && (
             <button className={primary} onClick={enter}>
               {candidate ? t('Inspect source records', '核对出处') : t('Enter manually', '手动录入')}
             </button>

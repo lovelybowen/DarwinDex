@@ -79,7 +79,7 @@ export function registerBatches(
     if (!batches) return unauthorized(c)
     if (batches === 'conflict') return conflict(c)
     const batch = batches[0]
-    if (!batch) return missing(c)
+    if (!batch || batch.id !== id.toLowerCase()) return missing(c)
     if (names) void processRows(hash, batch)
     if (!action) return c.json(batch, 200)
     const row = batch.rows[action.line - 1]

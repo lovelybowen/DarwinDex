@@ -306,7 +306,8 @@ test('mixed draft batches recover original receipts and retry only the failed mo
     return app.request(path, { method, headers, body: JSON.stringify(body) })
   }
   const detail = async () => Batch.parse(await (await request(url + '/' + requestId)).json())
-  const retry = (body: object) => request(url + '/' + requestId + '/retry', body)
+  const retry = (body: object) =>
+    request(url + '/' + requestId + '/retry', { requestId: randomUUID(), ...body })
   const submit = () => request(url, { requestId, names })
   assert.equal((await app.request(url, { headers: { origin: headers.origin } })).status, 401)
   sql('update public.catalog_policy set daily_limit_micros=10000000')
@@ -360,11 +361,22 @@ test('mixed draft batches recover original receipts and retry only the failed mo
   const before = await suggestions()
   const content = { ...before.draft.content, trait: { en: 'Manual', zh: '人工' } }
   assert.equal((await request(draft, { version: 1, content }, 'PATCH')).status, 200)
-  const action = { line: 5, module: 'clues', receipt: partial.calls[0]!.id }
+  const action = { requestId: randomUUID(), line: 5, module: 'clues', receipt: partial.calls[0]!.id }
   assert.equal((await retry({ ...action, module: 'facts' })).status, 409)
   assert.equal((await retry({ ...action, module: 'all' })).status, 409)
   const results = await Promise.all([retry(action), retry(action)])
-  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 200])
+  assert.equal((await retry({ ...action, module: 'facts' })).status, 409)
+  const operation = async (id: string) =>
+    Batch.parse(
+      await (
+        await app.request('/v1/admin/operations/' + id, {
+          headers: { ...headers, accept: 'application/vnd.darwindex.batch+json' },
+        })
+      ).json(),
+    )
+  assert.equal((await operation(requestId)).id, requestId)
+  assert.equal((await operation(action.requestId)).rows[4]?.calls.length, 2)
   const after = await suggestions()
   assert.deepEqual(after.draft.content, content)
   assert.deepEqual(after.job?.suggestions.facts, before.job?.suggestions.facts)

@@ -749,7 +749,6 @@ export const publishRelease = createRoute({
 })
 const lookup = { ...releases, method: 'get' as const, request: { params: z.object({ id: requestId }) } }
 export const readRelease = createRoute({ ...lookup, path: '/v1/admin/releases/{id}' })
-export const readOperation = createRoute({ ...lookup, path: '/v1/admin/operations/{id}' })
 
 const rollback = z.strictObject({ base: assetVersion, target: z.number().int().positive() })
 export const previewRollback = createRoute({
@@ -987,9 +986,14 @@ export const Batch = z
 export const BatchHistory = z.strictObject({ batches: z.array(Batch), preset }).openapi('BatchHistory')
 export const BatchAction = z
   .union([
-    z.strictObject({ line, receipt: z.uuid(), module: generate.shape.module }),
-    z.strictObject({ line, draft }),
-    z.strictObject({ line }),
+    z.strictObject({
+      requestId: z.uuid().toLowerCase(),
+      line,
+      receipt: z.uuid(),
+      module: generate.shape.module,
+    }),
+    z.strictObject({ requestId: z.uuid().toLowerCase(), line, draft }),
+    z.strictObject({ requestId: z.uuid().toLowerCase(), line }),
   ])
   .openapi('BatchAction')
 const batchRoute = {
@@ -1035,4 +1039,16 @@ export const retryBatch = createRoute({
   method: 'post',
   path: '/v1/admin/batches/{id}/retry',
   request: { params: batchId, ...body(BatchAction) },
+})
+
+export const readOperation = createRoute({
+  ...lookup,
+  path: '/v1/admin/operations/{id}',
+  responses: {
+    ...lookup.responses,
+    200: {
+      description: 'Publication or draft batch receipt, selected by Accept',
+      content: { ...json(Publication), 'application/vnd.darwindex.batch+json': { schema: Batch } },
+    },
+  },
 })

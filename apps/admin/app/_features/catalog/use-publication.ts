@@ -66,7 +66,7 @@ export function usePublication(history: boolean, initial: string | undefined, re
       go({ kind: 'select' })
       return
     }
-    if (!data) return denied(response.status)
+    if (!data || 'rows' in data) return denied(response.status)
     const target = sessionStorage.getItem(pending)?.split(':')[1]
     display(target ? { ...data, target: Number(target) } : data)
   }

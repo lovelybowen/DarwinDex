@@ -510,13 +510,25 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await page
       .getByLabel('Scientific names')
       .fill('Erithacus rubecula\nErithacus rubecula\nMissing species')
+    let queued: object = {}
     await page.route('**/v1/admin/batches', async (route) => {
       if (route.request().method() !== 'POST') return route.continue()
-      await route.fetch()
+      queued = await (await route.fetch()).json()
       await route.abort()
     })
     await button('Start batch').click()
     await expect(button('Check again')).toBeVisible()
+    await page.route(
+      '**/v1/admin/operations/*',
+      async (route) => {
+        const response = await route.fetch()
+        expect(response.status()).toBe(200)
+        await route.fulfill({ json: queued })
+      },
+      { times: 1 },
+    )
+    await button('Check again').click()
+    await expect(button('Retry · Clues')).toBeVisible()
     await page.reload()
     await button('Species').click()
     await button('Batches').click()
@@ -528,6 +540,7 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await expect(page.getByText('gbif:990875', { exact: false }).first()).toBeVisible()
     await button('Back').click()
     await button('Inspect').click()
+    await button('Enter manually').click()
     await expect(page.getByLabel('Scientific name', { exact: true })).toHaveValue('Missing species')
     await button('Back').click()
     await page.route(
@@ -539,6 +552,10 @@ test('A114 restores an interrupted batch from history and retries just its faile
       { times: 1 },
     )
     await button('Retry · Clues').click()
+    await expect(button('Cancel')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await button('Retry · Clues').click()
+    await button('Retry Clues').click()
     await button('Check again').click()
     await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
     await page.getByText('Costs', { exact: true }).click()

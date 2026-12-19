@@ -1826,6 +1826,10 @@
           {
             "type": "object",
             "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              },
               "line": {
                 "type": "integer",
                 "minimum": 1,
@@ -1847,6 +1851,7 @@
               }
             },
             "required": [
+              "requestId",
               "line",
               "receipt",
               "module"
@@ -1856,6 +1861,10 @@
           {
             "type": "object",
             "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              },
               "line": {
                 "type": "integer",
                 "minimum": 1,
@@ -1866,6 +1875,7 @@
               }
             },
             "required": [
+              "requestId",
               "line",
               "draft"
             ],
@@ -1874,6 +1884,10 @@
           {
             "type": "object",
             "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              },
               "line": {
                 "type": "integer",
                 "minimum": 1,
@@ -1881,6 +1895,7 @@
               }
             },
             "required": [
+              "requestId",
               "line"
             ],
             "additionalProperties": false
@@ -8381,11 +8396,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Complete catalog and publication receipt",
+            "description": "Publication or draft batch receipt, selected by Accept",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Publication"
+                }
+              },
+              "application/vnd.darwindex.batch+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
                 }
               }
             }

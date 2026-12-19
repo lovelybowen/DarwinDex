@@ -365,6 +365,7 @@ export type Database = {
       };
       catalog_batches: {
         Row: {
+          actions: NonNullable<Json>;
           editor: string;
           id: string;
           names: string[];
@@ -373,6 +374,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          actions?: NonNullable<Json>;
           editor: string;
           id: string;
           names: string[];
@@ -380,6 +382,7 @@ export type Database = {
           submitted?: string;
         };
         Update: {
+          actions?: NonNullable<Json>;
           editor?: string;
           id?: string;
           names?: string[];

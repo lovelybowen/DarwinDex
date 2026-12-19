@@ -3570,13 +3570,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Complete catalog and publication receipt */
+                /** @description Publication or draft batch receipt, selected by Accept */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["Publication"];
+                        "application/vnd.darwindex.batch+json": components["schemas"]["Batch"];
                     };
                 };
                 /** @description Invalid input */
@@ -4240,15 +4241,21 @@ export interface components {
             }[];
         };
         BatchAction: {
+            /** Format: uuid */
+            requestId: string;
             line: number;
             /** Format: uuid */
             receipt: string;
             /** @enum {string} */
             module: "all" | "guide" | "facts" | "clues" | "scores";
         } | {
+            /** Format: uuid */
+            requestId: string;
             line: number;
             draft: components["schemas"]["CatalogDraft"];
         } | {
+            /** Format: uuid */
+            requestId: string;
             line: number;
         };
         ReviewResult: {

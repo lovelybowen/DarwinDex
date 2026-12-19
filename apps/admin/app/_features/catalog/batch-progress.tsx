@@ -49,7 +49,17 @@ export function BatchHistory({
                     <td>{b.submitted.slice(0, 16).replace('T', ' ')}</td>
                     <td>{b.total}</td>
                     <td>
-                      {b.total - b.running} / {b.total} {t('resolved', '已处理')}
+                      {b.failed ? (
+                        <>
+                          {b.ready}
+                          {t(' ready', ' 待复核')} · {b.failed}
+                          {t(' failed', ' 失败')}
+                        </>
+                      ) : (
+                        <>
+                          {b.total - b.running} / {b.total} {t('resolved', '已处理')}
+                        </>
+                      )}
                     </td>
                     <td>
                       <button onClick={() => open(b.id)}>
@@ -159,13 +169,7 @@ export function BatchRows({
     budget: t('Budget exhausted', '预算不足'),
     partial: t('Module failed', '模块失败'),
   }
-  const modules = {
-    all: t('All', '全部'),
-    guide: t('Guide', '介绍和性状'),
-    clues: t('Clues', '线索'),
-    facts: t('Facts', '知识'),
-    scores: t('Scores', '数值'),
-  }
+  const modules = moduleNames(t)
   return (
     <section>
       <h2>
@@ -203,9 +207,13 @@ export function BatchRows({
                           <small key={call.id}>
                             {modules[call.module]} · {call.id}
                             <br />
-                            {t('Reserved', '预留')} {call.reserved ?? '-'} · {t('Actual', '实耗')}{' '}
-                            {call.charge ?? (call.status === 'budget' ? '-' : t('Unsettled', '未结算'))}{' '}
-                            {t('micro USD', '微美元')}
+                            {t('Reserved', '预留')} {call.reserved ?? '-'} ·{' '}
+                            <b className={s.amount}>
+                              {t('Actual', '实耗')}{' '}
+                              {call.charge ??
+                                (call.status === 'budget' ? '-' : t('Unsettled', '未结算'))}{' '}
+                              {t('micro USD', '微美元')}
+                            </b>
                           </small>
                         ))}
                       </details>
@@ -222,7 +230,10 @@ export function BatchRows({
                       </button>
                     )}
                     {state === 'queued' && (
-                      <button disabled={busy} onClick={() => retry({ line })}>
+                      <button
+                        disabled={busy}
+                        onClick={() => retry({ requestId: crypto.randomUUID(), line })}
+                      >
                         {t('Resume', '继续')}
                       </button>
                     )}
@@ -242,7 +253,9 @@ export function BatchRows({
                         <button
                           key={module}
                           disabled={busy}
-                          onClick={() => retry({ line, module, receipt: receipt.id })}
+                          onClick={() =>
+                            retry({ requestId: crypto.randomUUID(), line, module, receipt: receipt.id })
+                          }
                         >
                           {t('Retry · ', '重试 · ')}
                           {modules[module]}
@@ -264,4 +277,14 @@ export function BatchRows({
       </div>
     </section>
   )
+}
+
+export function moduleNames(t: Translate) {
+  return {
+    all: t('All', '全部'),
+    guide: t('Guide', '介绍和性状'),
+    clues: t('Clues', '线索'),
+    facts: t('Facts', '知识'),
+    scores: t('Scores', '数值'),
+  }
 }

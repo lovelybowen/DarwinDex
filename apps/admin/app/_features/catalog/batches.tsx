@@ -3,6 +3,8 @@ import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import { primary, type Editing } from './editing'
 import { startForm, type Form, type Translate, type Species } from './identity'
+import { Match } from './checks'
+import { BatchDialog, type Notice } from './batch-dialog'
 import { SourceForm } from './source'
 import { BatchHistory, BatchRows } from './batch-progress'
 import css from './catalog.module.css'
@@ -38,10 +40,11 @@ export function Batches({
   const [text, setText] = useState('')
   const [list, setList] = useState<Schemas['BatchHistory']>()
   const [batch, setBatch] = useState<Batch>()
-  const [source, setSource] = useState<{ row: Row; form: Form }>()
+  const [source, setSource] = useState<{ row: Row; form?: Form }>()
+  const [notice, setNotice] = useState<Notice>()
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<number>()
-  const [submission, setSubmission] = useState<string>()
+  const [submission, setSubmission] = useState<{ requestId: string; creating: boolean }>()
   const [refresh, setRefresh] = useState(0)
   const busy = waiting || editing.busy
   const names = text
@@ -49,7 +52,6 @@ export function Batches({
     .map((name) => name.trim())
     .filter(Boolean)
   const invalid = names.length > 100 || names.some((name) => name.length > 160)
-  const selected = submission ?? id
   function fail(status: number) {
     if (status === 401 || status === 403) recheck()
     else setError(status)
@@ -70,16 +72,22 @@ export function Batches({
         if (signal.aborted) return
         if (!result.data) return fail(result.response.status)
         setList(result.data)
-        const target = selected ?? result.data.batches[0]?.id
+        const target = submission?.requestId ?? id ?? result.data.batches[0]?.id
         if (!target) return
         if (history && !submission) {
           if (result.data.batches.some((b) => b.running)) timer = setTimeout(load, 2500)
           return
         }
-        const data = await api.GET('/v1/admin/batches/{id}', {
-          params: { path: { id: target } },
-          signal: timeout,
-        })
+        const data = submission
+          ? await api.GET('/v1/admin/operations/{id}', {
+              params: { path: { id: target } },
+              headers: { Accept: 'application/vnd.darwindex.batch+json' },
+              signal: timeout,
+            })
+          : await api.GET('/v1/admin/batches/{id}', {
+              params: { path: { id: target } },
+              signal: timeout,
+            })
         if (signal.aborted) return
         if (!data.data) {
           if (data.response.status === 404 && submission) {
@@ -88,12 +96,14 @@ export function Batches({
           }
           return fail(data.response.status)
         }
+        if (!('rows' in data.data)) return fail(409)
         setBatch(data.data)
         if (submission) {
-          setText('')
+          if (submission.creating) setText('')
           setSubmission(undefined)
-          navigate(false, target)
-        } else if (data.data.running) timer = setTimeout(load, 2000)
+        }
+        if (submission || !id) navigate(false, data.data.id)
+        else if (data.data.running) timer = setTimeout(load, 2000)
       } catch {
         if (!signal.aborted) fail(503)
       }
@@ -103,14 +113,15 @@ export function Batches({
       controller.abort()
       clearTimeout(timer)
     }
-  }, [selected, history, refresh, error, waiting, source])
+  }, [id, submission, history, refresh, error, waiting, source])
   async function submit(action?: Schemas['BatchAction']) {
     if (busy || error !== undefined || submission) return
     setWaiting(true)
+    setNotice(undefined)
     const signal = AbortSignal.timeout(15000)
     try {
       const body = { requestId: crypto.randomUUID(), names }
-      if (!action) setSubmission(body.requestId)
+      setSubmission({ requestId: action?.requestId ?? body.requestId, creating: !action })
       const result = action
         ? await api.POST('/v1/admin/batches/{id}/retry', {
             params: { path: { id: batch!.id } },
@@ -123,7 +134,12 @@ export function Batches({
         return fail(result.response.status)
       }
       setBatch(result.data)
-      if (!action) setText('')
+      if (!action) {
+        setText('')
+        setNotice({ kind: 'queued' })
+      } else if ('module' in action && result.data.rows[action.line - 1]?.state !== 'budget') {
+        setNotice({ kind: 'retried', module: action.module })
+      }
       setSubmission(undefined)
       setSource(undefined)
       navigate(false, result.data.id)
@@ -137,7 +153,7 @@ export function Batches({
     <>
       {editing.message}
       {error !== undefined && (
-        <div className="row" role="alert">
+        <div className={s.error} role="alert">
           {error === 400
             ? t('Check the names and source fields.', '请核对学名和出处。')
             : error === 409
@@ -161,7 +177,54 @@ export function Batches({
       )}
     </>
   )
-  if (source)
+  if (source && !source.form) {
+    const { row } = source
+    return (
+      <>
+        <div className="row">
+          <div>
+            <h1>{t('Check the match', '核对匹配')}</h1>
+            <p>{t('Resolve identity before starting any model tasks.', '请先核对物种身份。')}</p>
+          </div>
+          <div className="row">
+            <button className={css.secondary} onClick={() => setSource(undefined)}>
+              {t('Back', '返回')}
+            </button>
+            {!row.species && (
+              <button
+                className={css.secondary}
+                onClick={() => setSource({ row, form: startForm(row.name) })}
+              >
+                {t('Enter manually', '手动录入')}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className={css.path}>
+          {[
+            t('01 Find species', '01 查找物种'),
+            t('02 Confirm sources', '02 核对出处'),
+            t('03 Generate draft', '03 生成草稿'),
+            t('04 Review suggestions', '04 复核建议'),
+          ].map((step, i) => (
+            <small key={i} aria-current={i === 1 ? 'step' : undefined}>
+              {step}
+            </small>
+          ))}
+        </div>
+        <Match
+          t={t}
+          query={row.name}
+          result={{
+            status: row.state === 'conflict' ? 'ambiguous' : row.species ? 'existing' : 'missing',
+            records: row.species ? [row.species] : [],
+          }}
+          view={(record) => view(record, batch!.id)}
+        />
+      </>
+    )
+  }
+  if (source?.form)
     return (
       <>
         <div className="row">
@@ -187,7 +250,7 @@ export function Batches({
           change={(form) => setSource({ ...source, form })}
           candidate={false}
           busy={busy}
-          save={(draft) => void submit({ line: source.row.line, draft })}
+          save={(draft) => void submit({ requestId: crypto.randomUUID(), line: source.row.line, draft })}
         />
       </>
     )
@@ -226,6 +289,15 @@ export function Batches({
         </div>
       </div>
       {feedback}
+      {notice && batch && (
+        <BatchDialog
+          t={t}
+          notice={notice}
+          batch={batch}
+          close={() => setNotice(undefined)}
+          submit={submit}
+        />
+      )}
       {history ? (
         <BatchHistory
           t={t}
@@ -244,11 +316,17 @@ export function Batches({
                 t={t}
                 batch={batch}
                 busy={busy || error !== undefined}
-                retry={submit}
+                retry={(action) =>
+                  'module' in action ? setNotice({ kind: 'retry', action }) : void submit(action)
+                }
                 check={check}
-                resolve={(row) => setSource({ row, form: startForm(row.name) })}
+                resolve={(row) => setSource({ row })}
                 open={(row) =>
-                  row.species && (row.state === 'duplicate' ? view : edit)(row.species, batch.id)
+                  row.state === 'pending'
+                    ? setNotice({ kind: 'task', line: row.line })
+                    : row.state === 'duplicate'
+                      ? setSource({ row })
+                      : row.species && edit(row.species, batch.id)
                 }
               />
             ) : (
