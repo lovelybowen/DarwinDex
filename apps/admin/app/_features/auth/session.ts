@@ -133,6 +133,9 @@ export function useAdminSession() {
   return {
     view,
     entered,
+    recheck: () => {
+      if (revision === generation.current) recheck()
+    },
     logout,
     returnToLogin: () => setView('login'),
     retry: view === 'logoutFailed' ? logout : () => setView('checking'),

@@ -2,12 +2,16 @@
 
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
+import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
 const primary = `primary ${action.primary}`
 
 export default function Admin() {
-  const { view, entered, logout, returnToLogin, retry } = useAdminSession()
+  const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
+  const [catalog, setCatalog] = useState<string>()
+  const session = typeof view === 'object' ? view : undefined
+  const account = session && session.email + '/' + session.absoluteExpiresAt
   const [zh, setZh] = useState(false)
   const t = (en: string, cn: string) => (zh ? cn : en)
   const language = (
@@ -26,8 +30,26 @@ export default function Admin() {
       {language}
     </div>
   )
+  const lang = zh ? 'zh-CN' : 'en'
+  if (
+    catalog &&
+    (catalog === account || view === 'checking' || view === 'hidden' || view === 'offline')
+  ) {
+    return (
+      <Catalog
+        t={t}
+        lang={lang}
+        language={language}
+        email={session?.email}
+        back={() => setCatalog(undefined)}
+        logout={logout}
+        recheck={recheck}
+        retry={view === 'offline' ? retry : undefined}
+      />
+    )
+  }
   return (
-    <main lang={zh ? 'zh-CN' : 'en'}>
+    <main lang={lang}>
       <div className="entry">
         <div className="brand" role="img" aria-label="DarwinDex" />
         {view === 'login' ? (
@@ -38,6 +60,7 @@ export default function Admin() {
               <>
                 {heading(t('Admin workspace', '管理工作区'))}
                 <p>{view.email}</p>
+                <button onClick={() => setCatalog(account)}>{t('Species', '物种')}</button>
                 <button className={primary} onClick={logout}>
                   {t('Sign out', '退出登录')}
                 </button>

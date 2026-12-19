@@ -392,6 +392,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/catalog/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        query: string;
+                        draft?: components["schemas"]["CatalogDraft"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Catalog identity check or draft receipt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -403,6 +493,49 @@ export interface components {
             expiresAt: string;
             /** Format: date-time */
             absoluteExpiresAt: string;
+        };
+        CatalogResult: {
+            /** @enum {string} */
+            status: "list" | "missing" | "existing" | "ambiguous" | "created";
+            records: components["schemas"]["CatalogRecord"][];
+            /** @enum {string} */
+            lookup?: "unavailable" | "ambiguous" | "missing" | "matched" | "invalid";
+            candidate?: {
+                scientificName: string;
+                synonyms: string[];
+                sourceId: string;
+                /** Format: uri */
+                url: string;
+            };
+        };
+        CatalogRecord: {
+            speciesId: string;
+            scientificName: string;
+            synonyms: string[];
+            sourceIds: string[];
+            source?: components["schemas"]["CatalogSource"];
+            /** @enum {string} */
+            state: "draft" | "published" | "paused";
+            /** @enum {string|null} */
+            matchedBy: "source" | "scientificName" | "synonym" | null;
+        };
+        CatalogSource: {
+            /** @enum {string} */
+            provider: "gbif" | "inat" | "col";
+            externalId: string;
+            /** Format: uri */
+            url: string;
+            version: string;
+            /** Format: date */
+            date: string;
+            license: string;
+            attribution: string;
+            processing: string;
+        };
+        CatalogDraft: {
+            scientificName: string;
+            synonyms: string[];
+            source: components["schemas"]["CatalogSource"];
         };
     };
     responses: never;

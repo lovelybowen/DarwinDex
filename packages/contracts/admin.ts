@@ -68,3 +68,89 @@ export const endAdmin = createRoute({
   security: protectedSession.security,
   responses: { ...errors, 204: { description: 'Signed out' } },
 })
+
+const field = z.string().trim().min(1).max(500)
+export const scientificName = z
+  .string()
+  .trim()
+  .max(160)
+  .regex(/^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$/)
+const source = z
+  .strictObject({
+    provider: z.enum(['gbif', 'inat', 'col']),
+    externalId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9-]{1,64}$/),
+    url: z.url().max(1024),
+    version: field,
+    date: z.iso.date(),
+    license: field,
+    attribution: field,
+    processing: field,
+  })
+  .refine(({ provider, externalId, url }) => {
+    if (!URL.canParse(url)) return false
+    const { protocol, hostname, username, password, pathname } = new URL(url)
+    const domain = { gbif: 'gbif.org', inat: 'inaturalist.org', col: 'catalogueoflife.org' }[provider]
+    const segment = pathname.match(/\/(?:species|taxa|taxon)\/([^/]+)/i)?.[1]
+    const taxon = provider === 'inat' ? segment?.split('-', 1)[0] : segment
+    return (
+      (taxon === undefined || taxon.toLowerCase() === externalId.toLowerCase()) &&
+      protocol === 'https:' &&
+      !username &&
+      !password &&
+      (hostname === domain || hostname.endsWith('.' + domain)) &&
+      (provider === 'col' || /^[1-9]\d*$/.test(externalId))
+    )
+  })
+  .openapi('CatalogSource')
+
+const draft = z
+  .strictObject({ scientificName, synonyms: z.array(scientificName).max(50), source })
+  .openapi('CatalogDraft')
+
+export const CatalogCandidate = z.strictObject({
+  scientificName,
+  synonyms: z.array(scientificName),
+  sourceId: z.string(),
+  url: z.url(),
+})
+
+export const CatalogResult = z
+  .strictObject({
+    status: z.enum(['list', 'missing', 'existing', 'ambiguous', 'created']),
+    records: z.array(
+      z
+        .strictObject({
+          speciesId: z.string(),
+          scientificName: z.string(),
+          synonyms: z.array(z.string()),
+          sourceIds: z.array(z.string()),
+          source: source.optional(),
+          state: z.enum(['draft', 'published', 'paused']),
+          matchedBy: z.enum(['source', 'scientificName', 'synonym']).nullable(),
+        })
+        .openapi('CatalogRecord'),
+    ),
+    lookup: z.enum(['unavailable', 'ambiguous', 'missing', 'matched', 'invalid']).optional(),
+    candidate: CatalogCandidate.optional(),
+  })
+  .openapi('CatalogResult')
+
+export const CatalogInput = z.strictObject({
+  query: z.string().trim().max(160),
+  draft: draft.optional(),
+})
+
+export const catalogIdentity = createRoute({
+  method: 'post',
+  path: '/v1/admin/catalog/identity',
+  security: [{ admin: [] }],
+  request: body(CatalogInput),
+  responses: {
+    ...errors,
+    401: failure('Session ended', 'unauthorized'),
+    200: { description: 'Catalog identity check or draft receipt', content: json(CatalogResult) },
+  },
+})

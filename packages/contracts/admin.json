@@ -35,6 +35,212 @@
           "absoluteExpiresAt"
         ],
         "additionalProperties": false
+      },
+      "CatalogResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "list",
+              "missing",
+              "existing",
+              "ambiguous",
+              "created"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogRecord"
+            }
+          },
+          "lookup": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "ambiguous",
+              "missing",
+              "matched",
+              "invalid"
+            ]
+          },
+          "candidate": {
+            "type": "object",
+            "properties": {
+              "scientificName": {
+                "type": "string",
+                "maxLength": 160,
+                "pattern": "^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$"
+              },
+              "synonyms": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$"
+                }
+              },
+              "sourceId": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "scientificName",
+              "synonyms",
+              "sourceId",
+              "url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "records"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogRecord": {
+        "type": "object",
+        "properties": {
+          "speciesId": {
+            "type": "string"
+          },
+          "scientificName": {
+            "type": "string"
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/CatalogSource"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "paused"
+            ]
+          },
+          "matchedBy": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "source",
+              "scientificName",
+              "synonym",
+              null
+            ]
+          }
+        },
+        "required": [
+          "speciesId",
+          "scientificName",
+          "synonyms",
+          "sourceIds",
+          "state",
+          "matchedBy"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogSource": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gbif",
+              "inat",
+              "col"
+            ]
+          },
+          "externalId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "uri"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "attribution": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "processing": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "provider",
+          "externalId",
+          "url",
+          "version",
+          "date",
+          "license",
+          "attribution",
+          "processing"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogDraft": {
+        "type": "object",
+        "properties": {
+          "scientificName": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$"
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160,
+              "pattern": "^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$"
+            },
+            "maxItems": 50
+          },
+          "source": {
+            "$ref": "#/components/schemas/CatalogSource"
+          }
+        },
+        "required": [
+          "scientificName",
+          "synonyms",
+          "source"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -561,6 +767,138 @@
                       "type": "string",
                       "enum": [
                         "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/catalog/identity": {
+      "post": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "maxLength": 160
+                  },
+                  "draft": {
+                    "$ref": "#/components/schemas/CatalogDraft"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Catalog identity check or draft receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
                       ]
                     }
                   },
