@@ -344,6 +344,7 @@
   outline-offset: 4px;
 }
 .workspace .path {
+  flex-wrap: wrap;
   gap: 26px;
 }
 .workspace .stats input:not(:focus) {
@@ -419,4 +420,27 @@
 .highlight {
   composes: plate;
   border: 1px solid var(--primary-top);
+}
+
+.list .number {
+  text-align: right;
+}
+.list .identities th.number {
+  overflow: visible;
+  width: 11%;
+}
+.list .identities th.number + th.number {
+  width: 8%;
+}
+.list table.identities {
+  min-width: 1030px;
+}
+.list .identities th:first-child {
+  width: 19%;
+}
+.list .identities th:nth-child(2) {
+  width: 14%;
+}
+.list .identities th:nth-child(7) {
+  width: 12%;
 }

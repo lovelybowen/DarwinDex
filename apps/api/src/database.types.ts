@@ -2607,6 +2607,10 @@ export type Database = {
         Args: { after_key?: string; owner_id: string; section?: string };
         Returns: Json;
       };
+      draft_rarity: {
+        Args: { proposal: Json; session_hash: string; target: string };
+        Returns: Json;
+      };
       due_scan_fees: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2703,6 +2707,7 @@ export type Database = {
         Args: { category: string; day_key: string };
         Returns: undefined;
       };
+      rarity_suggestions: { Args: { session_hash: string }; Returns: Json };
       read_admin_session: {
         Args: { session_hash: string; touch: boolean };
         Returns: Json;

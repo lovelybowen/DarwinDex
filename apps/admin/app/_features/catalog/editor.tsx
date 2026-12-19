@@ -13,12 +13,14 @@ import css from './catalog.module.css'
 
 const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
 export function Editor({
+  initial,
   release,
   t,
   editing,
   record,
   back,
 }: {
+  initial?: Review
   release: () => void
   t: Translate
   editing: Editing
@@ -28,7 +30,7 @@ export function Editor({
   const { busy, change, latest, categories, saveDraft, message } = editing
   const { content, version } = editing.draft!
   const { language, setLanguage, more, setMore } = editing
-  const [review, setReview] = useState<Review>()
+  const [review, setReview] = useState<Review | undefined>(initial)
   const [ai, setAI] = useState<'new' | 'review'>()
   const [art, setArt] = useState(false)
   const [sources, setSources] = useState(false)

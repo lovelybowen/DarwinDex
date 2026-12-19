@@ -8,15 +8,15 @@ import { SourceForm, Sources } from './source'
 import { startForm, type Draft, type Result, type Species, type Translate, type Form } from './identity'
 import { Categories } from './categories'
 import { Editor } from './editor'
-import { useEditing } from './editing'
+import { useEditing, type Review } from './editing'
 import css from './catalog.module.css'
 
 type Page =
   | { kind: 'batches'; id?: string; history: boolean }
   | { kind: 'release'; history: boolean; initial?: string }
-  | { kind: 'list' }
+  | { kind: 'list' | 'rarity' }
   | { kind: 'categories' }
-  | { kind: 'editor'; record: Species; previous: Page }
+  | { kind: 'editor'; record: Species; preview?: Review; previous: Page }
   | { kind: 'find'; previous?: { query: string; form: Form; sourceId?: string } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
   | { kind: 'detail'; record: Species; saved?: boolean; previous: Page }
@@ -138,6 +138,7 @@ export function Catalog({
   }
   function previous() {
     switch (page.kind) {
+      case 'rarity':
       case 'batches':
         return catalogList()
       case 'release':
@@ -173,6 +174,7 @@ export function Catalog({
     categories: t('Categories', '分类'),
     editor: page.kind === 'editor' ? page.record.scientificName : '',
     list: species,
+    rarity: t('Rarity Review', '调档复核'),
     find: t('New species', '新建物种'),
     check:
       page.kind === 'check' && page.result.candidate
@@ -186,6 +188,10 @@ export function Catalog({
     release: null,
     categories: null,
     editor: null,
+    rarity: t(
+      'One lifetime first save per account. Deleting and collecting again adds no finder.',
+      '每个账号仅统计首次有效入鉴。删卡重收仍只算一人。',
+    ),
     list: t('Search all species or browse the latest 50 records.', '搜索全部物种或查看最近 50 条记录。'),
     find: t('Enter a scientific name to prepare a draft for review.', '输入学名，准备创建草稿。'),
     check: t('Confirm the identity before creating a draft.', '创建草稿前请确认物种身份。'),
@@ -273,6 +279,7 @@ export function Catalog({
             />
           ) : page.kind === 'editor' ? (
             <Editor
+              initial={page.preview}
               release={() => go({ kind: 'release', history: false, initial: page.record.speciesId })}
               t={t}
               editing={editing}
@@ -342,8 +349,18 @@ export function Catalog({
                   }
                 </p>
               )}
-              {page.kind === 'list' && (
+              {(page.kind === 'list' || page.kind === 'rarity') && (
                 <List
+                  reviewing={page.kind === 'rarity'}
+                  toggle={() => go({ kind: page.kind === 'list' ? 'rarity' : 'list' })}
+                  editing={editing}
+                  preview={(record) =>
+                    editing.open(
+                      record,
+                      (preview) => go({ kind: 'editor', record, previous: page, preview }),
+                      true,
+                    )
+                  }
                   t={t}
                   filter={filter}
                   setFilter={setFilter}

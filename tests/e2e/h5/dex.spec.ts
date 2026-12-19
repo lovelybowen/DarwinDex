@@ -187,17 +187,18 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   const { older, latest, reads } = await openDex(page)
   const dex = page.getByRole('button', { name: 'DEX', exact: true })
   await expect(dex).toHaveAccessibleDescription('New collection')
-  await expect(page.getByText('RARE', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Domestic Dog/ }).locator('img')).toHaveJSProperty(
-    'naturalWidth',
-    129,
-  )
-  await expect(page.getByRole('button', { name: /[?]{3}/ }).locator('img')).toHaveJSProperty(
-    'naturalWidth',
-    40,
-  )
+  const dog = page.getByRole('button', { name: /Domestic Dog/ })
+  const silhouette = page.getByRole('button', { name: /[?]{3}/ }).locator('img')
+  async function expectGrid() {
+    await expect(dog.getByText('RARE', { exact: true })).toBeVisible()
+    await expect(dog.locator('img')).toBeVisible()
+    await expect(dog.locator('img')).toHaveJSProperty('naturalWidth', 129)
+    await expect(silhouette).toBeVisible()
+    await expect(silhouette).toHaveJSProperty('naturalWidth', 40)
+  }
+  await expectGrid()
   expect(reads).toEqual([])
-  await page.locator('article button').first().click()
+  await dog.click()
   await expect(page.getByText('COMMON', { exact: true })).toBeVisible()
   await expect(page.getByText('1/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Short legs')).toBeVisible()
@@ -206,7 +207,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await expect(dex).toHaveAccessibleDescription('New collection')
   await dex.click()
   await expect(page.getByText('NEW')).toBeVisible()
-  await page.locator('article button').first().click()
+  await dog.click()
   await expect.poll(() => reads).toEqual([latest, latest])
   const img = page.getByRole('button', { name: 'PIXEL ART' })
   await img.evaluate((el) => {
@@ -244,7 +245,7 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await expect(page.getByText('Short legs')).toBeVisible()
   await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
   await dex.click()
-  await expect(page.locator('article img')).toBeVisible()
+  await expectGrid()
   await expect(page.getByText('NEW')).toHaveCount(0)
 })
 

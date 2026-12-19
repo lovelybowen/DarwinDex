@@ -48,7 +48,7 @@ export function useEditing(t: Translate, recheck: () => void) {
     if (status === 401 || status === 403) recheck()
     else setNotice(status === 400 ? 'invalid' : 'error')
   }
-  function open(record: Species | undefined, show: () => void) {
+  function open(record: Species | undefined, show: (preview?: Review) => void, preview = false) {
     void request(async (signal) => {
       const list = await api.GET('/v1/admin/categories', { signal })
       if (!list.data) return failed(list.response.status)
@@ -68,10 +68,22 @@ export function useEditing(t: Translate, recheck: () => void) {
           signal,
         })
         if (!files.data) return failed(files.response.status)
+        let review: Review | undefined
+        if (preview) {
+          const response = await api.GET('/v1/admin/drafts/{id}/review', {
+            params: { path: { id: record.speciesId } },
+            signal,
+          })
+          if (!response.data) return failed(response.response.status)
+          review = response.data
+          if (review.version !== result.data.version || review.assets !== files.data.version)
+            return setNotice('stale')
+        }
         setAssets(files.data)
         setDirty(false)
         setDraft(result.data)
         setLatest(undefined)
+        return show(review)
       }
       show()
     })
@@ -187,6 +199,8 @@ export function useEditing(t: Translate, recheck: () => void) {
     })
   }
   return {
+    request,
+    failed,
     categories,
     assets,
     updateAssets,
