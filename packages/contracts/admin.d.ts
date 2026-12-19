@@ -1352,6 +1352,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "conflict";
+                            version: number;
+                            assets: number;
+                            revision: number;
                         };
                     };
                 };
@@ -1451,6 +1454,9 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "conflict";
+                            version: number;
+                            assets: number;
+                            revision: number;
                         };
                     };
                 };
@@ -1809,12 +1815,15 @@ export interface components {
             current: boolean;
             retest: boolean;
             decision?: components["schemas"]["ReviewDecision"];
+            receipt?: components["schemas"]["ReviewDecision"];
             blockers: ("category" | "source" | "mapping" | "correction" | "reused" | "language" | "glyphs" | "profile" | "artwork" | "rights" | "range")[];
         };
         ReviewDecision: {
             version: number;
             assets: number;
             revision: number;
+            /** Format: uuid */
+            requestId: string;
             /** @enum {string} */
             outcome: "approve" | "misissued" | "return";
             checks: {

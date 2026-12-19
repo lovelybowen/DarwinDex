@@ -81,7 +81,11 @@ export function CardContent({
       <CardFace
         data={{ ...face, art }}
         introduction={card.introduction[lang]}
-        guide={tr('　请林博士讲解', '　Ask Dr. Lin')}
+        guide={
+          <>
+            　<u>{tr('请林博士讲解', 'Ask Dr. Lin')}</u>
+          </>
+        }
         count={count}
         collectedInPlace={pending && !!copies}
         onOpen={setPanel}

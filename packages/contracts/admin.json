@@ -771,6 +771,9 @@
           "decision": {
             "$ref": "#/components/schemas/ReviewDecision"
           },
+          "receipt": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
           "blockers": {
             "type": "array",
             "items": {
@@ -815,6 +818,10 @@
           "revision": {
             "type": "integer",
             "minimum": 0
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
           },
           "outcome": {
             "type": "string",
@@ -896,6 +903,7 @@
           "version",
           "assets",
           "revision",
+          "requestId",
           "outcome",
           "checks",
           "samples",
@@ -3303,10 +3311,25 @@
                       "enum": [
                         "conflict"
                       ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "assets": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
-                    "code"
+                    "code",
+                    "version",
+                    "assets",
+                    "revision"
                   ],
                   "additionalProperties": false
                 }
@@ -3476,10 +3499,25 @@
                       "enum": [
                         "conflict"
                       ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "assets": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
-                    "code"
+                    "code",
+                    "version",
+                    "assets",
+                    "revision"
                   ],
                   "additionalProperties": false
                 }

@@ -83,7 +83,7 @@ export function CardFace({
 }: {
   data: Omit<Poster, 'art'> & { art?: string }
   introduction: string
-  guide: string
+  guide: ReactNode
   count?: string
   children?: ReactNode
   collectedInPlace?: boolean
@@ -128,7 +128,7 @@ export function CardFace({
           <CardIcon kind="bulb" />
           <span>
             {fact}
-            <u>{guide}</u>
+            {guide}
           </span>
         </button>
         {children}

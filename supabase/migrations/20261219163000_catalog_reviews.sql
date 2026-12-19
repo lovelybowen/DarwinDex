@@ -7,10 +7,11 @@ create table public.catalog_reviews (
   decision jsonb not null,
   approved boolean not null
 );
+create unique index catalog_review_request on public.catalog_reviews(reviewer,(decision->>'requestId'));
 alter table public.catalog_reviews enable row level security;
 revoke all on public.catalog_reviews from public,anon,authenticated,service_role;
 
-create function public.catalog_review(session_hash text,target text,submission jsonb default null)
+create function public.catalog_review(session_hash text,target text,submission jsonb default null, record_review boolean default false)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   actor uuid;
@@ -20,6 +21,8 @@ declare
   matches jsonb;
   prior public.catalog_reviews;
   failure public.catalog_reviews;
+  receipt public.catalog_reviews;
+  conflict jsonb;
   blockers jsonb := '[]';
   current_revision int;
   versions jsonb;
@@ -34,9 +37,17 @@ begin
   select * into prior from public.catalog_reviews where species_id=target order by revision desc limit 1;
   current_revision := coalesce(prior.revision,0);
   versions := jsonb_build_object('version',draft->'version','assets',assets->'version');
-  if submission is not null and (not submission @> versions
-    or (submission->>'revision')::int is distinct from current_revision) then
-    return '{"status":"conflict"}';
+  if submission is not null then
+    conflict := versions || jsonb_build_object('status','conflict','revision',current_revision);
+    perform pg_advisory_xact_lock(hashtextextended('review:'||actor||':'||(submission->>'requestId'),0));
+    select * into receipt from public.catalog_reviews where reviewer=actor
+      and decision->>'requestId'=submission->>'requestId';
+    if found then
+      if receipt.species_id<>target or receipt.decision<>submission then return conflict; end if;
+      checking := false;
+    elsif not submission @> versions or (submission->>'revision')::int is distinct from current_revision then
+      return conflict;
+    end if;
   end if;
 
   if not exists(select from public.catalog_categories
@@ -78,17 +89,18 @@ begin
     end if;
   end if;
 
-  if submission is not null and (not checking or blockers='[]') then
+  if record_review and submission is not null and receipt.revision is null and (not checking or blockers='[]') then
     current_revision := current_revision+1;
     insert into public.catalog_reviews(species_id,revision,reviewer,decision,approved)
       values(target,current_revision,actor,submission,checking) returning * into prior;
-  end if;
-  if submission->>'outcome'='misissued' then
-    failure := prior;
-    blockers := '["correction"]';
+    receipt := prior;
+    if submission->>'outcome'='misissued' then
+      failure := prior;
+      if not blockers ? 'correction' then blockers := blockers || '["correction"]'; end if;
+    end if;
   end if;
   return jsonb_build_object('status','ok','draft',draft,'assets',assets,'source',identity.source,
-    'blockers',blockers,'revision',current_revision,'decision',prior.decision,
+    'blockers',blockers,'receipt',receipt.decision,'revision',current_revision,'decision',prior.decision,
     'current',coalesce(prior.decision @> versions,false),
     'retest',failure.revision is not null and not prior.approved);
 end $$;

@@ -436,6 +436,7 @@ const reviewDecision = z
     version: assetVersion,
     assets: assetVersion,
     revision: assetVersion,
+    requestId: z.uuid().toLowerCase(),
     outcome: z.enum(['approve', 'misissued', 'return']),
     checks: z.strictObject({
       identity: z.boolean(),
@@ -468,6 +469,7 @@ export const ReviewResult = z
     current: z.boolean(),
     retest: z.boolean(),
     decision: reviewDecision.optional(),
+    receipt: reviewDecision.optional(),
     blockers: z.array(
       z.enum([
         'category',
@@ -491,7 +493,17 @@ const reviews = {
   responses: {
     ...protectedErrors,
     404: failure('Unknown species', 'missing'),
-    409: failure('Reload the latest draft and artwork', 'conflict'),
+    409: {
+      description: 'Reload the latest draft and artwork',
+      content: json(
+        z.strictObject({
+          code: z.literal('conflict'),
+          version: assetVersion,
+          assets: assetVersion,
+          revision: assetVersion,
+        }),
+      ),
+    },
     200: { description: 'Review history head and current eligibility', content: json(ReviewResult) },
   },
 }

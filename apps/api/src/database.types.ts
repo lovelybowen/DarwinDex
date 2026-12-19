@@ -1748,7 +1748,12 @@ export type Database = {
       };
       catalog_key: { Args: { value: string }; Returns: string };
       catalog_review: {
-        Args: { session_hash: string; submission?: Json; target: string };
+        Args: {
+          record_review?: boolean;
+          session_hash: string;
+          submission?: Json;
+          target: string;
+        };
         Returns: Json;
       };
       claim_budget_alerts: {

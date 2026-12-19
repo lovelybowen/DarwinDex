@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { rarity } from '@darwindex/ui/rarity'
 import { Modal, primary, type Decision, type Review } from './editing'
 import { Picture, type AssetProps } from './artwork'
@@ -67,19 +67,23 @@ export function Preview({ t, record, editing, back, initial }: AssetProps & { in
   const complete =
     seen.length === 6 && distinct && !!reference.trim() && Object.values(checks).every(Boolean)
   const key = surface + language
+  const request = useRef<{ input: string; id: string }>(null)
   function submit(outcome: Decision['outcome']) {
+    const input = JSON.stringify({ outcome, checks, samples, reference, revision: result.revision })
+    if (request.current?.input !== input) request.current = { input, id: crypto.randomUUID() }
     editing.review(
       record.speciesId,
       (next) => {
         setResult(next)
         if (next.retest) setChecks((prev) => ({ ...prev, similar: false }))
-        if (next.revision !== result.revision) {
-          if (outcome === 'approve') setDialog('ready')
+        if (next.receipt && next.decision?.requestId === next.receipt.requestId) {
+          if (outcome === 'approve' && !next.blockers.length) setDialog('ready')
           else window.scrollTo(0, 0)
         }
       },
       {
         version,
+        requestId: request.current.id,
         assets: editing.assets!.version,
         revision: result.revision,
         checks: { ...checks, similar: outcome === 'misissued' ? false : checks.similar },

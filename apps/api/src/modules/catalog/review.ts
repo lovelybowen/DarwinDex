@@ -25,12 +25,20 @@ async function inspect(row: Record<string, Json | undefined>) {
     revision: row.revision,
     current: row.current,
     decision: row.decision ?? undefined,
+    receipt: row.receipt ?? undefined,
     blockers: row.blockers,
     retest: row.retest,
   })
   const { blockers } = result
   const { name, introduction, trait, stats, rarity, facts, clues } = draft.content
   const text = [name, introduction, trait, ...facts, ...clues].flatMap((x) => [x.en, x.zh])
+  if (assets.distribution) {
+    const feature = await publishedRange(assets.distribution.digest)
+    if (!feature) blockers.push('range')
+    else
+      for (const label of [feature.properties.source, feature.properties.precision])
+        text.push(label.en, label.zh)
+  }
   if (text.some((value) => !value.trim())) blockers.push('language')
   if (
     text.some((value) =>
@@ -49,7 +57,6 @@ async function inspect(row: Record<string, Json | undefined>) {
     ),
   )
   if (!files.every(Boolean)) blockers.push('artwork')
-  if (assets.distribution && !(await publishedRange(assets.distribution.digest))) blockers.push('range')
   return result
 }
 
@@ -59,40 +66,33 @@ export function registerReview(
   session: (c: Context) => string,
 ) {
   async function review(c: Context, target: string, submission?: NonNullable<Result['decision']>) {
-    const call = async (input?: Json) => {
+    for (const record_review of [false, true]) {
       const { data } = await db
-        .rpc('catalog_review', { session_hash: session(c), target, submission: input })
+        .rpc('catalog_review', { session_hash: session(c), target, submission, record_review })
         .throwOnError()
-      if (!data || typeof data !== 'object' || Array.isArray(data)) return null
-      return data
+      if (!data || typeof data !== 'object' || Array.isArray(data))
+        return c.json({ code: 'unauthorized' } as const, 401)
+      if (data.status === 'missing') return c.json({ code: 'missing' } as const, 404)
+      if (data.status === 'conflict')
+        return c.json(
+          {
+            code: 'conflict' as const,
+            version: Number(data.version),
+            assets: Number(data.assets),
+            revision: Number(data.revision),
+          },
+          409,
+        )
+      const result = await inspect(data)
+      if (
+        record_review ||
+        !submission ||
+        result.receipt ||
+        (submission.outcome === 'approve' && result.blockers.length)
+      )
+        return c.json(result, 200)
     }
-    const row = await call()
-    if (!row) return c.json({ code: 'unauthorized' } as const, 401)
-    if (row.status === 'missing') return c.json({ code: 'missing' } as const, 404)
-    const result = await inspect(row)
-    if (!submission) return c.json(result, 200)
-    if (
-      submission.version !== result.version ||
-      submission.assets !== result.assets ||
-      submission.revision !== result.revision
-    )
-      return c.json({ code: 'conflict' } as const, 409)
-    if (submission.outcome === 'approve' && result.blockers.length) return c.json(result, 200)
-    const saved = await call(submission)
-    if (!saved) return c.json({ code: 'unauthorized' } as const, 401)
-    if (saved.status === 'missing') return c.json({ code: 'missing' } as const, 404)
-    if (saved.status === 'conflict') return c.json({ code: 'conflict' } as const, 409)
-    return c.json(
-      ReviewResult.parse({
-        ...result,
-        decision: saved.decision,
-        current: saved.current,
-        revision: saved.revision,
-        retest: saved.retest,
-        blockers: submission.outcome === 'return' ? result.blockers : saved.blockers,
-      }),
-      200,
-    )
+    throw Error('Invalid review state')
   }
   app.openapi(readReview, (c) => review(c, c.req.valid('param').id))
   app.openapi(submitReview, (c) => review(c, c.req.valid('param').id, c.req.valid('json')))

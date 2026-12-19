@@ -85,9 +85,14 @@ export function SurfaceView({
           active &&
           surface === 'card' &&
           missingGlyph(
-            [content.name, content.trait, content.introduction, ...content.clues, ...content.facts].map(
-              (field) => field[language],
-            ),
+            [
+              content.name,
+              content.trait,
+              content.introduction,
+              ...content.clues,
+              ...content.facts,
+              ...(geo ? [geo.properties.source, geo.properties.precision] : []),
+            ].map((field) => field[language]),
             english,
           )
         ) {
@@ -121,7 +126,7 @@ export function SurfaceView({
       {unreadable && (
         <p role="alert">{t('Missing glyph. Fix the text before approval.', '请修正缺字后再审核。')}</p>
       )}
-      <div className={shell.shell} lang={language}>
+      <div className={shell.shell} lang={language} data-preview>
         <div className={shell.header}>
           <span className={shell.lamp} data-blocked="false" />
           <b>{dex ? tr('MY DEX', '我的图鉴') : tr('MY CARD', '我的卡片')}</b>
@@ -184,7 +189,11 @@ export function SurfaceView({
             </div>
           ) : (
             <CardFace
-              guide={tr('　Ask Dr. Lin', '　请林博士讲解')}
+              guide={
+                <>
+                  　<u>{tr('Ask Dr. Lin', '请林博士讲解')}</u>
+                </>
+              }
               data={data}
               introduction={content.introduction[language]}
             >

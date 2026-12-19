@@ -61,6 +61,7 @@ test('species review requires independent samples and six bilingual previews wit
     version: 1,
     assets: 0,
     revision: 0,
+    requestId: randomUUID(),
     outcome: 'approve',
     checks,
     samples,
@@ -109,7 +110,7 @@ test('species review requires independent samples and six bilingual previews wit
       matches: true,
       recognizable: true,
     })
-    await post('/review', approval, 409)
+    expect(await post('/review', approval, 409)).toMatchObject({ version: 2, assets: 2, revision: 0 })
     const candidate = { ...approval, version: 2, assets: 2 }
     await post('/review', { ...candidate, checks: { ...checks, glyphs: false } }, 400)
     await post('/review', { ...candidate, samples: { ...samples, similar: samples.pose } }, 400)
@@ -127,15 +128,15 @@ test('species review requires independent samples and six bilingual previews wit
     )
     expect((await post('/review', candidate)).blockers).toContain('mapping')
     localSql("delete from public.catalog_drafts where species_id=:'id'||'-peer'", { id })
-    expect(
-      (
-        await post('/review', {
-          ...candidate,
-          outcome: 'misissued',
-          checks: { ...checks, similar: false },
-        })
-      ).revision,
-    ).toBe(1)
+    const wrong = {
+      ...candidate,
+      requestId: randomUUID(),
+      outcome: 'misissued',
+      checks: { ...checks, similar: false },
+    }
+    expect(await post('/review', wrong)).toMatchObject({ revision: 1, retest: true, receipt: wrong })
+    expect(await post('/review', wrong)).toMatchObject({ revision: 1, retest: true, receipt: wrong })
+    await post('/review', { ...wrong, reference: 'Changed' }, 409)
     await post('/review', candidate, 409)
     expect((await post('/review', { ...candidate, revision: 1 })).blockers).toContain('correction')
     await save(2, { ...content, trait: { en: 'Orange and white', zh: '白色' } })
@@ -182,8 +183,45 @@ test('species review requires independent samples and six bilingual previews wit
     expect(
       localSql("select count(*) from public.published_scan_species where species_id=:'id'", { id }),
     ).toBe('0')
-    await post('/assets', { version: 2, action: 'hide' })
-    expect((await read()).current).toBe(false)
+    const confirmed = (await read()).decision
+    const { range } = await import('../../helpers/map')
+    await post('/assets', {
+      version: 2,
+      action: 'range',
+      verified: true,
+      record: {
+        url: 'https://example.test',
+        version: 'test',
+        date: '2026-12-19',
+        license: 'CC0',
+        attribution: 'Synthetic',
+        processing: 'Fixture',
+      },
+      geojson: JSON.stringify({
+        ...range,
+        properties: { ...range.properties, precision: { zh: '□', en: 'Approximate' } },
+      }),
+    })
+    const next = { ...confirmed, revision: 2, assets: 3, requestId: randomUUID() }
+    expect((await post('/review', next)).blockers).toContain('glyphs')
+    expect(await post('/review', confirmed)).toMatchObject({
+      current: false,
+      revision: 2,
+      assets: 3,
+      receipt: confirmed,
+    })
+    await post('/assets', { version: 3, action: 'hide' })
+    expect(await read()).toMatchObject({ current: false, blockers: [] })
+    expect(await post('/review', { ...next, assets: 4, requestId: randomUUID() })).toMatchObject({
+      current: true,
+      revision: 3,
+    })
+    expect(await post('/review', wrong)).toMatchObject({
+      revision: 3,
+      retest: false,
+      receipt: wrong,
+      decision: { outcome: 'approve' },
+    })
   } finally {
     localSql(
       `delete from public.catalog_reviews where species_id=:'id';
