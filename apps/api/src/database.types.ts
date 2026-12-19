@@ -353,6 +353,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_verification_locks: {
+        Row: {
+          expires_at: string;
+          mailbox: string;
+          owner: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at: string;
+          mailbox: string;
+          owner: string;
+        };
+        Update: {
+          expires_at?: string;
+          mailbox?: string;
+          owner?: string;
+        };
+        Relationships: [];
+      };
       exploration_days: {
         Row: {
           game_day: string;
@@ -1284,6 +1303,10 @@ export type Database = {
           observation: string;
           photo: string;
         }[];
+      };
+      claim_email_verification: {
+        Args: { address_key: string; challenge: string };
+        Returns: boolean;
       };
       claim_identification: { Args: { task: string }; Returns: string };
       collect_due: { Args: { owner_id?: string }; Returns: Json };

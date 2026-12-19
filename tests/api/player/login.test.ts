@@ -1,5 +1,5 @@
 import { localSql } from '../../fixtures/services.js'
-import { playerCode } from '../../helpers/mail.js'
+import { adminCode, playerCode } from '../../helpers/mail.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -39,8 +39,8 @@ function login() {
     advance: (ms: number) => {
       now += ms
     },
-    verify: (code: string, timeZone?: string) =>
-      post('sessions', { email, challengeId, agreed: true, code, timeZone }),
+    verify: (code: string, timeZone?: string, id = challengeId) =>
+      post('sessions', { email, challengeId: id, agreed: true, code, timeZone }),
   }
 }
 
@@ -79,7 +79,8 @@ test('concurrent sends, resend at 60 seconds, replacement and 5 wrong guesses', 
 })
 
 test('a verified player gets one profile and keeps the registration time zone when registration closes', async () => {
-  const { email, send, advance, verify } = login()
+  const player = login()
+  const { email, send, advance, verify } = player
   localSql("insert into public.player_admissions(email) values (:'email')", { email })
   assert.equal((await send()).status, 200)
   const code = await playerCode(email)
@@ -94,14 +95,77 @@ test('a verified player gets one profile and keeps the registration time zone wh
   assert.equal(profile.avatar, 'fox')
   assert.match(response.headers.get('set-cookie')!, /HttpOnly/)
   advance(60000)
-  assert.equal((await send({ email: email.toUpperCase() })).status, 200)
-  await withRegistrationClosed(async () => {
-    assert.deepEqual(
-      (await (await verify(await playerCode(email), 'Europe/Paris')).json()).player,
-      profile,
-    )
-  })
+  await checkIndependentLogins(player, profile)
 })
+
+async function checkIndependentLogins(
+  { app, email, send, verify }: ReturnType<typeof login>,
+  profile: { id: string },
+) {
+  localSql("insert into public.admin_grants(email) values (:'email')", { email })
+  const origin = process.env.ADMIN_ORIGIN!
+  const adminPost = (step: string, body: object) =>
+    app.request('/v1/admin/auth/' + step, {
+      method: 'POST',
+      headers: { origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, ...body }),
+    })
+  const check = (response: Response, status: number) => {
+    assert.equal(response.status, status)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store')
+    if (!response.ok) assert.equal(response.headers.get('set-cookie'), null)
+  }
+  await withRegistrationClosed(async () => {
+    const playerChallenge = await send({ email: email.toUpperCase() })
+    check(playerChallenge, 200)
+    const playerOtp = await playerCode(email)
+    const adminChallenge = await adminPost('challenges', { language: 'en' })
+    check(adminChallenge, 200)
+    const adminOtp = await adminCode(email)
+    const { challengeId } = await adminChallenge.json()
+    const adminVerify = (code: string) => adminPost('sessions', { challengeId, code })
+    const { challengeId: playerChallengeId } = await playerChallenge.json()
+    for (const foreign of [
+      await adminPost('sessions', { challengeId: playerChallengeId, code: playerOtp }),
+      await verify(adminOtp, undefined, challengeId),
+    ]) {
+      check(foreign, 422)
+      assert.equal((await foreign.json()).code, 'expired_code')
+    }
+    const wrongPlayer = await verify(adminOtp)
+    const wrongAdmin = await adminVerify(playerOtp)
+    for (const denied of [wrongPlayer, wrongAdmin]) {
+      check(denied, 422)
+      assert.equal((await denied.json()).code, 'wrong_code')
+    }
+    const [player, admin] = await Promise.all([verify(playerOtp, 'Europe/Paris'), adminVerify(adminOtp)])
+    check(player, 200)
+    check(admin, 200)
+    assert.deepEqual((await player.json()).player, profile)
+    assert.equal((await admin.json()).email, email)
+    assert.equal(
+      localSql(
+        `select count(*) from public.players p join public.admin_sessions a using (identity_id)
+         where p.id=:'id'`,
+        { id: profile.id },
+      ),
+      '1',
+    )
+    const playerCookie = player.headers.get('set-cookie')!.split(';')[0]!
+    const adminCookie = admin.headers.get('set-cookie')!.split(';')[0]!
+    const playerSession = (cookie: string) => app.request('/v1/player/session', { headers: { cookie } })
+    const adminSession = (cookie: string) =>
+      app.request('/v1/admin/session', { headers: { cookie, origin } })
+    check(await playerSession(adminCookie.replace('admin=', 'player=')), 401)
+    check(await adminSession(playerCookie.replace('player=', 'admin=')), 401)
+    check(await adminSession(adminCookie), 200)
+    localSql("delete from public.admin_grants where email=:'email'", { email })
+    check(await adminSession(adminCookie), 401)
+    const restored = await playerSession(playerCookie)
+    check(restored, 200)
+    assert.deepEqual((await restored.json()).player, profile)
+  })
+}
 
 test('email proof cannot replace admission or override the current registration switch', async () => {
   const { email, send, advance, verify, app } = login()
