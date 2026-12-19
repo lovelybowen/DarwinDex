@@ -9,6 +9,9 @@ import type { apiRouter } from '../../middleware/router.js'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import type { Json } from '../../database.types.js'
 import {
+  RaritySuggestions,
+  readRarity,
+  draftRarity,
   CategoryResult,
   DraftResult,
   listCategories,
@@ -30,6 +33,23 @@ export function registerEditing(
   registerReview(app, db, session)
   registerReleases(app, db, session)
   const unauthorized = (c: Context) => c.json({ code: 'unauthorized' } as const, 401)
+  app.openapi(readRarity, async (c) => {
+    const { data } = await db.rpc('rarity_suggestions', { session_hash: session(c) }).throwOnError()
+    return data ? c.json(RaritySuggestions.parse(data), 200) : unauthorized(c)
+  })
+  app.openapi(draftRarity, async (c) => {
+    const { data } = await db
+      .rpc('draft_rarity', {
+        session_hash: session(c),
+        target: c.req.valid('param').id,
+        proposal: c.req.valid('json'),
+      })
+      .throwOnError()
+    if (!data) return unauthorized(c)
+    if (typeof data !== 'object' || !('status' in data) || data.status !== 'ok')
+      return c.json({ code: 'conflict' } as const, 409)
+    return c.json({ version: DraftResult.shape.version.parse(data.version) }, 200)
+  })
   async function categories(c: Context, settings?: Json, target?: string) {
     const { data } = await db
       .rpc('edit_categories', { session_hash: session(c), target, settings })

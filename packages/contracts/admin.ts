@@ -435,6 +435,53 @@ export const suggestionModules = {
     ovr: z.int().min(1).max(100),
   }),
 }
+const tier = draftContent.shape.rarity.unwrap()
+export const RaritySuggestions = z.array(
+  z
+    .strictObject({
+      record: CatalogResult.shape.records.element,
+      name: translation,
+      releaseId: z.uuid(),
+      version: assetVersion,
+      pending: z.boolean(),
+      finders: z.int().nonnegative(),
+      cards: z.int().nonnegative(),
+      current: tier,
+      difficulty: suggestionModules.scores.shape.weighted.nullable(),
+      suggested: tier,
+    })
+    .openapi('RaritySuggestion'),
+)
+export const readRarity = createRoute({
+  method: 'get',
+  path: '/v1/admin/rarity-suggestions',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    200: {
+      description: 'Lifetime finders, held cards and provisional difficulty assessment',
+      content: json(RaritySuggestions),
+    },
+  },
+})
+export const draftRarity = createRoute({
+  method: 'post',
+  path: '/v1/admin/rarity-suggestions/{id}',
+  security: protectedSession.security,
+  request: {
+    params,
+    ...body(z.strictObject({ releaseId: z.uuid(), version: assetVersion, rarity: tier })),
+  },
+  responses: {
+    ...protectedErrors,
+    200: {
+      description: 'New draft revision for review',
+      content: json(z.strictObject({ version: assetVersion })),
+    },
+    409: failure('Catalog or draft changed', 'conflict'),
+  },
+})
+
 const preset = z
   .strictObject({ rules: field, prompt: field, skill: field, model: field })
   .openapi('CatalogPreset')

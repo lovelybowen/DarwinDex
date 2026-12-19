@@ -37,7 +37,7 @@ test('species review requires independent samples and six bilingual previews wit
   const content = {
     categoryId: 'mammals',
     name,
-    rarity: 'common',
+    rarity: 'rare',
     stats: [58, 62, 44, 86, 65, 70],
     introduction: { en: 'Domestic cats are agile hunters.', zh: '家猫。' },
     trait: { en: 'Orange stripes', zh: '橙色条纹' },
@@ -85,6 +85,13 @@ test('species review requires independent samples and six bilingual previews wit
     { email, id, source: JSON.stringify(source) },
   )
   try {
+    expect(
+      (
+        await page.request.get(process.env.NEXT_PUBLIC_API_URL + '/v1/admin/rarity-suggestions', {
+          headers,
+        })
+      ).status(),
+    ).toBe(401)
     expect((await page.request.get(url + '/review', { headers })).status()).toBe(401)
     await page.goto('/')
     await page.getByLabel('Administrator email').fill(email)
@@ -344,6 +351,150 @@ test('species review requires independent samples and six bilingual previews wit
     await button('Close').click()
     await expect(page.getByText('Rollback to 1', { exact: true })).toBeVisible()
     await expect(availability).toHaveCount(0)
+    await page.unroute(release)
+    const admin = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/'
+    const suggestions = admin + 'rarity-suggestions'
+    const publish = async (base: number, revision: number) => {
+      const data = { base, selection: [{ id, revision }] }
+      const preview = await (
+        await page.request.post(admin + 'release-previews', { headers, data })
+      ).json()
+      expect(preview.status).toBe('preview')
+      const result = await page.request.post(release, {
+        headers,
+        data: { ...data, confirmed: true, id: preview.id },
+      })
+      expect(await result.json()).toMatchObject({ status: 'published' })
+    }
+    await publish(3, 4)
+    const { player } = await import('../../fixtures/player')
+    const { collectedCard } = await import('../../fixtures/collection')
+    const first = player()
+    const other = player()
+    const old = { species: id, rarity: 'rare' } as const
+    const card = collectedCard(first, old)
+    const finders = async () => {
+      const rows = await (await page.request.get(suggestions, { headers })).json()
+      return rows.find((row: { record: { speciesId: string } }) => row.record.speciesId === id)
+    }
+    expect(await finders()).toMatchObject({
+      finders: 1,
+      cards: 1,
+      current: 'rare',
+      difficulty: null,
+      suggested: 'rare',
+    })
+    const deletion = await first.request(
+      'cards/' + card + '?confirm=delete&copies=1&requestId=' + randomUUID(),
+      undefined,
+      first.id,
+      'DELETE',
+    )
+    expect(deletion.status).toBe(200)
+    expect(await finders()).toMatchObject({ finders: 1, cards: 0 })
+    collectedCard(first, old)
+    collectedCard(first, old)
+    expect(await finders()).toMatchObject({ finders: 1, cards: 2 })
+    const automatic = collectedCard(other, { ...old, deadline: new Date().toISOString() })
+    const history = () =>
+      localSql(
+        "select card_id,category_id,method from public.first_discoveries where species_id=:'id' order by method",
+        { id },
+      )
+    expect(history()).toBe(automatic + '|mammals|automatic\n' + card + '|mammals|manual')
+    localSql(
+      `insert into public.catalog_generations(editor,request_id,species_id,request,version,scientific_name,
+      source,preset,attempt,work,status,suggestions)
+      select gen_random_uuid(),gen_random_uuid(),species_id,'{}',1,scientific_name,source,'{}',1,'text','complete',
+        '{"scores":{"weighted":1.45,"rarity":"common"}}' from public.catalog_drafts where species_id=:'id'`,
+      { id },
+    )
+    const row = await finders()
+    expect(row).toMatchObject({
+      finders: 2,
+      cards: 3,
+      current: 'rare',
+      suggested: 'common',
+      difficulty: 1.45,
+      version: 3,
+    })
+    const proposal = { version: 3, releaseId: row.releaseId, rarity: 'common' }
+    const propose = (data: object) => page.request.post(suggestions + '/' + id, { headers, data })
+    expect((await propose({ ...proposal, releaseId: randomUUID() })).status()).toBe(409)
+    await button('Species').click()
+    await expect(published.getByRole('cell', { name: '2', exact: true })).toBeVisible()
+    for (const term of ['Fixture review', 'Missing species']) {
+      await page.getByLabel('Search catalog').fill(term)
+      await button('Search').click()
+      await expect(page.locator('tbody tr')).toHaveCount(term === 'Fixture review' ? 1 : 0)
+      await page.getByRole('button', { name: /Finders/ }).click()
+      const tip = page.getByRole('tooltip')
+      await expect(tip).toContainText('first valid save')
+      await expect(tip).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Escape')
+      await expect(tip).toBeHidden()
+    }
+    await button('Rarity review').click()
+    await page.getByLabel('Find a species').fill('Fixture review')
+    await expect(page.getByLabel('Proposed tier')).toHaveValue('common')
+    await expect(page.getByText(/Collection difficulty/)).toContainText('1.45')
+    await button('Keep current tier').click()
+    await expect(dialog).toContainText('No draft created')
+    await page.keyboard.press('Escape')
+    expect(await finders()).toEqual(row)
+    await button('Add to draft').click()
+    await expect(dialog).toContainText('Draft created')
+    await expect(button('Close')).toBeFocused()
+    expect((await propose(proposal)).status()).toBe(409)
+    expect(await finders()).toMatchObject({ version: 4, pending: true, current: 'rare' })
+    expect(await read()).toMatchObject({ version: 4, current: false })
+    const draft = await (await page.request.get(url, { headers })).json()
+    expect(draft.content).toEqual({
+      ...content,
+      trait: { en: 'Orange and white', zh: '白色' },
+      rarity: 'common',
+    })
+    await button('Review draft').click()
+    await expect(page.getByText('Human review · New review')).toBeVisible()
+    await expect(button('Review release')).toBeDisabled()
+    await save(4, { ...draft.content, categoryId: 'others' })
+    expect(
+      await post('/review', { ...next, version: 5, assets: 5, revision: 4, requestId: randomUUID() }),
+    ).toMatchObject({ current: true, revision: 5 })
+    expect(await finders()).toMatchObject({ current: 'rare' })
+    await publish(4, 5)
+    expect(await finders()).toMatchObject({ current: 'common', finders: 2, cards: 3, pending: false })
+    expect(history()).toBe(automatic + '|mammals|automatic\n' + card + '|mammals|manual')
+    expect(await (await other.request('growth')).json()).toMatchObject({
+      cards: 1,
+      rare: 1,
+      totalXp: 90,
+    })
+    expect(await (await other.request('profile?section=rare')).json()).toMatchObject({
+      total: 1,
+      cards: [{ id: automatic, rarity: 'rare' }],
+    })
+    const scan = randomUUID()
+    const issued = localSql(
+      `insert into public.player_scans(id,player_id,instance_id,submission_id,received_at,
+        photo_key,upload_sha256,upload_bytes,game_day,remaining)
+      values(:'scan',:'owner',gen_random_uuid(),gen_random_uuid(),now(),'fixture/photo/'||:'scan',repeat('0',64),1,current_date,4);
+      insert into public.scan_tasks(observation_id,stage,drawing,species_id,release_id,identification)
+        select :'scan','identified','drawing',species_id,release_id,jsonb_build_object('scientificName',scientific_name)
+        from public.published_scan_species where species_id=:'id';
+      select public.advance_illustration(:'scan','ready','fixture/art/'||:'scan');
+      select rarity from public.player_cards where observation_id=:'scan'`,
+      { scan, owner: first.id, id },
+    )
+    expect(issued).toBe('common')
+    const current = await finders()
+    const revisions = await Promise.all(
+      ['epic', 'rare'].map((rarity) =>
+        propose({ version: current.version, releaseId: current.releaseId, rarity }),
+      ),
+    )
+    expect(revisions.map((r) => r.status()).sort()).toEqual([200, 409])
+    expect(await finders()).toMatchObject({ current: 'common', version: 6, pending: true })
   } finally {
     localSql(
       `delete from public.scan_pauses where species_id=:'id';
@@ -351,6 +502,7 @@ test('species review requires independent samples and six bilingual previews wit
  delete from public.published_scan_species where species_id=:'id';
  update public.published_scan_species set release_id=:'priorRelease' where source_ids=array['fixture:cat'];
  delete from public.catalog_releases where publisher=(select id from public.admin_grants where email=:'email');
+ delete from public.catalog_generations where species_id=:'id';
  delete from public.catalog_reviews where species_id=:'id';
  delete from public.catalog_asset_revisions where species_id=:'id';
  delete from public.catalog_revisions where species_id=:'id';

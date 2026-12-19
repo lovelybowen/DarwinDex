@@ -1,3 +1,5 @@
+import { RarityReview, Finders, useRarity } from './rarity-review'
+import type { Editing } from './editing'
 import { conflicting, reason, type Result, type Species, type Translate } from './identity'
 import { RecordDetails, Status } from './source'
 import css from './catalog.module.css'
@@ -6,6 +8,10 @@ import action from '@darwindex/ui/action.module.css'
 const primary = `primary ${action.primary}`
 
 export function List({
+  reviewing,
+  toggle,
+  editing,
+  preview,
   t,
   result,
   filter,
@@ -18,6 +24,10 @@ export function List({
   view,
   busy,
 }: {
+  reviewing: boolean
+  toggle: () => void
+  editing: Editing
+  preview: (record: Species) => void
   t: Translate
   result?: Result
   filter: string
@@ -30,6 +40,7 @@ export function List({
   view: (species: Species) => void
   busy: boolean
 }) {
+  const { rows, refresh } = useRarity(editing, reviewing)
   const clear = (
     <button className={css.secondary} disabled={busy} onClick={() => search('')}>
       {t('Clear filters', '清除筛选')}
@@ -39,7 +50,9 @@ export function List({
   return (
     <>
       <div className={css.path}>
-        <b>{t('Catalog', '图鉴')}</b>
+        <button aria-pressed={!reviewing} disabled={busy} onClick={reviewing ? toggle : refresh}>
+          {t('Catalog', '图鉴')}
+        </button>
         <button onClick={categories} disabled={busy}>
           {t('Categories', '分类')}
         </button>
@@ -49,87 +62,106 @@ export function List({
         <button disabled={busy} onClick={() => release(true)}>
           {t('Versions', '版本')}
         </button>
+        <button disabled={busy} aria-pressed={reviewing} onClick={reviewing ? refresh : toggle}>
+          {t('Rarity review', '调档复核')}
+        </button>
         <button disabled={busy} onClick={() => release(false)}>
           {t('Select drafts', '选择草稿')}
         </button>
       </div>
-      <section className={css.list}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            search(filter.trim())
-          }}
-        >
-          <input
-            aria-label={t('Search catalog', '搜索物种')}
-            value={filter}
-            placeholder={t('Scientific name, synonym or ID', '学名、其他学名或外部编号')}
-            maxLength={160}
-            disabled={busy}
-            onChange={(event) => setFilter(event.target.value)}
-          />
-          <button className={css.secondary} disabled={busy}>
-            {t('Search', '搜索')}
-          </button>
-        </form>
-        {ambiguous && (
-          <div className="note warn">
-            {t('Ambiguous match. Check the name and ID.', '匹配不明确。请核对学名和编号。')}
-          </div>
-        )}
-        <div className={css.scroll}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Species', '物种')}</th>
-                <th>{t('Source ID', '外部编号')}</th>
-                <th>{t('Synonyms', '其他学名')}</th>
-                <th>{t('Matched by', '匹配项')}</th>
-                <th>{t('Status', '状态')}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {result?.records.map((record) => (
-                <tr key={record.speciesId}>
-                  <td>
-                    <b>{record.scientificName}</b>
-                    <small>{record.speciesId}</small>
-                  </td>
-                  <td>{record.sourceIds.join(', ') || '-'}</td>
-                  <td>{record.synonyms.join(', ') || '-'}</td>
-                  <td>{reason(t, record)}</td>
-                  <td>
-                    <Status t={t} record={record} />
-                  </td>
-                  <td>
-                    {!ambiguous && (
-                      <>
-                        <button disabled={busy} onClick={() => edit(record)}>
-                          {t('Edit', '编辑')}
-                        </button>{' '}
-                        <button disabled={busy} onClick={() => view(record)}>
-                          {t('View', '查看')}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {result &&
-          (!result.records.length ? (
-            <div className={css.empty}>
-              <h2>{t('No matching species', '没有匹配的物种')}</h2>
-              <p>{t('Try another scientific name or clear the filters.', '请换一个学名或清除筛选。')}</p>
-              {filter && clear}
+      {reviewing ? (
+        <RarityReview t={t} rows={rows} refresh={refresh} editing={editing} preview={preview} />
+      ) : (
+        <section className={css.list}>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              search(filter.trim())
+            }}
+          >
+            <input
+              aria-label={t('Search catalog', '搜索物种')}
+              value={filter}
+              placeholder={t('Scientific name, synonym or ID', '学名、其他学名或外部编号')}
+              maxLength={160}
+              disabled={busy}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+            <button className={css.secondary} disabled={busy}>
+              {t('Search', '搜索')}
+            </button>
+          </form>
+          {ambiguous && (
+            <div className="note warn">
+              {t('Ambiguous match. Check the name and ID.', '匹配不明确。请核对学名和编号。')}
             </div>
-          ) : (
-            result.status !== 'list' && <footer>{clear}</footer>
-          ))}
-      </section>
+          )}
+          <div className={css.scroll}>
+            <table className={css.identities}>
+              <thead>
+                <tr>
+                  <th>{t('Species', '物种')}</th>
+                  <th>{t('Source ID', '外部编号')}</th>
+                  <th>{t('Synonyms', '其他学名')}</th>
+                  <th>{t('Matched by', '匹配项')}</th>
+                  <th className={css.number}>
+                    <Finders t={t} />
+                  </th>
+                  <th className={css.number}>{t('Cards', '持有卡数')}</th>
+                  <th>{t('Status', '状态')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {result?.records.map((record) => {
+                  const counts = rows?.find((row) => row.record.speciesId === record.speciesId)
+                  const fallback = record.state === 'draft' ? 0 : '-'
+                  return (
+                    <tr key={record.speciesId}>
+                      <td>
+                        <b>{record.scientificName}</b>
+                        <small>{record.speciesId}</small>
+                      </td>
+                      <td>{record.sourceIds.join(', ') || '-'}</td>
+                      <td>{record.synonyms.join(', ') || '-'}</td>
+                      <td>{reason(t, record)}</td>
+                      <td className={css.number}>{counts?.finders ?? fallback}</td>
+                      <td className={css.number}>{counts?.cards ?? fallback}</td>
+                      <td>
+                        <Status t={t} record={record} />
+                      </td>
+                      <td>
+                        {!ambiguous && (
+                          <>
+                            <button disabled={busy} onClick={() => edit(record)}>
+                              {t('Edit', '编辑')}
+                            </button>{' '}
+                            <button disabled={busy} onClick={() => view(record)}>
+                              {t('View', '查看')}
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          {result &&
+            (!result.records.length ? (
+              <div className={css.empty}>
+                <h2>{t('No matching species', '没有匹配的物种')}</h2>
+                <p>
+                  {t('Try another scientific name or clear the filters.', '请换一个学名或清除筛选。')}
+                </p>
+                {filter && clear}
+              </div>
+            ) : (
+              result.status !== 'list' && <footer>{clear}</footer>
+            ))}
+        </section>
+      )}
     </>
   )
 }
