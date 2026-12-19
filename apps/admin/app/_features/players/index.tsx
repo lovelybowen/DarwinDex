@@ -8,18 +8,21 @@ import { Collection } from './collection'
 import { Account, Person } from './details'
 import css from './players.module.css'
 
-type Filters = Required<NonNullable<paths['/v1/admin/players']['get']['parameters']['query']>>
-type Request =
+type Filters = Required<
+  Omit<NonNullable<paths['/v1/admin/players']['get']['parameters']['query']>, 'after'>
+>
+type Request = { history: string[] } & (
   | { kind: 'users'; filters: Filters }
-  | { kind: 'account'; id: string; page: number }
-  | { kind: 'dex'; id: string; page: number; species: string; accountPage: number }
+  | { kind: 'account'; id: string }
+  | { kind: 'dex'; id: string; species: string; accountHistory: string[] }
+)
 type Result =
   | { kind: 'users'; data: components['schemas']['AdminPlayers'] }
   | { kind: 'account'; data: components['schemas']['AdminPlayer'] }
   | { kind: 'dex'; data: components['schemas']['AdminDex'] }
   | 'missing'
   | 'failed'
-const initial: Filters = { q: '', access: 'all', days: '0', page: 1 }
+const initial: Filters = { q: '', access: 'all', days: '0' }
 export function Players(props: WorkspaceProps) {
   if (!props.email)
     return (
@@ -35,35 +38,44 @@ export function Players(props: WorkspaceProps) {
 }
 
 function Directory({ t, lang, email, language, back, navigate, logout, recheck }: WorkspaceProps) {
-  const [filters, setFilters] = useState(initial)
-  const [request, setRequest] = useState<Request>({ kind: 'users', filters })
+  const [directory, remember] = useState({
+    kind: 'users' as const,
+    filters: initial,
+    history: [] as string[],
+  })
+  const { filters } = directory
+  const [request, setRequest] = useState<Request>(directory)
   const [result, show] = useState<Result>()
   function go(next: Request) {
     show(undefined)
     setRequest(next)
-    if (next.kind === 'users') setFilters(next.filters)
+    if (next.kind === 'users') remember(next)
     window.scrollTo(0, 0)
   }
   function filter(change: Partial<Filters>) {
-    go({ kind: 'users', filters: { ...filters, page: 1, ...change } })
+    go({ kind: 'users', filters: { ...filters, ...change }, history: [] })
   }
   useEffect(() => {
     let stale = false
     async function load() {
       const signal = AbortSignal.timeout(10000)
       try {
+        const after = request.history.at(-1)
         const reply =
           request.kind === 'users'
-            ? await api.GET('/v1/admin/players', { params: { query: request.filters }, signal })
+            ? await api.GET('/v1/admin/players', {
+                params: { query: { ...request.filters, after } },
+                signal,
+              })
             : request.kind === 'account'
               ? await api.GET('/v1/admin/players/{id}', {
-                  params: { path: { id: request.id }, query: { page: request.page } },
+                  params: { path: { id: request.id }, query: { after } },
                   signal,
                 })
               : await api.GET('/v1/admin/players/{id}/dex', {
                   params: {
                     path: { id: request.id },
-                    query: { page: request.page, species: request.species },
+                    query: { after, species: request.species },
                   },
                   signal,
                 })
@@ -84,14 +96,17 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
       clearTimeout(timer)
     }
   }, [request])
-  const users = () => go({ kind: 'users', filters })
+  const users = () => go(directory)
   const title = t('Users', '用户')
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
-  const page = request.kind === 'users' ? filters.page : request.page
-  const turn = (page: number) => (request.kind === 'users' ? filter({ page }) : go({ ...request, page }))
-  const first = (page - 1) * 8
+  const { history } = request
+  const first = typeof result === 'object' ? result.data.first : 0
+  const next =
+    typeof result === 'object' && first + result.data.items.length < result.data.total
+      ? result.data.items.at(-1)?.cursor
+      : undefined
   const paging = typeof result === 'object' &&
-    (result.kind !== 'dex' || result.data.total > 8 || page > 1) && (
+    (result.kind !== 'dex' || result.data.total > 8 || history.length > 0) && (
       <div className={'row ' + css.paging}>
         <span>
           {t('Showing ', '显示 ')}
@@ -101,13 +116,17 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
           {result.data.total}
         </span>
         <div className="row">
-          <button className={ui.secondary} disabled={page === 1} onClick={() => turn(page - 1)}>
+          <button
+            className={ui.secondary}
+            disabled={!history.length}
+            onClick={() => go({ ...request, history: history.slice(0, -1) })}
+          >
             {t('Previous', '上一页')}
           </button>
           <button
             className={ui.secondary}
-            disabled={first + 8 >= result.data.total}
-            onClick={() => turn(page + 1)}
+            disabled={!next}
+            onClick={() => next && go({ ...request, history: [...history, next] })}
           >
             {t('Next', '下一页')}
           </button>
@@ -210,7 +229,7 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
                                 </span>
                               </td>
                               <td>
-                                <button onClick={() => go({ kind: 'account', id: p.id, page: 1 })}>
+                                <button onClick={() => go({ kind: 'account', id: p.id, history: [] })}>
                                   {t('View', '查看')}
                                 </button>
                               </td>
@@ -247,7 +266,9 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
               t={t}
               data={result.data}
               paging={paging}
-              dex={() => go({ kind: 'dex', id: request.id, page: 1, species: '', accountPage: page })}
+              dex={() =>
+                go({ kind: 'dex', id: request.id, history: [], species: '', accountHistory: history })
+              }
             />
           ) : result.kind === 'dex' && request.kind === 'dex' ? (
             <Collection
@@ -256,8 +277,8 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
               data={result.data}
               paging={paging}
               species={request.species}
-              filter={(species) => go({ ...request, species, page: 1 })}
-              back={() => go({ kind: 'account', id: request.id, page: request.accountPage })}
+              filter={(species) => go({ ...request, species, history: [] })}
+              back={() => go({ kind: 'account', id: request.id, history: request.accountHistory })}
             />
           ) : null}
         </div>

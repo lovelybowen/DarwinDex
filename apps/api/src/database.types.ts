@@ -1967,13 +1967,19 @@ export type Database = {
         Returns: Json;
       };
       admin_player: {
-        Args: { owner_id: string; page_number: number; session_hash: string };
+        Args: {
+          before_id: string;
+          before_time: string;
+          owner_id: string;
+          session_hash: string;
+        };
         Returns: Json;
       };
       admin_player_dex: {
         Args: {
+          before_id: string;
+          before_time: string;
           owner_id: string;
-          page_number: number;
           session_hash: string;
           species_filter: string;
         };
@@ -1982,8 +1988,9 @@ export type Database = {
       admin_players: {
         Args: {
           access_filter: string;
+          before_id: string;
+          before_time: string;
           joined_days: number;
-          page_number: number;
           search_text: string;
           session_hash: string;
         };

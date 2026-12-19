@@ -12,7 +12,7 @@ export interface paths {
                     q?: string;
                     access?: "active" | "disabled" | "all";
                     days?: "0" | "7" | "30" | "90";
-                    page?: number;
+                    after?: string;
                 };
                 header?: never;
                 path?: never;
@@ -97,7 +97,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    page?: number;
+                    after?: string;
                 };
                 header?: never;
                 path: {
@@ -197,7 +197,7 @@ export interface paths {
             parameters: {
                 query?: {
                     species?: string;
-                    page?: number;
+                    after?: string;
                 };
                 header?: never;
                 path: {
@@ -3230,7 +3230,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AdminPlayers: {
+            first: number;
             total: number;
+            filters: {
+                q: string;
+                /** @enum {string} */
+                access: "active" | "disabled" | "all";
+                days: number;
+            };
             items: {
                 /** Format: uuid */
                 id: string;
@@ -3243,6 +3250,7 @@ export interface components {
                 lastLoginAt: string | null;
                 level: number;
                 cards: number;
+                cursor: string;
                 remaining: number;
             }[];
         };
@@ -3275,8 +3283,10 @@ export interface components {
                 /** Format: date-time */
                 resetAt: string;
             };
+            first: number;
             total: number;
             items: {
+                cursor: string;
                 /** Format: uuid */
                 scanId: string;
                 /** Format: date-time */
@@ -3292,7 +3302,7 @@ export interface components {
                     zh: string;
                 } | null;
                 /** @enum {string} */
-                outcome: "manual" | "automatic" | "deleted" | "discarded" | "pending" | "no_card";
+                outcome: "manual" | "automatic" | "deleted" | "discarded" | "pending" | "processing" | "no_card";
                 xp: number;
             }[];
         };
@@ -3301,6 +3311,7 @@ export interface components {
             id: string;
             nickname: string;
             cards: number;
+            speciesFilter: string;
             species: {
                 id: string;
                 name: {
@@ -3308,8 +3319,10 @@ export interface components {
                     zh: string;
                 };
             }[];
+            first: number;
             total: number;
             items: {
+                cursor: string;
                 /** Format: uuid */
                 scanId: string;
                 /** Format: date-time */

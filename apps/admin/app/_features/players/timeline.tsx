@@ -14,6 +14,7 @@ export function outcome(t: Translate, kind: Scan['outcome']) {
     pending: t('Pending', '待收藏'),
     discarded: t('Discarded', '已丢弃'),
     deleted: t('Deleted', '已删卡'),
+    processing: t('Processing', '处理中'),
     no_card: t('No card', '未成卡'),
   }[kind]
 }

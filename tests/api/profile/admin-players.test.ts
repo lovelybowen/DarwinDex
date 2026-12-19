@@ -34,7 +34,32 @@ test('admin lookup separates namesakes and reads only live cards with their orig
     assert.equal((await read(route, 'player=' + token)).status, 401)
     assert.equal((await read(route, 'admin=' + token, process.env.H5_ORIGIN)).status, 403)
   }
-  assert.equal((await read('players?page=0')).status, 400)
+  assert.equal((await read('players?after=bad')).status, 400)
+  const group = 'paging' + token.slice(0, 8)
+  const add = (n: number) =>
+    localSql(
+      `with added as (
+       insert into auth.users(id,email,email_confirmed_at)
+       select gen_random_uuid(),gen_random_uuid()::text||'@example.test',now() from generate_series(1,:'n'::int)
+       returning id
+     ) insert into public.players(identity_id,nickname,time_zone) select id,:'group','UTC' from added`,
+      { group, n: String(n) },
+    )
+  add(9)
+  const batch = await list(group)
+  assert.equal(batch.total, 9)
+  assert.equal(batch.items.length, 8)
+  assert.deepEqual(batch.filters, { q: group, access: 'all', days: 0 })
+  const more = () => list(group + '&after=' + encodeURIComponent(batch.items[7]!.cursor))
+  add(1)
+  const tail = await more()
+  assert.equal(tail.items.length, 1)
+  assert.ok(batch.items.every((row) => row.id !== tail.items[0]?.id))
+  localSql("update public.players set deleted_at=now() where id in (:'one',:'two')", {
+    one: batch.items[0]!.id,
+    two: batch.items[7]!.id,
+  })
+  assert.deepEqual((await more()).items, tail.items)
   assert.equal((await list(name + 'missing')).total, 0)
   assert.deepEqual(
     new Set((await list(name.toLowerCase())).items.map((x) => x.id)),
@@ -69,10 +94,14 @@ test('admin lookup separates namesakes and reads only live cards with their orig
   assert.equal(auto.rarity, 'epic')
   assert.equal(Date.parse(auto.savedAt) - Date.parse(auto.readyAt), 1800000)
   assert.equal(Date.parse(auto.savedAt), Date.parse(deadline))
+  const older = await read(path + '/dex?after=' + encodeURIComponent(page.items[0]!.cursor))
+  assert.deepEqual(AdminDex.parse(await older.json()).items, [auto])
+  const earlier = await read(path + '?after=' + encodeURIComponent(profile.items[0]!.cursor))
+  assert.deepEqual(AdminPlayer.parse(await earlier.json()).items, profile.items.slice(1))
   const filtered = await read(path + '/dex?species=missing')
   assert.deepEqual(AdminDex.parse(await filtered.json()).items, [])
-  assert.equal((await read(path + '/dex?page=0')).status, 400)
-  assert.equal((await read(path + '?page=0')).status, 400)
+  assert.equal((await read(path + '/dex?after=bad')).status, 400)
+  assert.equal((await read(path + '?after=bad')).status, 400)
   for (const route of ['players?q=' + name, path, path + '/dex']) {
     const res = await read(route)
     assert.match(res.headers.get('cache-control')!, /no-store/)
@@ -97,6 +126,25 @@ test('admin lookup separates namesakes and reads only live cards with their orig
   assert.equal((await dex()).cards, 1)
   assert.equal((await detail()).xp, profile.xp)
   assert.equal((await detail()).items[0]?.outcome, 'deleted')
+  const delayed = randomUUID()
+  localSql(
+    `insert into public.player_scans(id,player_id,instance_id,submission_id,received_at,photo_key,
+       upload_sha256,upload_bytes,game_day,remaining)
+     select :'scan',id,gen_random_uuid(),gen_random_uuid(),now()-interval '1 day','fixture/photo/'||:'scan',
+       repeat('0',64),1,(now() at time zone time_zone)::date-1,4 from public.players where id=:'owner';
+     insert into public.scan_tasks(observation_id) values(:'scan');
+     insert into public.scan_credits(player_id,game_day,source,source_id,quantity)
+     select id,(now() at time zone time_zone)::date,'manual',gen_random_uuid(),2
+     from public.players where id=:'owner'`,
+    { owner: p.id, scan: delayed },
+  )
+  assert.equal((await detail()).items.find((row) => row.scanId === delayed)?.outcome, 'processing')
+  localSql("update public.scan_tasks set stage='failed' where observation_id=:'scan'", { scan: delayed })
+  const settled = await detail()
+  assert.equal(settled.items.find((row) => row.scanId === delayed)?.outcome, 'no_card')
+  assert.equal(settled.returned, 1)
+  assert.equal(settled.grants, 2)
+  assert.equal(settled.balance.extraRemaining, 3)
   localSql("update public.players set deleted_at=now() where id=:'owner'", { owner: p.id })
   assert.equal((await list(email)).total, 0)
   for (const route of [path, path + '/dex', 'cards/' + automatic + '/illustration'])

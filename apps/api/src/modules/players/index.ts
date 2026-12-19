@@ -12,20 +12,26 @@ import type { DatabaseClient } from '../../infrastructure/database.js'
 import { privatePhotos } from '../../infrastructure/photos.js'
 import type { apiRouter } from '../../middleware/router.js'
 
+function boundary(after?: string) {
+  const [before_time = 'infinity', before_id = '00000000-0000-0000-0000-000000000000'] =
+    after?.split('|') ?? []
+  return { before_time, before_id }
+}
+
 export function registerPlayers(
   app: ReturnType<typeof apiRouter>,
   db: DatabaseClient,
   digest: (token: string) => string,
 ) {
   app.openapi(listPlayers, async (c) => {
-    const { q, access, days, page } = c.req.valid('query')
+    const { q, access, days, after } = c.req.valid('query')
     const { data } = await db
       .rpc('admin_players', {
         session_hash: digest(getCookie(c, 'admin') ?? ''),
         search_text: q ?? '',
         access_filter: access,
         joined_days: Number(days),
-        page_number: page,
+        ...boundary(after),
       })
       .throwOnError()
     if (!data) return c.json({ code: 'unauthorized' } as const, 401)
@@ -36,7 +42,7 @@ export function registerPlayers(
       .rpc('admin_player', {
         session_hash: digest(getCookie(c, 'admin') ?? ''),
         owner_id: c.req.valid('param').id,
-        page_number: c.req.valid('query').page,
+        ...boundary(c.req.valid('query').after),
       })
       .throwOnError()
     if (!data) return c.json({ code: 'unauthorized' } as const, 401)
@@ -44,13 +50,13 @@ export function registerPlayers(
     return c.json(AdminPlayer.parse(data), 200)
   })
   app.openapi(readPlayerDex, async (c) => {
-    const { species, page } = c.req.valid('query')
+    const { species, after } = c.req.valid('query')
     const { data } = await db
       .rpc('admin_player_dex', {
         session_hash: digest(getCookie(c, 'admin') ?? ''),
         owner_id: c.req.valid('param').id,
         species_filter: species ?? '',
-        page_number: page,
+        ...boundary(after),
       })
       .throwOnError()
     if (!data) return c.json({ code: 'unauthorized' } as const, 401)
