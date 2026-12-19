@@ -237,3 +237,17 @@ section.history {
     overflow-y: auto;
   }
 }
+@media (max-height: 540px) {
+  .details dialog {
+    padding: var(--inset);
+  }
+  .details dialog[open] {
+    gap: var(--gap);
+  }
+  .details dialog img {
+    height: max(120px, calc(90dvh - 12rem));
+  }
+  .close {
+    padding-top: var(--gap);
+  }
+}

@@ -14,12 +14,14 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
     .update('admin-login:' + token)
     .digest('hex')
-  localSql(
-    `insert into public.admin_grants(email) values(:'email');
+  const grant = () =>
+    localSql(
+      `insert into public.admin_grants(email) values(:'email');
     insert into public.admin_sessions(token_hash,grant_id,identity_id)
     select :'hash',id,:'owner' from public.admin_grants where email=:'email'`,
-    { email, hash, owner: p.id },
-  )
+      { email, hash, owner: p.id },
+    )
+  grant()
   const read = (path: string, cookie = 'admin=' + token, origin = process.env.ADMIN_ORIGIN!) =>
     app.request('/v1/admin/feedback' + path, { headers: { origin, cookie } })
   const range = (player: string) =>
@@ -29,7 +31,8 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   const upload = async () =>
     (await (await p.request('feedback-attachments', { jpeg })).json()).id as string
   const images = await Promise.all(Array.from({ length: 5 }, upload))
-  const general = { requestId: randomUUID(), message: 'From Profile', attachments: [await upload()] }
+  const generalImage = await upload()
+  const general = { requestId: randomUUID(), message: 'From Profile', attachments: [generalImage] }
   const card = { requestId: randomUUID(), message: 'From card', attachments: images, cardId: id }
   assert.equal((await p.request('feedback', general)).status, 200)
   assert.equal((await player().request('feedback', { ...general, attachments: [] })).status, 200)
@@ -41,6 +44,7 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   const { items, total } = await list(email.toUpperCase())
   assert.equal(total, 2)
   const [linked, profile] = items
+  assert.ok(linked && profile && images[0])
   assert.equal(linked.card, id)
   assert.equal(profile.card, null)
   assert.deepEqual(
@@ -71,7 +75,7 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
     ).status,
     200,
   )
-  assert.equal((await list()).items[0].card, 'deleted')
+  assert.equal((await list()).items[0]?.card, 'deleted')
   assert.equal((await p.request('cards/' + id + '/original')).status, 404)
   assert.equal((await read(path(linked.id, id))).status, 404)
   assert.equal((await read(old)).status, 200)
@@ -81,6 +85,7 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   assert.equal((await read(old)).status, 404)
   await tickWithoutModels()
   const expired = (await list()).items[0]
+  assert.ok(expired)
   assert.equal(expired.message, card.message)
   assert.equal(expired.attachmentCount, 5)
   assert.deepEqual(expired.attachments, [])
@@ -89,12 +94,15 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
     request: card.requestId,
   })
   assert.deepEqual((await list()).items, [profile])
-  const remaining = path(profile.id, general.attachments[0])
+  const remaining = path(profile.id, generalImage)
+  assert.equal((await read(remaining)).status, 200)
+  localSql("delete from public.admin_grants where email=:'email'", { email })
+  assert.equal((await read(range(p.id))).status, 401)
+  assert.equal((await read(remaining)).status, 401)
+  grant()
   assert.equal((await read(remaining)).status, 200)
   localSql("update public.players set deleted_at=now() where id=:'owner'", { owner: p.id })
   assert.equal((await list()).total, 0)
   assert.equal((await read(remaining)).status, 404)
   localSql("delete from public.admin_grants where email=:'email'", { email })
-  assert.equal((await read(range(p.id))).status, 401)
-  assert.equal((await read(remaining)).status, 401)
 })
