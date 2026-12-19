@@ -49,6 +49,7 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
     'Next level only. Players keep earned XP and levels.',
     '下次升级生效，保留已有经验和等级。',
   )
+  const progression = t('Level progression', '等级经验阶梯')
   const factor = t(' × current level', ' × 当前等级')
   const valid = (key: NumberField) =>
     /^\d+$/.test(draft[key]) &&
@@ -152,7 +153,7 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
         <small>{newCards}</small>
       </section>
       <section>
-        <h2>{t('Level progression', '等级经验阶梯')}</h2>
+        <h2>{progression}</h2>
         {field('levelStep')}
         <small>{keep}</small>
       </section>
@@ -160,7 +161,13 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
   )
   return {
     settings,
-    timing,
+    effects: {
+      new_registrations: [labels.registration, immediate],
+      new_scans: [labels.scanning, immediate],
+      next_game_day: [t('Daily scans', '每日次数'), t('Next game day', '下个游戏日')],
+      new_cards: ['XP', t('New cards only', '仅新生成的卡片')],
+      next_level: [progression, t('Next level', '下次升级')],
+    },
     valid: numbers.every(valid),
     differences,
     access,

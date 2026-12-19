@@ -319,21 +319,32 @@ export function Settings({
         <Modal key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (
             <>
-              <p role="status">
-                {receipt && receipt.revision !== current.revision && (
-                  <span style={{ display: 'block' }}>
-                    {t(
-                      'Saved, then updated again. Close to review the latest values.',
-                      '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
-                    )}
-                  </span>
-                )}
-                {receipt?.effective.map((item) => (
-                  <span key={item} style={{ display: 'block' }}>
-                    {item === 'budget_immediate' ? effect : game.timing[item]}
-                  </span>
-                ))}
-              </p>
+              {receipt && receipt.revision !== current.revision && (
+                <p role="status">
+                  {t(
+                    'Saved, then updated again. Close to review the latest values.',
+                    '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
+                  )}
+                </p>
+              )}
+              {receipt?.effective.includes('budget_immediate') && (
+                <p role="status">
+                  {name} · {effect}
+                </p>
+              )}
+              <div className={ui.lines}>
+                {receipt?.effective.map((item) => {
+                  if (item === 'budget_immediate') return null
+                  const [field, when] = game.effects[item]
+                  return (
+                    <div key={item}>
+                      {field}
+                      <b>{when}</b>
+                    </div>
+                  )
+                })}
+              </div>
+              <small>{t('Recorded in Activity Logs', '已记入操作日志')}</small>
               <div className={css.actions}>
                 <button className={ui.secondary} onClick={dismiss}>
                   {t('Close', '关闭')}

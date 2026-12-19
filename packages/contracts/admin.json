@@ -3405,7 +3405,14 @@
                 "format": "uuid"
               },
               "change": {
-                "$ref": "#/components/schemas/SettingsChange"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SettingsChange"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BudgetChange"
+                  }
+                ]
               },
               "effective": {
                 "type": "array",

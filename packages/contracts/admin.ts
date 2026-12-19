@@ -370,7 +370,7 @@ export const SettingsSummary = z
     receipt: z
       .object({
         revision: z.uuid(),
-        change: SettingsChange,
+        change: z.union([SettingsChange, BudgetChange]),
         effective: z.array(
           z.enum([
             'budget_immediate',

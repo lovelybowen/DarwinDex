@@ -5783,7 +5783,7 @@ export interface components {
             receipt: {
                 /** Format: uuid */
                 revision: string;
-                change: components["schemas"]["SettingsChange"];
+                change: components["schemas"]["SettingsChange"] | components["schemas"]["BudgetChange"];
                 effective: ("budget_immediate" | "new_registrations" | "new_scans" | "next_game_day" | "new_cards" | "next_level")[];
                 previous: {
                     limitMicros: number;

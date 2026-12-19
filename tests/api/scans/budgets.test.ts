@@ -128,6 +128,14 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     limitMicros: 60000,
   }
   assert.equal((await request(scanChange)).status, 200)
+  const lookup = await app.request('/v1/admin/settings?requestId=' + scanChange.requestId, {
+    headers: { origin: process.env.ADMIN_ORIGIN!, cookie: 'admin=' + token },
+  })
+  assert.equal(lookup.status, 200)
+  assert.partialDeepStrictEqual(SettingsSummary.parse(await lookup.json()).receipt, {
+    change: scanChange,
+    effective: ['budget_immediate'],
+  })
   const other = player()
   assert.equal((await other.scanner()).restriction, 'budget')
   assert.equal((await other.scanner()).remaining, 5)
