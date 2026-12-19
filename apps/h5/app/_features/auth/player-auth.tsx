@@ -1,0 +1,70 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import type { components } from '@darwindex/contracts/player'
+import { AuthNotice } from './auth-notice'
+import { authApi } from './client'
+import { usePlayerSession, type usePlayerTabs } from './player-session'
+import { SignIn } from './sign-in'
+
+type PlayerAccess = {
+  player: components['schemas']['PlayerSession']['player']
+  signIn: () => void
+  busy: boolean
+  notice: ReactNode
+  logout: () => void
+}
+
+export function PlayerAuth({
+  tabs,
+  english,
+  onExpire,
+  children,
+}: {
+  tabs: ReturnType<typeof usePlayerTabs>
+  english: boolean
+  onExpire: () => void
+  children: (access: PlayerAccess) => ReactNode
+}) {
+  const { session, checking, unavailable, expire } = usePlayerSession()
+  const [signingOut, setSigningOut] = useState(false)
+  const [error, setError] = useState('')
+  const busy = checking || signingOut
+  useEffect(() => {
+    if (unavailable) setError('unavailable')
+  }, [unavailable])
+
+  const signIn = useCallback(() => {
+    expire()
+    onExpire()
+  }, [expire, onExpire])
+
+  async function logout() {
+    if (busy || !session) return
+    setSigningOut(true)
+    const signal = tabs.beginMutation()
+    try {
+      const { response } = await authApi.DELETE('/v1/player/session', {
+        params: { header: { 'x-player-session': session.sessionTag } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      })
+      if (signal.aborted) return
+      if (response.status === 403) return signIn()
+      if (!response.ok) return setError('logout')
+      tabs.sessionChanged()
+    } catch {
+      setError('logout')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  if (!session)
+    return <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
+
+  return children({
+    player: session.player,
+    signIn,
+    busy,
+    notice: <AuthNotice english={english} busy={busy} notice={error} />,
+    logout,
+  })
+}

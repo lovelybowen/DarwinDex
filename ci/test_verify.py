@@ -349,7 +349,7 @@ class PlanTests(unittest.TestCase):
         self.assertNotEqual(plan["id"], new["id"])
 
     def test_high_risk_path(self):
-        for path in ("apps/h5/app/player-session.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
+        for path in ("apps/h5/app/_features/auth/player-session.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
                      "apps/h5/app/dex-reader.tsx"):
             with self.subTest(path=path):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")

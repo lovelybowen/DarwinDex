@@ -1,7 +1,7 @@
 import { collectionClient } from './collection-client'
 import { estimate, forgetWait, rememberWait } from './scan-wait'
-import createFetch from 'openapi-fetch'
-import type { components, paths } from '@darwindex/contracts/player'
+import { playerApi as api } from './_features/auth'
+import type { components } from '@darwindex/contracts/player'
 
 export type ScanOutcome = components['schemas']['ScanOutcome']
 export type ScannerState = components['schemas']['ScannerState']
@@ -84,11 +84,6 @@ async function digestHex(bytes: ArrayBuffer) {
 }
 
 export async function scanClient(playerId: string, instanceId: string, lifetime: AbortSignal) {
-  const api = createFetch<paths>({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL,
-    credentials: 'include',
-    cache: 'no-store',
-  })
   const header = { 'x-player-id': playerId }
   const signal = () => AbortSignal.any([lifetime, AbortSignal.timeout(20000)])
   const key = 'submission.' + playerId + '.' + instanceId
@@ -233,7 +228,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
   }
   return {
     instanceId,
-    collection: collectionClient(api, header, instanceId, scope, signal),
+    collection: collectionClient(header, instanceId, scope, signal),
     current,
     waitKey,
     outcome,

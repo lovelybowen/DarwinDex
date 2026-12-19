@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { api } from './player-session'
+import { playerApi as api } from './_features/auth'
 import { Handheld } from './_ui/handheld'
 import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
 import { tiers } from './card-details'

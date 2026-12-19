@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { api } from './player-session'
+import { playerApi as api } from './_features/auth'
 import { Handheld } from './_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
 import { CardContent, useAsset } from './card-details'

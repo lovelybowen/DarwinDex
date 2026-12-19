@@ -6,7 +6,7 @@ import { Handheld } from './_ui/handheld'
 import { PlayerNavigation, StatusDisplay } from './_ui/navigation'
 import { Icon } from './_ui/icon'
 import { objectPosition, useCamera } from './camera'
-import form from './sign-in.module.css'
+import form from './_ui/form.module.css'
 import s from './scanner.module.css'
 
 export type Props = {

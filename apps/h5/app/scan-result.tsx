@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
 import { Handheld } from './_ui/handheld'
 import { Icon } from './_ui/icon'
-import form from './sign-in.module.css'
+import form from './_ui/form.module.css'
 import s from './scan-result.module.css'
 
 function message(outcome: ScanOutcome, english: boolean) {

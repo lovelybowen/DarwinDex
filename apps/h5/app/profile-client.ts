@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/player'
-import { api } from './player-session'
+import { playerApi as api } from './_features/auth'
 
 export type ProfileData = components['schemas']['PlayerProfile']
 export type Change = paths['/v1/player/profile']['patch']['requestBody']['content']['application/json']
