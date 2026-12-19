@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkEntry } from './entry'
+import { checkEntry } from '../../helpers/entry'
 
 test('handheld sign-in keeps the stage and mail key visible while the form scrolls', async ({
   page,

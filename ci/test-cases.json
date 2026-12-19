@@ -140,7 +140,7 @@
     ]
   },
   "www": {
-    "website.spec.ts": [
+    "e2e/www/website.spec.ts": [
       "desktop demo uses only local assets, needs no permissions and keeps both codes visible",
       "www and H5 share only the language choice, replacing an older app-only value",
       "phone and tablet › language and navigation menus dismiss, return focus and remember an explicit choice",
@@ -150,56 +150,27 @@
     ]
   },
   "h5": {
-    "camera.spec.ts": [
-      "denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot",
-      "unsupported browser copies only the landing URL and offers manual copy",
-      "rejects a front camera even when the browser ignores constraints",
-      "rejects a unknown camera even when the browser ignores constraints",
-      "backgrounding releases the stream and a fresh view resets the torch",
-      "session change discards a late permission grant",
-      "basic camera, interruption and large text in zh-CN",
-      "basic camera, interruption and large text in en",
-      "one SCAN shows the guide before the pending card, which can reopen the same guide",
-      "one SCAN freezes the camera and recovers a lost receipt without a second upload",
-      "a second open tab switches its live view to the accepted scan, without uploading",
-      "without broadcast, a hidden scan must not reappear after the account changes",
-      "simultaneous first visits share a single browser ID without Web Locks",
-      "the guide waits for confirmation, switches languages, closes and reopens without another identification",
-      "a late identification cannot reveal the previous player’s guide after an account switch",
-      "extra balance shows the total until the registered reset even while framing a shot",
-      "clearing the browser identity does not take over an active scan",
-      "no camera for exhausted, with the correct personal balance",
-      "no camera for paused, with the correct personal balance",
-      "no camera for budget, with the correct personal balance",
-      "budget restriction is rechecked at UTC midnight before the next personal reset",
-      "three-digit scan totals keep their unit on a narrow screen at 125%",
-      "scan result no_animal releases the camera and Scan Again never submits",
-      "scan result unclear releases the camera and Scan Again never submits",
-      "scan result ambiguous releases the camera and Scan Again never submits",
-      "scan result outside releases the camera and Scan Again never submits",
-      "scan result paused releases the camera and Scan Again never submits",
-      "scan result failed releases the camera and Scan Again never submits",
-      "a terminal result during progress polling replaces the frozen view",
-      "a terminal result during photo restore replaces the frozen view",
-      "dismissed scan results stay dismissed across two accounts sharing a browser",
-      "waiting from the tap includes upload time and exits only at 60 seconds without starting over",
-      "last scan becomes a pending card while away and keeps the original 29th minute deadline",
-      "a delayed save with an automatic receipt keeps the current card open",
-      "unconfirmed receipt stays pending while away and is looked up before any retry",
-      "signing back in on the same browser restores the long wait without replaying a closed guide",
-      "disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload",
-      "discard hides a frozen photo in a restoring tab before the progress reply arrives",
-      "discard recovers on reconnect when the sender closes without a receipt",
-      "discard confirmation keeps the safe choice and separates repeated taps en",
-      "discard confirmation keeps the safe choice and separates repeated taps zh",
-      "discard waits for explicit confirmation, recovers a lost reply and returns to the final summary",
-      "collection at expiry closes a stale discard prompt without deleting the card",
+    "e2e/h5/camera/card.spec.ts": [
       "growth shows a single manual upgrade with first discovery",
       "growth shows a single manual upgrade for a repeat collection",
       "card details recheck pending photo access for every visit and drop a revoked viewer",
       "card details keep pending controls separate and replay only the stored individual guide",
       "card details can only reopen the same original after an automatic save releases the slot",
-      "card details release the visible original when a foreground permission check fails",
+      "card details release the visible original when a foreground permission check fails"
+    ],
+    "e2e/h5/camera/discard.spec.ts": [
+      "discard hides a frozen photo in a restoring tab before the progress reply arrives",
+      "discard recovers on reconnect when the sender closes without a receipt",
+      "discard confirmation keeps the safe choice and separates repeated taps en",
+      "discard confirmation keeps the safe choice and separates repeated taps zh",
+      "discard waits for explicit confirmation, recovers a lost reply and returns to the final summary",
+      "collection at expiry closes a stale discard prompt without deleting the card"
+    ],
+    "e2e/h5/camera/guide.spec.ts": [
+      "the guide waits for confirmation, switches languages, closes and reopens without another identification",
+      "a late identification cannot reveal the previous player’s guide after an account switch"
+    ],
+    "e2e/h5/camera/location.spec.ts": [
       "optional discovery fix never blocks SCAN when unavailable",
       "optional discovery fix never blocks SCAN when timeout",
       "optional discovery fix never blocks SCAN when stale",
@@ -212,7 +183,54 @@
       "pending map keeps the marker usable near the projection edge without a place name",
       "pending map returns focus to the visible card map after rotation"
     ],
-    "capture.spec.ts": [
+    "e2e/h5/camera/quota.spec.ts": [
+      "extra balance shows the total until the registered reset even while framing a shot",
+      "clearing the browser identity does not take over an active scan",
+      "no camera for exhausted, with the correct personal balance",
+      "no camera for paused, with the correct personal balance",
+      "no camera for budget, with the correct personal balance",
+      "budget restriction is rechecked at UTC midnight before the next personal reset",
+      "three-digit scan totals keep their unit on a narrow screen at 125%"
+    ],
+    "e2e/h5/camera/recovery.spec.ts": [
+      "waiting from the tap includes upload time and exits only at 60 seconds without starting over",
+      "last scan becomes a pending card while away and keeps the original 29th minute deadline",
+      "a delayed save with an automatic receipt keeps the current card open",
+      "unconfirmed receipt stays pending while away and is looked up before any retry",
+      "signing back in on the same browser restores the long wait without replaying a closed guide",
+      "disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload"
+    ],
+    "e2e/h5/camera/results.spec.ts": [
+      "scan result no_animal releases the camera and Scan Again never submits",
+      "scan result unclear releases the camera and Scan Again never submits",
+      "scan result ambiguous releases the camera and Scan Again never submits",
+      "scan result outside releases the camera and Scan Again never submits",
+      "scan result paused releases the camera and Scan Again never submits",
+      "scan result failed releases the camera and Scan Again never submits",
+      "a terminal result during progress polling replaces the frozen view",
+      "a terminal result during photo restore replaces the frozen view",
+      "dismissed scan results stay dismissed across two accounts sharing a browser"
+    ],
+    "e2e/h5/camera/scan.spec.ts": [
+      "one SCAN shows the guide before the pending card, which can reopen the same guide",
+      "one SCAN freezes the camera and recovers a lost receipt without a second upload"
+    ],
+    "e2e/h5/camera/session.spec.ts": [
+      "a second open tab switches its live view to the accepted scan, without uploading",
+      "without broadcast, a hidden scan must not reappear after the account changes",
+      "simultaneous first visits share a single browser ID without Web Locks"
+    ],
+    "e2e/h5/camera/viewfinder.spec.ts": [
+      "denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot",
+      "unsupported browser copies only the landing URL and offers manual copy",
+      "rejects a front camera even when the browser ignores constraints",
+      "rejects a unknown camera even when the browser ignores constraints",
+      "backgrounding releases the stream and a fresh view resets the torch",
+      "session change discards a late permission grant",
+      "basic camera, interruption and large text in zh-CN",
+      "basic camera, interruption and large text in en"
+    ],
+    "e2e/h5/capture.spec.ts": [
       "retake stays local, confirmation uploads only the second image and refresh restores the receipt",
       "capture fits narrow screens in both languages at enlarged text size",
       "a lost receipt is not described as unsent and a retry reuses the observation",
@@ -220,7 +238,7 @@
       "finishing the previous card during a second preview only updates the journal",
       "journal updates in place and failed artwork loads do not restart progress"
     ],
-    "dex.spec.ts": [
+    "e2e/h5/dex.spec.ts": [
       "Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card",
       "Dex browser displays the latest individual first, follows a swipe and reads only the displayed card",
       "Dex browser keeps failed opens unread and returns a paused card to the paused list",
@@ -234,18 +252,18 @@
       "individual map follows the selected card, published range=true",
       "individual map follows the selected card, published range=false"
     ],
-    "growth.spec.ts": [
+    "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",
       "growth refreshes at the original auto-save deadline without replaying an upgrade",
       "growth retries an unavailable read and conceals the old account after revocation",
       "growth picks up an auto-save from another device while the streak is open",
       "growth retry target meets the touch minimum in Chinese and the profile key reflects a pending logout"
     ],
-    "login.spec.ts": [
+    "e2e/h5/login.spec.ts": [
       "English sign-in supports correcting an email and explains denied admission",
       "Chinese browser › read both policies without sending or changing consent, then verify and return"
     ],
-    "player-session.spec.ts": [
+    "e2e/h5/player-session.spec.ts": [
       "foreground checks hide private details and discard an invalid session and its hints",
       "a late session reply cannot replace the next account",
       "the local deadline conceals an idle profile without extending it by polling",
@@ -253,7 +271,7 @@
       "two tabs cannot race to set the shared sign-in cookie",
       "a late sign-out cannot clear the next account’s pending submission"
     ],
-    "profile.spec.ts": [
+    "e2e/h5/profile.spec.ts": [
       "profile rare opens the selected older card and returns to its list",
       "profile account preserves the draft on failure and offers official choices without a collection",
       "profile edits cancel safely in a short viewport en",
@@ -262,7 +280,7 @@
       "profile shows avatar failure beside the controls and keeps the selected animal en",
       "profile shows avatar failure beside the controls and keeps the selected animal zh"
     ],
-    "sign-in-layout.spec.ts": [
+    "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",
       "both agreements open over the live form and restore the triggering link",
       "the inbox shows six positions and expiry switches the primary action to resend",
@@ -276,7 +294,7 @@
     ]
   },
   "admin": {
-    "admin-session.spec.ts": [
+    "e2e/admin/admin-session.spec.ts": [
       "a late sign-in while hidden cannot expose the workspace before a fresh check",
       "failed resend after expiry shows the latest reason until a new code is sent",
       "a session past its stated deadline returns to sign-in without claiming revocation",
@@ -284,13 +302,13 @@
       "A101 en-US › public entry translation and layout",
       "A101 zh-CN › public entry translation and layout"
     ],
-    "admin.spec.ts": [
+    "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",
       "admin language, change email and sign-out are available on a short screen"
     ]
   },
   "nightly": {
-    "nightly.ts": [
+    "e2e/nightly.ts": [
       "performance › W101 performance budget",
       "performance › H101 performance budget",
       "firefox › W101 en-US › entry layout and translation",

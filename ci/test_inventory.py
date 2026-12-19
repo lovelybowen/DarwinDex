@@ -51,5 +51,5 @@ class InventoryTests(unittest.TestCase):
 
     @staticmethod
     def spec(project, title):
-        return dict(file="nightly.ts", title=title, tests=[
+        return dict(file="e2e/nightly.ts", title=title, tests=[
             dict(projectName=project, expectedStatus="passed", results=[dict(status="passed")])])

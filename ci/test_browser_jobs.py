@@ -24,7 +24,7 @@ class BrowserJobTests(unittest.TestCase):
             self.assertFalse(screenshots)
 
     def test_a_case_cannot_move_between_jobs_or_be_skipped(self):
-        for suite in ("camera", "player", "admin"):
+        for suite in (*inventory.BROWSER_JOBS, "camera", "player"):
             with self.subTest(suite=suite):
                 specs = [dict(file=file, title=title, tests=[
                     dict(projectName="", expectedStatus="passed", results=[dict(status="passed")])])
@@ -63,10 +63,10 @@ class BrowserJobTests(unittest.TestCase):
     def test_camera_reports_must_be_disjoint_complete_and_successful(self):
         def report(mocked, title):
             test = dict(projectName="", expectedStatus="passed", results=[dict(status="passed")])
-            spec = dict(file="camera.spec.ts", title=title, tags=["mock"] if mocked else [], tests=[test])
+            spec = dict(file="e2e/h5/camera/scan.spec.ts", title=title, tags=["mock"] if mocked else [], tests=[test])
             return dict(suites=[dict(specs=[spec])], stats=dict(expected=1, unexpected=0, skipped=0, flaky=0))
 
-        with patch.dict(inventory.CASES, h5={"camera.spec.ts": ["offline", "integration"]}):
+        with patch.dict(inventory.CASES, h5={"e2e/h5/camera/scan.spec.ts": ["offline", "integration"]}):
             mock = report(True, "offline")
             live = report(False, "integration")
             self.assertTrue(inventory.browser_matches(inventory.camera_report(mock, live), "camera"))

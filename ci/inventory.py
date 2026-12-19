@@ -23,7 +23,7 @@ BROWSER_JOBS = {
 def expected(profile, cases=CASES):
     if profile in ("camera", "player"):
         return Counter({case: count for case, count in expected("h5", cases).items()
-                        if (case[0] == "camera.spec.ts") == (profile == "camera")})
+                        if case[0].startswith("e2e/h5/camera/") == (profile == "camera")})
     return Counter((file, title) for group in GROUPS[profile]
                    for file, titles in cases[group].items() for title in titles)
 

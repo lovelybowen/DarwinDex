@@ -79,9 +79,9 @@ class VerificationTests(unittest.TestCase):
             for script in ("verify.py", "inventory.py"):
                 shutil.copy(Path("ci") / script, root / "ci")
             groups = {
-                "www": ["website.spec.ts", "e2e/www/admin.spec.ts", "duplicate.spec.ts"],
-                "admin": ["admin-session.spec.ts", "e2e/admin/website.spec.ts", "duplicate.spec.ts"],
-                "h5": ["login.spec.ts", "e2e/h5/nav/admin.spec.ts", "e2e/www/mismatch.spec.ts"],
+                "www": ["website.spec.ts", "e2e/www/website.spec.ts", "e2e/www/admin.spec.ts", "e2e/www/duplicate.spec.ts"],
+                "admin": ["e2e/admin/admin-session.spec.ts", "e2e/admin/website.spec.ts", "e2e/www/duplicate.spec.ts"],
+                "h5": ["e2e/h5/login.spec.ts", "e2e/h5/nav/admin.spec.ts", "e2e/www/mismatch.spec.ts"],
             }
             cases = {app: {name: ["case"] for name in names} for app, names in groups.items()}
             (root / "ci/test-cases.json").write_text(json.dumps(cases))
@@ -96,19 +96,20 @@ class VerificationTests(unittest.TestCase):
                     result = verify("scope", stdin="\0".join(paths) + "\0", cwd=root)
                     self.assertEqual(json.loads(result.stdout), [expected])
 
-            check("www", "docs/a.md", "tests/website.spec.ts", "apps/www/app/x.ts")
-            check("www", "tests/e2e/www/admin.spec.ts")
-            check("admin", "tests/admin-session.spec.ts", "tests/e2e/admin/website.spec.ts")
-            check("h5", "tests/e2e/h5/nav/admin.spec.ts", "tests/login.spec.ts")
-            check("application", "tests/duplicate.spec.ts")
-            check("application", "tests/e2e/www/mismatch.spec.ts")
-            check("application", "tests/website.spec.ts", "apps/h5/app/x.ts")
-            check("application", "tests/website.spec.ts", "tests/login.spec.ts")
-            check("application", "tests/website.spec.ts", "ci/test-cases.json")
-            check("application", "tests/website.spec.ts", "tests/fixtures/services.ts")
-            (root / "tests/website.spec.ts").unlink()
             check("application", "tests/website.spec.ts")
-            check("application", "tests/website.spec.ts", "tests/e2e/www/admin.spec.ts")
+            check("www", "docs/a.md", "tests/e2e/www/website.spec.ts", "apps/www/app/x.ts")
+            check("www", "tests/e2e/www/admin.spec.ts")
+            check("admin", "tests/e2e/admin/admin-session.spec.ts", "tests/e2e/admin/website.spec.ts")
+            check("h5", "tests/e2e/h5/nav/admin.spec.ts", "tests/e2e/h5/login.spec.ts")
+            check("application", "tests/e2e/www/duplicate.spec.ts")
+            check("application", "tests/e2e/www/mismatch.spec.ts")
+            check("application", "tests/e2e/www/website.spec.ts", "apps/h5/app/x.ts")
+            check("application", "tests/e2e/www/website.spec.ts", "tests/e2e/h5/login.spec.ts")
+            check("application", "tests/e2e/www/website.spec.ts", "ci/test-cases.json")
+            check("application", "tests/e2e/www/website.spec.ts", "tests/fixtures/services.ts")
+            (root / "tests/e2e/www/website.spec.ts").unlink()
+            check("application", "tests/e2e/www/website.spec.ts")
+            check("application", "tests/e2e/www/website.spec.ts", "tests/e2e/www/admin.spec.ts")
 
 
 class PlanTests(unittest.TestCase):
@@ -254,14 +255,14 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(plan["checks"], evidence.checks("application"))
 
     def test_moving_or_deleting_the_website_suite_keeps_the_old_path(self):
-        spec = Path("tests/website.spec.ts")
+        spec = Path("tests/e2e/www/website.spec.ts")
         self.write(spec)
         self.base = os.environ["BASE_SHA"] = self.commit("registered website suite")
         for move in (False, True):
             with self.subTest(move=move):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
                 if move:
-                    target = Path("tests/e2e/www/website.spec.ts")
+                    target = Path("tests/e2e/www/nav/website.spec.ts")
                     target.parent.mkdir(parents=True)
                     spec.rename(target)
                 else:
@@ -380,7 +381,7 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(plan["suggested_jobs"], ["browser", "build", *part])
                 self.assertEqual(set(plan["checks"]), {"browser", "build", "data", "node", *part})
                 self.assertIn("ADR 0018", selector.summary(plan))
-        for extra in ("apps/h5/app/nav.tsx", "ci/timing.py", "tests/camera.spec.ts"):
+        for extra in ("apps/h5/app/nav.tsx", "ci/timing.py", "tests/e2e/h5/camera/scan.spec.ts"):
             with self.subTest(extra=extra):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
                 plan = self.preview("apps/h5/app/nav.css", extra)
@@ -398,7 +399,8 @@ class PlanTests(unittest.TestCase):
         self.assertIn("multiple frontends", selector.summary(plan))
 
     def test_browser_append_uses_static_locally_but_keeps_all_remote_jobs(self):
-        for app, file in (("www", "website.spec.ts"), ("h5", "camera.spec.ts"), ("admin", "admin.spec.ts")):
+        for app, file in (("www", "e2e/www/website.spec.ts"), ("h5", "e2e/h5/camera/scan.spec.ts"),
+                          ("admin", "e2e/admin/admin.spec.ts")):
             with self.subTest(app=app):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
                 cases = deepcopy(inventory.CASES)
@@ -414,14 +416,14 @@ class PlanTests(unittest.TestCase):
                     self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "full")
 
     def test_browser_append_rejects_unrelated_or_ambiguous_changes(self):
-        spec = "tests/website.spec.ts"
-        name = "website.spec.ts"
+        spec = "tests/e2e/www/website.spec.ts"
+        name = "e2e/www/website.spec.ts"
         cases = deepcopy(inventory.CASES)
         titles = cases["www"][name]
         titles.append("additional scenario")
         for choice, paths, override in [
             ("no spec", [], {}),
-            ("wrong spec", ["tests/camera.spec.ts"], {}),
+            ("wrong spec", ["tests/e2e/h5/camera/scan.spec.ts"], {}),
             ("other end", [spec, "apps/h5/app/navigation.css"], {}),
             ("unknown", [spec, "tests/new.spec.ts"], {}),
             ("offline", [spec, "ci/timing.py"], {}),
@@ -448,7 +450,7 @@ class PlanTests(unittest.TestCase):
 
     def test_inventory_removal_with_unchanged_total_blocks_plan(self):
         cases = json.loads(Path("ci/test-cases.json").read_text())
-        tests = cases["www"]["website.spec.ts"]
+        tests = cases["www"]["e2e/www/website.spec.ts"]
         tests[0] = tests[1]
         self.write("ci/test-cases.json", json.dumps(cases))
         with self.assertRaises(ValueError):
