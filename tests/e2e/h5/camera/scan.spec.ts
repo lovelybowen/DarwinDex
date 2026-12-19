@@ -118,7 +118,8 @@ for (const lost of [false, true])
       page.on('request', (request) => {
         const url = new URL(request.url())
         if (!url.pathname.startsWith('/v1/player/cards/')) return
-        if (request.method() === 'POST') attempts.push(request.postDataJSON().requestId)
+        if (request.method() === 'POST' && url.pathname.endsWith('/save'))
+          attempts.push(request.postDataJSON().requestId)
         if (request.method() === 'GET' && url.searchParams.has('requestId'))
           checks.push(url.searchParams.get('requestId'))
       })
