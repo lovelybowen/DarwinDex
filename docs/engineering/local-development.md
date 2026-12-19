@@ -15,7 +15,11 @@ bash tests/local.sh --start
 
 [启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/fixtures/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
 
-RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用仅取得 observations 对象读写删除和 catalog 对象只读两套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/api/storage/storage.test.ts` 复验权限。
+后台 A115 在物种编辑页点“管理素材”。上传正方形 PNG，标准图与剪影可分次上传，每份最大 512 KiB、边长最多 2048 像素。核对候选、署名和三个审核项，确认替换只修改草稿。A116 在“出处与分布”添加[分布图层](darwindex-1.0-architecture.md#catalog)。对应集成测试见[素材审核与费用](../../tests/api/scans/catalog.test.ts)。
+
+本地绘图仅在隔离模拟环境返回合成猫图。先在 A110 给制作预算留出至少 50,000 微美元。每次确认绘图按此金额模拟预留和结算。真实绘图未启用。上传、查看、采纳和隐藏分布不占用制作费用。
+
+RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用分别取得 observations 对象读写删除、catalog 对象只读和 catalog 对象仅写三套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/api/storage/storage.test.ts` 复验权限。
 
 ## 本地 Storybook
 

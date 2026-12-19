@@ -308,6 +308,40 @@ export type Database = {
           },
         ];
       };
+      catalog_asset_revisions: {
+        Row: {
+          action: string;
+          candidate: Json | null;
+          created_at: string;
+          distribution: Json | null;
+          editor: string;
+          selected: Json | null;
+          species_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          candidate?: Json | null;
+          created_at?: string;
+          distribution?: Json | null;
+          editor: string;
+          selected?: Json | null;
+          species_id: string;
+          version: number;
+        };
+        Update: {
+          action?: string;
+          candidate?: Json | null;
+          created_at?: string;
+          distribution?: Json | null;
+          editor?: string;
+          selected?: Json | null;
+          species_id?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       catalog_calls: {
         Row: {
           actual_micros: number | null;
@@ -395,6 +429,37 @@ export type Database = {
           source_id?: never;
           species_id?: string;
           synonyms?: string[];
+        };
+        Relationships: [];
+      };
+      catalog_drawings: {
+        Row: {
+          created_at: string;
+          editor: string;
+          id: string;
+          request_id: string;
+          species_id: string;
+          status: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          editor: string;
+          id?: string;
+          request_id: string;
+          species_id: string;
+          status?: string;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          editor?: string;
+          id?: string;
+          request_id?: string;
+          species_id?: string;
+          status?: string;
+          version?: number;
         };
         Relationships: [];
       };
@@ -1547,6 +1612,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      catalog_assets: {
+        Args: { changes?: Json; session_hash: string; target: string };
+        Returns: Json;
+      };
       catalog_identity: {
         Args: {
           draft?: Json;
@@ -1628,6 +1697,10 @@ export type Database = {
       edit_categories: {
         Args: { session_hash: string; settings?: Json; target?: string };
         Returns: Json;
+      };
+      finish_catalog_drawing: {
+        Args: { charge?: number; files?: Json; task_id: string };
+        Returns: undefined;
       };
       growth_summary: {
         Args: { decision: string; owner_id: string };

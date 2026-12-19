@@ -2,7 +2,7 @@ import type { Draft, Form, Species, Translate } from './identity'
 import { providers, reason } from './identity'
 import css from './catalog.module.css'
 
-function labels(t: Translate) {
+export function labels(t: Translate) {
   return {
     url: t('Original URL', '原始网址'),
     externalId: t('External taxon ID', '外部物种编号'),

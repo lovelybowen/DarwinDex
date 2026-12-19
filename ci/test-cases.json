@@ -126,6 +126,9 @@
     "tests/api/scans/budgets.test.ts": [
       "UTC budgets isolate intake, settle once against the original day and mail each threshold once"
     ],
+    "tests/api/scans/catalog.test.ts": [
+      "catalog selection survives replay, stale review, failed drawing and missing distribution"
+    ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
     ],
@@ -345,7 +348,8 @@
       "admin language, change email and sign-out are available on a short screen",
       "a missing red fox keeps its name through manual source entry and reopens by synonym",
       "two editors compare a partial bilingual draft before reapplying local changes",
-      "budget changes require confirmation, survive failure and recover a lost receipt"
+      "budget changes require confirmation, survive failure and recover a lost receipt",
+      "artwork review preserves manual edits and only explicit drawing spends catalog budget"
     ]
   },
   "nightly": {

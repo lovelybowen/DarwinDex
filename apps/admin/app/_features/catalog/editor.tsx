@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Translate, Species } from './identity'
-import { Modal, primary, axes, type Editing, type Content } from './editing'
+import { Artwork, Picture } from './artwork'
+import { Range } from './range'
+import { primary, axes, type Editing, type Content } from './editing'
 import { Conflict } from './conflict'
-import { Sources, Status } from './source'
+import { Status } from './source'
 import css from './catalog.module.css'
 
 const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
@@ -20,7 +22,16 @@ export function Editor({
   const { busy, change, latest, categories, saveDraft, message } = editing
   const { content, version } = editing.draft!
   const { language, setLanguage, more, setMore } = editing
+  const [requested, setRequested] = useState(false)
+  const [art, setArt] = useState(false)
   const [sources, setSources] = useState(false)
+  const { selected, candidate } = editing.assets!
+  function navigate(change: () => void) {
+    editing.clear()
+    change()
+    window.scrollTo(0, 0)
+  }
+  const openSources = () => navigate(() => setSources(true))
   const { stats, categoryId, rarity } = content
   const ovr = stats.every((n) => n !== null) ? Math.round(stats.reduce((s, n) => s + n, 0) / 6) : '-'
   const name = t(content.name.en, content.name.zh) || record.scientificName
@@ -45,7 +56,7 @@ export function Editor({
         </button>
       ))}
       {more && (
-        <button type="button" onClick={() => setSources(true)}>
+        <button type="button" onClick={openSources}>
           {t('Check sources', '核对出处')}
         </button>
       )}
@@ -122,6 +133,22 @@ export function Editor({
       </section>
     )
   }
+  const props = { record, editing, t, name }
+  if (sources)
+    return (
+      <Range key={editing.assets!.version} {...props} back={() => navigate(() => setSources(false))} />
+    )
+  if (art)
+    return (
+      <Artwork
+        key={editing.assets!.version}
+        {...props}
+        requested={requested}
+        setRequested={setRequested}
+        openSources={openSources}
+        back={() => navigate(() => setArt(false))}
+      />
+    )
   return (
     <>
       <form
@@ -149,7 +176,7 @@ export function Editor({
               {t('Back', '返回')}
             </button>
             {!more && (
-              <button type="button" className={css.secondary} onClick={() => setSources(true)}>
+              <button type="button" className={css.secondary} onClick={openSources}>
                 {t('Sources & range', '出处与分布')}
               </button>
             )}
@@ -241,6 +268,32 @@ export function Editor({
               </div>
               <div className={css.stack}>
                 <section>
+                  <h2>{t('Standard artwork', '标准图')}</h2>
+                  {selected ? (
+                    <div className={css.actions}>
+                      <Picture value={selected.illustration} size={110} label={t('Current', '当前')} />
+                      <div>
+                        {name}
+                        <small>{record.scientificName}</small>
+                        <small>
+                          {rarity} · OVR {ovr}
+                        </small>
+                      </div>
+                    </div>
+                  ) : (
+                    <small>
+                      {candidate
+                        ? t('Candidate ready for review', '候选素材待审核')
+                        : t('No illustration or silhouette yet', '尚无标准图和剪影')}
+                    </small>
+                  )}
+                  <div>
+                    <button type="button" onClick={() => navigate(() => setArt(true))}>
+                      {t('Manage artwork', '管理素材')}
+                    </button>
+                  </div>
+                </section>
+                <section>
                   <h2>{t('Game attributes', '游戏属性')}</h2>
                   <label>
                     {t('Current tier', '稀有度')}
@@ -295,14 +348,6 @@ export function Editor({
           )}
         </fieldset>
       </form>
-      {sources && (
-        <Modal title={t('Sources & range', '出处与分布')} close={() => setSources(false)}>
-          <Sources t={t} record={record} />
-          <button data-cancel className={css.secondary} onClick={() => setSources(false)}>
-            {t('Back', '返回')}
-          </button>
-        </Modal>
-      )}
       {latest && <Conflict t={t} editing={editing} />}
     </>
   )

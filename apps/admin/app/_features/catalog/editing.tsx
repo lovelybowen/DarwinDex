@@ -4,6 +4,9 @@ import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import type { Translate, Species } from './identity'
 
+export type Assets = components['schemas']['AssetResult']
+type Change = components['schemas']['AssetChange']
+export type Draw = { action: 'draw'; version: number; requestId: string }
 export type Category = components['schemas']['Category']
 export type Fields = Omit<Category, 'version' | 'id' | 'species'>
 export type Revision = components['schemas']['DraftResult']
@@ -48,6 +51,7 @@ export function useEditing(t: Translate, recheck: () => void) {
   const [more, setMore] = useState(false)
   const [categoryForm, setCategoryForm] = useState<{ selected: Category; fields: Fields }>()
   const [creation, setCreation] = useState<Fields & { requestId: string }>()
+  const [assets, setAssets] = useState<Assets>()
   const [draft, setDraft] = useState<Revision>()
   const [latest, setLatest] = useState<Revision>()
   const [notice, setNotice] = useState<'saved' | 'error' | 'disabled' | 'invalid'>()
@@ -83,10 +87,38 @@ export function useEditing(t: Translate, recheck: () => void) {
           signal,
         })
         if (!result.data) return failed(result.response.status)
+        const files = await api.GET('/v1/admin/drafts/{id}/assets', {
+          params: { path: { id: record.speciesId } },
+          signal,
+        })
+        if (!files.data) return failed(files.response.status)
+        setAssets(files.data)
         setDraft(result.data)
         setLatest(undefined)
       }
       show()
+    })
+  }
+  function updateAssets(id: string, change?: Change | Draw, done?: () => void) {
+    void request(async (signal) => {
+      const params = { path: { id } }
+      const path = '/v1/admin/drafts/{id}/assets'
+      const response = !change
+        ? await api.GET(path, { params, signal })
+        : change.action === 'draw'
+          ? await api.POST('/v1/admin/drafts/{id}/draw', {
+              params,
+              signal,
+              body: { version: change.version, requestId: change.requestId },
+            })
+          : await api.POST(path, { params, signal, body: change })
+      const { data, error } = response
+      if (data) {
+        setAssets(data)
+        if (change && change.action !== 'draw') setNotice('saved')
+        done?.()
+      } else if (error && 'history' in error) setAssets(error)
+      else failed(response.response.status)
     })
   }
   function saveDraft(id: string) {
@@ -135,6 +167,8 @@ export function useEditing(t: Translate, recheck: () => void) {
   }
   return {
     categories,
+    assets,
+    updateAssets,
     categoryForm,
     setCategoryForm,
     creation,

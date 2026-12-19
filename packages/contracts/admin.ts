@@ -334,3 +334,97 @@ export const changeBudget = createRoute({
   request: body(BudgetChange),
   responses: { ...budgets.responses, 409: failure('Budget changed', 'conflict') },
 })
+const image = z.string().min(1).max(700000)
+const artwork = z.strictObject({
+  illustration: image.optional(),
+  silhouette: image.optional(),
+  rights: field.optional(),
+})
+const rangeRecord = z
+  .strictObject({
+    url: z
+      .url()
+      .max(1024)
+      .refine((url) => {
+        const link = new URL(url)
+        return link.protocol === 'https:' && !link.username && !link.password
+      }),
+    version: field,
+    date: z.iso.date(),
+    license: field,
+    attribution: field,
+    processing: field,
+  })
+  .openapi('RangeRecord')
+const geojson = z.string().min(1).max(524288)
+const assetVersion = z.number().int().nonnegative()
+export const AssetChange = z
+  .discriminatedUnion('action', [
+    z
+      .strictObject({
+        action: z.literal('upload'),
+        version: assetVersion,
+        illustration: image.optional(),
+        silhouette: image.optional(),
+      })
+      .refine((x) => !!(x.illustration || x.silhouette)),
+    z.strictObject({
+      action: z.literal('select'),
+      version: assetVersion,
+      rights: field,
+      original: z.literal(true),
+      recognizable: z.literal(true),
+      matches: z.literal(true),
+    }),
+    z.strictObject({
+      action: z.literal('range'),
+      version: assetVersion,
+      record: rangeRecord,
+      geojson,
+      verified: z.literal(true),
+    }),
+    z.strictObject({ action: z.literal('hide'), version: assetVersion }),
+  ])
+  .openapi('AssetChange')
+export const AssetResult = z
+  .strictObject({
+    status: z.enum(['ok', 'budget', 'conflict']),
+    version: assetVersion,
+    selected: artwork.nullable(),
+    candidate: artwork.nullable(),
+    distribution: z
+      .strictObject({ record: rangeRecord, digest: z.string(), geojson: geojson.nullable() })
+      .nullable(),
+    history: z.array(
+      z.strictObject({
+        id: z.uuid(),
+        status: z.enum(['drawing', 'ready', 'failed', 'superseded', 'budget']),
+      }),
+    ),
+  })
+  .openapi('AssetResult')
+const assets = {
+  path: '/v1/admin/drafts/{id}/assets',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    404: failure('Unknown species', 'missing'),
+    200: { description: 'Draft assets and recent drawing requests', content: json(AssetResult) },
+    409: { description: 'Stale assets or insufficient budget', content: json(AssetResult) },
+  },
+}
+export const readAssets = createRoute({ ...assets, method: 'get', request: { params } })
+export const changeAssets = createRoute({
+  ...assets,
+  method: 'post',
+  request: { params, ...body(AssetChange) },
+})
+export const drawAssets = createRoute({
+  ...assets,
+  path: '/v1/admin/drafts/{id}/draw',
+  method: 'post',
+  request: {
+    params,
+    ...body(z.strictObject({ version: assetVersion, requestId: z.uuid().toLowerCase() })),
+  },
+})
