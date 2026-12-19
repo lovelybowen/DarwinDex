@@ -7,7 +7,7 @@ type Section = 'cards' | 'rare'
 export type Identity = { playerId: string; signIn: () => void }
 
 const profileChannel = (playerId: string) => 'profile.' + playerId
-function announce(playerId: string) {
+export function announceProfileChange(playerId: string) {
   const key = profileChannel(playerId)
   if ('BroadcastChannel' in window) {
     const channel = new BroadcastChannel(key)
@@ -31,6 +31,7 @@ export function useProfile(
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
   const [after, more] = useState<string>()
+  const depth = useRef(1)
   const request = useRef<AbortController | null>(null)
   const reload = () => {
     more(undefined)
@@ -42,19 +43,34 @@ export function useProfile(
     const { signal } = controller
     request.current = controller
     let timer: number | undefined
-    async function read() {
+    async function fetchPage(cursor?: string) {
       const { data: next, error } = await api.GET('/v1/player/profile', {
-        params: { header: { 'x-player-id': playerId }, query: { section, after } },
+        params: { header: { 'x-player-id': playerId }, query: { section, after: cursor } },
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
       })
       if (signal.aborted) return
       if (error?.code === 'forbidden' || error?.code === 'unauthorized') return signIn()
       if (!next) throw new Error('No profile')
-      setData((previous) =>
-        after && previous && !next.restart
-          ? { ...next, cards: [...previous.cards, ...next.cards] }
-          : next,
-      )
+      return next
+    }
+    async function read() {
+      const next = await fetchPage(after)
+      if (!next || signal.aborted) return
+      if (after && !next.restart) {
+        depth.current++
+        setData((previous) => (previous ? { ...next, cards: [...previous.cards, ...next.cards] } : next))
+      } else {
+        let pages = 1
+        let fresh = next
+        while (fresh.next && !fresh.restart && pages < depth.current) {
+          const page = await fetchPage(fresh.next)
+          if (!page || signal.aborted) return
+          fresh = page.restart ? page : { ...page, cards: [...fresh.cards, ...page.cards] }
+          pages++
+        }
+        depth.current = fresh.restart ? 1 : pages
+        setData(fresh)
+      }
       setFailed(false)
     }
     function update() {
@@ -63,7 +79,7 @@ export function useProfile(
           if (!signal.aborted) setFailed(true)
         })
         .finally(() => {
-          if (!section && !signal.aborted) timer = window.setTimeout(reload, 60000)
+          if (!signal.aborted) timer = window.setTimeout(reload, 60000)
         })
     }
     if (initial || revision || after) update()
@@ -88,7 +104,7 @@ export function useProfile(
   function changed(saved: ProfileData) {
     request.current?.abort()
     setData(saved)
-    announce(playerId)
+    announceProfileChange(playerId)
     reload()
   }
   return { data, failed, reload, more, changed }

@@ -1,7 +1,14 @@
 import type { CardAction } from './collection-client'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { type PendingSlot, CardContent, CardIcon as Icon, useAsset, type GuideData } from '../cards'
+import {
+  type PendingSlot,
+  CardActions,
+  CardContent,
+  CardIcon as Icon,
+  useAsset,
+  type GuideData,
+} from '../cards'
 import { Countdown } from './countdown'
 import { DiscardDialog } from './discard-dialog'
 import { Handheld } from '../../_ui/handheld'
@@ -104,6 +111,18 @@ export function PendingCard({
     <Handheld
       english={english}
       title={title}
+      headerAction={
+        copies && (
+          <CardActions
+            card={{ ...card, identification, copies }}
+            art={art}
+            english={english}
+            playerId={playerId}
+            signIn={signIn}
+            back={dex}
+          />
+        )
+      }
       secondary={
         copies ? (
           <CardNavigation

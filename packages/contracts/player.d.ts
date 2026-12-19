@@ -2356,7 +2356,124 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query: {
+                    confirm: "delete";
+                    requestId: string;
+                    copies: number;
+                };
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Card removed. Current cover of this species or null if unlit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardDeletion"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No owned collection for this card */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Collection changed or request ID reused. Reopen the card */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "conflict";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3594,6 +3711,12 @@ export interface components {
             collectedSpecies: number;
             openSpecies: number;
         } | null;
+        CardDeletion: {
+            /** Format: uuid */
+            remaining: string | null;
+            /** Format: date-time */
+            deletedAt: string;
+        };
         DexPage: {
             /** Format: date-time */
             serverTime: string;

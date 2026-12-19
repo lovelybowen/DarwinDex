@@ -11,5 +11,5 @@ const options: ClientOptions = {
 }
 
 export const authApi = createFetch<Pick<paths, AuthPath>>(options)
-const { GET, POST, PATCH } = createFetch<Pick<paths, Exclude<PlayerPath, AuthPath>>>(options)
-export const playerApi = { GET, POST, PATCH }
+const { GET, POST, PATCH, DELETE } = createFetch<Pick<paths, Exclude<PlayerPath, AuthPath>>>(options)
+export const playerApi = { GET, POST, PATCH, DELETE }

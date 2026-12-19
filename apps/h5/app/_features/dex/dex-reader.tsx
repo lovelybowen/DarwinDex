@@ -3,7 +3,7 @@ import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from '../auth'
 import { Handheld } from '../../_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
-import { CardContent, readIllustration, useAsset } from '../cards'
+import { CardActions, CardContent, readIllustration, useAsset } from '../cards'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
 
@@ -143,6 +143,17 @@ function Opened({
     <Handheld
       english={english}
       title={tr('我的卡片', 'MY CARD')}
+      headerAction={
+        <CardActions
+          card={card}
+          art={art}
+          english={english}
+          playerId={playerId}
+          signIn={signIn}
+          back={back}
+          select={select}
+        />
+      }
       secondary={
         <CardNavigation
           share={art ? () => setSharing(true) : undefined}

@@ -336,6 +336,29 @@ export const discardCard = createRoute({
   },
   responses: decisionResponses,
 })
+export const CardDeletion = z
+  .object({ remaining: z.uuid().nullable(), deletedAt: z.iso.datetime({ offset: true }) })
+  .openapi('CardDeletion')
+export const deleteCard = createRoute({
+  method: 'delete',
+  path: '/v1/player/cards/{id}',
+  security,
+  request: {
+    headers,
+    params: cardId,
+    query: z.object({
+      confirm: z.literal('delete'),
+      requestId: z.uuid(),
+      copies: z.coerce.number().int().positive().openapi({ type: 'integer' }),
+    }),
+  },
+  responses: {
+    200: reply('Card removed. Current cover of this species or null if unlit', CardDeletion),
+    404: error('No owned collection for this card', 'not_found'),
+    409: error('Collection changed or request ID reused. Reopen the card', 'conflict'),
+    ...failures,
+  },
+})
 export const cardDecision = createRoute({
   method: 'get',
   path: '/v1/player/cards/{id}',

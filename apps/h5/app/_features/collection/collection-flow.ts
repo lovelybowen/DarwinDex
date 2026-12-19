@@ -9,7 +9,7 @@ import {
 } from './collection-client'
 import type { PendingView } from './pending-card'
 
-type Feedback = { kind: 'celebrate'; receipt: Receipt; art: Blob }
+type Feedback = { kind: 'celebrate'; id: string; receipt: Receipt; art: Blob }
 export type CollectionView = PendingView | Feedback
 
 type Events = {
@@ -57,7 +57,7 @@ export function collectionFlow(session: CollectionSession, events: Events) {
       if (!events.active()) return
       if (first && art) {
         client.clear(id)
-        events.celebrate({ kind: 'celebrate', receipt, art })
+        events.celebrate({ kind: 'celebrate', id, receipt, art })
         return
       }
       if (first) events.saved(receipt)

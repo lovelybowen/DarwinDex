@@ -420,10 +420,16 @@ export function ScanFlow({
   if (view.kind === 'celebrate')
     return (
       <CollectionSaved
+        playerId={playerId}
+        cardId={view.id}
+        signIn={signIn}
         english={english}
         receipt={view.receipt}
         art={view.art}
-        done={() => retry((n) => n + 1)}
+        done={() => {
+          setView({ kind: 'loading' })
+          retry((n) => n + 1)
+        }}
       />
     )
   if (view.kind === 'pending')

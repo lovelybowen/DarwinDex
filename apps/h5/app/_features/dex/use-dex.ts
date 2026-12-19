@@ -90,7 +90,11 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean)
       if (!signal.aborted) setFailed(true)
     })
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
-    if (channel) channel.onmessage = reload
+    if (channel)
+      channel.onmessage = (event) => {
+        if (event.data?.deleted) setPage(undefined)
+        reload()
+      }
     window.addEventListener('online', reload)
     return () => {
       controller.abort()

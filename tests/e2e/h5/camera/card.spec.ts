@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
 import type { components } from '@darwindex/contracts/player'
-import { mock } from '../../../fixtures/camera'
+import { mock, player } from '../../../fixtures/camera'
 import { pendingCard } from '../../../helpers/camera'
 
-for (const [title, first, levelUp, progress] of [
+for (const [title, first, levelUp, progress, revoke] of [
+  ['deletion in another tab releases the discovery illustration', true, true, 20, 'tab'],
+  ['deletion on another device releases the upgrade illustration', false, true, 0, 'device'],
   ['growth shows a single manual upgrade with first discovery', true, true, 20],
   ['growth shows a single manual upgrade for a repeat collection', false, true, 0],
   ['a repeat manual save without an upgrade shows a temporary notice once', false, false, 10],
@@ -55,7 +57,30 @@ for (const [title, first, levelUp, progress] of [
       await expect(page.getByText(first ? '+60 XP' : '+10 XP')).toBeVisible()
       await expect(page.getByText(first ? '20 / 200 XP' : '0 / 200 XP')).toBeVisible()
       await expect(page.getByText('2/36')).toBeVisible()
-      await page.getByRole('button', { name: 'CONTINUE' }).click()
+      const proceed = page.getByRole('button', { name: 'CONTINUE' })
+      if (!revoke) await proceed.click()
+      else {
+        const image = page.getByRole('img', { name: 'Domestic Cat' })
+        await expect(image).toBeVisible()
+        const url = await image.getAttribute('src')
+        const announce = (id: string) =>
+          page.evaluate(({ owner, id }) => {
+            const channel = new BroadcastChannel('scan.' + owner)
+            channel.postMessage({ deleted: id })
+            channel.close()
+          }, { owner: player.id, id })
+        await announce('another-card')
+        await expect(proceed).toBeVisible()
+        if (revoke === 'tab') await announce(cardId)
+        else {
+          await page.route('**/cards/' + cardId + '/original?verify=1', (route) =>
+            route.fulfill({ status: 404, json: { code: 'not_found' } }),
+          )
+          await page.clock.fastForward(11000)
+        }
+        await expect(image).toHaveCount(0)
+        await expect.poll(() => page.evaluate((src) => fetch(src).then(r => r.ok, () => false), url!)).toBe(false)
+      }
     } else {
       await expect(notice).toBeVisible()
       await expect(page.locator('video')).toBeHidden()
@@ -261,6 +286,8 @@ for (const [reader, entry] of [
       commit()
       return route.fulfill({ json: result })
     })
+    const actions = page.getByRole('button', { name: 'Card actions' })
+    await expect(actions).toHaveCount(0)
     const opener = page.getByRole('button', { name: entry })
     await opener.click()
     const modal = page.getByRole('dialog')
@@ -301,6 +328,9 @@ for (const [reader, entry] of [
     }
     await expect(share).toBeEnabled()
     await expect(page.getByText('Collected 2 times')).toBeVisible()
+    await actions.click()
+    await modal.getByRole('button', { name: 'Delete card' }).click()
+    await modal.getByRole('button', { name: 'KEEP CARD' }).click()
     await expect(page.getByRole('button', { name: /SAVE TO DEX|DISCARD/ })).toHaveCount(0)
     expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(offset)
     await expect(modal).toHaveCount(0)

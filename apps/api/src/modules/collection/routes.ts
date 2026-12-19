@@ -1,15 +1,37 @@
-import { cardDecision, discardCard, saveCard, scanError } from '@darwindex/contracts/api/scans'
+import {
+  cardDecision,
+  deleteCard,
+  discardCard,
+  saveCard,
+  scanError,
+} from '@darwindex/contracts/api/scans'
 import type { Context } from 'hono'
 import type { z } from 'zod'
 import { database } from '../../infrastructure/database.js'
 import { playerAccess, type PlayerEnv } from '../../middleware/player.js'
 import { apiRouter } from '../../middleware/router.js'
-import { decideCard, type DecisionAction } from './commands.js'
+import { decideCard, deleteCollectedCard, type DecisionAction } from './commands.js'
 
 export function collectionRoutes() {
   const db = database()
   const app = apiRouter<PlayerEnv>((code) => scanError(code))
   const { renew } = playerAccess(db)
+
+  function failure(c: Context<PlayerEnv>, code: 'unauthorized' | 'not_found' | 'conflict') {
+    return c.json(scanError(code), code === 'not_found' ? 404 : code === 'conflict' ? 409 : 401)
+  }
+
+  app.openapi({ ...deleteCard, middleware: renew }, async (c) => {
+    const result = await deleteCollectedCard(db, {
+      owner_id: c.get('owner'),
+      session_hash: c.get('sessionHash'),
+      target: c.req.valid('param').id,
+      operation: c.req.valid('query').requestId,
+      expected_copies: c.req.valid('query').copies,
+    })
+    if ('code' in result) return failure(c, result.code)
+    return c.json(result, 200)
+  })
 
   async function decide(
     c: Context<PlayerEnv>,
@@ -25,11 +47,7 @@ export function collectionRoutes() {
       target: id,
       operation: key.requestId,
     })
-    if ('code' in result)
-      return c.json(
-        scanError(result.code),
-        result.code === 'not_found' ? 404 : result.code === 'conflict' ? 409 : 401,
-      )
+    if ('code' in result) return failure(c, result.code)
     return c.json(result, 200)
   }
 

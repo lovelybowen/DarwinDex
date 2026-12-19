@@ -347,7 +347,7 @@ function Original({
       }
       // A foreground tab can outlive a card or session. Keep the image only
       // while checks succeed. The permission check returns no image bytes.
-      timer = window.setTimeout(() => void check('1'), 10000)
+      if (pending) timer = window.setTimeout(() => void check('1'), 10000)
     }
     async function check(verify?: '1') {
       try {

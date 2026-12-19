@@ -9,6 +9,7 @@ type Controls = {
   children: ReactNode
   primary: ReactNode
   secondary?: ReactNode
+  headerAction?: ReactNode
 }
 
 export function Handheld({
@@ -19,6 +20,7 @@ export function Handheld({
   children,
   primary,
   secondary,
+  headerAction,
 }: Controls) {
   const status = blocked ? (english ? 'Interrupted' : '操作中断') : english ? 'Available' : '可操作'
   return (
@@ -26,6 +28,7 @@ export function Handheld({
       <header className={s.header}>
         <span className={s.lamp} role="img" aria-label={status} data-blocked={blocked} />
         <b>{title}</b>
+        {headerAction}
         <span className={s.lamp} aria-hidden data-blocked={blocked} />
       </header>
       <div ref={contentRef} className={s.content}>
