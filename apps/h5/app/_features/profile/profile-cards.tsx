@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { playerApi as api } from '../auth'
 import { Handheld } from '../../_ui/handheld'
 import { Icon } from '../../_ui/icon'
@@ -66,6 +66,14 @@ export function RareCards(
   const list = useProfile(props, { section: 'rare' })
   const { data } = list
   const [opened, open] = useState<Card>()
+  const content = useRef<HTMLDivElement>(null)
+  const origin = useRef<{ id: string; scrollTop: number } | null>(null)
+  useLayoutEffect(() => {
+    if (opened || !content.current || !origin.current) return
+    content.current.scrollTop = origin.current.scrollTop
+    document.getElementById('rare-' + origin.current.id)?.focus({ preventScroll: true })
+    origin.current = null
+  }, [opened])
   if (opened)
     return (
       <DexReader
@@ -83,6 +91,7 @@ export function RareCards(
     )
   return (
     <Handheld
+      contentRef={content}
       english={english}
       title={tr('稀有卡片', 'RARE CARDS')}
       primary={
@@ -120,7 +129,16 @@ export function RareCards(
                 const name = card.commonName[english ? 'en' : 'zh']
                 const date = calendar(card.collectedOn, english, true)
                 return (
-                  <button type="button" className={s.panel} key={card.id} onClick={() => open(card)}>
+                  <button
+                    type="button"
+                    className={s.panel}
+                    key={card.id}
+                    id={'rare-' + card.id}
+                    onClick={() => {
+                      origin.current = { id: card.id, scrollTop: content.current!.scrollTop }
+                      open(card)
+                    }}
+                  >
                     <ProfileImage {...props} cardId={card.id} />
                     <span className={s.pair}>
                       {name}
