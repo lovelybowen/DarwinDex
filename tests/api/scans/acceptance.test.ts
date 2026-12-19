@@ -398,10 +398,14 @@ for (const located of [false, true]) {
         committedId = (await response.json()).id
         if (fault === 'disconnect') throw new TypeError('Connection lost')
         if (fault === 'text 502') return new Response('Bad Gateway', { status: 502 })
-        if (fault === 'JSON 500') return Response.json({ code: 'ERROR' }, { status: 500 })
         return Response.json(
-          { code: 'PROXY', message: 'Bad Gateway', hint: null, details: null },
-          { status: 502 },
+          {
+            code: fault === 'JSON 502' ? '23514' : 'PROXY',
+            message: 'Bad Gateway',
+            hint: null,
+            details: null,
+          },
+          { status: fault === 'JSON 502' ? 502 : 500 },
         )
       })
       const failed = await send()
