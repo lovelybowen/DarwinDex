@@ -233,7 +233,6 @@ test('a missed collection tick settles in deadline order across Tokyo midnight w
     vars,
   )
   await tickWithoutModels()
-  await offlineTick()
   assert.equal(
     localSql(
       `select s.game_day,c.game_day,c.method,c.collected_at=p.expires_at,c.processed_at>p.expires_at,
@@ -245,6 +244,7 @@ test('a missed collection tick settles in deadline order across Tokyo midnight w
     ),
     '2026-12-14|2026-12-14|automatic|t|t|10|50|t\n2026-12-14|2026-12-15|automatic|t|t|10|0|t',
   )
+  await offlineTick()
   assert.equal(
     localSql(
       `select total_xp,streak,longest,card_count,unread_count,cover_id=:'later',
