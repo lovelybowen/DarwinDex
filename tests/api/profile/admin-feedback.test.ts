@@ -103,6 +103,15 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   assert.equal((await read(remaining)).status, 401)
   grant()
   assert.equal((await read(remaining)).status, 200)
+  const draft = await upload()
+  const draftKey = 'feedback/' + p.id + '/' + draft
+  localSql("update public.feedback_attachments set expires_at='2021-01-02Z' where id=:'draft'", {
+    draft,
+  })
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
+  assert.ok(await privatePhotos().find(draftKey))
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  assert.equal(await privatePhotos().find(draftKey), null)
   const timed = { ...general, requestId: randomUUID(), attachments: [await upload()] }
   assert.equal((await p.request('feedback', timed)).status, 200)
   const attachment = 'feedback/' + p.id + '/' + timed.attachments[0]

@@ -77,9 +77,9 @@ test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose 
     update public.scan_tasks set settled_at='2021-01-01Z' where observation_id=:'ended'`,
     { unresolved, ended },
   )
-  await cleanPrivateAssets(admin, '2021-01-01T23:59:59.999Z')
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
   assert.ok(await privatePhotos().find(finalPhoto))
-  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
   assert.equal(await privatePhotos().find(finalPhoto), null)
   assert.ok(await privatePhotos().find(pendingPhoto))
   assert.equal(

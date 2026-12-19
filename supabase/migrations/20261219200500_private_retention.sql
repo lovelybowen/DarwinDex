@@ -41,7 +41,7 @@ begin
   if not starts_with(object_key,(case when incoming then 'incoming/' else 'photos/' end)
     ||'players/'||owner_id||'/') then raise exception 'Invalid upload path'; end if;
   insert into public.private_cleanup as q(kind,player_id,objects,due_at)
-    values(case when incoming then 'upload' else 'staged' end,owner_id,array[object_key],now()+interval '24 hours')
+    values(case when incoming then 'upload' else 'staged' end,owner_id,array[object_key],now()+interval '22 hours')
     on conflict ((objects[1])) where kind in ('upload','staged') and cleaned_at is null
     do update set due_at=q.due_at where q.due_at>now()+interval '5 minutes' and q.retry_at is null;
   return found;
@@ -58,7 +58,7 @@ begin
     insert into public.private_cleanup(kind,player_id,objects,due_at)
       values('upload',new.player_id,
         array['incoming/players/'||new.player_id||'/'||new.submission_id||'/'||new.upload_sha256],
-        new.received_at+interval '24 hours') on conflict do nothing;
+        new.received_at+interval '22 hours') on conflict do nothing;
   end if;
   return null;
 end $$;
@@ -67,13 +67,15 @@ create trigger adopt_scan_photo after insert on public.player_scans
 
 insert into public.private_cleanup(kind,player_id,objects,due_at)
   select 'upload',player_id,array['incoming/players/'||player_id||'/'||submission_id||'/'||upload_sha256],
-    received_at+interval '24 hours' from public.player_scans;
+    received_at+interval '22 hours' from public.player_scans;
 
 create function public.retire_feedback(cutoff timestamptz, owner_id uuid)
 returns void language sql set search_path='' as $$
   with expired as (
     delete from public.feedback_attachments
-    where case when owner_id is null then expires_at<=cutoff else player_id=owner_id end returning *
+    where case when owner_id is null then
+      expires_at<=cutoff or (request_id is null and expires_at<=cutoff+interval '2 hours')
+      else player_id=owner_id end returning *
   )
   insert into public.private_cleanup(kind,player_id,asset_id,objects,due_at)
     select 'feedback',player_id,id,array['feedback/'||player_id||'/'||id],least(expires_at,cutoff) from expired;
@@ -146,6 +148,8 @@ end $$;
 create trigger retire_billed_receipt after update of actual_micros on public.scan_calls
   for each row when (new.channel='controlled' and old.actual_micros is null and new.actual_micros is not null)
   execute function public.retire_billed_receipt();
+
+alter table public.category_changes alter column saved_at drop not null;
 
 alter table public.catalog_availability_events
   alter column administrator drop not null,
@@ -224,12 +228,12 @@ begin
   delete from public.player_feedback where expires_at<=cutoff;
 
   with ended as (
-    update public.scan_tasks set cleanup_queued_at=cutoff where settled_at<=cutoff-interval '24 hours'
+    update public.scan_tasks set cleanup_queued_at=cutoff where settled_at<=cutoff-interval '22 hours'
       and cleanup_queued_at is null returning observation_id,settled_at
   )
   insert into public.private_cleanup(kind,player_id,objects,observation_id,due_at)
     select 'outcome',s.player_id,array[s.photo_key,'illustrations/players/'||s.id],s.id,
-      ended.settled_at+interval '24 hours' from ended join public.player_scans s on s.id=ended.observation_id;
+      ended.settled_at+interval '22 hours' from ended join public.player_scans s on s.id=ended.observation_id;
 
   update public.scan_tasks t set workflow_id=null,alerted_at=null from public.player_scans s
     where s.id=t.observation_id and (t.workflow_id is not null or t.alerted_at is not null)
@@ -255,7 +259,9 @@ begin
   delete from public.catalog_calls where status='settled' and created_at<=cutoff-interval '365 days';
   delete from public.budget_changes where occurred_at<=cutoff-interval '365 days';
   delete from public.budget_alerts where budget_day+365<=(cutoff at time zone 'UTC')::date;
-  delete from public.category_changes where saved_at<=cutoff-interval '365 days';
+  delete from public.category_changes where request_id is null and saved_at<=cutoff-interval '365 days';
+  update public.category_changes set saved_at=null,settings=settings-'id'-'version'
+    where request_id is not null and saved_at<=cutoff-interval '365 days';
   delete from public.catalog_releases where status in ('failed','blocked') and finished_at<=cutoff-interval '365 days';
   delete from public.catalog_availability_events where result<>'applied' and finished_at<=cutoff-interval '365 days';
   update public.catalog_availability_events set

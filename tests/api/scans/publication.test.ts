@@ -440,7 +440,7 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
       owner: job.p.id,
     })
   }
-  await cleanPrivateAssets(admin, '2021-01-01T23:59:59.999Z')
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
   for (const key of photos) assert.ok(await privatePhotos().find(key))
   for (const job of [deletedFirst, pausedFirst]) {
     assert.equal(
@@ -453,7 +453,7 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
       't|t|t',
     )
   }
-  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
   for (const key of photos) assert.equal(await privatePhotos().find(key), null)
   assert.deepEqual(await image(), original)
   sql(`update public.catalog_availability_events set finished_at='2021-01-01Z' where species_id in (:'a',:'b');

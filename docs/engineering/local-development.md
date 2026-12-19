@@ -143,10 +143,10 @@ CONTROLLED_DRAW_MS=1 node --import tsx --test tests/api/scans/recovery.test.ts
 
 [#83](https://github.com/lovelybowen/DarwinDex/issues/83) 复用上述调度入口。按[保留目标](../product/darwindex-1.0-prd.md#profile)在隔离环境运行[上传](../../tests/api/scans/acceptance.test.ts)、[未成卡](../../tests/api/scans/processing.test.ts)、[丢弃与删卡](../../tests/api/collection/discard.test.ts)、[注销](../../tests/api/profile/deletion.test.ts)、[管理员访问](../../tests/api/profile/admin-feedback.test.ts)和[账务](../../tests/api/scans/budgets.test.ts)用例。固定时钟只传给内部清理函数，HTTP 入口不接受时间参数。
 
-- 上传签发与原照写入前登记对象。受理事务接管原照。临时对象从登记起算，最终未成卡从结算起算，各满 24 小时进入清理。未决扫描保留原照。丢弃、删卡看 `card_discards.discarded_at` 和 `cleaned_at`，首次尝试立即执行，上传许可失效后再核对。
+- 上传签发与原照写入前登记对象。受理事务接管原照。临时对象从登记起算，最终未成卡从结算起算，满 22 小时即可清理。按每小时调度计算，24 小时目标内可尝试两次。未提交的反馈图片同样处理。未决扫描保留原照。丢弃、删卡看 `card_discards.discarded_at` 和 `cleaned_at`，首次尝试立即执行，上传许可失效后再核对。
 - 注销在 `player_deletions.requested_at` 撤权。给五分钟上传许可和在途写入留出十分钟，随后清除玩家资料，断开账务关联并记录 `scrubbed_at`。仍有管理授权的邮箱保留认证身份。对象删除全部成功后，比较 `cleaned_at` 与 `cleanup_due`。未结账单继续按原调用核对。
 - 在 `private_cleanup` 按 `kind` 查 `due_at`、`attempts`、`retry_at` 和 `cleaned_at`。到期未完成的任务每分钟可重领。成功后清空路径和玩家关联。仅导出分类数量和时间。迁移前从未提交、没有数据库记录的孤立上传需另做存储清点。
-- 反馈附件和文字分别保留 90 和 365 天。扫描结束后清除满 30 天的工作流和告警信息，已结算调用的发送与报告时间保留 30 天。调用费用、预算与分类操作记录保留 365 天。旧目录调用只有 UTC 账务日，从当日结束起算。
+- 反馈附件和文字分别保留 90 和 365 天。扫描结束后清除满 30 天的工作流和告警信息，已结算调用的发送与报告时间保留 30 天。调用费用、预算与分类操作日志保留 365 天。分类创建仅保留核对重放所需的请求号、授权编号、分类编号、版本与原始设置，清除操作时间。旧目录调用只有 UTC 账务日，从当日结束起算。
 - [目录控制回归](../../tests/api/scans/publication.test.ts)核对暂停和回滚撤下后的原照与未结费用。满 365 天时清除未生效的暂停、恢复记录和失败或被阻止的发布及回滚记录。已生效的暂停和恢复保留物种、修订号、请求号、结果、时间与请求摘要，去掉管理员、动作和基础版本。原请求可重放，其他管理员不能代用。已发布的版本和回滚清单继续保留。
 
 在线清理不能证明备份已淘汰。恢复后删除与撤权重放由 [#97](https://github.com/lovelybowen/DarwinDex/issues/97) 单独演练。

@@ -357,6 +357,19 @@ test('category retirement follows publication and concurrent manual drafts prese
   assert.equal((await request('categories', { ...creation, position: 2 })).status, 409)
   const category = created.selected
   assert.ok(category)
+  localSql(
+    `update public.category_changes set saved_at='2001-01-01Z' where category_id=:'category';
+    select count(*) from public.claim_private_cleanup('2002-01-01Z')`,
+    { category },
+  )
+  assert.equal(
+    localSql("select saved_at is null from public.category_changes where category_id=:'category'", {
+      category,
+    }),
+    't',
+  )
+  assert.equal((await (await request('categories', creation)).json()).selected, category)
+  assert.equal((await request('categories', { ...creation, position: 2 })).status, 409)
   t.after(() => {
     localSql(
       `delete from public.catalog_revisions where species_id=:'id';

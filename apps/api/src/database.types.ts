@@ -580,7 +580,7 @@ export type Database = {
           category_id: string;
           editor: string;
           request_id: string | null;
-          saved_at: string;
+          saved_at: string | null;
           settings: NonNullable<Json>;
           version: number;
         };
@@ -589,7 +589,7 @@ export type Database = {
           category_id: string;
           editor: string;
           request_id?: string | null;
-          saved_at?: string;
+          saved_at?: string | null;
           settings: NonNullable<Json>;
           version: number;
         };
@@ -597,7 +597,7 @@ export type Database = {
           category_id?: string;
           editor?: string;
           request_id?: string | null;
-          saved_at?: string;
+          saved_at?: string | null;
           settings?: NonNullable<Json>;
           version?: number;
         };

@@ -15,7 +15,7 @@ test('temporary player upload leaves the game-day balance and browser slot untou
   assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
   const key = privatePhotos().incomingKey('players/' + p.id, body)
   localSql(
-    "update public.private_cleanup set due_at='2021-01-01Z'::timestamptz+interval '24 hours' where player_id=:'owner'",
+    "update public.private_cleanup set due_at='2021-01-01T00:00:30Z'::timestamptz+interval '22 hours' where player_id=:'owner'",
     { owner: p.id },
   )
   assert.equal(
@@ -29,7 +29,15 @@ test('temporary player upload leaves the game-day balance and browser slot untou
     ),
     '1',
   )
-  await cleanPrivateAssets(admin, '2021-01-01T23:59:59.999Z')
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  assert.ok(await privatePhotos().find(key))
+  const prior = process.env.R2_SECRET_ACCESS_KEY
+  try {
+    process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+    assert.equal(await cleanPrivateAssets(admin, '2021-01-01T23:00:00Z'), 1)
+  } finally {
+    process.env.R2_SECRET_ACCESS_KEY = prior
+  }
   assert.ok(await privatePhotos().find(key))
   await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
   assert.equal(await privatePhotos().find(key), null)
@@ -78,7 +86,7 @@ test('concurrent submissions return one immutable receipt, charge and task', asy
     localSql(
       `select count(*) from public.private_cleanup
     where kind='upload' and player_id=:'owner' and objects[1]=:'incoming'
-      and due_at=:'received'::timestamptz+interval '24 hours'`,
+      and due_at=:'received'::timestamptz+interval '22 hours'`,
       {
         owner: p.id,
         incoming: privatePhotos().incomingKey('players/' + p.id, body),
