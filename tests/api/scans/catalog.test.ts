@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import sharp from 'sharp'
 import { localSql, catalogBucket, seedStorage } from '../../fixtures/services.js'
 import { app } from '../../fixtures/player.js'
-import { catalogFixture } from '../../../apps/api/src/modules/catalog/suggestions.fixture.js'
+import { catalogFixture } from '@darwindex/ai/controlled-catalog'
 import { AssetResult, GenerationResult } from '../../../packages/contracts/admin.js'
 
 function fixture(t: import('node:test').TestContext) {
@@ -203,11 +203,11 @@ test('source-backed bilingual suggestions isolate revisions, retries and unsettl
   const start = command(0)
   call.mock.mockImplementationOnce(async (input, part) => {
     const result = await original(input, part)
-    result.output.clues = []
+    result.output.clues = Array(3).fill({ en: 'A CAT', zh: '家猫' })
     return result
   })
   const [one, two] = await Promise.all([generate(start), generate(start)])
-  assert.equal(one.receipt, two.receipt)
+  assert.equal(one.receipt?.id, two.receipt?.id)
   assert.equal(call.mock.callCount(), 1)
   const first = await generate()
   assert.deepEqual(first.job?.failed, ['clues'])
@@ -234,7 +234,9 @@ test('source-backed bilingual suggestions isolate revisions, retries and unsettl
   assert.equal(retry.job?.suggestions.scores?.weighted, 1.45)
   assert.equal(retry.draft.version, 2)
   assert.deepEqual(retry.draft.content, denied.draft.content)
-  assert.equal((await generate(start)).receipt, one.receipt)
+  const replay = await generate(start)
+  assert.deepEqual(replay.receipt, { id: first.job?.id, version: 1, charge: 1000 })
+  assert.equal(replay.job?.id, retry.job?.id)
   assert.equal(call.mock.callCount(), 2)
   const unknown = command(2)
   call.mock.mockImplementationOnce(async () => {
@@ -256,6 +258,25 @@ test('source-backed bilingual suggestions isolate revisions, retries and unsettl
   assert.equal(costs(), '3|2700|0|0')
   assert.equal((await generate(unknown)).job?.charge, 700)
   assert.equal(call.mock.callCount(), 3)
+  const complete = await generate(command(3))
+  assert.deepEqual(complete.job?.failed, [])
+  const proposed = complete.job!.suggestions
+  assert.ok(
+    proposed.guide?.introduction.zh &&
+      proposed.guide.introduction.en &&
+      proposed.guide.trait.zh &&
+      proposed.guide.trait.en,
+  )
+  assert.equal(proposed.scores?.stats.length, 6)
+  assert.equal(proposed.scores?.rarity, 'common')
+  call.mock.mockImplementationOnce(async (input, part) => {
+    const result = await original(input, part)
+    result.output.facts = []
+    return result
+  })
+  const failed = await generate(command(4, 'facts'))
+  assert.deepEqual(failed.job?.failed, ['facts'])
+  assert.deepEqual(failed.job?.suggestions, proposed)
   assert.equal(live(), before)
   assert.equal(
     sql("select selected->>'rights' from public.catalog_asset_revisions where species_id=:'id'"),

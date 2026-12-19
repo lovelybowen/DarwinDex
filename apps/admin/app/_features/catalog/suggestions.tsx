@@ -12,6 +12,7 @@ export function Suggestions({
   name,
   initial,
   back,
+  openArtwork,
   openSources,
 }: {
   editing: Editing
@@ -20,6 +21,7 @@ export function Suggestions({
   name: string
   initial: 'new' | 'review'
   back: () => void
+  openArtwork: () => void
   openSources: () => void
 }) {
   const [state, setState] = useState<Generation>()
@@ -35,7 +37,7 @@ export function Suggestions({
       (result) => {
         setState(result)
         setRequest(undefined)
-        if (command && result.status === 'ok') setReview(true)
+        if ((command || state?.job?.status === 'pending') && result.status === 'ok') setReview(true)
         window.scrollTo(0, 0)
       },
       command,
@@ -55,32 +57,56 @@ export function Suggestions({
     scores: t('Rarity & attributes', '稀有度与属性'),
     clues: t('Discovery clues', '发现线索'),
   }
+  const moduleName = (key: Generate['module']) => (key === 'all' ? t('All', '全部') : modules[key])
   const keys = Object.keys(modules) as (keyof typeof modules)[]
-  const ready = keys.filter((key) => job?.suggestions[key] && !job.failed.includes(key)).length
+  const running = request?.module ?? (pending ? job?.module : undefined)
+  const ready = keys.filter(
+    (key) => running !== 'all' && running !== key && job?.suggestions[key] && !job.failed.includes(key),
+  )
+
   const generate = (module: Generate['module']) =>
     load({ module, version, requestId: crypto.randomUUID() })
   const details = (
     <div className={css.stack}>
-      {job && (
+      {(job || request) && (
         <section>
           <h2>{t('Task details', '任务信息')}</h2>
           <div className={css.lines}>
             <div>
               {t('Draft', '草稿')}
               <b>
-                {job.version} · {job.module} · #{job.attempt}
+                {request ? request.version : job?.version} ·{' '}
+                {moduleName(request?.module ?? job?.module ?? 'all')} {!request && '#' + job?.attempt}
               </b>
             </div>
-            <div>
-              {t('Started', '开始')}
-              <b>{job.startedAt.slice(0, 16).replace('T', ' ')} UTC</b>
-            </div>
+            {!request && job && (
+              <div>
+                {t('Started', '开始')}
+                <b>{job.startedAt.slice(0, 16).replace('T', ' ')} UTC</b>
+              </div>
+            )}
+            {pending && (
+              <>
+                <div>
+                  {t('Language pair', '语言')}
+                  <b>EN + ZH</b>
+                </div>
+                <div>
+                  {t('Source records', '出处记录')}
+                  <b>
+                    {source?.provider} · {source?.externalId}
+                  </b>
+                </div>
+              </>
+            )}
             <div>
               {t('Catalog cost', '制作费用')}
-              <b>{job.charge === null ? t('Pending', '待核对') : '$' + job.charge / 1000000}</b>
+              <b>
+                {request || job?.charge == null ? t('Pending', '待核对') : '$' + job.charge / 1000000}
+              </b>
             </div>
           </div>
-          <small>{job.id}</small>
+          <small>{request?.requestId ?? job?.id}</small>
         </section>
       )}
       {preset && (
@@ -153,10 +179,23 @@ export function Suggestions({
         </span>
       </div>
       {message}
-      {state?.status === 'budget' && (
-        <p role="alert">{t('Catalog budget exhausted. No call made.', '制作预算不足，未发起调用。')}</p>
+      {!request && state?.status === 'ok' && state.receipt && state.receipt.id !== job?.id && (
+        <div className="note warn" role="status">
+          {t('Original task', '原任务')} {state.receipt.id} · {t('Draft', '草稿')}{' '}
+          {state.receipt.version} ·{' '}
+          {state.receipt.charge === null ? t('Pending', '待核对') : '$' + state.receipt.charge / 1000000}
+          . {t('Showing the latest task below.', '下方显示最新任务。')}
+        </div>
       )}
-      {state?.status === 'conflict' && (
+      {!request && state?.status === 'budget' && (
+        <p role="alert">
+          {t(
+            'Catalog budget exhausted. Check Usage & Budget. No call made.',
+            '制作预算不足，未发起调用。请核对预算设置。',
+          )}
+        </p>
+      )}
+      {!request && state?.status === 'conflict' && (
         <p role="alert">
           {t('Draft changed. Check the latest task before retrying.', '草稿已更新，请先核对最新任务。')}
         </p>
@@ -176,24 +215,26 @@ export function Suggestions({
           <div className={css.stack}>
             <section role="status">
               <h2>
-                {request
-                  ? t('Checking task', '核对任务中')
-                  : ready + ' / 4 ' + t('modules ready', '项已就绪')}
+                {ready.length} / 4 {t('modules ready', '项已就绪')}
               </h2>
+              <div className={css.progress} aria-hidden="true">
+                {keys.map((key) => (
+                  <span key={key} data-ready={ready.includes(key)} />
+                ))}
+              </div>
               <div className={css.lines}>
                 {keys.map((key) => (
                   <div key={key}>
                     {modules[key]}
-                    <b>
-                      {(!request || (request.module !== 'all' && request.module !== key)) &&
-                      job?.suggestions[key] &&
-                      !job.failed.includes(key)
-                        ? t('Ready', '已就绪')
-                        : t('Pending', '待核对')}
+                    <b className={ready.includes(key) ? css.published : css.paused}>
+                      {ready.includes(key) ? t('Ready', '已就绪') : t('Pending', '待核对')}
                     </b>
                   </div>
                 ))}
               </div>
+              <small>
+                {t('You can return to this task from AI review.', '可从复核建议返回当前任务。')}
+              </small>
             </section>
             <div className="note">
               {t(
@@ -210,13 +251,15 @@ export function Suggestions({
             t={t}
             editing={editing}
             job={job}
+            openArtwork={openArtwork}
+            openSources={openSources}
             retry={(key) => (
               <div className="row">
                 {!job.failed.includes(key) ? (
                   <small>{t('AI suggestion', 'AI 建议')}</small>
                 ) : (
                   <p role="alert">
-                    {t('Failed. Other modules are safe.', '生成失败，其他内容已保留。')}
+                    {t('No valid result. Retry this module.', '未收到有效建议，请重试本项。')}
                   </p>
                 )}
                 <button
@@ -245,8 +288,11 @@ export function Suggestions({
             <div className={css.stack}>
               <section>
                 <h2>{t('Taxonomic match', '物种匹配')}</h2>
-                <div className={css.plate}>
-                  <strong>{name}</strong>
+                <div className={source ? css.highlight : css.plate}>
+                  <div className="row">
+                    <strong>{name}</strong>
+                    {source && <span className={css.published}>{t('Exact match', '匹配成功')}</span>}
+                  </div>
                   <i>{scientificName}</i>
                   {record.sourceIds.join(' · ')}
                 </div>
@@ -276,6 +322,11 @@ export function Suggestions({
                       <b>{source.processing}</b>
                     </div>
                   </div>
+                )}
+                {source && (
+                  <a href={source.url} target="_blank" rel="noreferrer">
+                    {source.url}
+                  </a>
                 )}
                 <button disabled={busy} onClick={openSources}>
                   {t('Inspect source records', '查看出处记录')}

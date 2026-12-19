@@ -84,7 +84,9 @@ begin
       from public.catalog_generations g left join public.catalog_calls c on c.task=g.id
       where g.id=latest.id;
   end if;
-  return jsonb_build_object('status',outcome,'source',basis,'job',job,'draft',draft,'receipt',receipt.id);
+  return jsonb_build_object('status',outcome,'source',basis,'job',job,'draft',draft,'receipt',
+    case when receipt.id is not null then jsonb_build_object('id',receipt.id,'version',receipt.version,
+      'charge',(select actual_micros from public.catalog_calls where task=receipt.id)) end);
 end $$;
 
 create function public.finish_catalog_generation(task_id uuid, modules jsonb default null, charge bigint default null)
@@ -96,6 +98,13 @@ begin
   if job.status<>'pending' then return; end if;
   perform public.report_catalog_cost(job.id,job.work,job.attempt,charge);
   if modules is not null then
+    if exists (
+      select from public.catalog_drafts d join public.catalog_revisions r using(species_id)
+      cross join lateral jsonb_array_elements(modules->'clues') clue
+      cross join lateral unnest(array[d.scientific_name,r.content#>>'{name,en}',r.content#>>'{name,zh}']||d.synonyms) n
+      where d.species_id=job.species_id and r.version=job.version and btrim(n)<>''
+        and (strpos(lower(clue->>'en'),lower(btrim(n)))>0 or strpos(lower(clue->>'zh'),lower(btrim(n)))>0)
+    ) then modules := modules-'clues'; end if;
     update public.catalog_generations set status='complete',suggestions=suggestions||modules,
       failed=array(select key from unnest(array['guide','facts','scores','clues']) key
         where not modules ? key and (key=any(job.failed) or (job.request->>'module') in ('all',key)))

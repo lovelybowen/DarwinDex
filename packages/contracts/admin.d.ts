@@ -3736,8 +3736,12 @@ export interface components {
                 status: "ok";
             };
             source: components["schemas"]["CatalogSource"] & unknown;
-            /** Format: uuid */
-            receipt: string | null;
+            receipt: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                charge: number | null;
+            } | null;
             preset: components["schemas"]["CatalogPreset"];
             job: {
                 /** Format: uuid */

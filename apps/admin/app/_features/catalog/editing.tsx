@@ -130,7 +130,7 @@ export function useEditing(t: Translate, recheck: () => void) {
       if (current.version !== draft.version) {
         if (
           body &&
-          state.receipt === state.job?.id &&
+          state.receipt?.id === state.job?.id &&
           current.version === body.version + 1 &&
           state.job?.version === current.version
         )

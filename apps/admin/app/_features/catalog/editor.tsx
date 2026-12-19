@@ -150,9 +150,20 @@ export function Editor({
         back={() => navigate(() => setReview(undefined))}
       />
     )
-  if (art || sources)
+  if (ai || art || sources)
     return (
       <>
+        {ai && (
+          <div hidden={art || sources}>
+            <Suggestions
+              {...props}
+              initial={ai}
+              openArtwork={() => navigate(() => setArt(true))}
+              openSources={openSources}
+              back={() => navigate(() => setAI(undefined))}
+            />
+          </div>
+        )}
         {art && (
           <div hidden={sources}>
             <Artwork {...props} openSources={openSources} back={() => navigate(() => setArt(false))} />
@@ -160,15 +171,6 @@ export function Editor({
         )}
         {sources && <Range {...props} back={() => navigate(() => setSources(false))} />}
       </>
-    )
-  if (ai)
-    return (
-      <Suggestions
-        {...props}
-        initial={ai}
-        openSources={openSources}
-        back={() => navigate(() => setAI(undefined))}
-      />
     )
   return (
     <>

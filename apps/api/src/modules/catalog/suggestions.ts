@@ -11,7 +11,7 @@ import type { Json } from '../../database.types.js'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import type { apiRouter } from '../../middleware/router.js'
 import { controlledScansEnabled } from '../../infrastructure/models.js'
-import { catalogFixture, preset } from './suggestions.fixture.js'
+import { catalogFixture, preset } from '@darwindex/ai/controlled-catalog'
 
 const start = z.object({ start: z.uuid(), scientificName: z.string(), source })
 type Module = NonNullable<z.infer<typeof GenerationResult>['job']>['module']

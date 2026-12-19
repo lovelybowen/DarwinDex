@@ -1,3 +1,4 @@
+import { rarity } from '@darwindex/ui/rarity'
 import { useState } from 'react'
 import type { Translate } from './identity'
 import { axes, Modal, type Content, type Editing, type Generation } from './editing'
@@ -10,16 +11,22 @@ export function CompareSuggestions({
   t,
   job,
   retry,
+  openSources,
+  openArtwork,
 }: {
   editing: Editing
   t: Translate
   job: NonNullable<Generation['job']>
+  openArtwork: () => void
+  openSources: () => void
   retry: (key: keyof typeof job.suggestions) => React.ReactNode
 }) {
   const [item, compare] = useState<Item>()
   const { language, setLanguage, change } = editing
   const { content } = editing.draft!
   const { guide, facts, clues, scores } = job.suggestions
+  const tier = (value: Content['rarity']) =>
+    value ? t(rarity(value, true).label, rarity(value, false).label) : '-'
   const close = () => compare(undefined)
   function field(label: string, current: unknown, proposed: unknown, apply: Item['apply']) {
     const value = String(current ?? '')
@@ -74,7 +81,7 @@ export function CompareSuggestions({
           </div>
           {guide && (
             <>
-              <div className={css.plate}>
+              <div className={css.highlight}>
                 <small>{t('Your draft', '当前草稿')}</small>
                 {content.introduction[language] || '-'}
                 {field(
@@ -104,7 +111,7 @@ export function CompareSuggestions({
             <>
               <div className={css.plate}>
                 <b>
-                  {scores.rarity} · OVR {scores.ovr} / 100
+                  {tier(scores.rarity)} · OVR {scores.ovr} / 100
                 </b>
                 {axes.map((axis, i) => axis + ' ' + scores.stats[i]).join(' · ')}
                 <small>
@@ -112,7 +119,7 @@ export function CompareSuggestions({
                   · {scores.difficulty.join(' / ')} · {scores.weighted} / 5
                 </small>
               </div>
-              {field(t('Tier', '稀有度'), content.rarity, scores.rarity, (next) => {
+              {field(t('Tier', '稀有度'), tier(content.rarity), tier(scores.rarity), (next) => {
                 next.rarity = scores.rarity
               })}
               {axes.map((axis, i) =>
@@ -127,6 +134,30 @@ export function CompareSuggestions({
       </div>
       <div className={css.stack}>
         {list('clues', clues)}
+        <section>
+          <h2>{t('Artwork · Separate step', '独立备图')}</h2>
+          <small>
+            {editing.assets?.selected
+              ? t('Selection preserved', '已保留当前素材')
+              : t('No artwork selected', '尚未选择素材')}
+          </small>
+          <button className={css.choice} onClick={openArtwork}>
+            {t('Manage artwork', '管理素材')}
+          </button>
+        </section>
+        <section>
+          <h2>{t('Release checks', '发布检查')}</h2>
+          <div className={css.lines}>
+            <div>
+              {t('Sources', '资料出处')}
+              <button onClick={openSources}>{t('Check sources', '核对出处')}</button>
+            </div>
+            <div>
+              {t('English + Chinese', '英文与中文')}
+              <b>{t('Review required', '需审核')}</b>
+            </div>
+          </div>
+        </section>
         {list('facts', facts)}
         <div className="note">
           {t(

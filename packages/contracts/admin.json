@@ -1323,9 +1323,29 @@
             ]
           },
           "receipt": {
-            "type": "string",
+            "type": "object",
             "nullable": true,
-            "format": "uuid"
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "charge": {
+                "type": "integer",
+                "nullable": true,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "charge"
+            ],
+            "additionalProperties": false
           },
           "preset": {
             "$ref": "#/components/schemas/CatalogPreset"

@@ -450,7 +450,9 @@ export const GenerationResult = z
     status: z.enum(['ok', 'budget', 'source', 'conflict']),
     draft: revision.extend({ status: z.literal('ok') }),
     source: source.nullable(),
-    receipt: z.uuid().nullable(),
+    receipt: z
+      .strictObject({ id: z.uuid(), version: assetVersion, charge: micros.nullable() })
+      .nullable(),
     preset,
     job: z
       .strictObject({

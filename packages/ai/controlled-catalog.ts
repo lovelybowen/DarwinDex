@@ -1,11 +1,11 @@
-import type { z } from 'zod'
-import type { source as catalogSource } from '@darwindex/contracts/api/admin'
-
 export const preset = { rules: 'v1', prompt: 'v3', skill: 'v2', model: 'local-fixture-v1' }
 
 export const catalogFixture = {
   async generate(
-    { scientificName, source }: { scientificName: string; source: z.infer<typeof catalogSource> },
+    {
+      scientificName,
+      source,
+    }: { scientificName: string; source: { provider: string; externalId: string; version: string } },
     part: string,
   ) {
     const stats = [58, 62, 44, 86, 65, 70]
