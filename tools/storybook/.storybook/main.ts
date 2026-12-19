@@ -19,7 +19,7 @@ const config: StorybookConfig = {
       name: 'darwindex-preview',
       enforce: 'pre',
       resolveId(source, importer) {
-        if (source === './session' && importer?.endsWith('/apps/admin/app/page.tsx')) {
+        if (source === './session' && importer?.endsWith('/apps/admin/app/_features/auth/index.tsx')) {
           return fileURLToPath(new URL('./admin-session.ts', import.meta.url))
         }
       },
@@ -37,7 +37,8 @@ const config: StorybookConfig = {
           return "export { DexFilters } from './dex-filters'"
         }
         const session =
-          /\/apps\/(admin\/app\/session|h5\/app\/_features\/auth\/(player-session|client))\.ts/.test(id)
+          id.includes('/apps/admin/app/_features/auth/session.ts') ||
+          /\/apps\/h5\/app\/_features\/auth\/(player-session|client)\.ts/.test(id)
         if (session || /\/(apps\/api|packages\/(ai|jobs))\//.test(id)) {
           this.error('Storybook must not load sessions or backend modules: ' + id)
         }

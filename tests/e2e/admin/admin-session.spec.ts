@@ -133,3 +133,32 @@ for (const locale of ['en-US', 'zh-CN']) {
     })
   })
 }
+
+test('retry checks access after an outage and ends an unconfirmed sign-out', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/v1/admin/session', (route) => {
+    if (route.request().method() === 'DELETE') {
+      attempts++
+      return attempts === 1
+        ? route.fulfill({ status: 503, json: { code: 'unavailable' } })
+        : route.fulfill({ status: 204 })
+    }
+    return route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
+  })
+  await page.route(
+    '**/v1/admin/session',
+    (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+    { times: 1 },
+  )
+  await page.goto('/')
+  const error = page.getByRole('main').getByRole('alert')
+  const retry = page.getByRole('button', { name: 'Retry' })
+  await expect(error).toContainText('Unable to check access')
+  await retry.press('Enter')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(error).toContainText('Sign-out was not confirmed')
+  await expect(page.getByText(email)).toHaveCount(0)
+  await retry.press('Enter')
+  await expect(page.getByLabel('Administrator email')).toHaveValue('')
+  expect(attempts).toBe(2)
+})

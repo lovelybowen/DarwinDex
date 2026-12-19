@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { adminCode } from '../../helpers/mail'
+import { adminCode, playerCode } from '../../helpers/mail'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 test('only preauthorized admins can sign in with player registration closed, revocation clears the open page', async ({
@@ -8,6 +8,20 @@ test('only preauthorized admins can sign in with player registration closed, rev
 }) => {
   const { localSql } = await import('../../fixtures/services')
   const email = randomUUID() + '@example.test'
+  localSql("insert into public.player_admissions(email) values (:'email')", { email })
+  const player = process.env.NEXT_PUBLIC_API_URL + '/v1/player'
+  const challenge = await page.request.post(player + '/auth/challenges', {
+    data: { email, language: 'en', agreed: true },
+  })
+  expect(challenge.status()).toBe(200)
+  const { challengeId } = await challenge.json()
+  const login = await page.request.post(player + '/auth/sessions', {
+    data: { email, challengeId, code: await playerCode(email), agreed: true },
+  })
+  expect(login.status()).toBe(200)
+  const { player: profile } = await login.json()
+  expect(profile.email).toBe(email)
+
   const changed = localSql(
     'update public.player_registration set enabled=false where enabled returning singleton',
   )
@@ -22,6 +36,7 @@ test('only preauthorized admins can sign in with player registration closed, rev
     await page.getByRole('button', { name: 'Send code' }).click()
     const digits = page.getByLabel('Email code')
     await expect(digits).toBeFocused()
+    await expect(digits).toHaveAttribute('type', 'password')
     await expect(page.getByRole('button', { name: 'Send new code' })).toBeDisabled()
     const code = await adminCode(email)
     await digits.fill(code === '000000' ? '111111' : '000000')
@@ -35,6 +50,9 @@ test('only preauthorized admins can sign in with player registration closed, rev
     localSql("delete from public.admin_grants where email=:'email'", { email })
     await expect(page.getByRole('heading', { name: 'Access no longer available' })).toBeVisible()
     await expect(page.getByText(email)).toHaveCount(0)
+    const session = await page.request.get(player + '/session')
+    expect(session.status()).toBe(200)
+    expect((await session.json()).player).toEqual(profile)
     await page.getByRole('button', { name: 'Return to admin sign-in' }).click()
     await expect(address).toHaveValue('')
   } finally {
