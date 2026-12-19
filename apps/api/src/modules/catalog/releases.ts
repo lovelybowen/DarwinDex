@@ -9,6 +9,7 @@ import {
   publishRelease,
   readRelease,
   readOperation,
+  Batch,
   Publication,
   Releases,
 } from '@darwindex/contracts/api/admin'
@@ -58,7 +59,17 @@ export function registerReleases(
   app.openapi(previewRelease, (c) => release(c, 'preview', c.req.valid('json')))
   app.openapi(publishRelease, (c) => release(c, 'publish', c.req.valid('json')))
   app.openapi(readRelease, (c) => release(c, 'detail', c.req.valid('param')))
-  app.openapi(readOperation, (c) => release(c, 'lookup', c.req.valid('param')))
+  app.openapi(readOperation, async (c) => {
+    const input = c.req.valid('param')
+    const type = 'application/vnd.darwindex.batch+json'
+    if (c.req.header('Accept') !== type) return release(c, 'lookup', input)
+    const { data } = await db
+      .rpc('read_catalog_batches', { session_hash: session(c), target: input.id })
+      .throwOnError()
+    if (!Array.isArray(data)) return unauthorized(c)
+    if (!data.length) return c.json({ code: 'missing' } as const, 404)
+    return c.json(Batch.parse(data[0]), 200, { 'Content-Type': type })
+  })
 
   app.openapi(previewRollback, (c) => release(c, 'rollback-preview', c.req.valid('json')))
   app.openapi(confirmRollback, (c) => release(c, 'rollback', c.req.valid('json')))

@@ -13,10 +13,10 @@ import type { apiRouter } from '../../middleware/router.js'
 import { controlledScansEnabled } from '../../infrastructure/models.js'
 import { catalogFixture, preset } from '@darwindex/ai/controlled-catalog'
 
-const start = z.object({ start: z.uuid(), scientificName: z.string(), source })
+export const start = z.object({ start: z.uuid(), scientificName: z.string(), source })
 type Module = NonNullable<z.infer<typeof GenerationResult>['job']>['module']
 
-async function run(db: DatabaseClient, input: z.infer<typeof start>, part: Module) {
+export async function run(db: DatabaseClient, input: z.infer<typeof start>, part: Module) {
   let modules: Record<string, Json> | undefined
   let charge: number | undefined
   try {

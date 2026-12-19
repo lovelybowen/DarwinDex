@@ -14,6 +14,7 @@ export function List({
   edit,
   release,
   categories,
+  batches,
   view,
   busy,
 }: {
@@ -23,6 +24,7 @@ export function List({
   setFilter: (term: string) => void
   edit: (record: Species) => void
   release: (history: boolean) => void
+  batches: () => void
   categories: () => void
   search: (term: string) => void
   view: (species: Species) => void
@@ -40,6 +42,9 @@ export function List({
         <b>{t('Catalog', '图鉴')}</b>
         <button onClick={categories} disabled={busy}>
           {t('Categories', '分类')}
+        </button>
+        <button disabled={busy} onClick={() => batches()}>
+          {t('Batches', '批次')}
         </button>
         <button disabled={busy} onClick={() => release(true)}>
           {t('Versions', '版本')}
@@ -210,7 +215,7 @@ export function Match({
   result: Result
   query: string
   view: (record: Species) => void
-  enter: () => void
+  enter?: () => void
 }) {
   const { candidate, records, lookup, status } = result
   const conflict = conflicting(result)
@@ -276,7 +281,7 @@ export function Match({
               {t('Open existing record', '查看已有记录')}
             </button>
           )}
-          {!conflict && lookup !== 'invalid' && status === 'missing' && (
+          {enter && !conflict && lookup !== 'invalid' && status === 'missing' && (
             <button className={primary} onClick={enter}>
               {candidate ? t('Inspect source records', '核对出处') : t('Enter manually', '手动录入')}
             </button>

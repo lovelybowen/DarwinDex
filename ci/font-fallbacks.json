@@ -17,6 +17,11 @@
   "apps/admin/app/_features/catalog/range.tsx": { "FieldPixel": {"添": 1, "填": 1, "写": 1, "英": 1, "精": 2, "署": 2, "字": 1, "推": 1, "界": 1, "工": 1, "材": 1} },
   "apps/admin/app/_features/catalog/suggestions.tsx": { "FieldPixel": {"双":1,"则":1,"技":1,"足":1,"就":2,"绪":2,"从":1,"例":2,"美":2,"元":2,"功":1,"工":1,"各":1,"–":2,"维":1,"占":1} },
   "apps/admin/app/_features/catalog/compare-suggestions.tsx": { "FieldPixel": {"比":2,"范":1,"季":1,"节":1,"警":1,"立":1,"材":3,"英":1,"替":2,"容":1,"翻":1,"译":1,"值":2} },
+  "apps/admin/app/_features/catalog/batch-progress.tsx": {"FieldPixel": {"批": 6, "跳": 3, "功": 1, "模": 2, "块": 2, "工": 1, "缺": 1, "少": 1, "映": 1, "射": 1, "冲": 2, "突": 2, "足": 1, "耗": 1, "微": 1, "美": 1, "元": 1, "何": 1, "容": 1, "介": 1, "绍": 1, "值": 1}},
+  "apps/admin/app/_features/catalog/batches.tsx": {"FieldPixel": {"批": 5, "映": 1, "射": 1, "冲": 1, "突": 1, "逐": 1, "源": 1, "沿": 1, "流": 1, "程": 1, "则": 1, "词": 1, "技": 1, "字": 1, "双": 1, "介": 1, "绍": 1, "值": 1, "立": 1, "模": 1, "块": 1}},
+  "apps/admin/app/_features/catalog/checks.tsx": {"FieldPixel": {"批": 1}},
+  "apps/admin/app/_features/catalog/index.tsx": {"FieldPixel": {"批": 3}},
+  "apps/admin/app/_features/catalog/batch-dialog.tsx": {"FieldPixel": {"批": 3, "模": 2, "块": 1, "产": 1, "型": 1, "逐": 1}},
   "apps/admin/app/_features/catalog/editor.tsx": { "FieldPixel": {"材": 2} },
   "apps/admin/app/_features/catalog/artwork.tsx": { "FieldPixel": {"尺": 4, "寸": 4, "晰": 1, "辨": 1, "致": 1, "材": 12, "超": 1, "刷": 2, "替": 5, "立": 2, "足": 2, "姿": 1, "尾": 1, "巴": 1, "事": 1, "署": 1, "产": 1, "值": 1} },
   "apps/admin/app/page.tsx": {

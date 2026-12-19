@@ -9,6 +9,9 @@ test('only the dedicated admin contract describes management paths and credentia
   assert.deepEqual(Object.keys(admin.paths).sort(), [
     '/v1/admin/auth/challenges',
     '/v1/admin/auth/sessions',
+    '/v1/admin/batches',
+    '/v1/admin/batches/{id}',
+    '/v1/admin/batches/{id}/retry',
     '/v1/admin/budgets',
     '/v1/admin/cards/{id}/illustration',
     '/v1/admin/catalog/identity',

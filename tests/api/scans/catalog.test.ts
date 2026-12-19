@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { localSql, catalogBucket, seedStorage } from '../../fixtures/services.js'
 import { app } from '../../fixtures/player.js'
 import { catalogFixture } from '@darwindex/ai/controlled-catalog'
-import { AssetResult, GenerationResult } from '../../../packages/contracts/admin.js'
+import { AssetResult, Batch, BatchHistory, GenerationResult } from '../../../packages/contracts/admin.js'
 
 function fixture(t: import('node:test').TestContext) {
   const email = randomUUID() + '@example.test'
@@ -281,5 +281,144 @@ test('source-backed bilingual suggestions isolate revisions, retries and unsettl
   assert.equal(
     sql("select selected->>'rights' from public.catalog_asset_revisions where species_id=:'id'"),
     'Manual',
+  )
+})
+
+test('mixed draft batches recover original receipts and retry only the failed module', async (t) => {
+  const { sql, token } = fixture(t)
+  const requestId = randomUUID()
+  const names = [
+    'Erinaceus europaeus',
+    'Fixture cat',
+    'Vulpes vulpes',
+    'Lynx lynx',
+    'Buteo buteo',
+    'Lutra lutra',
+    'Buteo  buteo',
+  ]
+  const url = '/v1/admin/batches'
+  const headers = {
+    origin: process.env.ADMIN_ORIGIN!,
+    cookie: 'admin=' + token,
+    'content-type': 'application/json',
+  }
+  function request(path: string, body?: object, method = body ? 'POST' : 'GET') {
+    return app.request(path, { method, headers, body: JSON.stringify(body) })
+  }
+  const detail = async () => Batch.parse(await (await request(url + '/' + requestId)).json())
+  const retry = (body: object) =>
+    request(url + '/' + requestId + '/retry', { requestId: randomUUID(), ...body })
+  const submit = () => request(url, { requestId, names })
+  assert.equal((await app.request(url, { headers: { origin: headers.origin } })).status, 401)
+  sql('update public.catalog_policy set daily_limit_micros=10000000')
+  t.after(() =>
+    sql(`create temporary table touched as select distinct species->>'speciesId' species_id from public.catalog_batch_rows where batch='${requestId}' and state='generated';
+  delete from public.catalog_calls where task in (select id from public.catalog_generations join touched using(species_id));
+  delete from public.catalog_generations where species_id in (select species_id from touched);
+  delete from public.catalog_revisions where species_id in (select species_id from touched);
+  delete from public.catalog_drafts where species_id in (select species_id from touched);
+  delete from public.catalog_batches where id='${requestId}';`),
+  )
+  const original = catalogFixture.generate
+  const calls = t.mock.method(
+    catalogFixture,
+    'generate',
+    async (input: Parameters<typeof original>[0], part: string) => {
+      if (input.scientificName === 'Lutra lutra') throw new Error('unknown')
+      const result = await original(input, part)
+      if (input.scientificName === 'Buteo buteo' && part === 'all') result.output.clues = []
+      return { ...result, charge: 700 }
+    },
+  )
+  const accepted = Batch.parse(await (await submit()).json())
+  assert.equal(accepted.running, 7)
+  assert.equal((await request(url, { requestId, names: ['Wrong request'] })).status, 409)
+  let batch = await detail()
+  for (let i = 0; i < 100 && batch.running > 1; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    batch = await detail()
+  }
+  const history = BatchHistory.parse(await (await request(url)).json())
+  assert.equal(history.batches[0]?.id, requestId)
+  assert.deepEqual(
+    batch.rows.map((r) => r.state),
+    ['ready', 'duplicate', 'missing', 'conflict', 'partial', 'pending', 'duplicate'],
+  )
+  assert.equal(batch.rows[1]?.species?.speciesId, sql("select :'id'"))
+  const partial = batch.rows[4]!
+  assert.equal(batch.rows[6]?.species?.speciesId, partial.species?.speciesId)
+  assert.deepEqual(partial.failed, ['clues'])
+  const pending = batch.rows[5]!.calls[0]!
+  assert.equal(pending.charge, null)
+  assert.equal(pending.reserved, 1000)
+  assert.equal((await retry({ line: 6, module: 'all', receipt: pending.id })).status, 409)
+  assert.deepEqual(Batch.parse(await (await submit()).json()), batch)
+  assert.equal(calls.mock.callCount(), 3)
+
+  const draft = '/v1/admin/drafts/' + partial.species!.speciesId
+  const suggestions = async () =>
+    GenerationResult.parse(await (await request(draft + '/generate')).json())
+  const before = await suggestions()
+  const content = { ...before.draft.content, trait: { en: 'Manual', zh: '人工' } }
+  assert.equal((await request(draft, { version: 1, content }, 'PATCH')).status, 200)
+  const action = { requestId: randomUUID(), line: 5, module: 'clues', receipt: partial.calls[0]!.id }
+  assert.equal((await retry({ ...action, module: 'facts' })).status, 409)
+  assert.equal((await retry({ ...action, module: 'all' })).status, 409)
+  const results = await Promise.all([retry(action), retry(action)])
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 200])
+  assert.equal((await retry({ ...action, module: 'facts' })).status, 409)
+  const operation = async (id: string) =>
+    Batch.parse(
+      await (
+        await app.request('/v1/admin/operations/' + id, {
+          headers: { ...headers, accept: 'application/vnd.darwindex.batch+json' },
+        })
+      ).json(),
+    )
+  assert.equal((await operation(requestId)).id, requestId)
+  assert.equal((await operation(action.requestId)).rows[4]?.calls.length, 2)
+  const after = await suggestions()
+  assert.deepEqual(after.draft.content, content)
+  assert.deepEqual(after.job?.suggestions.facts, before.job?.suggestions.facts)
+  assert.equal(after.job?.suggestions.clues?.length, 3)
+  assert.equal(calls.mock.callCount(), 4)
+  const restored = (await detail()).rows[4]!
+  assert.equal(restored.state, 'ready')
+  assert.deepEqual(
+    restored.calls.map((c) => [c.module, c.reserved, c.charge]),
+    [
+      ['all', 1000, 700],
+      ['clues', 1000, 700],
+    ],
+  )
+  assert.equal(
+    (await request(draft + '/generate', { version: 3, module: 'all', requestId: randomUUID() })).status,
+    200,
+  )
+  const later = (await detail()).rows[4]!
+  assert.deepEqual(later.calls, restored.calls)
+  assert.equal(later.superseded, true)
+  assert.equal(later.state, 'ready')
+  sql(`select public.finish_catalog_generation('${pending.id}','{}',500)`)
+  assert.equal((await detail()).rows[5]!.calls[0]?.charge, 500)
+  const source = {
+    ...partial.species!.source!,
+    externalId: '990876',
+    url: 'https://www.gbif.org/species/990876',
+  }
+  const repair = { line: 3, draft: { scientificName: 'Vulpes vulpes', synonyms: [], source } }
+  sql('update public.catalog_policy set daily_limit_micros=0')
+  const denied = Batch.parse(await (await retry(repair)).json()).rows[2]!
+  assert.equal(denied.state, 'budget')
+  assert.equal(denied.calls[0]?.reserved, 0)
+  sql('update public.catalog_policy set daily_limit_micros=10000000')
+  assert.equal((await retry({ line: 3, receipt: denied.calls[0]?.id, module: 'all' })).status, 200)
+  assert.equal((await detail()).rows[2]!.state, 'ready')
+  assert.equal((await detail()).rows[3]!.state, 'conflict')
+  assert.equal(
+    sql(`select count(*) from public.catalog_batch_rows r where batch='${requestId}' and state='generated'
+    and (exists(select from public.catalog_drawings where species_id=r.species->>'speciesId')
+      or exists(select from public.published_scan_species where species_id=r.species->>'speciesId'))`),
+    '0',
   )
 })

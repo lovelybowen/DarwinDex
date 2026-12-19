@@ -749,7 +749,6 @@ export const publishRelease = createRoute({
 })
 const lookup = { ...releases, method: 'get' as const, request: { params: z.object({ id: requestId }) } }
 export const readRelease = createRoute({ ...lookup, path: '/v1/admin/releases/{id}' })
-export const readOperation = createRoute({ ...lookup, path: '/v1/admin/operations/{id}' })
 
 const rollback = z.strictObject({ base: assetVersion, target: z.number().int().positive() })
 export const previewRollback = createRoute({
@@ -937,6 +936,120 @@ export const readCardArt = createRoute({
       content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
     },
     404: missing,
+  },
+})
+
+const batchPath = '/v1/admin/batches'
+const batchId = z.object({ id: z.uuid() })
+const line = z.int().min(1).max(100)
+const batchRow = z
+  .strictObject({
+    line,
+    name: z.string(),
+    state: z.enum([
+      'queued',
+      'missing',
+      'conflict',
+      'duplicate',
+      'budget',
+      'partial',
+      'pending',
+      'ready',
+    ]),
+    species: CatalogResult.shape.records.element.optional(),
+    failed: z.array(generate.shape.module.exclude(['all'])),
+    superseded: z.boolean(),
+    calls: z.array(
+      z.strictObject({
+        id: z.uuid(),
+        module: generate.shape.module,
+        reserved: micros.nullable(),
+        charge: micros.nullable(),
+        status: z.enum(['budget', 'pending', 'complete']),
+      }),
+    ),
+  })
+  .openapi('BatchRow')
+export const Batch = z
+  .strictObject({
+    id: z.uuid(),
+    number: z.int(),
+    submitted: z.string(),
+    total: z.int(),
+    ready: z.int(),
+    running: z.int(),
+    skipped: z.int(),
+    failed: z.int(),
+    rows: z.array(batchRow),
+  })
+  .openapi('Batch')
+export const BatchHistory = z.strictObject({ batches: z.array(Batch), preset }).openapi('BatchHistory')
+export const BatchAction = z
+  .union([
+    z.strictObject({
+      requestId: z.uuid().toLowerCase(),
+      line,
+      receipt: z.uuid(),
+      module: generate.shape.module,
+    }),
+    z.strictObject({ requestId: z.uuid().toLowerCase(), line, draft }),
+    z.strictObject({ requestId: z.uuid().toLowerCase(), line }),
+  ])
+  .openapi('BatchAction')
+const batchRoute = {
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    200: { description: 'Batch progress with original call receipts', content: json(Batch) },
+    404: failure('Unknown batch', 'missing'),
+    409: failure('Check original request or newer task', 'conflict'),
+  },
+}
+export const listBatches = createRoute({
+  method: 'get',
+  path: batchPath,
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    200: {
+      description: 'Submitted batches, newest first, without row details',
+      content: json(BatchHistory),
+    },
+  },
+})
+export const createBatch = createRoute({
+  ...batchRoute,
+  method: 'post',
+  path: batchPath,
+  request: body(
+    z.strictObject({
+      requestId: z.uuid(),
+      names: z.array(z.string().trim().min(1).max(160)).min(1).max(100),
+    }),
+  ),
+})
+export const readBatch = createRoute({
+  ...batchRoute,
+  method: 'get',
+  path: '/v1/admin/batches/{id}',
+  request: { params: batchId },
+})
+export const retryBatch = createRoute({
+  ...batchRoute,
+  method: 'post',
+  path: '/v1/admin/batches/{id}/retry',
+  request: { params: batchId, ...body(BatchAction) },
+})
+
+export const readOperation = createRoute({
+  ...lookup,
+  path: '/v1/admin/operations/{id}',
+  responses: {
+    ...lookup.responses,
+    200: {
+      description: 'Publication or draft batch receipt, selected by Accept',
+      content: { ...json(Publication), 'application/vnd.darwindex.batch+json': { schema: Batch } },
+    },
   },
 })
 

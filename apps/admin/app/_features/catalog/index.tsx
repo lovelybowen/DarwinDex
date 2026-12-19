@@ -1,3 +1,4 @@
+import { Batches } from './batches'
 import { PublishCatalog } from './publication'
 import { useEffect, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
@@ -11,6 +12,7 @@ import { useEditing } from './editing'
 import css from './catalog.module.css'
 
 type Page =
+  | { kind: 'batches'; id?: string; history: boolean }
   | { kind: 'release'; history: boolean; initial?: string }
   | { kind: 'list' }
   | { kind: 'categories' }
@@ -132,10 +134,12 @@ export function Catalog({
   }
   function catalogList(term = filter) {
     go({ kind: 'list' })
-    if (page.kind === 'release') search(term)
+    if (page.kind === 'release' || page.kind === 'batches') search(term)
   }
   function previous() {
     switch (page.kind) {
+      case 'batches':
+        return catalogList()
       case 'release':
       case 'categories':
         return go({ kind: 'list' })
@@ -161,6 +165,10 @@ export function Catalog({
   }
   const species = t('Species', '物种')
   const title = {
+    batches:
+      page.kind === 'batches' && page.history
+        ? t('Batch history', '批次历史')
+        : t('Batch drafts', '批量建稿'),
     release: t('Publish Catalog', '发布图鉴'),
     categories: t('Categories', '分类'),
     editor: page.kind === 'editor' ? page.record.scientificName : '',
@@ -174,6 +182,7 @@ export function Catalog({
     detail: t('Sources & Range', '出处与分布'),
   }[page.kind]
   const subtitle = {
+    batches: null,
     release: null,
     categories: null,
     editor: null,
@@ -183,6 +192,13 @@ export function Catalog({
     source: t('Check the scientific name before attaching a record.', '补录前请核对学名。'),
     detail: page.kind === 'detail' && page.record.scientificName,
   }[page.kind]
+  function batches(history = false, id?: string) {
+    go({ kind: 'batches', history, id })
+  }
+  function newSpecies() {
+    setQuery(filter)
+    go({ kind: 'find' })
+  }
   return (
     <main className={css.workspace} lang={lang}>
       <aside>
@@ -221,7 +237,22 @@ export function Catalog({
           </div>
         </header>
         <div className={css.content}>
-          {page.kind === 'release' ? (
+          {page.kind === 'batches' ? (
+            <Batches
+              t={t}
+              title={title}
+              history={page.history}
+              id={page.id}
+              navigate={batches}
+              edit={(record, id) =>
+                editing.open(record, () => go({ kind: 'editor', record, previous: { ...page, id } }))
+              }
+              view={(record, id) => go({ kind: 'detail', record, previous: { ...page, id } })}
+              create={newSpecies}
+              recheck={recheck}
+              editing={editing}
+            />
+          ) : page.kind === 'release' ? (
             <PublishCatalog
               t={t}
               history={page.history}
@@ -257,16 +288,14 @@ export function Catalog({
                   <p>{subtitle}</p>
                 </div>
                 {page.kind === 'list' ? (
-                  <button
-                    className={primary}
-                    disabled={busy}
-                    onClick={() => {
-                      setQuery(filter)
-                      go({ kind: 'find' })
-                    }}
-                  >
-                    {t('New species', '新建物种')}
-                  </button>
+                  <div className="row">
+                    <button className={css.secondary} disabled={busy} onClick={() => batches()}>
+                      {t('Batch drafts', '批量建稿')}
+                    </button>
+                    <button className={primary} disabled={busy} onClick={newSpecies}>
+                      {t('New species', '新建物种')}
+                    </button>
+                  </div>
                 ) : (
                   <div className="row">
                     <button className={css.secondary} onClick={previous} disabled={busy}>
@@ -322,6 +351,7 @@ export function Catalog({
                   result={list}
                   search={search}
                   view={open}
+                  batches={batches}
                   edit={edit}
                   release={(history) => go({ kind: 'release', history })}
                   categories={() => editing.open(undefined, () => go({ kind: 'categories' }))}

@@ -1,0 +1,154 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.layout h3,
+.presets h3 {
+  margin: 0;
+}
+.presets {
+  padding: 8px 16px;
+  display: grid;
+  gap: 9px;
+}
+.rows,
+.history {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  table-layout: fixed;
+  min-width: 550px;
+  font: var(--caption-en);
+}
+.history {
+  min-width: 720px;
+}
+.rows th,
+.history th {
+  position: sticky;
+  top: 0;
+  background: var(--raised);
+  z-index: 2;
+  font-weight: normal;
+  padding: 9px 12px;
+}
+.rows td,
+.history td {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--raised);
+}
+.rows td {
+  height: 59px;
+}
+.rows td:first-child,
+.history td:first-child {
+  background: var(--surface);
+  position: sticky;
+  z-index: 1;
+  left: 0;
+}
+.rows th:first-child,
+.history th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.rows th:first-child {
+  width: 36%;
+}
+.rows th:last-child {
+  width: 25%;
+}
+.history th:first-child,
+.history th:nth-child(3) {
+  width: 11%;
+}
+.history td:last-child {
+  text-align: right;
+}
+.rows button,
+.history button,
+.link {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-align: left;
+}
+.rows button {
+  display: block;
+}
+.rows span {
+  display: inline-block;
+  background: var(--canvas);
+  font-size: 1.125rem;
+  padding: 5px 9px;
+  border-radius: var(--key);
+  color: var(--gold);
+}
+.rows .ready {
+  color: var(--primary-top);
+}
+.rows .pending,
+.rows .queued {
+  color: var(--info);
+}
+.rows .conflict,
+.rows .partial {
+  color: var(--danger);
+}
+.rows summary {
+  font-size: 1.125rem;
+  cursor: pointer;
+  color: var(--info);
+}
+.rows small {
+  padding: 4px 0;
+}
+.failure {
+  border: 1px solid var(--field-border);
+  background: var(--canvas);
+  border-radius: var(--key);
+  padding: var(--inset);
+  text-align: left;
+}
+.failure p {
+  margin-top: 10px;
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.layout section > button {
+  width: 100%;
+}
+.error[role='alert'] {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rows button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+}
+.rows summary {
+  position: relative;
+}
+.rows summary::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--tap-min);
+}
+.amount {
+  display: inline-block;
+  font-weight: normal;
+}
+
+.success {
+  color: var(--primary-top);
+  border-color: currentColor;
+}
