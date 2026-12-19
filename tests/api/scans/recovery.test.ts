@@ -234,6 +234,11 @@ test('cross-day final failure settles once, late success only settles its origin
     ),
     '60000|t',
   )
+  assert.partialDeepStrictEqual(await (await p.request('growth')).json(), {
+    dailyRemaining: 5,
+    extraRemaining: 1,
+    today: { scans: 0, used: 0, returned: 1, cards: 0 },
+  })
   const late: Recovery = {
     ...recovery,
     invoice: async () => ({ amount: 1800, provider: 'mock', units: { tokens: 110 } }),

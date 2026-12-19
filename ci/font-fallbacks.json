@@ -48,10 +48,11 @@
   "apps/h5/app/_features/collection/pending-card.tsx": { "FieldPixel": { "\u00a0": 1 } },
   "apps/h5/app/_features/profile/profile-cards.tsx": { "FieldPixel": { "›": 2 } },
   "apps/h5/app/_features/profile/growth.tsx": { "FieldPixel": { "\u00a0": 13, "–": 2, "›": 1 } },
-  "apps/h5/app/_features/profile/profile.tsx": { "FieldPixel": { "\u00a0": 1, "—": 1, "›": 7 } },
+  "apps/h5/app/_features/profile/profile.tsx": { "FieldPixel": { "\u00a0": 1, "—": 1, "›": 8 } },
+  "apps/h5/app/_features/profile/today.tsx": { "FieldPixel": { "—": 3 } },
   "apps/h5/app/_features/scanner/scan-result.tsx": { "FieldPixel": { "\u00a0": 3 } },
   "apps/h5/app/_features/collection/saved-notice.ts": { "FieldPixel": { "\u00a0": 1, "×": 1 } },
-  "apps/h5/app/_features/scanner/scanner.tsx": { "FieldPixel": { "\u00a0": 3, "×": 1, "—": 4 } },
+  "apps/h5/app/_features/scanner/scanner.tsx": { "FieldPixel": { "×": 1 } },
   "apps/h5/app/_features/cards/species-map.tsx": {
     "FieldPixel": { "■": 1, "◆": 1 },
     "Press Start 2P": { "■": 1, "◆": 1 },

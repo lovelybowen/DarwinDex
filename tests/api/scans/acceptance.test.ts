@@ -377,6 +377,12 @@ test('free scans precede extra credits, which expire at the registered midnight'
     const body = { ...(await p.put(photo)), instanceId: randomUUID() }
     const receipt = await (await p.request('observations', body)).json()
     assert.equal(receipt.remaining, 8 - i)
+    if (i === 1)
+      assert.partialDeepStrictEqual(await (await p.request('growth')).json(), {
+        dailyRemaining: 4,
+        extraRemaining: 3,
+        today: { scans: 1, used: 0, returned: 0 },
+      })
     assert.deepEqual(await (await p.request('observations', body)).json(), receipt)
     assert.partialDeepStrictEqual(await p.scanner(), {
       remaining: 8 - i,

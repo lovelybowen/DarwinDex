@@ -535,6 +535,15 @@ export const dexPage = createRoute({
 const count = z.number().int().nonnegative()
 export const GrowthSummary = z
   .object({
+    today: z.object({
+      scans: count.describe('Accepted scans on this account day, including pending and returned scans'),
+      used: count,
+      returned: count.describe('Refunds and cross-day credits confirmed today, excluding manual grants'),
+      xp: count,
+      discoveries: count,
+      cards: count,
+      thumbnails: z.array(z.object({ id: z.uuid(), commonName: localized })).max(4),
+    }),
     joinedOn: z.iso.date(),
     serverTime: ScannerState.shape.serverTime,
     nextDeadline: z.iso.datetime({ offset: true }).nullable(),

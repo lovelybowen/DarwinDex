@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { test } from 'node:test'
 import { admin, localSql, sample } from '../../fixtures/services.js'
+import { createApp } from '../../../apps/api/src/app.js'
 import { app, player, acceptedScan, readyCard } from '../../fixtures/player.js'
 import { growth, offlineTick, recovery } from '../../helpers/player.js'
 import { sendBudgetAlerts } from '../../../apps/api/src/modules/billing/index.js'
@@ -392,6 +393,7 @@ test('settings serialize edits and separate intake, local reset, card rewards an
     progress: 20,
     nextLevelXp: 80,
   })
+  assert.partialDeepStrictEqual((await growth(inFlight.p)).today, { discoveries: 1, xp: 30, cards: 1 })
   for (const zone of ['Asia/Tokyo', 'America/Los_Angeles']) {
     assert.equal(
       localSql(
@@ -408,7 +410,14 @@ test('settings serialize edits and separate intake, local reset, card rewards an
     ...command,
     requestId: randomUUID(),
     revision: saved.scan.revision,
-    settings: { ...settings, registration: true, scanning: true, levelStep: 250 },
+    settings: {
+      ...settings,
+      registration: true,
+      scanning: true,
+      levelStep: 250,
+      allowance: 0,
+      rewards: { ...settings.rewards, common: 0 },
+    },
   }
   const reserve = localSql('select reserve_micros from public.scan_policy')
   localSql('update public.scan_policy set reserve_micros=0')
@@ -431,6 +440,24 @@ test('settings serialize edits and separate intake, local reset, card rewards an
   assert.partialDeepStrictEqual(await (await old.decision()).json(), {
     receipt: { nextLevelXp: 80, totalXp: 60 },
   })
-  assert.equal((await fresh.scanner()).restriction, null)
+  const current = await fresh.scanner()
+  assert.equal(current.restriction, null)
+  const free = await readyCard(fresh)
+  await free.save()
+  assert.partialDeepStrictEqual(await growth(fresh), {
+    allowance: 5,
+    dailyRemaining: 4,
+    today: { used: 1, discoveries: 1, xp: 0, cards: 1 },
+  })
+  const tomorrow = player(
+    fresh.id,
+    createApp(undefined, () => Date.parse(current.resetAt)),
+  )
+  assert.partialDeepStrictEqual(await growth(tomorrow), {
+    allowance: 0,
+    dailyRemaining: 0,
+    today: { scans: 0, discoveries: 0, xp: 0, cards: 0 },
+  })
+  assert.equal((await tomorrow.scanner()).restriction, 'exhausted')
   assert.partialDeepStrictEqual((await login(newcomer, email)).data, { player: { email } })
 })

@@ -107,13 +107,13 @@ test('growth refreshes at the original auto-save deadline without replaying an u
 test('growth retries an unavailable read and conceals the old account after revocation', async ({
   page,
 }) => {
-  await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
-  await page.route('**/v1/player/growth', (r) => r.abort(), { times: 1 })
+  await page.route('**/v1/player/growth', (r) => r.abort())
   await openProfile(page)
   await expect(page.getByText('Could not load your progress.')).toBeVisible()
   const retry = page.getByRole('button', { name: 'Retry' })
   const box = await retry.boundingBox()
   expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44)
+  await page.route('**/v1/player/growth', (r) => r.fulfill({ json: summary }))
   await retry.click()
   await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toBeVisible()
   await page.route('**/v1/player/growth', (r) =>
