@@ -90,6 +90,9 @@
       "two logins share one profile, but a late sign-out cannot revoke the new login",
       "player inactivity slides at 30 days and never extends the 180-day limit"
     ],
+    "tests/api/profile/admin-feedback.test.ts": [
+      "admin feedback enforces ownership, card deletion and separate image, text and account lifetimes"
+    ],
     "tests/api/profile/feedback.test.ts": [
       "feedback validates text and live owned cards, retries once and never changes growth or scan balance",
       "feedback strips location, binds up to five fresh private images and expires them before the text"
@@ -360,6 +363,9 @@
       "A101 zh-CN › public entry translation and layout",
       "retry checks access after an outage and ends an unconfirmed sign-out",
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
+    ],
+    "e2e/admin/feedback.spec.ts": [
+      "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"
     ],
     "e2e/admin/review.spec.ts": [
       "species review requires independent samples and six bilingual previews without publishing"
