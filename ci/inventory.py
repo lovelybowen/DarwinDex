@@ -23,7 +23,8 @@ BROWSER_JOBS = {
 def expected(profile, cases=CASES):
     if profile in ("camera", "player"):
         return Counter({case: count for case, count in expected("h5", cases).items()
-                        if (case[0] == "camera.spec.ts") == (profile == "camera")})
+                        if (case[0] == "camera.spec.ts" or case[0].startswith("e2e/h5/camera/"))
+                        == (profile == "camera")})
     return Counter((file, title) for group in GROUPS[profile]
                    for file, titles in cases[group].items() for title in titles)
 
@@ -73,9 +74,34 @@ def manifest(profile, part, cases=CASES):
     return result
 
 
+def migrated_browser():
+    moved = {app: {f"e2e/{app}/{name}": titles for name, titles in CASES[app].items()}
+             for app in ("www", "h5", "admin")}
+    camera = moved["h5"].pop("e2e/h5/camera.spec.ts")
+    moved["h5"].update({
+        "e2e/h5/camera/viewfinder.spec.ts": camera[:8],
+        "e2e/h5/camera/scan.spec.ts": camera[8:10],
+        "e2e/h5/camera/session.spec.ts": camera[10:13],
+        "e2e/h5/camera/guide.spec.ts": camera[13:15],
+        "e2e/h5/camera/quota.spec.ts": camera[15:22],
+        "e2e/h5/camera/results.spec.ts": camera[22:31],
+        "e2e/h5/camera/recovery.spec.ts": camera[31:37],
+        "e2e/h5/camera/discard.spec.ts": camera[37:43],
+        "e2e/h5/camera/card.spec.ts": camera[43:49],
+        "e2e/h5/camera/location.spec.ts": camera[49:],
+    })
+    moved["nightly"] = {"e2e/nightly.ts": CASES["nightly"]["nightly.ts"]}
+    return moved
+
+
 def reviewed_cases(raw):
     cases = json.loads(raw)
+    moved = migrated_browser() if "camera.spec.ts" not in cases["h5"] else {}
     for group, files in CASES.items():
+        if group in moved:
+            if cases[group] != moved[group]:
+                raise ValueError(f"Unexpected #183 migration in {group}")
+            continue
         if group == "migration":
             if cases[group][:len(files)] != files:
                 raise ValueError("Missing migration rehearsal")
