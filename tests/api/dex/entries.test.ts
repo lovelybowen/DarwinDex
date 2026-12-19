@@ -2,7 +2,8 @@ import { collectedCard } from '../../fixtures/collection.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { localSql } from '../../fixtures/services.js'
+import { beforeReply } from '../../helpers/concurrency.js'
+import { bucket, localSql } from '../../fixtures/services.js'
 import { player, readyCard } from '../../fixtures/player.js'
 
 test('Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change', async (t) => {
@@ -214,7 +215,7 @@ test('card detail binds private assets to the session, current card and browser 
   }
   const activeCheck = before + '/photo' + query + '&verify=1'
   const savedCheck = stored + '/original?verify=1'
-  async function passiveAccess(url: string) {
+  async function passiveAccess(url: string, illustration: string, original: string) {
     localSql(
       "update public.player_sessions set active_at=now()-interval '1 day' where player_id=:'id'",
       { id: p.id },
@@ -224,19 +225,23 @@ test('card detail binds private assets to the session, current card and browser 
     assert.equal(await check.text(), '')
     assert.equal(check.headers.get('cache-control'), 'private, no-store')
     assert.equal((await other.request(url)).status, 404)
-    assert.equal(
+    for (const path of ['dex', 'profile', illustration]) {
+      assert.equal((await p.request(path)).status, 200)
+    }
+    const idle = () =>
       localSql(
         "select active_at<now()-interval '23 hours' from public.player_sessions where player_id=:'id'",
         { id: p.id },
-      ),
-      't',
-    )
+      )
+    assert.equal(idle(), 't')
+    assert.equal((await p.request(original)).status, 200)
+    assert.equal(idle(), 'f')
   }
-  await passiveAccess(activeCheck)
+  await passiveAccess(activeCheck, before + '/illustration' + query, before + '/photo' + query)
   assert.equal((await p.request(savedCheck)).status, 404)
   const identity = (await (await p.request(before + query)).json()).identification
   await save()
-  await passiveAccess(savedCheck)
+  await passiveAccess(savedCheck, stored + '/illustration', stored + '/original')
   assert.equal((await p.request(activeCheck)).status, 404)
   const grid = await (await p.request('dex')).json()
   const slot = 'dex/' + grid.entries[0].key + '/cards'
@@ -256,7 +261,18 @@ test('card detail binds private assets to the session, current card and browser 
     assert.equal((await p.request(before + '/' + source + query)).status, 404)
   }
   assert.equal((await other.request(slot)).status, 404)
-  localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })
+  const key = localSql("select photo_key from public.player_scans where id=:'observation'", {
+    observation,
+  })
+  const revoked = await beforeReply(
+    new URL(bucket + '/' + key).pathname,
+    async () => p.request(stored + '/original'),
+    async () => {
+      localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })
+    },
+  )
+  assert.equal(revoked.status, 401)
+  assert.deepEqual(await revoked.json(), { code: 'unauthorized', retryable: false })
   for (const path of [slot, stored + '/original', stored + '/illustration', activeCheck, savedCheck])
     assert.equal((await p.request(path)).status, 401)
   assert.equal(calls(), 'identification,illustration')
