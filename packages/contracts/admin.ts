@@ -160,8 +160,8 @@ const thresholds = z.array(z.int().min(1).max(100)).min(1).max(100)
 export const BudgetChange = z
   .strictObject({
     kind: z.enum(['scan', 'catalog']),
-    revision: z.uuid(),
-    requestId: z.uuid(),
+    revision: z.uuid().toLowerCase(),
+    requestId: z.uuid().toLowerCase(),
     limitMicros: micros.multipleOf(10000),
     thresholds: thresholds.refine((values) => values.every((v, i) => i === 0 || v > values[i - 1]!)),
     email,
@@ -189,6 +189,7 @@ const budget = z
         step: z.enum(['identification', 'illustration', 'text', 'clues', 'artwork']),
         calls: micros,
         retries: micros,
+        reserved: micros,
         settled: micros.nullable(),
         unknown: micros,
       }),

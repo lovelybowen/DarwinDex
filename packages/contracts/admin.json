@@ -409,6 +409,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "reserved": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "settled": {
                   "type": "integer",
                   "nullable": true,
@@ -423,6 +427,7 @@
                 "step",
                 "calls",
                 "retries",
+                "reserved",
                 "settled",
                 "unknown"
               ],

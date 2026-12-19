@@ -50,7 +50,9 @@ export function Usage({
   const details = [
     percent(b.settled) + ' ' + t('of daily limit', '占日限额'),
     t('Accepted tasks', '已受理任务'),
-    b.unknownCalls + ' ' + t('unsettled calls', '笔待核对调用'),
+    b.unknownCalls +
+      ' ' +
+      t(b.unknownCalls === 1 ? 'unsettled call' : 'unsettled calls', '笔待核对调用'),
     t('Daily budget', '日预算') + ' · ' + money(b.limitMicros),
   ]
   const steps = {
@@ -215,10 +217,10 @@ export function Usage({
                   <td>{row.unknown}</td>
                   {!scan && (
                     <td>
-                      <span className={row.unknown ? css.pending : css.settled}>
+                      <span className={row.unknown || row.reserved ? css.pending : css.settled}>
                         {row.unknown
                           ? t('Checking', '待核对')
-                          : row.settled === null
+                          : row.reserved
                             ? t('Reserved', '预留')
                             : t('Settled', '已用')}
                       </span>

@@ -747,6 +747,7 @@ export interface components {
                 step: "identification" | "illustration" | "text" | "clues" | "artwork";
                 calls: number;
                 retries: number;
+                reserved: number;
                 settled: number | null;
                 unknown: number;
             }[];

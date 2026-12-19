@@ -188,7 +188,8 @@ test('budget changes require confirmation, survive failure and recover a lost re
   await page.route('**/v1/admin/budgets', async (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     if (++post === 1) return route.fulfill({ status: 503, json: { code: 'unavailable' } })
-    if (post === 2) return route.abort()
+    if (post === 2) return route.fulfill({ status: 504, json: {} })
+    if (post === 3) return route.abort()
     await route.fetch()
     await route.abort()
   })
@@ -198,9 +199,11 @@ test('budget changes require confirmation, survive failure and recover a lost re
   await expect(dialog).toContainText('$5.00')
   await button('Try again').click()
   await save.click()
-  await expect(dialog).toContainText('Check save status')
-  await button('Try again').click()
-  await save.click()
+  for (let i = 0; i < 2; i++) {
+    await expect(dialog).toContainText('Check save status')
+    await button('Try again').click()
+    await save.click()
+  }
   await expect(dialog).toContainText('Settings saved')
   await button('Close').click()
   await button('Catalog budget').click()

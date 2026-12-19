@@ -163,7 +163,7 @@ export function Settings({
         setModal(undefined)
         return
       }
-      await check(true)
+      await check(response.status === 503 || response.status === 409)
     } catch {
       await check()
     } finally {
@@ -241,7 +241,7 @@ export function Settings({
   )
   const buttons = (
     <>
-      <button className={ui.secondary} onClick={() => (kind === 'catalog' ? select('scan') : back())}>
+      <button className={css.auxiliary} onClick={() => (kind === 'catalog' ? select('scan') : back())}>
         {cancel}
       </button>
       <button
@@ -266,7 +266,7 @@ export function Settings({
           </p>
         </div>
         <div className={css.actions}>
-          <button className={ui.secondary} disabled={busy} onClick={() => select('catalog')}>
+          <button className={css.auxiliary} disabled={busy} onClick={() => select('catalog')}>
             {t('Catalog budget', '制作预算')}
           </button>
           {kind === 'scan' && buttons}
@@ -355,11 +355,15 @@ export function Settings({
               </div>
               <small>{effect}</small>
               <div className={css.actions}>
-                <button disabled={busy} className={ui.secondary} onClick={dismiss}>
+                <button
+                  disabled={busy}
+                  className={modal === 'conflict' ? ui.secondary : css.auxiliary}
+                  onClick={dismiss}
+                >
                   {modal === 'confirm' ? cancel : t('Back to edits', '返回编辑')}
                 </button>
                 {modal === 'unknown' && (
-                  <button className={ui.secondary} disabled={busy} onClick={() => setModal('confirm')}>
+                  <button className={css.auxiliary} disabled={busy} onClick={() => setModal('confirm')}>
                     {t('Try again', '重试')}
                   </button>
                 )}

@@ -55,9 +55,10 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
   ])
     assert.equal((await request({ ...change, ...bad })).status, 400)
   assert.equal((await read()).catalog.revision, start.catalog.revision)
+  assert.equal((await request({ ...change, requestId: change.requestId.toUpperCase() })).status, 200)
   assert.equal((await request(change)).status, 200)
-  assert.equal((await request(change)).status, 200)
-  assert.equal((await request({ ...change, requestId: randomUUID() })).status, 409)
+  const staleId = randomUUID()
+  assert.equal((await request({ ...change, requestId: staleId })).status, 409)
   assert.equal(
     localSql(
       "select string_agg(result,',' order by id) from public.budget_changes where requested->>'email'=:'email'",
@@ -66,6 +67,7 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     'saved,conflict',
   )
   const first = (await read()).catalog
+  assert.equal((await request({ ...change, revision: first.revision, requestId: staleId })).status, 409)
   const second = {
     ...change,
     revision: first.revision,
@@ -124,6 +126,17 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
   assert.equal((await other.scanner()).remaining, 5)
   assert.equal((await read()).scan.available, 0)
   assert.equal(await report('artwork', 10000), true)
+  assert.equal(await reserve('artwork', 10000, 2), true)
+  const mixed = (await read()).catalog.ledger.find((row) => row.step === 'artwork')
+  assert.deepEqual(mixed, {
+    step: 'artwork',
+    calls: 2,
+    retries: 1,
+    settled: 10000,
+    reserved: 1,
+    unknown: 0,
+  })
+  await admin.rpc('report_catalog_cost', { job, step: 'artwork', number: 2, charge: 0 }).throwOnError()
   assert.equal(await reserve('clues', 20000), true)
   assert.equal(await report('clues', 10000), true)
   await Promise.all([offlineTick(), sendBudgetAlerts(admin)])

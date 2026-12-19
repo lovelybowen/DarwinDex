@@ -154,7 +154,8 @@ language sql stable set search_path='' as $$
     select work,attempt,actual_micros,status='unknown' from production
   ), ledger as (
     select step,count(*) as calls,count(*) filter(where attempt>1) as retries,
-      sum(actual_micros) as settled,count(*) filter(where pending) as unknown
+      sum(actual_micros) as settled,count(*) filter(where pending) as unknown,
+      count(*) filter(where actual_micros is null and not pending) as reserved
       from calls group by step
   )
   select jsonb_build_object(
@@ -201,7 +202,10 @@ begin
     end if;
     select * into strict previous_policy from public.budget_policies where kind=category;
     if receipt.id is null or receipt.requested<>change then
-      if receipt.id is not null or previous_policy.revision<>(change->>'revision')::uuid then
+      if receipt.id is not null or previous_policy.revision<>(change->>'revision')::uuid or (
+        select requested<>change from public.budget_changes
+          where actor=owner_id and requested->>'requestId'=operation::text order by id limit 1
+      ) then
         outcome:='conflict';
       else
         begin

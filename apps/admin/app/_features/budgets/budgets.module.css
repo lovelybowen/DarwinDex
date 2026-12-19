@@ -157,7 +157,7 @@ section.ledger {
   padding: 10px 0;
 }
 .dialog button:focus {
-  outline: 2px solid var(--gold);
+  outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -178,4 +178,29 @@ section.ledger {
 }
 .settled {
   color: var(--primary-top);
+}
+
+.auxiliary {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--gap) var(--compact);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  font: var(--admin-action-en);
+}
+.auxiliary:lang(zh) {
+  font: var(--body-zh);
+}
+.auxiliary:active {
+  color: var(--ink);
+}
+.auxiliary:disabled {
+  color: var(--muted);
+}
+
+.dialog p[role='status'] {
+  padding: 12px var(--inset);
+  border: 1px solid currentColor;
+  border-radius: var(--key);
+  background: var(--canvas);
 }
