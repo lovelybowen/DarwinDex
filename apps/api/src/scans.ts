@@ -1,12 +1,8 @@
 import { stageAvatar, currentAvatar, clearAvatars } from './avatars.js'
 import { cleanDiscards } from './discard-cleanup.js'
 import type { Context } from 'hono'
-import { HTTPException } from 'hono/http-exception'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { OpenAPIHono } from '@hono/zod-openapi'
-import { getCookie } from 'hono/cookie'
-import { Session } from '../../../packages/contracts/login.js'
 import {
   scanError,
   scanner,
@@ -43,55 +39,18 @@ import {
   Identification,
   ScanReceipt,
   ScannerState,
-} from '../../../packages/contracts/scans.js'
+} from '@darwindex/contracts/api/scans'
 import { database } from './database.js'
+import { playerAccess, type PlayerEnv } from './middleware/player.js'
+import { apiRouter } from './middleware/router.js'
 import { publishedRange } from './species-range.js'
 import { privatePhotos } from './photos.js'
 
-export function playerScans(
-  digest: (value: string) => string,
-  now: () => number,
-  startScan?: (id: string) => Promise<void>,
-) {
+export function playerScans(now: () => number, startScan?: (id: string) => Promise<void>) {
   const db = database()
   const photos = privatePhotos()
-  type PlayerEnv = {
-    Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
-  }
-  const app = new OpenAPIHono<PlayerEnv>({
-    defaultHook: (result, c) => {
-      if (!result.success) return c.json(scanError('invalid_request'), 400)
-    },
-  })
-  app.onError((error, c) => {
-    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
-      return c.json(scanError('invalid_request'), 400)
-    return c.json(scanError('unavailable', c.get('submissionId')), 503)
-  })
-  app.use('/v1/player/*', async (c, next) => {
-    const token = getCookie(c, 'player')
-    if (!token) return c.json(scanError('unauthorized'), 401)
-    const sessionHash = digest(token)
-    const sessionRead =
-      c.req.path === growthSummary.path ||
-      (c.req.method === 'GET' &&
-        (c.req.path === readProfile.path || c.req.path.startsWith(readProfile.path + '/avatar/'))) ||
-      c.req.path === dexPage.path ||
-      c.req.path.endsWith('/illustration') ||
-      (c.req.query('verify') === '1' &&
-        (c.req.path.endsWith('/photo') || c.req.path.endsWith('/original')))
-        ? 'peek_player_session'
-        : 'read_player_session'
-    const { data } = await db.rpc(sessionRead, { session_hash: sessionHash }).throwOnError()
-    if (!data) return c.json(scanError('unauthorized'), 401)
-    const { player } = Session.parse(data)
-    if (player.id !== c.req.header('x-player-id')?.toLowerCase())
-      return c.json(scanError('forbidden'), 403)
-    c.set('owner', player.id)
-    c.set('zone', player.timeZone)
-    c.set('sessionHash', sessionHash)
-    await next()
-  })
+  const app = apiRouter<PlayerEnv>((code, c) => scanError(code, c.get('submissionId')))
+  const { verify, renew, photo, authorized } = playerAccess(db)
   function scans(owner: string) {
     return db
       .from('player_scans')
@@ -126,7 +85,7 @@ export function playerScans(
     const { data } = await db.rpc('collect_due', { owner_id: owner }).throwOnError()
     return z.object({ nextDeadline: z.string().nullable() }).parse(data).nextDeadline
   }
-  app.openapi(readProfile, async (c) => {
+  app.openapi({ ...readProfile, middleware: verify }, async (c) => {
     const owner = c.get('owner')
     const { section, after } = c.req.valid('query')
     if (section) await catchUp(owner)
@@ -136,7 +95,7 @@ export function playerScans(
     if (!data) return c.json(scanError('unauthorized'), 401)
     return c.json(PlayerProfile.parse(data), 200)
   })
-  app.openapi(editProfile, async (c) => {
+  app.openapi({ ...editProfile, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     const change = c.req.valid('json')
     const updates: { display_name?: string; official_name?: string; image_id?: string } = {}
@@ -158,13 +117,13 @@ export function playerScans(
     if ('avatar' in change) await clearAvatars(owner).catch(() => console.warn('Avatar cleanup pending'))
     return c.json(result, 200)
   })
-  app.openapi(readAvatar, async (c) => {
+  app.openapi({ ...readAvatar, middleware: verify }, async (c) => {
     const bytes = await currentAvatar(c.get('owner'), c.req.valid('param').version)
     if (!bytes) return c.json(scanError('not_found'), 404)
     if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': 'image/png' })
   })
-  app.openapi(growthSummary, async (c) => {
+  app.openapi({ ...growthSummary, middleware: verify }, async (c) => {
     const owner = c.get('owner')
     await catchUp(owner)
     const { data } = await db
@@ -173,7 +132,7 @@ export function playerScans(
     if (!data) return c.json(scanError('unauthorized'), 401)
     return c.json(GrowthSummary.parse(data), 200)
   })
-  app.openapi(dexPage, async (c) => {
+  app.openapi({ ...dexPage, middleware: verify }, async (c) => {
     const owner = c.get('owner')
     await catchUp(owner)
     const { data } = await db
@@ -181,7 +140,7 @@ export function playerScans(
       .throwOnError()
     return c.json(DexPage.parse(data), 200)
   })
-  app.openapi(scanner, async (c) => {
+  app.openapi({ ...scanner, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     const nextDeadline = await catchUp(owner)
     const serverTime = new Date(now()).toISOString()
@@ -202,7 +161,7 @@ export function playerScans(
       200,
     )
   })
-  app.openapi(playerUpload, async (c) => {
+  app.openapi({ ...playerUpload, middleware: renew }, async (c) => {
     c.set('submissionId', c.req.valid('json').submissionId)
     const { data: existing } = await scans(c.get('owner'))
       .eq('submission_id', c.req.valid('json').submissionId)
@@ -212,7 +171,7 @@ export function playerScans(
     const putUrl = await photos.sign('players/' + c.get('owner'), c.req.valid('json'))
     return c.json({ putUrl }, 200)
   })
-  app.openapi(submission, async (c) => {
+  app.openapi({ ...submission, middleware: renew }, async (c) => {
     c.set('submissionId', c.req.valid('param').id)
     const { data } = await scans(c.get('owner'))
       .eq('submission_id', c.req.valid('param').id)
@@ -221,7 +180,7 @@ export function playerScans(
     if (!data) return c.json(scanError('not_found', c.get('submissionId')), 404)
     return c.json(receipt(data), 200)
   })
-  app.openapi(submitScan, async (c) => {
+  app.openapi({ ...submitScan, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     const { discovery, ...upload } = c.req.valid('json')
     c.set('submissionId', upload.submissionId)
@@ -314,7 +273,7 @@ export function playerScans(
       .maybeSingle()
       .throwOnError()
   }
-  app.openapi(scanOutcome, async (c) => {
+  app.openapi({ ...scanOutcome, middleware: renew }, async (c) => {
     const { data } = await settledScan(
       c.get('owner'),
       c.req.valid('param').id,
@@ -327,7 +286,7 @@ export function playerScans(
       200,
     )
   })
-  app.openapi(scanProgress, async (c) => {
+  app.openapi({ ...scanProgress, middleware: renew }, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
       c.req.valid('param').id,
@@ -365,7 +324,7 @@ export function playerScans(
     const range = 'rangeDigest' in fields ? await publishedRange(fields.rangeDigest) : undefined
     return { ...fields, range }
   }
-  app.openapi(pendingCard, async (c) => {
+  app.openapi({ ...pendingCard, middleware: renew }, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
       c.req.valid('param').id,
@@ -404,12 +363,6 @@ export function playerScans(
     }
     return c.json(card, 200)
   })
-  async function authorized(c: Context<PlayerEnv>) {
-    const { data } = await db
-      .rpc('peek_player_session', { session_hash: c.get('sessionHash') })
-      .throwOnError()
-    return data && Session.parse(data).player.id === c.get('owner')
-  }
   async function readActive(owner: string, id: string, instance: string, key: string) {
     const bytes = await photos.find(key)
     if (!bytes) return null
@@ -417,7 +370,7 @@ export function playerScans(
     const { data } = await activeScan(owner, id, instance, 'id')
     return data ? bytes : null
   }
-  app.openapi(activeIllustration, async (c) => {
+  app.openapi({ ...activeIllustration, middleware: verify }, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
       c.req.valid('param').id,
@@ -437,7 +390,7 @@ export function playerScans(
       'Content-Type': 'image/png',
     })
   })
-  app.openapi(activePhoto, async (c) => {
+  app.openapi({ ...activePhoto, middleware: photo }, async (c) => {
     const { data } = await activeScan(
       c.get('owner'),
       c.req.valid('param').id,
@@ -483,10 +436,16 @@ export function playerScans(
       await cleanDiscards(id).catch(() => console.warn('Discard cleanup queued', id))
     return c.json(value, 200)
   }
-  app.openapi(discardCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'discard'))
-  app.openapi(saveCard, (c) => decide(c, c.req.valid('param').id, c.req.valid('json'), 'save'))
-  app.openapi(cardDecision, (c) => decide(c, c.req.valid('param').id, c.req.valid('query'), 'check'))
-  app.openapi(dexCard, async (c) => {
+  app.openapi({ ...discardCard, middleware: renew }, (c) =>
+    decide(c, c.req.valid('param').id, c.req.valid('json'), 'discard'),
+  )
+  app.openapi({ ...saveCard, middleware: renew }, (c) =>
+    decide(c, c.req.valid('param').id, c.req.valid('json'), 'save'),
+  )
+  app.openapi({ ...cardDecision, middleware: renew }, (c) =>
+    decide(c, c.req.valid('param').id, c.req.valid('query'), 'check'),
+  )
+  app.openapi({ ...dexCard, middleware: renew }, async (c) => {
     const owner = c.get('owner')
     await catchUp(owner)
     const { data } = await db
@@ -504,7 +463,7 @@ export function playerScans(
     }
     return c.json(card, 200)
   })
-  app.openapi(markRead, async (c) => {
+  app.openapi({ ...markRead, middleware: renew }, async (c) => {
     const { data } = await db
       .rpc('mark_card_read', { owner_id: c.get('owner'), target: c.req.valid('param').id })
       .throwOnError()
@@ -529,12 +488,15 @@ export function playerScans(
     if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
     return c.body(bytes, 200, { 'Content-Type': original ? 'image/jpeg' : 'image/png' })
   }
-  app.openapi(collectedIllustration, (c) => collectedImage(c, c.req.valid('param').id, false))
-  app.openapi(collectedOriginal, async (c) => {
+  app.openapi({ ...collectedIllustration, middleware: verify }, (c) =>
+    collectedImage(c, c.req.valid('param').id, false),
+  )
+  app.openapi({ ...collectedOriginal, middleware: photo }, async (c) => {
     const id = c.req.valid('param').id
     if (!c.req.valid('query').verify) return collectedImage(c, id, true)
     if (!(await ownedCard(c, id)).data) return c.json(scanError('not_found'), 404)
     return c.body(null, 204)
   })
+  app.use('/v1/player/*', renew)
   return app
 }

@@ -1,7 +1,7 @@
-import { OpenAPIHono, z } from '@hono/zod-openapi'
+import { z } from 'zod'
+import { apiRouter } from './middleware/router.js'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { cors } from 'hono/cors'
-import { HTTPException } from 'hono/http-exception'
 import { createHmac, randomBytes } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import {
@@ -11,7 +11,7 @@ import {
   readAdmin,
   touchAdmin,
   endAdmin,
-} from '../../../packages/contracts/admin.js'
+} from '@darwindex/contracts/api/admin'
 import { database } from './database.js'
 
 const path = '/v1/admin'
@@ -23,16 +23,7 @@ export function adminLogin(origin: string, now: () => number) {
       .update('admin-login:' + value)
       .digest('hex')
   const timestamp = () => new Date(now()).toISOString()
-  const app = new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) return c.json({ code: 'invalid_request' } as const, 400)
-    },
-  })
-  app.onError((error, c) => {
-    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
-      return c.json({ code: 'invalid_request' } as const, 400)
-    return c.json({ code: 'unavailable' } as const, 503)
-  })
+  const app = apiRouter()
   app.use('/v1/admin/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (c.req.header('Origin') !== origin) return c.json({ code: 'forbidden' } as const, 403)
@@ -118,20 +109,20 @@ export function adminLogin(origin: string, now: () => number) {
     })
     return c.json(profile, 200)
   })
-  async function check(token: string | undefined, touch: boolean) {
+  async function check(token: string | undefined, policy: 'verify' | 'renew') {
     if (!token) return null
     const { data } = await db
-      .rpc('read_admin_session', { session_hash: digest(token), touch })
+      .rpc('read_admin_session', { session_hash: digest(token), touch: policy === 'renew' })
       .throwOnError()
     return data ? AdminSession.parse(data) : null
   }
   app.openapi(readAdmin, async (c) => {
-    const session = await check(getCookie(c, 'admin'), false)
+    const session = await check(getCookie(c, 'admin'), 'verify')
     if (!session) return c.json({ code: 'unauthorized' } as const, 401)
     return c.json(session, 200)
   })
   app.openapi(touchAdmin, async (c) => {
-    const session = await check(getCookie(c, 'admin'), true)
+    const session = await check(getCookie(c, 'admin'), 'renew')
     if (!session) return c.json({ code: 'unauthorized' } as const, 401)
     return c.json(session, 200)
   })

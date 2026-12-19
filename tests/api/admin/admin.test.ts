@@ -116,6 +116,12 @@ test('passive checks do not extend 30min idle, activity never extends 12h, logou
   const a = setup()
   a.grant()
   const cookie = await a.login()
+  const app = createApp()
+  for (const credential of [cookie, cookie.replace('admin=', 'player=')]) {
+    const response = await app.request('/v1/player/session', { headers: { cookie: credential } })
+    assert.equal(response.status, 401)
+    assert.deepEqual(await response.json(), { code: 'unauthorized', retryable: false })
+  }
   a.age("active_at=now()-interval '29 minutes', started_at=now()-interval '1 hour'")
   const before = await a.session(cookie)
   assert.equal(before.headers.get('cache-control'), 'private, no-store')

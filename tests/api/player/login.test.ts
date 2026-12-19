@@ -127,6 +127,13 @@ test('email proof cannot replace admission or override the current registration 
   const { player: profile } = await ok.json()
   assert.equal(profile.timeZone, 'UTC')
   const cookie = ok.headers.get('set-cookie')!.split(';')[0]!
+  for (const credential of [cookie, cookie.replace('player=', 'admin=')]) {
+    const response = await app.request('/v1/admin/session', {
+      headers: { cookie: credential, origin: process.env.ADMIN_ORIGIN! },
+    })
+    assert.equal(response.status, 401)
+    assert.deepEqual(await response.json(), { code: 'unauthorized' })
+  }
   const session = () => app.request('/v1/player/session', { headers: { cookie } })
   assert.deepEqual((await (await session()).json()).player, profile)
   localSql("update public.players set disabled=true where id=:'id'", { id: profile.id })
