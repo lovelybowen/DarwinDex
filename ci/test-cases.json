@@ -254,7 +254,8 @@
       "card details replace a corrupt original with a working retry",
       "profile nickname updates an already open card without reissuing or remarking it",
       "individual map follows the selected card, published range=true",
-      "individual map follows the selected card, published range=false"
+      "individual map follows the selected card, published range=false",
+      "Dex keeps a revoked cover unavailable without signing out or marking it read"
     ],
     "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",
@@ -282,7 +283,9 @@
       "profile edits cancel safely in a short viewport zh",
       "profile never offers the previous session name or a default avatar as current while retrying",
       "profile shows avatar failure beside the controls and keeps the selected animal en",
-      "profile shows avatar failure beside the controls and keeps the selected animal zh"
+      "profile shows avatar failure beside the controls and keeps the selected animal zh",
+      "profile releases rare thumbnails and rechecks avatar candidates on access denial",
+      "a late rare thumbnail denial cannot sign out the next player"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",

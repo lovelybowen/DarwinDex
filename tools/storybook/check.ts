@@ -115,6 +115,26 @@ try {
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(policy).toBeFocused()
+      await open('h5-cards--' + lang, en ? 'DR. LIN' : '林博士')
+      const badges = page.locator('#storybook-root p b')
+      await expect(badges).toHaveText(
+        en
+          ? ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']
+          : ['普通', '不常见', '稀有', '史诗', '传说'],
+      )
+      const colors = ['muted', 'primary-top', 'info', 'violet', 'gold']
+      for (const [index, color] of colors.entries()) {
+        const actual = await badges.nth(index).evaluate((badge) => badge.style.backgroundColor)
+        assert.equal(actual, 'var(--' + color + ')')
+      }
+      if (en) await expect(badges.nth(2).locator('..')).toHaveText('RARE Rare')
+      await expect(
+        page.getByRole('button', { name: en ? 'Look at the ears.' : '看看耳朵。' }),
+      ).toBeVisible()
+      await page.getByRole('button', { name: en ? 'Close' : '关闭' }).click()
+      await expect(page.getByRole('button', { name: en ? 'ASK DR. LIN' : '请林博士讲解' })).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: en ? 'Close' : '关闭' })).toBeFocused()
       await open('h5-navigation--card-' + lang, en ? 'MY CARD' : '我的卡片')
       const share = page.getByRole('button', { name: en ? 'SHARE' : '分享' })
       await expect(share).toBeDisabled()

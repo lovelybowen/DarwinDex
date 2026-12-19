@@ -4,7 +4,8 @@ import { Handheld } from './_ui/handheld'
 import { catSrc } from './_ui/animal-art'
 import { Icon } from './_ui/icon'
 import { DexReader } from './dex-reader'
-import { tiers } from './card-details'
+import { rarity, readIllustration } from './_features/cards'
+import { PrivateImage } from './_ui/private-image'
 import {
   useProfile,
   useProfileEdit,
@@ -86,48 +87,28 @@ const official = {
   cat: ['像素家猫', 'Pixel cat'],
 } as const
 
-function PrivateImage({
-  version,
-  cardId,
-  playerId,
-  signIn,
-  alt,
-}: Identity & { version?: string; cardId?: string; alt: string }) {
-  const [src, setSrc] = useState<string>()
-  useEffect(() => {
-    const controller = new AbortController()
-    let url: string | undefined
-    async function load() {
-      const header = { 'x-player-id': playerId }
-      const options = {
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-        parseAs: 'blob' as const,
-      }
-      const { data, error } = version
-        ? await api.GET('/v1/player/profile/avatar/{version}', {
-            params: { header, path: { version } },
-            ...options,
-          })
-        : await api.GET('/v1/player/cards/{id}/illustration', {
-            params: { header, path: { id: cardId! } },
-            ...options,
-          })
-      if (controller.signal.aborted) return
-      if (error?.code === 'forbidden' || error?.code === 'unauthorized') return signIn()
-      if (data) {
-        url = URL.createObjectURL(data)
-        setSrc(url)
-      }
-    }
-    void load().catch(() => {
-      if (!controller.signal.aborted) setSrc(undefined)
-    })
-    return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [version, cardId, playerId, signIn])
-  return src ? <img src={src} alt={alt} /> : <Icon name="paw" />
+function readAvatar(playerId: string, version: string, signal: AbortSignal) {
+  return api.GET('/v1/player/profile/avatar/{version}', {
+    params: { header: { 'x-player-id': playerId }, path: { version } },
+    signal,
+    parseAs: 'blob',
+  })
+}
+
+function ProfileImage(props: Identity & ({ cardId: string } | { version: string; alt: string })) {
+  const avatar = 'version' in props
+  const id = avatar ? props.version : props.cardId
+  return (
+    <PrivateImage
+      key={props.playerId + ':' + id}
+      read={avatar ? readAvatar : readIllustration}
+      playerId={props.playerId}
+      id={id}
+      onDenied={props.signIn}
+      timeout={20000}
+      alt={avatar ? props.alt : ''}
+    />
+  )
 }
 
 function Fox({ label }: { label: string }) {
@@ -150,14 +131,7 @@ function Animal({ animal, english }: { animal: keyof typeof official; english: b
 export function Avatar(props: Identity & { english: boolean; avatar: ProfileData['avatar'] }) {
   const { avatar, english } = props
   if ('official' in avatar) return <Animal animal={avatar.official} english={english} />
-  return (
-    <PrivateImage
-      {...props}
-      key={avatar.version}
-      version={avatar.version}
-      alt={english ? 'Your avatar' : '当前头像'}
-    />
-  )
+  return <ProfileImage {...props} version={avatar.version} alt={english ? 'Your avatar' : '当前头像'} />
 }
 
 function Paging({ list, english }: { list: ReturnType<typeof useProfile>; english: boolean }) {
@@ -255,7 +229,7 @@ export function AvatarPicker(props: Edit) {
                 disabled={busy}
                 onClick={() => select({ cardId: card.id })}
               >
-                <PrivateImage {...props} cardId={card.id} alt="" />
+                <ProfileImage {...props} cardId={card.id} />
               </button>
             )
           })}
@@ -330,7 +304,7 @@ export function RareCards(
                 )}
               </p>
               {data.cards.map((card) => {
-                const tier = tiers[card.rarity]
+                const tier = rarity(card.rarity, english)
                 const name = card.commonName[english ? 'en' : 'zh']
                 const date = new Date(card.collectedOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
                   timeZone: 'UTC',
@@ -340,12 +314,10 @@ export function RareCards(
                 })
                 return (
                   <button type="button" className={s.panel} key={card.id} onClick={() => open(card)}>
-                    <PrivateImage {...props} cardId={card.id} alt="" />
+                    <ProfileImage {...props} cardId={card.id} />
                     <span className={s.pair}>
                       {name}
-                      <b style={{ backgroundColor: 'var(--' + tier[2] + ')' }}>
-                        {tier[english ? 1 : 0]}
-                      </b>
+                      <b style={{ backgroundColor: tier.backgroundColor }}>{tier.label}</b>
                     </span>
                     <small>
                       {tr(date + ' 入鉴 · 打开卡片 ›', 'Collected ' + date + ' · Open card ›')}

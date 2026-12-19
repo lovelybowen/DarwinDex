@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { GuideData } from './guide'
+import type { GuideData } from './_features/cards'
 import { Analyzing } from './analyzing'
 import { estimate, recallWait, rememberWait, forgetWait } from './scan-wait'
 import {

@@ -1,23 +1,17 @@
 import { SpeciesMap } from './species-map'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { useProfile } from './profile-client'
-import { playerApi as api } from './_features/auth'
+import { useProfile } from '../../profile-client'
+import { playerApi as api } from '../auth'
 import { Guide, type GuideData } from './guide'
-import { Handheld } from './_ui/handheld'
-import { ControlPanel, StatusDisplay } from './_ui/navigation'
-import s from './pending-card.module.css'
+import { Handheld } from '../../_ui/handheld'
+import { ControlPanel, StatusDisplay } from '../../_ui/navigation'
+import { rarity } from './rarity'
+import s from './card-details.module.css'
 
 type Card = components['schemas']['PendingCard']
 export type PendingSlot = { id: string; instanceId: string }
 type PhotoAccess = { playerId: string; signIn: () => void; pending?: PendingSlot }
-export const tiers = {
-  common: ['普通', 'COMMON', 'muted'],
-  uncommon: ['不常见', 'UNCOMMON', 'primary-top'],
-  rare: ['稀有', 'RARE', 'info'],
-  epic: ['史诗', 'EPIC', 'violet'],
-  legendary: ['传说', 'LEGENDARY', 'gold'],
-} as const
 
 function Radar({ stats }: { stats: number[] }) {
   const axes = ['HP', 'PWR', 'DEF', 'MOB', 'INT', 'STL']
@@ -63,16 +57,6 @@ function Radar({ stats }: { stats: number[] }) {
       </svg>
     </div>
   )
-}
-
-export function useAsset(asset: Blob) {
-  const [url, setUrl] = useState<string>()
-  useEffect(() => {
-    const src = URL.createObjectURL(asset)
-    setUrl(src)
-    return () => URL.revokeObjectURL(src)
-  }, [asset])
-  return url
 }
 
 export function CardIcon({
@@ -123,6 +107,7 @@ export function CardContent({
   const { data: credit } = useProfile({ playerId, signIn }, { initial: false })
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
+  const tier = rarity(card.rarity, english)
   const name = identification.commonName[lang]
   const traits = identification.traits.map((label) => label[lang]).join(tr('、', ', '))
   const date = new Date(card.foundOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
@@ -164,8 +149,8 @@ export function CardContent({
               <h1>{name}</h1>
               <i>{identification.scientificName}</i>
             </div>
-            <b className={s.badge} style={{ backgroundColor: 'var(--' + tiers[card.rarity][2] + ')' }}>
-              {tiers[card.rarity][english ? 1 : 0]}
+            <b className={s.badge} style={{ backgroundColor: tier.backgroundColor }}>
+              {tier.label}
             </b>
           </div>
           <div className={s.columns}>

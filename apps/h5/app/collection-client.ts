@@ -1,4 +1,5 @@
 import { playerApi as api } from './_features/auth'
+import { readIllustration } from './_features/cards'
 import type { components } from '@darwindex/contracts/player'
 
 export type CardAction = 'save' | 'discard'
@@ -87,11 +88,7 @@ export function collectionClient(
     }
   }
   async function art(id: string) {
-    const { data, error } = await api.GET('/v1/player/cards/{id}/illustration', {
-      params: { header, path: { id } },
-      signal: signal(),
-      parseAs: 'blob',
-    })
+    const { data, error } = await readIllustration(header['x-player-id'], id, signal())
     if (error) throw error
     return data
   }
