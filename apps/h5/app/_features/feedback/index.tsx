@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { playerApi } from '../auth'
-import handheld from '../../_ui/handheld.module.css'
+import handheld from '@darwindex/ui/handheld.module.css'
 import { Feedback, type FeedbackCard } from './form'
 import s from './feedback.module.css'
 
 type Session = components['schemas']['PlayerSession']
-type Draft = { owner: string; tag?: string; card?: FeedbackCard; recheck?: boolean }
+type Draft = { owner: string; tag?: string; card?: FeedbackCard; recheck?: boolean; slot?: string }
 type Actions = {
+  restore?: { id: string; slot: string }
+  attach: (card: FeedbackCard) => void
   open: (card?: FeedbackCard) => void
   revoke: (id: string, offline?: boolean) => void
 }
@@ -31,7 +33,13 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
   const suspended = (checking || !!retrySession) && !session
   const card = draft?.card
   useEffect(() => {
-    if (!draft || !retrySession) return
+    if (!draft) return
+    if (!retrySession) {
+      if (!current || !card || card.art || draft.recheck || draft.slot) return
+      const restore = () => setDraft({ ...draft, recheck: true })
+      window.addEventListener('online', restore)
+      return () => window.removeEventListener('online', restore)
+    }
     const reconnect = () => {
       if (!document.hidden) retrySession()
     }
@@ -43,7 +51,7 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
       window.removeEventListener('online', reconnect)
       document.removeEventListener('visibilitychange', reconnect)
     }
-  }, [draft, retrySession])
+  }, [draft, card, current, retrySession])
   useEffect(() => {
     if (!draft) return
     if (!current && !suspended) {
@@ -52,7 +60,8 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
     }
     if (!session) {
       if (!draft.tag) setDraft(undefined)
-      else if (card && !draft.recheck) setDraft({ ...draft, card: { id: card.id }, recheck: true })
+      else if (card && !draft.recheck)
+        setDraft({ ...draft, card: { id: card.id }, slot: undefined, recheck: true })
       return
     }
     if (!card || !draft.recheck) return
@@ -61,18 +70,17 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
     const controller = new AbortController()
     const check = async () => {
       try {
-        const { response } = await playerApi.GET('/v1/player/cards/{id}/original', {
+        const { response, data } = await playerApi.GET('/v1/player/cards/{id}/feedback-source', {
           params: {
             header: { 'x-player-id': owner },
             path: { id },
-            query: { verify: '1' },
           },
-          parseAs: 'blob',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
         })
         if (controller.signal.aborted) return
         if (response.status === 401 || response.status === 403) return signIn()
         if (response.status === 404) return setDraft(undefined)
+        if (data) return setDraft({ ...draft, slot: data.slot, recheck: false })
       } catch {
         if (controller.signal.aborted) return
       }
@@ -82,19 +90,31 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
     return () => controller.abort()
   }, [draft, card, session, current, suspended, signIn])
   const actions: Actions = {
+    restore: current && card && draft.slot ? { id: card.id, slot: draft.slot } : undefined,
+    attach(summary) {
+      setDraft((previous) =>
+        previous?.slot && previous.card?.id === summary.id && !previous.card.art
+          ? { ...previous, card: summary }
+          : previous,
+      )
+    },
     open(card) {
       if (!session) return
       setDraft({ owner: session.player.id, tag: session.sessionTag, card })
     },
     revoke(id, offline) {
       setDraft((previous) =>
-        previous?.card?.id !== id ? previous : offline ? { ...previous, card: { id } } : undefined,
+        previous?.card?.id !== id
+          ? previous
+          : offline
+            ? { ...previous, card: { id }, slot: undefined, recheck: true }
+            : undefined,
       )
     },
   }
   return (
     <Context.Provider value={actions}>
-      {children}
+      {!(current && draft.recheck) && children}
       {draft && (current || suspended) && (
         <div lang={english ? 'en' : 'zh-CN'} className={handheld.shell + ' ' + s.host}>
           <Feedback

@@ -21,6 +21,7 @@ import {
   readProfile,
   editProfile,
   feedbackAttachment,
+  feedbackSource,
   submitFeedback,
   readAvatar,
 } from './scans.js'
@@ -91,6 +92,7 @@ for (const route of [
   readProfile,
   editProfile,
   feedbackAttachment,
+  feedbackSource,
   submitFeedback,
   readAvatar,
 ])

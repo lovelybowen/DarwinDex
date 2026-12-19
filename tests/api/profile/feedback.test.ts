@@ -22,7 +22,12 @@ test('feedback validates text and live owned cards, retries once and never chang
     assert.equal((await p.request('feedback', { ...general, ...extra })).status, 400)
   }
   assert.equal((await p.request('feedback', linked)).status, 404)
+  const source = 'cards/' + id + '/feedback-source'
+  assert.equal((await p.request(source)).status, 404)
   await save()
+  assert.equal((await other.request(source)).status, 404)
+  const { cards } = await (await p.request('profile?section=cards')).json()
+  assert.deepEqual(await (await p.request(source)).json(), { slot: cards[0].speciesId })
   assert.equal((await other.request('feedback', linked)).status, 404)
   assert.equal((await other.request('feedback', linked, p.id)).status, 403)
   const remaining = (await p.scanner()).remaining
@@ -56,6 +61,7 @@ test('feedback validates text and live owned cards, retries once and never chang
   )
   assert.equal((await p.request('feedback', { ...linked, requestId: randomUUID() })).status, 404)
   assert.equal((await p.request('cards/' + id + '/original')).status, 404)
+  assert.equal((await p.request(source)).status, 404)
   assert.equal((await p.request('feedback', linked)).status, 200)
   localSql("update public.players set disabled=true where id=:'owner'", { owner: p.id })
   assert.equal((await p.request('feedback', general)).status, 401)

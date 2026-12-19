@@ -3466,6 +3466,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/player/cards/{id}/feedback-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header: {
+                    "x-player-id": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dex slot for reopening a collected card after a gallery switch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            slot: string;
+                        };
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Missing or expired player session */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Wrong origin or player changed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description No such collected card */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+                /** @description Check the original submission before retrying */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                            retryable: boolean;
+                            /** Format: uuid */
+                            submissionId?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/player/feedback": {
         parameters: {
             query?: never;

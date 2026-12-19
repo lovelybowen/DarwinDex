@@ -681,3 +681,18 @@ export const submitFeedback = createRoute({
     ...failures,
   },
 })
+
+export const feedbackSource = createRoute({
+  method: 'get',
+  path: '/v1/player/cards/{id}/feedback-source',
+  security,
+  request: { headers, params: cardId },
+  responses: {
+    200: reply(
+      'Dex slot for reopening a collected card after a gallery switch',
+      z.object({ slot: z.uuid() }),
+    ),
+    404: error('No such collected card', 'not_found'),
+    ...failures,
+  },
+})

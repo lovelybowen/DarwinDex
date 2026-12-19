@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Dialog } from '../../_ui/dialog'
 import sheet from '../../_ui/card-sheet.module.css'
@@ -41,6 +41,13 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
   const busy = step === 'deleting'
   const name = card.identification.commonName[english ? 'en' : 'zh']
   const close = () => (step === 'failed' ? back() : setStep('closed'))
+
+  function summary() {
+    return { id: card.id, name, art, foundOn: card.foundOn, revoked: back }
+  }
+  useEffect(() => {
+    if (art && feedback.restore?.id === card.id) feedback.attach(summary())
+  }, [art, card.id, feedback.restore?.id])
 
   async function remove() {
     if (busy) return
@@ -114,7 +121,7 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
                   type="button"
                   onClick={() => {
                     close()
-                    feedback.open({ id: card.id, name, art, foundOn: card.foundOn, revoked: back })
+                    feedback.open(summary())
                   }}
                 >
                   {tr('反馈', 'Feedback')}

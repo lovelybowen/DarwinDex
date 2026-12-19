@@ -41,6 +41,7 @@ async function profile(page: Page, rareCount = 1) {
     const cards = url.searchParams.has('section') ? rare : []
     return r.fulfill({ json: { ...info, total: cards.length, cards } })
   })
+  await page.route('**/cards/*/feedback-source', (r) => r.fulfill({ json: { slot: speciesId } }))
   await page.route('**/cards/*/illustration', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
   await page.route('**/cards/*/read', (r) => {
     reads.push(new URL(r.request().url()).pathname.split('/').at(-2)!)
@@ -371,7 +372,7 @@ test('card feedback keeps chosen images through preview, replacement, removal an
   page,
 }) => {
   await page.clock.install()
-  const { rare } = await profile(page, 2)
+  const { rare, opened } = await profile(page, 3)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const posts: Record<string, unknown>[] = []
   const ids: string[] = []
@@ -389,11 +390,11 @@ test('card feedback keeps chosen images through preview, replacement, removal an
       ? route.abort('internetdisconnected')
       : route.fulfill({ json: { sent: true } })
   })
-  await page.route('**/cards/*/original?verify=1', (route) => route.abort('internetdisconnected'))
-  await page.getByRole('button', { name: /2 Rare/ }).click()
+  await page.route('**/cards/*/original?verify=1', (route) => route.fulfill({ status: 204 }))
+  await page.getByRole('button', { name: /3 Rare/ }).click()
   await page
     .getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ })
-    .last()
+    .nth(1)
     .click()
   await button('Card actions').click()
   await button('Feedback').click()
@@ -425,6 +426,10 @@ test('card feedback keeps chosen images through preview, replacement, removal an
     ),
   })
   await expect(button('Image 1').locator('img')).not.toHaveAttribute('src', original!)
+  await hideFeedback(page, true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await hideFeedback(page, false)
+  await expect(page.getByRole('dialog').getByText('Domestic Cat')).toBeVisible()
   await button('Image 2').click()
   await button('REMOVE IMAGE').click()
   await expect(page.getByText('Images · 4/5')).toBeVisible()
@@ -437,6 +442,10 @@ test('card feedback keeps chosen images through preview, replacement, removal an
   await expect(page.getByText('Images · 4/5')).toBeVisible()
   await button('TRY AGAIN').click()
   await expect(page.getByText('Thank you!')).toBeVisible()
+  await button('CLOSE').click()
+  await expect(button('Card actions')).toBeVisible()
+  await expect(page.getByText('2/3', { exact: true })).toBeVisible()
+  expect(opened).toEqual([rare[1]!.id, rare[1]!.id])
   expect(ids).toHaveLength(4)
   expect(posts).toEqual([
     { requestId: expect.any(String), message, cardId: rare[1]!.id, attachments: ids },
@@ -497,8 +506,8 @@ test('a deleted card cannot reopen its draft after a gallery switch', async ({ p
   await page.getByRole('textbox').fill('old card')
   await hideFeedback(page, true)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.route('**/cards/*/original?verify=1', (route) => route.fulfill({ status: 404 }))
-  const checked = page.waitForResponse('**/cards/*/original?verify=1')
+  await page.route('**/cards/*/feedback-source', (route) => route.fulfill({ status: 404 }))
+  const checked = page.waitForResponse('**/cards/*/feedback-source')
   await hideFeedback(page, false)
   await checked
   await page.getByRole('button', { name: /^Feedback/ }).click()
