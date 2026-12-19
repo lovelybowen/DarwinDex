@@ -7,6 +7,12 @@ test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 96
 const email = 'admin@example.test'
 const challenge = { challengeId: 'test', resendAfter: 0, expiresIn: 600 }
 
+function mockDashboardOutage(page: Page) {
+  return page.route('**/v1/admin/dashboard*', (route) =>
+    route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+  )
+}
+
 function gate() {
   let release!: () => void
   const pending = new Promise<void>((resolve) => {
@@ -104,6 +110,7 @@ test('a session past its stated deadline returns to sign-in without claiming rev
     (route) => route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 1000).toISOString() } }),
     { times: 1 },
   )
+  await mockDashboardOutage(page)
   await page.goto('/')
   await expect(page.getByText(email)).toBeVisible()
   await expect(page.getByLabel('Administrator email')).toBeVisible()
@@ -119,6 +126,7 @@ test('opening a hidden page defers the first session read until it is visible', 
     reads++
     return route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
   })
+  await mockDashboardOutage(page)
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
   await expect(page.getByText(email)).toHaveCount(0)
@@ -152,6 +160,7 @@ test('retry checks access after an outage and ends an unconfirmed sign-out', asy
     (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),
     { times: 1 },
   )
+  await mockDashboardOutage(page)
   await page.goto('/')
   const error = page.getByRole('main').getByRole('alert')
   const retry = page.getByRole('button', { name: 'Retry' })

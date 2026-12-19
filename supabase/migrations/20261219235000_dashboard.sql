@@ -16,23 +16,58 @@ begin
   return profile;
 end $$;
 
--- Preserve the registration count after privacy cleanup without retaining any account identifier.
-create table public.retired_registrations (
+-- Reporting windows end today. Each retired player contributes once on their last
+-- visit and once per species on their last collection day, without a player key.
+create table public.retired_activity (
   day date primary key,
-  registrations bigint not null
+  registrations bigint not null default 0,
+  visits bigint not null default 0,
+  next_day bigint not null default 0
 );
-alter table public.retired_registrations enable row level security;
-revoke all on public.retired_registrations from public,anon,authenticated,service_role;
+create table public.retired_species (
+  day date not null,
+  species_id text not null,
+  players bigint not null,
+  primary key(day,species_id)
+);
+alter table public.retired_activity enable row level security;
+alter table public.retired_species enable row level security;
+revoke all on public.retired_activity,public.retired_species from public,anon,authenticated,service_role;
 
-create function public.count_retired_registration()
+create function public.count_retired_activity()
 returns trigger language plpgsql security definer set search_path='' as $$
+declare
+  joined date := (old.joined_at at time zone 'UTC')::date;
 begin
-  insert into public.retired_registrations values ((old.joined_at at time zone 'UTC')::date,1)
-    on conflict(day) do update set registrations=public.retired_registrations.registrations+1;
+  insert into public.retired_activity(day,registrations) values(joined,1)
+    on conflict(day) do update set registrations=public.retired_activity.registrations+1;
+  if old.last_visit_day is not null then
+    insert into public.retired_activity(day,visits,next_day)
+      values(old.last_visit_day,1,(old.last_visit_day=joined+1)::int)
+      on conflict(day) do update set visits=public.retired_activity.visits+1,
+        next_day=public.retired_activity.next_day+excluded.next_day;
+  end if;
   return old;
 end $$;
-create trigger count_retired_registration after delete on public.players
-  for each row execute function public.count_retired_registration();
+create trigger count_retired_activity after delete on public.players
+  for each row execute function public.count_retired_activity();
+
+create function public.count_retired_species()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  insert into public.retired_species(day,species_id,players)
+    select last_day,species_id,count(*) from (
+      select a.player_id,a.species_id,(max(a.collected_at) at time zone 'UTC')::date last_day
+      from previous_entries a join updated_entries b using(card_id)
+      where a.player_id is not null and b.player_id is null
+      group by a.player_id,a.species_id
+    ) removed group by last_day,species_id order by last_day,species_id
+    on conflict(day,species_id) do update set players=public.retired_species.players+excluded.players;
+  return null;
+end $$;
+create trigger count_retired_species after update on public.collection_ledger
+  referencing old table as previous_entries new table as updated_entries
+  for each statement execute function public.count_retired_species();
 
 create index on public.collection_ledger(collected_at);
 create index on public.player_cards(created_at);
@@ -54,13 +89,18 @@ begin
       select (joined_at at time zone 'UTC')::date as day,count(*) n
       from public.players where joined_at<=cutoff group by 1
       union all
-      select day,registrations from public.retired_registrations where day<=today
-    ), activity as (
+      select day,registrations from public.retired_activity where day<=today
+    ), live_activity as (
       select count(*) filter(where last_visit_day=today) dau,
         count(*) filter(where last_visit_day between today-29 and today) mau,
         count(*) filter(where last_visit_day=today and joined_at>=midnight-interval '24 hours'
           and joined_at<midnight) returned
       from public.players
+    ), activity as (
+      select dau+coalesce((select visits from public.retired_activity where day=today),0) dau,
+        mau+coalesce((select sum(visits) from public.retired_activity where day between today-29 and today),0) mau,
+        returned+coalesce((select next_day from public.retired_activity where day=today),0) returned
+      from live_activity
     ), received as (
       select (received_at at time zone 'UTC')::date as day,count(*) scans
       from public.player_scans where received_at between period_start and cutoff group by 1
@@ -111,11 +151,16 @@ begin
         count(*) filter(where l.method='manual' and collected_at>=midnight) as "todayManual",
         count(*) filter(where l.method='automatic' and collected_at>=midnight) as "todayAutomatic"
       from public.collection_ledger l left join public.players p on p.id=l.player_id where collected_at<=cutoff
-    ), popular as (
+    ), collectors as (
       select l.species_id, count(distinct l.player_id) players
       from public.collection_ledger l
       where l.collected_at between period_start and cutoff and l.player_id is not null
-      group by l.species_id order by players desc,l.species_id limit 10
+      group by l.species_id
+      union all
+      select species_id,players from public.retired_species where day between first_day and today
+    ), popular as (
+      select species_id,sum(players) players from collectors
+      group by species_id order by players desc,species_id limit 10
     ), feedback as (
       select count(*) n,max(f.created_at) latest
       from public.player_feedback f join public.players p on p.id=f.player_id and p.deleted_at is null
@@ -148,6 +193,6 @@ begin
   return null;
 end $$;
 
-revoke execute on function public.open_player_session,public.count_retired_registration,
+revoke execute on function public.open_player_session,public.count_retired_activity,public.count_retired_species,
   public.admin_dashboard from public,anon,authenticated;
 grant execute on function public.open_player_session,public.admin_dashboard to service_role;

@@ -1747,19 +1747,44 @@ export type Database = {
         };
         Relationships: [];
       };
-      retired_registrations: {
+      retired_activity: {
         Row: {
           day: string;
+          next_day: number;
           registrations: number;
+          visits: number;
         };
         ComputedFields: never;
         Insert: {
           day: string;
-          registrations: number;
+          next_day?: number;
+          registrations?: number;
+          visits?: number;
         };
         Update: {
           day?: string;
+          next_day?: number;
           registrations?: number;
+          visits?: number;
+        };
+        Relationships: [];
+      };
+      retired_species: {
+        Row: {
+          day: string;
+          players: number;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          players: number;
+          species_id: string;
+        };
+        Update: {
+          day?: string;
+          players?: number;
+          species_id?: string;
         };
         Relationships: [];
       };

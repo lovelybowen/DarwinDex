@@ -113,6 +113,10 @@ insert into public.scan_calls(observation_id,step,attempt,model,call_id,channel,
 select public.dashboard_report('2001-02-15 23:00Z',7);
 update public.scan_calls set status='not_sent',actual_micros=0 where observation_id=(select id from batch where i=120);
 select public.dashboard_report('2001-02-15 23:00Z',7);
+update public.players set deleted_at=now() where id=(select id from users84 where n=1);
+update public.player_scans set released_at=now() where player_id=(select id from users84 where n=1);
+do $$ begin perform public.scrub_deleted_player(id,now()) from users84 where n=1; end $$;
+select public.dashboard_report('2001-02-15 23:00Z',7);
 rollback;
 `)
     .split('\n')
@@ -155,6 +159,12 @@ rollback;
   assert.deepEqual(month.saves, { ...week.saves, held: 86 })
   assert.equal(week.yesterday, 4)
   assert.deepEqual(week.activity, { dau: 1, mau: 2, returned: 1 })
+  const scrubbed = reports.at(-1)!
+  assert.equal(scrubbed.registered, week.registered)
+  assert.equal(scrubbed.yesterday, week.yesterday)
+  assert.deepEqual(scrubbed.activity, week.activity)
+  assert.deepEqual(scrubbed.top, week.top)
+  assert.equal(scrubbed.feedback, 0)
   assert.equal(week.feedback, 1)
   assert.equal(week.trend.length, 7)
   assert.equal(month.trend.length, 30)

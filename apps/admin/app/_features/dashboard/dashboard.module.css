@@ -219,3 +219,8 @@ div:nth-child(5) > .legend::before {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.dashboard [role='alert'] button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
