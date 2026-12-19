@@ -174,15 +174,16 @@ test('budget changes require confirmation, survive failure and recover a lost re
   await button('Catalog budget').click()
   const dialog = page.getByRole('dialog')
   const amount = dialog.getByLabel('Daily limit')
+  const nextLimit = (await amount.inputValue()) === '5.00' ? '6.00' : '5.00'
   await amount.fill('-1')
   await dialog.getByLabel('Notify by email').fill(email)
   await button('Save budget').click()
   await expect(dialog.getByRole('alert')).toContainText('non-negative')
-  await amount.fill('5.00')
+  await amount.fill(nextLimit)
   await button('Save budget').click()
-  await expect(dialog).toContainText('$5.00')
+  await expect(dialog).toContainText('$' + nextLimit)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(amount).toHaveValue('5.00')
+  await expect(amount).toHaveValue(nextLimit)
   await button('Save budget').click()
   let post = 0
   await page.route('**/v1/admin/budgets', async (route) => {
@@ -196,7 +197,7 @@ test('budget changes require confirmation, survive failure and recover a lost re
   const save = dialog.getByRole('button', { name: 'Save changes' })
   await save.click()
   await expect(dialog).toContainText('Settings not saved')
-  await expect(dialog).toContainText('$5.00')
+  await expect(dialog).toContainText('$' + nextLimit)
   await button('Try again').click()
   await save.click()
   for (let i = 0; i < 2; i++) {
@@ -207,7 +208,7 @@ test('budget changes require confirmation, survive failure and recover a lost re
   await expect(dialog).toContainText('Settings saved')
   await button('Close').click()
   await button('Catalog budget').click()
-  await expect(amount).toHaveValue('5.00')
+  await expect(amount).toHaveValue(nextLimit)
   await expect(dialog.getByLabel('Notify by email')).toHaveValue(email)
   expect(
     localSql(
