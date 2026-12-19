@@ -75,7 +75,7 @@ export const scientificName = z
   .trim()
   .max(160)
   .regex(/^[A-Za-z][a-zA-Z-]+(?: +[a-zA-Z-]+){1,3}$/)
-const source = z
+export const source = z
   .strictObject({
     provider: z.enum(['gbif', 'inat', 'col']),
     externalId: z
@@ -427,4 +427,89 @@ export const drawAssets = createRoute({
     params,
     ...body(z.strictObject({ version: assetVersion, requestId: z.uuid().toLowerCase() })),
   },
+})
+
+const sample = z.string().regex(/^[a-f0-9]{64}$/)
+const samples = z.strictObject({ appearance: sample, pose: sample, lighting: sample, similar: sample })
+const reviewDecision = z
+  .strictObject({
+    version: assetVersion,
+    assets: assetVersion,
+    revision: assetVersion,
+    requestId: z.uuid().toLowerCase(),
+    outcome: z.enum(['approve', 'misissued', 'return']),
+    checks: z.strictObject({
+      identity: z.boolean(),
+      translations: z.boolean(),
+      scores: z.boolean(),
+      artwork: z.boolean(),
+      similar: z.boolean(),
+      rights: z.boolean(),
+      glyphs: z.boolean(),
+      previews: z.boolean(),
+    }),
+    samples: samples.partial(),
+    reference: field,
+  })
+  .refine(
+    (value) =>
+      value.outcome !== 'approve' ||
+      (Object.values(value.checks).every(Boolean) &&
+        samples.safeParse(value.samples).success &&
+        new Set(Object.values(value.samples)).size === 4),
+  )
+  .refine((value) => value.outcome !== 'misissued' || (!!value.samples.similar && !value.checks.similar))
+  .openapi('ReviewDecision')
+
+export const ReviewResult = z
+  .strictObject({
+    version: assetVersion,
+    assets: assetVersion,
+    revision: assetVersion,
+    current: z.boolean(),
+    retest: z.boolean(),
+    decision: reviewDecision.optional(),
+    receipt: reviewDecision.optional(),
+    blockers: z.array(
+      z.enum([
+        'category',
+        'source',
+        'mapping',
+        'correction',
+        'reused',
+        'language',
+        'glyphs',
+        'profile',
+        'artwork',
+        'rights',
+        'range',
+      ]),
+    ),
+  })
+  .openapi('ReviewResult')
+const reviews = {
+  path: '/v1/admin/drafts/{id}/review',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    404: failure('Unknown species', 'missing'),
+    409: {
+      description: 'Reload the latest draft and artwork',
+      content: json(
+        z.strictObject({
+          code: z.literal('conflict'),
+          version: assetVersion,
+          assets: assetVersion,
+          revision: assetVersion,
+        }),
+      ),
+    },
+    200: { description: 'Review history head and current eligibility', content: json(ReviewResult) },
+  },
+}
+export const readReview = createRoute({ ...reviews, method: 'get', request: { params } })
+export const submitReview = createRoute({
+  ...reviews,
+  method: 'post',
+  request: { params, ...body(reviewDecision) },
 })

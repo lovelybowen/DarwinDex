@@ -1,3 +1,6 @@
+import { Preview } from './preview'
+import type { Review } from './editing'
+import { overall } from '@darwindex/ui/stats'
 import { useState } from 'react'
 import type { Translate, Species } from './identity'
 import { Artwork, Picture } from './artwork'
@@ -22,6 +25,7 @@ export function Editor({
   const { busy, change, latest, categories, saveDraft, message } = editing
   const { content, version } = editing.draft!
   const { language, setLanguage, more, setMore } = editing
+  const [review, setReview] = useState<Review>()
   const [art, setArt] = useState(false)
   const [sources, setSources] = useState(false)
   const { selected, candidate } = editing.assets!
@@ -32,7 +36,7 @@ export function Editor({
   }
   const openSources = () => navigate(() => setSources(true))
   const { stats, categoryId, rarity } = content
-  const ovr = stats.every((n) => n !== null) ? Math.round(stats.reduce((s, n) => s + n, 0) / 6) : '-'
+  const ovr = stats.every((n) => n !== null) ? overall(stats) : '-'
   const name = t(content.name.en, content.name.zh) || record.scientificName
   function switchPage() {
     setMore(!more)
@@ -133,6 +137,8 @@ export function Editor({
     )
   }
   const props = { record, editing, t, name }
+  if (review)
+    return <Preview {...props} initial={review} back={() => navigate(() => setReview(undefined))} />
   if (art || sources)
     return (
       <>
@@ -175,11 +181,26 @@ export function Editor({
                 {t('Sources & range', '出处与分布')}
               </button>
             )}
-            <button disabled={busy} className={primary}>
+            <button disabled={busy} className={more ? primary : css.secondary}>
               {more ? t('Save changes', '保存修改') : t('Save draft', '保存草稿')}
             </button>
+            {!more && (
+              <button
+                type="button"
+                disabled={busy || editing.dirty}
+                className={primary}
+                onClick={() =>
+                  editing.review(record.speciesId, (result) => navigate(() => setReview(result)))
+                }
+              >
+                {t('Preview', '预览')}
+              </button>
+            )}
           </div>
         </div>
+        {editing.dirty && !more && (
+          <small>{t('Save the draft to preview changes.', '保存草稿后可预览修改。')}</small>
+        )}
         {message}
         <fieldset className={css.stack} disabled={busy}>
           {more ? (

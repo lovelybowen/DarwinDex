@@ -1,0 +1,21 @@
+.world {
+  display: block;
+  position: relative;
+  aspect-ratio: 2;
+  border-radius: 3px;
+  background-color: var(--map-water);
+  background-image:
+    url('/land.png'), linear-gradient(var(--map-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--map-grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    calc(100% / 12) calc(100% / 6),
+    calc(100% / 12) calc(100% / 6);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.overlay {
+  display: block;
+  width: 100%;
+  fill: var(--map-range);
+}

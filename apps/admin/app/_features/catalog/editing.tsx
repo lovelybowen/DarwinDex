@@ -11,7 +11,9 @@ export type Category = components['schemas']['Category']
 export type Fields = Omit<Category, 'version' | 'id' | 'species'>
 export type Revision = components['schemas']['DraftResult']
 export type Content = Revision['content']
-export const axes = ['HP', 'PWR', 'DEF', 'MOB', 'INT', 'STL']
+export { axes } from '@darwindex/ui/stats'
+export type Review = components['schemas']['ReviewResult']
+export type Decision = NonNullable<Review['decision']>
 export const primary = `primary ${action.primary}`
 
 export function Modal({
@@ -52,9 +54,10 @@ export function useEditing(t: Translate, recheck: () => void) {
   const [categoryForm, setCategoryForm] = useState<{ selected: Category; fields: Fields }>()
   const [creation, setCreation] = useState<Fields & { requestId: string }>()
   const [assets, setAssets] = useState<Assets>()
+  const [dirty, setDirty] = useState(false)
   const [draft, setDraft] = useState<Revision>()
   const [latest, setLatest] = useState<Revision>()
-  const [notice, setNotice] = useState<'saved' | 'error' | 'disabled' | 'invalid'>()
+  const [notice, setNotice] = useState<'stale' | 'saved' | 'error' | 'disabled' | 'invalid'>()
   const [busy, setBusy] = useState(false)
   async function request(run: (signal: AbortSignal) => Promise<void>) {
     if (busy) return
@@ -93,6 +96,7 @@ export function useEditing(t: Translate, recheck: () => void) {
         })
         if (!files.data) return failed(files.response.status)
         setAssets(files.data)
+        setDirty(false)
         setDraft(result.data)
         setLatest(undefined)
       }
@@ -123,6 +127,22 @@ export function useEditing(t: Translate, recheck: () => void) {
       } else failed(response.response.status)
     })
   }
+  function review(id: string, receive: (result: Review) => void, body?: Decision) {
+    void request(async (signal) => {
+      const path = '/v1/admin/drafts/{id}/review'
+      const params = { path: { id } }
+      const { data, response } = body
+        ? await api.POST(path, { signal, params, body })
+        : await api.GET(path, { signal, params })
+      if (
+        response.status === 409 ||
+        (data && (data.version !== draft?.version || data.assets !== assets?.version))
+      )
+        return setNotice('stale')
+      if (!data) return failed(response.status)
+      receive(data)
+    })
+  }
   function saveDraft(id: string) {
     if (!draft) return
     const { content, version } = draft
@@ -133,6 +153,7 @@ export function useEditing(t: Translate, recheck: () => void) {
         signal,
       })
       if (data) {
+        setDirty(false)
         setDraft(data)
         setNotice('saved')
       } else if (error && 'content' in error) {
@@ -171,6 +192,8 @@ export function useEditing(t: Translate, recheck: () => void) {
     categories,
     assets,
     updateAssets,
+    dirty,
+    review,
     categoryForm,
     setCategoryForm,
     creation,
@@ -187,6 +210,7 @@ export function useEditing(t: Translate, recheck: () => void) {
     saveCategory,
     clear: () => setNotice(undefined),
     change: (content: Content, base = draft!) => {
+      setDirty(true)
       setDraft({ ...base, content })
       setNotice(undefined)
       setLatest(undefined)
@@ -195,6 +219,7 @@ export function useEditing(t: Translate, recheck: () => void) {
       <p role={notice === 'saved' ? 'status' : 'alert'}>
         {
           {
+            stale: t('Review changed. Reopen the draft.', '资料已更新，请重新打开草稿。'),
             saved: t('Saved', '已保存'),
             error: t('Unable to confirm. Please retry.', '无法确认结果，请重试。'),
             invalid: t('Check the fields and try again.', '请核对输入后重试。'),

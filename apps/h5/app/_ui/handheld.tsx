@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react'
-import s from './handheld.module.css'
+import s from '@darwindex/ui/handheld.module.css'
 
 type Controls = {
   english: boolean

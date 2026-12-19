@@ -1,5 +1,5 @@
 import { axes, overall } from './stats'
-import type { components } from '@darwindex/contracts/player'
+import type { Tier } from './rarity'
 import { rarity } from './rarity'
 
 export type Poster = {
@@ -7,10 +7,11 @@ export type Poster = {
   art: string
   name: string
   scientificName: string
-  tier: components['schemas']['DexCard']['rarity']
+  tier: Tier
   stats: number[]
   traits: string
   fact: string
+  by: string
   nickname: string
   date: string
 }
@@ -211,7 +212,7 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
   ctx.fillStyle = color('panel-highlight')
   ctx.fillRect(108, 1362, 984, 3)
   text(
-    (english ? 'Found by ' : '发现者 ') + data.nickname,
+    data.by + ' ' + data.nickname,
     heading,
     english ? 25 : 35,
     [148, 1374, 440, 70],

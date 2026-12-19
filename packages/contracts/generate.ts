@@ -37,6 +37,8 @@ import {
   readAssets,
   changeAssets,
   drawAssets,
+  readReview,
+  submitReview,
   readBudgets,
   changeBudget,
 } from './admin.js'
@@ -111,6 +113,8 @@ for (const route of [
   readAssets,
   changeAssets,
   drawAssets,
+  readReview,
+  submitReview,
   readBudgets,
   changeBudget,
 ])

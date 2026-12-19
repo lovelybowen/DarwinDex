@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Handheld } from '../../_ui/handheld'
 import { Icon } from '../../_ui/icon'
 import sheet from '../../_ui/card-sheet.module.css'
-import { drawPoster, type Poster } from './poster'
+import { drawPoster, type Poster } from '@darwindex/ui/poster'
 import s from './poster-dialog.module.css'
 
 export type PosterAction = { mode: 'preview' | 'share'; countdown?: ReactNode; close: () => void }

@@ -184,7 +184,7 @@
   }
 }
 @media (max-height: 500px) and (min-width: 540px) {
-  .shell {
+  .shell:not([data-preview]) {
     max-width: calc(452px + 220px);
     grid-template-columns: minmax(0, 1fr) minmax(180px, 33%);
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
@@ -192,7 +192,7 @@
   .header {
     grid-column: 1/-1;
   }
-  .footer {
+  .shell:not([data-preview]) .footer {
     border-top: 0;
     border-left: 3px solid var(--edge);
     justify-content: safe center;
