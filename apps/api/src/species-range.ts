@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { AwsClient } from 'aws4fetch'
-import { SpeciesRange } from '../../../packages/contracts/scans.js'
+import { SpeciesRange } from '@darwindex/contracts/api/scans'
 
 // A ring must close, enclose area and already be split at the date line.
 // Otherwise a tiny range can paint most of the world in this projection.

@@ -1,9 +1,9 @@
-import { playerScans } from './scans.js'
-import { OpenAPIHono, z } from '@hono/zod-openapi'
-import { HTTPException } from 'hono/http-exception'
+import { playerDigest as digest, playerSession } from './middleware/player.js'
+import { apiRouter } from './middleware/router.js'
+import { z } from 'zod'
 import { createTransport } from 'nodemailer'
 import { setCookie, getCookie } from 'hono/cookie'
-import { createHmac, randomBytes, randomInt } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import {
   requestCode,
   loginError,
@@ -11,7 +11,7 @@ import {
   Session,
   getSession,
   endSession,
-} from '../../../packages/contracts/login.js'
+} from '@darwindex/contracts/api/login'
 import { database } from './database.js'
 
 function gameZone(zone?: string) {
@@ -23,36 +23,12 @@ function gameZone(zone?: string) {
   }
 }
 
-export function playerLogin(
-  origin: string,
-  now: () => number,
-  startScan?: (id: string) => Promise<void>,
-) {
-  const app = new OpenAPIHono({
-    defaultHook: (result, c) => {
-      if (!result.success) return c.json(loginError('invalid_request'), 400)
-    },
-  })
-  app.onError((error, c) => {
-    if (error instanceof HTTPException && (error.status === 400 || error.status === 415))
-      return c.json(loginError('invalid_request'), 400)
-    return c.json(loginError('unavailable'), 503)
-  })
+export function playerLogin(origin: string, now: () => number) {
+  const app = apiRouter(loginError)
   const db = database()
-  function digest(value: string) {
-    return createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
-      .update('player-login:' + value)
-      .digest('hex')
-  }
   // Domain-separated from the stored hash. The tag alone cannot authenticate a request.
   const sessionTag = (token: string) => digest('session-tag:' + token)
   const timestamp = () => new Date(now()).toISOString()
-  app.use('/v1/player/*', async (c, next) => {
-    c.header('Cache-Control', 'private, no-store')
-    if (c.req.header('Origin') && c.req.header('Origin') !== origin)
-      return c.json(loginError('forbidden'), 403)
-    await next()
-  })
   app.openapi(requestCode, async (c) => {
     const { email, language } = c.req.valid('json')
     const transport = createTransport(z.url().parse(process.env.PLAYER_SMTP_URL))
@@ -146,10 +122,8 @@ export function playerLogin(
   app.openapi(getSession, async (c) => {
     const token = getCookie(c, 'player')
     if (token) {
-      const { data } = await db
-        .rpc('read_player_session', { session_hash: digest(token) })
-        .throwOnError()
-      if (data) return c.json({ ...Session.parse(data), sessionTag: sessionTag(token) }, 200)
+      const session = await playerSession(db, digest(token), 'renew')
+      if (session) return c.json({ ...session, sessionTag: sessionTag(token) }, 200)
     }
     return c.json(loginError('unauthorized'), 401)
   })
@@ -162,6 +136,5 @@ export function playerLogin(
     // Revoke on the server only. A late Set-Cookie here would erase a newer login.
     return c.body(null, 204)
   })
-  app.route('/', playerScans(digest, now, startScan))
   return app
 }

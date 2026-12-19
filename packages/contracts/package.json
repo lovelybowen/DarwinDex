@@ -4,7 +4,11 @@
   "type": "module",
   "exports": {
     "./admin": "./admin.d.ts",
-    "./player": "./player.d.ts"
+    "./player": "./player.d.ts",
+    "./api/admin": "./admin.ts",
+    "./api/login": "./login.ts",
+    "./api/observations": "./observations.ts",
+    "./api/scans": "./scans.ts"
   },
   "dependencies": {
     "@hono/zod-openapi": "^1",

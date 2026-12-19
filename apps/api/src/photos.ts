@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { AwsClient } from 'aws4fetch'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import type { Upload } from '../../../packages/contracts/observations.js'
+import type { Upload } from '@darwindex/contracts/api/observations'
 
 export function privatePhotos() {
   const env = z
