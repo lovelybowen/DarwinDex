@@ -246,6 +246,37 @@ export type Database = {
           },
         ];
       };
+      catalog_categories: {
+        Row: {
+          en: string;
+          enabled: boolean;
+          icon: string;
+          id: string;
+          position: number;
+          version: number;
+          zh: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          en: string;
+          enabled?: boolean;
+          icon: string;
+          id?: string;
+          position: number;
+          version?: number;
+          zh: string;
+        };
+        Update: {
+          en?: string;
+          enabled?: boolean;
+          icon?: string;
+          id?: string;
+          position?: number;
+          version?: number;
+          zh?: string;
+        };
+        Relationships: [];
+      };
       catalog_drafts: {
         Row: {
           created_at: string;
@@ -271,6 +302,56 @@ export type Database = {
           source_id?: never;
           species_id?: string;
           synonyms?: string[];
+        };
+        Relationships: [];
+      };
+      catalog_revisions: {
+        Row: {
+          content: NonNullable<Json>;
+          editor: string;
+          saved_at: string;
+          species_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: NonNullable<Json>;
+          editor: string;
+          saved_at?: string;
+          species_id: string;
+          version: number;
+        };
+        Update: {
+          content?: NonNullable<Json>;
+          editor?: string;
+          saved_at?: string;
+          species_id?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      category_changes: {
+        Row: {
+          category_id: string;
+          editor: string;
+          saved_at: string;
+          settings: NonNullable<Json>;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          editor: string;
+          saved_at?: string;
+          settings: NonNullable<Json>;
+          version: number;
+        };
+        Update: {
+          category_id?: string;
+          editor?: string;
+          saved_at?: string;
+          settings?: NonNullable<Json>;
+          version?: number;
         };
         Relationships: [];
       };
@@ -1373,6 +1454,14 @@ export type Database = {
           task: string;
           workflow: string;
         }[];
+      };
+      edit_catalog_draft: {
+        Args: { changes?: Json; session_hash: string; target: string };
+        Returns: Json;
+      };
+      edit_categories: {
+        Args: { session_hash: string; settings?: Json; target?: string };
+        Returns: Json;
       };
       growth_summary: {
         Args: { decision: string; owner_id: string };

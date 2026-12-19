@@ -153,3 +153,69 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     )
   }
 })
+
+test('two editors compare a partial bilingual draft before reapplying local changes', async ({
+  page,
+  browser,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const peer = await browser.newPage({ viewport: { width: 1440, height: 960 } })
+  const id = randomUUID()
+  localSql(
+    `insert into public.catalog_drafts(species_id,scientific_name,synonyms,source)
+ values(:'id','Fixture manual','{}','{"provider":"gbif","externalId":"900054","url":"https://www.gbif.org/species/900054","version":"v1","date":"2026-12-19","license":"CC BY","attribution":"Editor","processing":"Verified"}')`,
+    { id },
+  )
+  const button = (p: typeof page, name: string) => p.getByRole('button', { name, exact: true })
+  try {
+    for (const p of [page, peer]) {
+      const email = randomUUID() + '@example.test'
+      localSql("insert into public.admin_grants(email) values (:'email')", { email })
+      await p.goto('http://127.0.0.1:3048/')
+      await p.getByLabel('Administrator email').fill(email)
+      await button(p, 'Send code').click()
+      await expect(p.getByLabel('Email code')).toBeVisible()
+      await p.getByLabel('Email code').fill(await adminCode(email))
+      await p.getByLabel('Email code').press('Enter')
+      await button(p, 'Species').click()
+      await p.getByLabel('Search catalog').fill('Fixture manual')
+      await button(p, 'Search').click()
+      await p.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+      await expect(p.getByLabel('Introduction')).toHaveValue('')
+    }
+    await page.getByLabel('Introduction').fill('First editor')
+    await button(page, 'Save draft').click()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await peer.getByLabel('Species trait').fill('Second editor')
+    await button(peer, '0 facts').click()
+    await button(peer, '+ Add clue').click()
+    await peer.getByLabel('Clue 1', { exact: true }).fill('Look for tracks')
+    await button(peer, 'Simplified Chinese').click()
+    await peer.getByLabel('Clue 1', { exact: true }).fill('看看脚印')
+    await button(peer, 'Save changes').click()
+    await button(peer, 'Keep editing').click()
+    await expect(peer.getByLabel('Clue 1', { exact: true })).toHaveValue('看看脚印')
+    await button(peer, 'Save changes').click()
+    await button(peer, 'Compare changes').click()
+    await expect(peer.getByRole('dialog')).toContainText('First editor')
+    await peer.getByLabel('Use mine · Species trait · en').check()
+    await peer.getByLabel('Use mine · Clues').check()
+    await button(peer, 'Apply to draft').click()
+    await button(peer, 'Save changes').click()
+    await expect(peer.getByText('Saved', { exact: true })).toBeVisible()
+    await button(page, 'Back').click()
+    await button(page, 'Edit').click()
+    await expect(page.getByLabel('Introduction')).toHaveValue('First editor')
+    await expect(page.getByLabel('Species trait')).toHaveValue('Second editor')
+    await button(page, '1 clue').click()
+    await expect(page.getByLabel('Clue 1', { exact: true })).toHaveValue('Look for tracks')
+    await button(page, 'Simplified Chinese').click()
+    await expect(page.getByLabel('Clue 1', { exact: true })).toHaveValue('看看脚印')
+  } finally {
+    await peer.close()
+    localSql(
+      "delete from public.catalog_revisions where species_id=:'id'; delete from public.catalog_drafts where species_id=:'id'",
+      { id },
+    )
+  }
+})

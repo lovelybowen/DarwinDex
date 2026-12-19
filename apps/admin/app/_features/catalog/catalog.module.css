@@ -325,3 +325,203 @@
   color: var(--info);
   text-underline-offset: 3px;
 }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.63fr) minmax(340px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.workspace fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.workspace textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--neutral-top);
+  font: var(--body-en);
+  padding: 10px 13px;
+  margin-top: 6px;
+  border-radius: var(--key);
+}
+.workspace :is(input, textarea):lang(zh) {
+  font: var(--body-zh);
+}
+.actions,
+.toggle,
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.toggle input {
+  margin: 0;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--primary);
+}
+.toggle {
+  min-height: var(--tap-min);
+}
+.actions svg {
+  color: var(--info);
+}
+.choice,
+.toggle {
+  background: var(--canvas);
+  border: 1px solid var(--neutral-top);
+  border-radius: var(--key);
+  padding: 8px 14px;
+}
+.choice {
+  min-height: var(--tap-min);
+  display: grid;
+  place-items: center;
+}
+.choice[aria-pressed='true'] {
+  border-color: var(--primary-top);
+  color: var(--primary-top);
+}
+.path button {
+  min-height: var(--tap-min);
+  color: inherit;
+}
+.path button[aria-pressed='true'] {
+  color: var(--primary-top);
+  border-bottom: 3px solid;
+}
+.list table.categories {
+  min-width: 530px;
+}
+.list .categories th:first-child {
+  width: 17%;
+}
+.list .categories th:last-child {
+  width: 23%;
+}
+.list .categories :is(td, th):nth-child(3) {
+  text-align: right;
+}
+.list .categories td {
+  padding: 3px 20px;
+}
+.list .categories td button {
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+}
+.list .categories td button:hover {
+  color: var(--primary-top);
+}
+.list footer {
+  padding: 22px;
+}
+.workspace dialog {
+  width: min(620px, 94vw);
+  max-height: 90dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  border-radius: var(--panel);
+  padding: 28px;
+  box-shadow: 0 8px var(--edge);
+}
+.workspace dialog[open] {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace dialog::backdrop {
+  background: color-mix(in srgb, var(--edge) 75%, transparent);
+}
+.workspace dialog .actions:last-child {
+  border-top: 1px solid var(--raised);
+  padding-top: 18px;
+  justify-content: flex-end;
+}
+.workspace dialog .plate {
+  white-space: pre-wrap;
+}
+.workspace dialog .plate b {
+  color: var(--info);
+}
+.references {
+  max-height: 20dvh;
+  overflow: auto;
+}
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.item input {
+  margin: 0;
+}
+.stats :is(label, div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  border-bottom: 1px solid var(--raised);
+}
+.stats input {
+  width: 110px;
+  text-align: right;
+  margin: 0;
+  padding: 4px 8px;
+}
+.stats output {
+  color: var(--ink);
+}
+@media (max-width: 1050px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plainToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+}
+.plainToggle input {
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+  accent-color: var(--primary);
+  margin: 0;
+}
+.workspace dialog button[data-cancel]:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.workspace .path {
+  gap: 26px;
+}
+.workspace .stats input:not(:focus) {
+  background: none;
+  border-color: transparent;
+}
+.workspace .stats input {
+  appearance: textfield;
+}
+.workspace .stats input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.workspace form .split section {
+  gap: 13px;
+}
+.workspace .categories th {
+  padding-inline: 20px;
+}
+.workspace .list table:not(.categories) th:last-child {
+  width: 15%;
+}
