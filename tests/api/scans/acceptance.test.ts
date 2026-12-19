@@ -43,6 +43,9 @@ test('temporary player upload leaves the game-day balance and browser slot untou
 test('concurrent submissions return one immutable receipt, charge and task', async () => {
   const p = player()
   const body = await p.put((await sample()).photo)
+  localSql("delete from public.private_cleanup where player_id=:'owner' and kind='upload'", {
+    owner: p.id,
+  })
   const legacy = 'photos/players/' + p.id + '/' + randomUUID()
   assert.equal(
     localSql(
@@ -71,6 +74,19 @@ test('concurrent submissions return one immutable receipt, charge and task', asy
     status: 'queued',
   })
   assert.ok(Date.parse(original.receivedAt) <= Date.now() + 1000)
+  assert.equal(
+    localSql(
+      `select count(*) from public.private_cleanup
+    where kind='upload' and player_id=:'owner' and objects[1]=:'incoming'
+      and due_at=:'received'::timestamptz+interval '24 hours'`,
+      {
+        owner: p.id,
+        incoming: privatePhotos().incomingKey('players/' + p.id, body),
+        received: original.receivedAt,
+      },
+    ),
+    '1',
+  )
   assert.deepEqual(await responses[1]!.json(), original)
   assert.deepEqual(await (await p.request('submissions/' + body.submissionId)).json(), original)
   assert.partialDeepStrictEqual(await p.scanner(), { active: original, remaining: 4, restriction: null })

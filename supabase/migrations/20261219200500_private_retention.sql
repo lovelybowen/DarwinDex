@@ -1,6 +1,6 @@
 create table public.private_cleanup (
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('upload','staged','outcome','feedback','account','avatar')),
+  kind text not null check (kind in ('upload','staged','outcome','feedback','account','avatar','receipt')),
   player_id uuid,
   objects text[] not null,
   observation_id uuid,
@@ -53,7 +53,8 @@ begin
     delete from public.private_cleanup where kind='staged' and objects[1]=new.photo_key
       and player_id=new.player_id and cleaned_at is null and retry_at is null;
     if not found then raise exception 'Upload expired'; end if;
-  elsif starts_with(new.photo_key,'photos/players/') then
+  end if;
+  if starts_with(new.photo_key,'photos/players/') then
     insert into public.private_cleanup(kind,player_id,objects,due_at)
       values('upload',new.player_id,
         array['incoming/players/'||new.player_id||'/'||new.submission_id||'/'||new.upload_sha256],
@@ -168,10 +169,16 @@ begin
       and s.received_at<=cutoff-interval '365 days'
       and not exists(select from public.scan_calls c where c.observation_id=s.id
         and (c.created_at>cutoff-interval '365 days' or c.actual_micros is null));
-  delete from public.scan_calls c using public.player_scans s
-    where c.observation_id=s.id and s.released_at is not null and c.actual_micros is not null
-      and c.created_at<=cutoff-interval '365 days'
-      and not exists(select from public.scan_reservations where observation_id=s.id);
+  with expired as (
+    delete from public.scan_calls c using public.player_scans s
+      where c.observation_id=s.id and s.released_at is not null and c.actual_micros is not null
+        and c.created_at<=cutoff-interval '365 days'
+        and not exists(select from public.scan_reservations where observation_id=s.id)
+      returning s.player_id,c.call_id,c.channel
+  )
+  insert into public.private_cleanup(kind,player_id,objects,due_at)
+    select 'receipt',player_id,array['fixtures/receipts/'||call_id],cutoff
+    from expired where channel='controlled';
   delete from public.catalog_calls where status='settled' and created_at<=cutoff-interval '365 days';
   delete from public.budget_changes where occurred_at<=cutoff-interval '365 days';
   delete from public.budget_alerts where budget_day+365<=(cutoff at time zone 'UTC')::date;

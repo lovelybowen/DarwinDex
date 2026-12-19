@@ -1,3 +1,4 @@
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
@@ -194,6 +195,7 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     'f|f',
   )
   const sampleIds = { job, id, email }
+  await privatePhotos().saveFixtureReceipt(id, Buffer.from('synthetic'))
   localSql(
     `update public.budget_changes set occurred_at='2021-01-01Z' where requested->>'email'=:'email';
     update public.catalog_calls set budget_day='2021-01-01',created_at='2021-01-01Z' where task=:'job';
@@ -224,8 +226,10 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
   assert.equal(logs(), 't|t')
   await cleanPrivateAssets(admin, '2021-12-31T23:59:59.999Z')
   assert.equal(amounts(), '12000|12000|70000|t')
+  assert.ok(await privatePhotos().findFixtureReceipt(id))
   await cleanPrivateAssets(admin, '2022-01-01T00:00:00Z')
   assert.equal(amounts(), '|||f')
+  assert.equal(await privatePhotos().findFixtureReceipt(id), null)
   localSql("delete from public.admin_grants where email=:'email'", { email })
   assert.equal((await request(scanChange)).status, 401)
 })
