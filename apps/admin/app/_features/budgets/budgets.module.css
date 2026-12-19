@@ -90,6 +90,9 @@ section.ledger {
   border-spacing: 0;
   font: var(--caption-en);
 }
+.scroll table:not(.production) :is(th, td) {
+  white-space: nowrap;
+}
 .scroll th {
   background: var(--raised);
   font-weight: normal;

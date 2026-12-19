@@ -187,9 +187,15 @@ export function ScanDetail({ scan: s, t }: Props) {
   const props = { scan: s, t }
   const calls = s.calls.map((c) => {
     const stage = c.step === 'identification' ? t('Vision', '识别') : t('Art', '绘图')
+    const charge =
+      c.billing === 'reviewing'
+        ? t('Under review', '待核对')
+        : c.billing === 'reserved'
+          ? t('Reserved', '预留')
+          : money(c.actualMicros)
     return (
       <Line key={c.step + c.attempt} label={stage + ' ' + c.attempt + ' · ' + c.model}>
-        {duration(c)} · {money(c.actualMicros)}
+        {duration(c)} · {charge}
         {c.status !== 'saved' && <small>{c.status}</small>}
       </Line>
     )

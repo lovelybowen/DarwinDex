@@ -1,6 +1,73 @@
 create index scan_received on public.player_scans(received_at desc,id desc);
 create index cleaned_scan on public.private_cleanup(observation_id) where kind='outcome';
 
+-- Financial records survive account scrubbing. Never derive them from the active-player directory.
+create view public.scan_call_costs with (security_invoker=true) as
+select i.observation_id,i.step,i.attempt,i.model,i.status,i.sent_at,i.reported_at,i.actual_micros,
+  case when i.actual_micros is not null then 'settled'
+       when i.status='prepared' then 'reserved'
+       when i.status='sent' and t.settled_at is null and t.drawing is distinct from 'ready'
+         and t.stage not in ('discarded','deleted') then 'reserved'
+       else 'reviewing' end as billing
+from public.scan_calls i join public.scan_tasks t using(observation_id);
+
+create view public.scan_costs with (security_invoker=true) as
+select r.observation_id,r.budget_day,coalesce(r.original_micros,r.micros) initial_micros,r.reconciled_at,
+  fee.paid,fee.unknown,
+  case when fee.unknown=0 then fee.held else 0 end reserved,
+  case when fee.unknown>0 then fee.held else 0 end reviewing
+from public.scan_reservations r
+cross join lateral (
+  select sum(actual_micros) paid,count(*) filter(where billing='reviewing') unknown,
+    greatest(0,r.micros-coalesce(sum(actual_micros),0)) held
+  from public.scan_call_costs where observation_id=r.observation_id
+) fee;
+revoke all on public.scan_call_costs,public.scan_costs from public,anon,authenticated;
+grant select on public.scan_call_costs,public.scan_costs to service_role;
+
+create or replace function public.daily_budget(category text, day_key date) returns jsonb
+language sql stable set search_path='' as $$
+  with scans as (
+    select r.observation_id,r.paid,r.reserved,r.reviewing,r.unknown,c.id as card,a.method
+    from public.scan_costs r
+    left join public.player_cards c using(observation_id)
+    left join public.collection_ledger a on a.card_id=c.id
+    where category='scan' and r.budget_day=day_key
+  ), production as (
+    select * from public.catalog_calls where category='catalog' and budget_day=day_key
+  ), amounts as (
+    select paid,reserved,reviewing,unknown from scans
+    union all
+    select actual_micros,case when status='reserved' then reserved_micros else 0 end,
+      case when status='unknown' then reserved_micros else 0 end,(status='unknown')::int from production
+  ), totals as (
+    select coalesce(sum(paid),0) as used,coalesce(sum(reserved),0) as reserved,
+      coalesce(sum(reviewing),0) as reviewing,coalesce(sum(unknown),0) as unknown_calls from amounts
+  ), calls as (
+    select i.step,i.attempt,i.actual_micros,i.billing
+      from public.scan_call_costs i join scans using(observation_id)
+    union all
+    select work,attempt,actual_micros,case when status='unknown' then 'reviewing' else status end from production
+  ), ledger as (
+    select step,count(*) as calls,count(*) filter(where attempt>1) as retries,
+      sum(actual_micros) as settled,count(*) filter(where billing='reviewing') as unknown,
+      count(*) filter(where billing='reserved') as reserved
+      from calls group by step
+  )
+  select jsonb_build_object(
+    'revision',revision,'limitMicros',daily_limit_micros,'thresholds',thresholds,'email',notify_email,
+    'settled',used,'reserved',reserved,'reviewing',reviewing,'unknownCalls',unknown_calls,
+    'available',greatest(0,daily_limit_micros-used-reserved-reviewing),
+    'limited',daily_limit_micros-used-reserved-reviewing < greatest(1,reserve_micros),
+    'scans',(select count(*) from scans),'cards',(select count(card) from scans),
+    'manual',(select count(*) from scans where method='manual'),
+    'ledger',coalesce((select jsonb_agg(ledger order by step) from ledger),'[]'),
+    'alerts',coalesce((select jsonb_agg(jsonb_build_object('threshold',threshold,
+      'sentAt',sent_at,'claimed',claimed_at is not null) order by threshold)
+      from public.budget_alerts where kind=category and budget_day=day_key),'[]'))
+  from public.budget_policies cross join totals where kind=category;
+$$;
+
 -- The ledger survives deletion. A discard tombstone alone cannot identify the player's choice.
 create view public.admin_scan_records with (security_invoker=true) as
 select s.id,s.player_id,s.received_at,s.game_day,s.allowance_kind,p.time_zone,p.nickname,
@@ -14,9 +81,7 @@ select s.id,s.player_id,s.received_at,s.game_day,s.allowance_kind,p.time_zone,p.
   d.card_id is null and t.stage not in ('discarded','deleted') and t.cleanup_queued_at is null
     and (t.settled_at is null or now()<t.settled_at+interval '22 hours') readable,
   coalesce(d.cleaned_at,q.cleaned_at) cleaned_at,
-  r.budget_day,coalesce(r.original_micros,r.micros) initial_micros,r.reconciled_at,
-  fee.paid,fee.unknown,
-  case when r.observation_id is not null then greatest(0,r.micros-coalesce(fee.paid,0)) end held
+  r.budget_day,r.initial_micros,r.reconciled_at,r.paid,coalesce(r.unknown,0) as unknown,r.reserved,r.reviewing
 from public.player_scans s
 join public.players p on p.id=s.player_id and p.deleted_at is null
 join auth.users u on u.id=p.identity_id and u.deleted_at is null
@@ -25,13 +90,8 @@ left join public.player_cards c on c.observation_id=s.id
 left join public.collection_ledger l on l.card_id=c.id and l.player_id=s.player_id
 left join public.card_discards d on d.card_id=c.id
 left join public.scan_credits cr on cr.player_id=s.player_id and cr.source='carryover' and cr.source_id=s.id
-left join public.scan_reservations r on r.observation_id=s.id
-left join public.private_cleanup q on q.observation_id=s.id and q.kind='outcome'
-cross join lateral (
-  select sum(actual_micros) paid,count(*) filter(where actual_micros is null and status<>'prepared'
-    and (status<>'sent' or t.settled_at is not null)) unknown
-  from public.scan_calls where observation_id=s.id
-) fee;
+left join public.scan_costs r on r.observation_id=s.id
+left join public.private_cleanup q on q.observation_id=s.id and q.kind='outcome';
 revoke all on public.admin_scan_records from public,anon,authenticated,service_role;
 
 create function public.scan_summary(item public.admin_scan_records)
@@ -41,8 +101,7 @@ returns jsonb language sql stable set search_path='' as $$
     'scientificName',item.scientific_name,'speciesId',item.species_id,'outcome',item.outcome,
     'deletedAt',item.deleted_at,'reason',item.result_reason,'balance',item.balance,
     'paid',item.paid,'unknown',item.unknown,
-    'reviewing',case when item.unknown>0 then item.held else 0 end,
-    'reserved',case when item.unknown=0 then item.held else 0 end)
+    'reviewing',item.reviewing,'reserved',item.reserved)
 $$;
 
 create function public.admin_scans(session_hash text, search_text text, day_filter text,
@@ -83,8 +142,8 @@ begin
       'readable',readable,'cleanedAt',cleaned_at,'budgetDay',budget_day,'initialMicros',initial_micros,
       'reconciledAt',reconciled_at,'calls',array(
         select jsonb_build_object('step',step,'attempt',attempt,'model',model,'status',status,
-          'sentAt',sent_at,'reportedAt',reported_at,'actualMicros',actual_micros)
-        from public.scan_calls where observation_id=target order by step,attempt))
+          'sentAt',sent_at,'reportedAt',reported_at,'actualMicros',actual_micros,'billing',billing)
+        from public.scan_call_costs where observation_id=target order by step,attempt))
     from public.admin_scan_records a where id=target
   ),'"not_found"'::jsonb);
 end $$;

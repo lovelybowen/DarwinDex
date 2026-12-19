@@ -4027,6 +4027,8 @@ export interface components {
                 /** Format: date-time */
                 reportedAt: string | null;
                 actualMicros: number | null;
+                /** @enum {string} */
+                billing: "reserved" | "reviewing" | "settled";
             }[];
         };
         FeedbackPage: {

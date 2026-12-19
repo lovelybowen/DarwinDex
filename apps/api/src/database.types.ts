@@ -2083,7 +2083,6 @@ export type Database = {
           deleted_at: string | null;
           discarded_at: string | null;
           game_day: string;
-          held: number | null;
           id: string;
           initial_micros: number | null;
           labels: Json | null;
@@ -2095,7 +2094,9 @@ export type Database = {
           ready_at: string | null;
           received_at: string;
           reconciled_at: string | null;
+          reserved: number | null;
           result_reason: string | null;
+          reviewing: number | null;
           saved_at: string | null;
           scientific_name: string | null;
           settled_at: string | null;
@@ -2183,6 +2184,58 @@ export type Database = {
             columns: ["player_id"];
             isOneToOne: false;
             referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      scan_call_costs: {
+        Row: {
+          actual_micros: number | null;
+          attempt: number;
+          billing: string | null;
+          model: string;
+          observation_id: string;
+          reported_at: string | null;
+          sent_at: string | null;
+          status: string;
+          step: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "scan_calls_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: false;
+            referencedRelation: "scan_tasks";
+            referencedColumns: ["observation_id"];
+          },
+        ];
+      };
+      scan_costs: {
+        Row: {
+          budget_day: string;
+          initial_micros: number | null;
+          observation_id: string;
+          paid: number | null;
+          reconciled_at: string | null;
+          reserved: number | null;
+          reviewing: number | null;
+          unknown: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "admin_scan_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "scan_reservations_observation_id_fkey";
+            columns: ["observation_id"];
+            isOneToOne: true;
+            referencedRelation: "player_scans";
             referencedColumns: ["id"];
           },
         ];

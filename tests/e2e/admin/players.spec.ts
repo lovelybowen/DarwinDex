@@ -114,7 +114,8 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   expect(
     localSql("select result from public.original_views where observation_id=:'id'", { id: observation }),
   ).toBe('viewed')
-  await expect(page.getByText(/Under review/)).toBeVisible()
+  await expect(page.getByText(/Under review · held/)).toBeVisible()
+  await expect(page.getByText(/s · Under review$/)).toHaveCount(2)
   await button('Back to scans').click()
   await expect(search).toHaveValue(p.id)
   await expect(outcome).toHaveValue('pending')
@@ -127,4 +128,24 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   await expect(page.getByText(/玩家已丢弃/)).toBeVisible()
   await button('返回扫描').click()
   await expect(page.getByText(/没有符合条件的扫描/)).toBeVisible()
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith('/v1/admin/budgets') && r.request().method() === 'GET',
+  )
+  await button('用量与预算').click()
+  const { scan } = await (await response).json()
+  await page.setViewportSize({ width: 800, height: 420 })
+  await page.addStyleTag({ content: 'html{font-size:125%}' })
+  await expect(page.getByRole('columnheader', { name: '预留调用' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '待核对调用' })).toBeVisible()
+  await page.getByRole('columnheader', { name: '待核对调用' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('columnheader', { name: '待核对调用' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800)
+  expect(scan.ledger.length).toBeGreaterThan(0)
+  for (const step of scan.ledger) {
+    const row = page
+      .getByRole('row')
+      .filter({ hasText: step.step === 'identification' ? '识别' : '个体插画' })
+    await expect(row.getByRole('cell').nth(4)).toHaveText(String(step.reserved))
+    await expect(row.getByRole('cell').nth(5)).toHaveText(String(step.unknown))
+  }
 })

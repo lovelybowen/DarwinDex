@@ -1001,6 +1001,7 @@ export const AdminScan = scanRow
         sentAt: instant.nullable(),
         reportedAt: instant.nullable(),
         actualMicros: micros.nullable(),
+        billing: z.enum(['reserved', 'reviewing', 'settled']),
       }),
     ),
   })

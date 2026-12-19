@@ -863,6 +863,14 @@
                   "type": "integer",
                   "nullable": true,
                   "minimum": 0
+                },
+                "billing": {
+                  "type": "string",
+                  "enum": [
+                    "reserved",
+                    "reviewing",
+                    "settled"
+                  ]
                 }
               },
               "required": [
@@ -872,7 +880,8 @@
                 "status",
                 "sentAt",
                 "reportedAt",
-                "actualMicros"
+                "actualMicros",
+                "billing"
               ]
             }
           }

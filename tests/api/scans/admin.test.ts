@@ -2,10 +2,21 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { beforeReply } from '../../helpers/concurrency.js'
-import { app, player, readyCard, deletionReview } from '../../fixtures/player.js'
+import { app, player, readyCard, deletionReview, acceptedScan } from '../../fixtures/player.js'
 import { collectedCard } from '../../fixtures/collection.js'
-import { localSql, sample } from '../../fixtures/services.js'
-import { AdminScan, AdminScans } from '../../../packages/contracts/admin.js'
+import { admin, localSql, sample } from '../../fixtures/services.js'
+import { AdminScan, AdminScans, Budgets } from '../../../packages/contracts/admin.js'
+
+function unusedBudgetDay() {
+  const day_key = localSql(
+    "select coalesce(min(budget_day),date '2000-01-01')-1 from public.scan_reservations",
+  )
+  const readDay = async () => {
+    const { data } = await admin.rpc('daily_budget', { category: 'scan', day_key }).throwOnError()
+    return Budgets.shape.scan.parse(data)
+  }
+  return { day_key, readDay }
+}
 
 function operator() {
   const actor = player()
@@ -201,14 +212,62 @@ test('scan history counts one receipt across retries, cross-day credit, late inv
       (:'id','illustration',1,:'id'||'/3','Art','v2','controlled','sent',null)`,
     paused,
   )
+  const { day_key, readDay } = unusedBudgetDay()
+  localSql("update public.scan_reservations set budget_day=:'day_key' where observation_id=:'id'", {
+    ...paused,
+    day_key,
+  })
   assert.partialDeepStrictEqual(await detail(paused.id), { reserved: 58000, unknown: 0 })
+  assert.equal((await detail(paused.id)).calls[1]?.billing, 'reserved')
+  const active = await readDay()
+  assert.partialDeepStrictEqual(active, {
+    scans: 1,
+    settled: 2000,
+    reserved: 58000,
+    reviewing: 0,
+    unknownCalls: 0,
+    available: active.limitMicros - 60000,
+  })
+  assert.deepEqual(active.ledger[1], {
+    step: 'illustration',
+    calls: 1,
+    retries: 0,
+    settled: null,
+    reserved: 1,
+    unknown: 0,
+  })
   localSql("update public.scan_tasks set stage='paused' where observation_id=:'id'", paused)
   assert.partialDeepStrictEqual(await detail(paused.id), {
     balance: 'returned',
     reviewing: 58000,
     unknown: 1,
   })
+  assert.equal((await detail(paused.id)).calls[1]?.billing, 'reviewing')
+  const pending = await readDay()
+  assert.partialDeepStrictEqual(pending, {
+    scans: 1,
+    settled: 2000,
+    reserved: 0,
+    reviewing: 58000,
+    unknownCalls: 1,
+    available: active.available,
+  })
+  assert.deepEqual(pending.ledger, [active.ledger[0], { ...active.ledger[1], reserved: 0, unknown: 1 }])
   localSql(invoice + invoice, paused)
+  assert.equal((await detail(paused.id)).calls[1]?.billing, 'settled')
+  const billed = await readDay()
+  assert.partialDeepStrictEqual(billed, {
+    scans: 1,
+    settled: 16000,
+    reserved: 0,
+    reviewing: 0,
+    unknownCalls: 0,
+    available: active.limitMicros - 16000,
+  })
+  assert.deepEqual(billed.ledger, [
+    active.ledger[0],
+    { ...active.ledger[1], reserved: 0, settled: 14000 },
+  ])
   assert.partialDeepStrictEqual(await detail(paused.id), {
     balance: 'returned',
     paid: 16000,
@@ -230,4 +289,64 @@ test('scan history counts one receipt across retries, cross-day credit, late inv
   assert.equal(Date.parse(auto.savedAt!) - Date.parse(auto.readyAt!), 1800000)
   assert.equal(auto.paid, null)
   assert.equal((await read('?after=bad')).status, 400)
+})
+
+test('UTC budgets retain an outstanding sent call after account deletion and scrubbing', async () => {
+  const { day_key, readDay } = unusedBudgetDay()
+  const empty = await readDay()
+  assert.partialDeepStrictEqual(empty, {
+    scans: 0,
+    settled: 0,
+    reserved: 0,
+    reviewing: 0,
+    unknownCalls: 0,
+    available: empty.limitMicros,
+  })
+  assert.deepEqual(empty.ledger, [])
+  const { p, id } = await acceptedScan()
+  localSql("update public.scan_reservations set budget_day=:'day_key' where observation_id=:'id'", {
+    id,
+    day_key,
+  })
+  const held = await readDay()
+  assert.partialDeepStrictEqual(held, { scans: 1, reserved: 60000, reviewing: 0, unknownCalls: 0 })
+  assert.deepEqual(held.ledger, [])
+  const ref = id + '/identification'
+  await admin.rpc('prepare_scan_call', { task: id, phase: 'identification' }).throwOnError()
+  await admin.rpc('send_scan_call', { task: id, ref }).throwOnError()
+  assert.equal((await readDay()).ledger[0]?.reserved, 1)
+  assert.equal((await p.request('account/deletions', await deletionReview(p))).status, 204)
+  const pending = await readDay()
+  assert.partialDeepStrictEqual(pending, {
+    scans: 1,
+    settled: 0,
+    reserved: 0,
+    reviewing: 60000,
+    unknownCalls: 1,
+    available: held.available,
+  })
+  assert.deepEqual(pending.ledger, [
+    { step: 'identification', calls: 1, retries: 0, settled: null, reserved: 0, unknown: 1 },
+  ])
+  localSql(
+    `update public.player_deletions set requested_at='2021-01-01Z',cleanup_due='2021-01-02Z' where player_id=:'owner';
+    select public.prepare_private_cleanup('2021-01-02Z')`,
+    { owner: p.id },
+  )
+  assert.equal(localSql("select player_id is null from public.player_scans where id=:'id'", { id }), 't')
+  assert.deepEqual(await readDay(), pending)
+  for (const amount of [3000, 8000])
+    await admin
+      .rpc('record_scan_invoice', { task: id, ref, provider: 'fixture', units: {}, amount })
+      .throwOnError()
+  const billed = await readDay()
+  assert.partialDeepStrictEqual(billed, {
+    scans: 1,
+    settled: 3000,
+    reserved: 0,
+    reviewing: 0,
+    unknownCalls: 0,
+    available: empty.limitMicros - 3000,
+  })
+  assert.deepEqual(billed.ledger, [{ ...pending.ledger[0], settled: 3000, unknown: 0 }])
 })
