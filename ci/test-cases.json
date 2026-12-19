@@ -334,7 +334,8 @@
       "opening a hidden page defers the first session read until it is visible",
       "A101 en-US › public entry translation and layout",
       "A101 zh-CN › public entry translation and layout",
-      "retry checks access after an outage and ends an unconfirmed sign-out"
+      "retry checks access after an outage and ends an unconfirmed sign-out",
+      "a previous budget session cannot displace a hidden catalog draft after signing in again"
     ],
     "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",

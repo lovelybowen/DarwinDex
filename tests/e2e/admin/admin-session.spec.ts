@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { adminCode } from '../../helpers/mail'
 import { checkEntry } from '../../helpers/entry'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
@@ -161,4 +163,41 @@ test('retry checks access after an outage and ends an unconfirmed sign-out', asy
   await retry.press('Enter')
   await expect(page.getByLabel('Administrator email')).toHaveValue('')
   expect(attempts).toBe(2)
+})
+
+test('a previous budget session cannot displace a hidden catalog draft after signing in again', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  async function signIn() {
+    const email = randomUUID() + '@example.test'
+    localSql("insert into public.admin_grants(email) values (:'email')", { email })
+    await page.getByLabel('Administrator email').fill(email)
+    await button('Send code').click()
+    const digits = page.getByLabel('Email code')
+    await expect(digits).toBeVisible()
+    await digits.fill(await adminCode(email))
+    await digits.press('Enter')
+  }
+  await page.goto('/')
+  await signIn()
+  await button('Usage & Budget').click()
+  await expect(button('Budget settings')).toBeVisible()
+  await button('Sign out').click()
+  await signIn()
+  await button('Species').click()
+  await page.getByLabel('Search catalog').fill('Felis catus')
+  await button('Search').click()
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Felis catus' })
+    .getByRole('button', { name: 'Edit' })
+    .click()
+  const intro = page.getByLabel('Introduction')
+  await intro.fill('Unsaved text')
+  await visibility(page, true)
+  await expect(intro).toHaveCount(0)
+  await visibility(page, false)
+  await expect(intro).toHaveValue('Unsaved text')
 })
