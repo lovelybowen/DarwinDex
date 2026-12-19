@@ -163,7 +163,9 @@
       "phone and tablet › language and navigation menus dismiss, return focus and remember an explicit choice",
       "phone and tablet › both direct links survive rotation, large text and reduced motion",
       "W101 en-US › public entry translation and layout",
-      "W101 zh-CN › public entry translation and layout"
+      "W101 zh-CN › public entry translation and layout",
+      "sample groups wrap independently and give focus and scroll back to their opener",
+      "touch samples › swiping the card keeps the original group and rotation preserves the return target"
     ]
   },
   "h5": {

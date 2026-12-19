@@ -59,6 +59,8 @@ test('desktop demo uses only local assets, needs no permissions and keeps both c
     await expect(codes).toHaveCount(2)
   }
   await page.getByRole('link', { name: 'Scroll down' }).click()
+  await expect(page.getByRole('heading', { name: 'One species, many faces.' })).toBeInViewport()
+  await codes.last().scrollIntoViewIfNeeded()
   await expect(codes.last()).toBeInViewport()
   await page.getByRole('link', { name: 'DarwinDex', exact: true }).click()
   await expect(page.getByRole('heading').first()).toBeInViewport()
@@ -198,3 +200,91 @@ for (const locale of ['en-US', 'zh-CN']) {
     })
   })
 }
+
+test('sample groups wrap independently and give focus and scroll back to their opener', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto(website)
+  await page.getByRole('link', { name: 'Collection' }).click()
+  const dialog = page.getByRole('dialog')
+  const cat = page.getByRole('button', { name: /Sunlit stripes/ })
+  const duck = page.getByRole('button', { name: /Mallard/ })
+  const y = () => page.evaluate(() => window.scrollY)
+  for (const opener of [cat, duck]) {
+    await opener.scrollIntoViewIfNeeded()
+    await opener.focus()
+    const start = await y()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toContainText(opener === cat ? /01 \/ 03/ : /01 \/ 05/)
+    await page.keyboard.press('ArrowLeft')
+    await expect(dialog).toContainText(opener === cat ? /03 \/ 03/ : /05 \/ 05/)
+    if (opener === cat) {
+      await expect(dialog.locator('p')).toContainText('white paws')
+      await expect(dialog.getByRole('img')).toHaveAccessibleName(/white paws/i)
+    } else {
+      await expect(dialog).toContainText('???')
+      await expect(dialog).toContainText(/five gold stars/i)
+      await expect(dialog).not.toContainText(/Mallard|Anas|Vulpes|Fox|OVR/i)
+      await expect(dialog.getByRole('img')).toHaveAccessibleName('??? · Five stars')
+    }
+    await dialog.getByRole('button', { name: 'Next card' }).click()
+    await expect(dialog).toContainText(opener === cat ? 'white bib' : 'white ring')
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog).toContainText(opener === cat ? 'striped tail' : 'pink')
+    await page.mouse.click(25, 25)
+    await expect(dialog).toBeVisible()
+    await opener.evaluate((button) => button.focus())
+    expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(opener).toBeFocused()
+    await expect.poll(y).toBe(start)
+    await opener.click()
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(opener).toBeFocused()
+    await expect.poll(y).toBe(start)
+  }
+  await expect(page.getByText('60 / 100 XP')).toBeVisible()
+  await page.getByRole('button', { name: 'Clue 2' }).click()
+  await expect(page.getByText(/surface of a pond/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Clue 1' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test.describe('touch samples', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 884 } })
+
+  test('swiping the card keeps the original group and rotation preserves the return target', async ({
+    page,
+    context,
+  }) => {
+    await page.goto(website)
+    await page.getByRole('button', { name: 'Navigation menu' }).tap()
+    await page.getByRole('link', { name: 'Collection' }).tap()
+    await page.getByRole('button', { name: 'Next cat' }).tap()
+    const opener = page.getByRole('button', { name: /Sleepy tabby/ })
+    await expect(opener).toBeInViewport({ ratio: 1 })
+    await opener.tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('02 / 03')
+    const card = dialog.getByRole('img')
+    const box = (await card.boundingBox())!
+    const session = await context.newCDPSession(page)
+    for (const type of ['touchStart', 'touchMove', 'touchEnd'] as const) {
+      const x = box.x + box.width * (type === 'touchStart' ? 0.8 : 0.2)
+      await session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: box.y + box.height / 2 }],
+      })
+    }
+    await expect(dialog.locator('p')).toContainText('white paws')
+    await page.addStyleTag({ content: 'html{font-size:125%}' })
+    await page.setViewportSize({ width: 568, height: 320 })
+    await expect(dialog).toContainText('03 / 03')
+    for (const button of await dialog.getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+    }
+    await dialog.getByRole('button', { name: 'Back to examples' }).click()
+    await expect(opener).toBeFocused()
+    await expect(opener).toBeInViewport()
+  })
+})

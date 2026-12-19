@@ -3,6 +3,7 @@
 import action from '@darwindex/ui/action.module.css'
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
+import { Collection } from './_features/collection'
 import { Demo } from './_features/demo'
 import s from './home.module.css'
 
@@ -41,8 +42,9 @@ function Navigation({ zh, choose }: { zh: boolean; choose: (zh: boolean) => void
       <a href="#how" onClick={() => setMenu(undefined)}>
         {zh ? '玩法介绍' : 'How It Works'}
       </a>
-      {/* #45 and #46 supply these sections. Do not link to missing targets. */}
-      <span aria-disabled="true">{zh ? '精选收藏' : 'Collection'}</span>
+      <a href="#collection" onClick={() => setMenu(undefined)}>
+        {zh ? '精选收藏' : 'Collection'}
+      </a>
       <span aria-disabled="true">{zh ? '常见问题' : 'FAQ'}</span>
     </>
   )
@@ -193,9 +195,10 @@ export default function Home() {
               <Entry zh={zh} />
             </div>
             <Demo zh={zh} />
-            <a className={s.down} href="#explore" aria-label={zh ? '向下浏览' : 'Scroll down'} />
+            <a className={s.down} href="#collection" aria-label={zh ? '向下浏览' : 'Scroll down'} />
           </div>
         </section>
+        <Collection zh={zh} />
         <aside className={s.again} id="explore" tabIndex={-1}>
           <div className={s.scene} />
           <div>
