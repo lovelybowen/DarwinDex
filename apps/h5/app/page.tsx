@@ -6,7 +6,7 @@ import { PlayerAuth, usePlayerTabs } from './_features/auth'
 import { FeedbackScope, useFeedback } from './_features/feedback'
 import { Guide } from './_features/cards'
 import { Dex, DexReader } from './_features/dex'
-import { Profile, type DeletionChallenge } from './_features/profile'
+import { Profile, type DeletionChallenge, type DocumentReturn } from './_features/profile'
 import { ScanFlow } from './_features/scanner'
 
 export default function PlayerEntry() {
@@ -18,12 +18,14 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
   const [english, setEnglish] = useState(false)
   const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile' | 'collected'>('scanner')
   const [challenge, setChallenge] = useState<DeletionChallenge>()
+  const [documentReturn, setDocumentReturn] = useState<DocumentReturn>()
   const [returning, setReturning] = useState(false)
   useEffect(() => {
     setEnglish(!prefersChinese())
   }, [])
 
   const resetNavigation = useCallback(() => {
+    setDocumentReturn(undefined)
     setReturning(false)
     setScreen('scanner')
   }, [])
@@ -74,6 +76,12 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
               challenge?.owner === player.id && challenge.tag === sessionTag ? challenge : undefined
             }
             setChallenge={setChallenge}
+            documentReturn={
+              documentReturn?.owner === player.id && documentReturn.tag === sessionTag
+                ? documentReturn
+                : undefined
+            }
+            setDocumentReturn={setDocumentReturn}
             sessionTag={sessionTag}
             player={player}
             english={english}

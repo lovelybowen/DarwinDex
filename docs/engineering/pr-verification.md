@@ -92,6 +92,8 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
+[契约检查](../../ci/application.sh)先生成并核对工作树，再从 `BASE_SHA` 分别读取玩家和管理端基线。逐字节相同的契约直接确认等价，任何字节变化仍须通过完整的 `openapi-diff`。生成、读取或比较失败均阻断验证。变更管理端契约时，即使只修改描述，语义比较仍可能因审计路径的多种结果而变慢或超时。不得将超时视为通过。
+
 非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。H5 和全量还要通过 camera，全量另需 management。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
 ### 离线工具对照
@@ -115,10 +117,10 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 | 范围 | 基准文件和用例 | 发现与核对 |
 | --- | --- | --- |
 | Node | 19 个文件，103 条 | [npm test](../../ci/node-tests.mjs) 递归选取 tests、apps、packages 下的 `*.test.ts`，排除隐藏目录、node_modules 和 dist。核对仓库相对路径、名称、次数和 TAP 统计 |
-| 官网 | 1 个文件，6 条 | [官网场景](../../tests/e2e/www/website.spec.ts)，保留官网与 H5 语言联动 |
-| H5 | 18 个文件，114 条 | 官网 6 条及 H5 108 条，排除后台 |
+| 官网 | 1 个文件，11 条 | [官网场景](../../tests/e2e/www/website.spec.ts)，保留官网与 H5 语言联动，核对 FAQ、文档与来源返回 |
+| H5 | 按清单合计 | 官网 11 条及 H5 用例，排除后台 |
 | 后台 | 2 个文件，8 条 | [后台场景](../../tests/e2e/admin/)只启动 API 和后台 |
-| 全量浏览器 | 20 个文件，122 条 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
+| 全量浏览器 | 按清单合计 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
 | 夜间 | 1 个文件，14 条 | [跨端夜间入口](../../tests/e2e/nightly.ts)的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
 
 相机按取景、拍照扫描、会话、讲解、额度、结果、恢复、丢弃、卡片和地点拆分。共用[相机夹具](../../tests/fixtures/camera.ts)、[取景和待收藏操作](../../tests/helpers/camera.ts)及[地图检查](../../tests/helpers/map.ts)。[游客快照](../../tests/e2e/h5/capture.spec.ts-snapshots/)随拍摄用例移动，保留原图和容差。
@@ -139,7 +141,7 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 
 ### 并行准备与缓存
 
-仅当 PR 选中 `www` 时，两个作业各自并行准备。build 先核对契约和设计，再并行运行 Lint 与类型检查，两项通过后才构建 Storybook 并检查示例。browser 同时构建官网和 H5，两端通过后才跑官网全部 6 条用例，核对双语跳转、语言共享和 6 张 W101 截图。任一准备步骤失败都阻止对应作业通过。合并前核对两份独立报告，保留原有检查范围。见[官网试验 #247](https://github.com/lovelybowen/DarwinDex/issues/247)。
+仅当 PR 选中 `www` 时，两个作业各自并行准备。build 先核对契约和设计，再并行运行 Lint 与类型检查，两项通过后才构建 Storybook 并检查示例。browser 同时构建官网和 H5，两端通过后才跑官网全部 11 条用例，核对双语跳转、语言共享和 6 张 W101 截图。任一准备步骤失败都阻止对应作业通过。合并前核对两份独立报告，保留原有检查范围。见[官网试验 #247](https://github.com/lovelybowen/DarwinDex/issues/247)。
 
 PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.github/workflows/application.yml)。build 运行契约、设计、Lint、类型和 Storybook，全量时另做 Vercel 构建。data 负责数据库和第一片 Node，全量时还核对发现夹具和浏览器清单。node 独立初始化服务并运行第二片 Node。各浏览器作业自行构建所需应用。需要数据库的作业分别初始化 Supabase 与 RustFS，不传递凭据或复用数据。本地和夜间沿用[应用脚本](../../ci/application.sh)的完整执行路径。
 
@@ -147,7 +149,7 @@ PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.gi
 
 | 作业 | 适用范围 | 浏览器用例与证据 |
 | --- | --- | --- |
-| browser | H5、全量 | player 54 条，含官网与 H5 语言联动、W101 和 H101 截图及四项游客快照。H5 构建等待隔离匿名密钥 |
+| browser | H5、全量 | player 含官网与 H5 语言联动、W101 和 H101 截图及四项游客快照。H5 构建等待隔离匿名密钥 |
 | camera | H5、全量 | [相机场景](../../tests/e2e/h5/camera/)共 10 个文件、60 条。H5 单独运行 58 条模拟交互，H5 和 API 一起运行 2 条集成场景 |
 | management | 全量 | 后台 9 条和 A101 截图，覆盖同邮箱撤权隔离及核权、退出重试，临时关闭注册仅影响本作业的数据库 |
 

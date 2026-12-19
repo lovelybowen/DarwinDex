@@ -95,7 +95,52 @@ class ApplicationChecks(unittest.TestCase):
                 self.assertIn("Application profile: www", stdout)
                 self.assertEqual(run.returncode, 17, stderr)
 
+    def compare_contracts(self, changed=(), fail=""):
+        contracts = self.root / "packages/contracts"
+        contracts.mkdir(parents=True, exist_ok=True)
+        for name in ("player", "admin"):
+            (contracts / f"{name}.json").write_bytes(b"{}\n" if name in changed else b"{}")
+        self.stub("npm", 'if [[ $2 == generate && $FAIL == generate ]]; then exit 18; fi')
+        self.stub("node", "exit 0")
+        self.stub("python3", "exit 0")
+        self.stub("git", '''case "$1" in
+  rev-parse) echo . ;;
+  diff) if [[ $FAIL == diff ]]; then exit 19; fi ;;
+  show) printf '{}'; if [[ $FAIL == show ]]; then exit 20; fi ;;
+esac''')
+        self.stub("openapi-diff", '''echo "compared $2"
+[[ $(cat "$1") == '{}' && -s $2 ]] || exit 21
+if [[ $2 == "packages/contracts/$FAIL.json" ]]; then exit 17; fi''')
+        return subprocess.run(["bash", Path("ci/application.sh").resolve(), "www", "build"],
+                              cwd=self.root, env={"PATH": "/usr/bin:/bin", "BASE_SHA": "a" * 40,
+                                                  "FAIL": fail}, capture_output=True, text=True)
+
+    def test_byte_identical_contracts_are_checked_independently(self):
+        for changed in [(), ("player",), ("admin",), ("player", "admin")]:
+            with self.subTest(changed=changed):
+                result = self.compare_contracts(changed)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("compared ")],
+                                 [f"compared packages/contracts/{name}.json" for name in changed])
+        for name in ("player", "admin"):
+            with self.subTest(fail=name):
+                result = self.compare_contracts([name], name)
+                self.assertEqual(result.returncode, 17, result.stderr)
+
+    def test_contract_preparation_and_comparison_errors_block_verification(self):
+        for failure, code in [("generate", 18), ("diff", 19), ("show", 20), ("cmp", 2)]:
+            with self.subTest(failure=failure):
+                if failure == "cmp":
+                    self.stub("cmp", "exit 2")
+                result = self.compare_contracts(fail=failure)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertNotIn("compared ", result.stdout)
+
     def test_admin_diff_failure_stops_before_services_and_reaches_summary(self):
+        contracts = self.root / "packages/contracts"
+        contracts.mkdir(parents=True)
+        for name in ("player", "admin"):
+            (contracts / f"{name}.json").write_text("{}")
         self.stub("npm", "exit 0")
         self.stub("node", "exit 0")
         self.stub("docker", "exit 1")

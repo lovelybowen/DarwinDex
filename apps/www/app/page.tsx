@@ -4,6 +4,7 @@ import action from '@darwindex/ui/action.module.css'
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
 import { Collection } from './_features/collection'
+import { Faq } from './_features/faq'
 import { Demo } from './_features/demo'
 import s from './home.module.css'
 
@@ -45,7 +46,9 @@ function Navigation({ zh, choose }: { zh: boolean; choose: (zh: boolean) => void
       <a href="#collection" onClick={() => setMenu(undefined)}>
         {zh ? '精选收藏' : 'Collection'}
       </a>
-      <span aria-disabled="true">{zh ? '常见问题' : 'FAQ'}</span>
+      <a href="#faq" onClick={() => setMenu(undefined)}>
+        {zh ? '常见问题' : 'FAQ'}
+      </a>
     </>
   )
   return (
@@ -199,13 +202,15 @@ export default function Home() {
           </div>
         </section>
         <Collection zh={zh} />
-        <aside className={s.again} id="explore" tabIndex={-1}>
-          <div className={s.scene} />
-          <div>
-            <h2>{zh ? '准备好探索了吗？' : 'Ready to explore?'}</h2>
-            <Entry zh={zh} />
-          </div>
-        </aside>
+        <Faq zh={zh}>
+          <aside className={s.again} id="explore" tabIndex={-1}>
+            <div className={s.scene} />
+            <div>
+              <h2>{zh ? '准备好探索了吗？' : 'Ready to explore?'}</h2>
+              <Entry zh={zh} />
+            </div>
+          </aside>
+        </Faq>
       </main>
     </div>
   )
