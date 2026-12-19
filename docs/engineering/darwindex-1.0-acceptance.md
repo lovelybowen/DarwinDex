@@ -114,16 +114,16 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | [V1 #239](https://github.com/lovelybowen/DarwinDex/issues/239) | 无 | 回放领取、验证、合并和关单，区分经过时间和 Runner 用量 |
 | [V2 #240](https://github.com/lovelybowen/DarwinDex/issues/240) | 无 | 核对主干最低范围与候选计划，保留原检查 |
 | [V3 #241](https://github.com/lovelybowen/DarwinDex/issues/241) | V1、V2 | 只取消已有等效证据的本地回归 |
-| [V4 #242](https://github.com/lovelybowen/DarwinDex/issues/242) | V1、V2 | 区分说明、离线工具与影响验证或发布的代码 |
-| [V5 #247](https://github.com/lovelybowen/DarwinDex/issues/247) | V3、V4 | 按需选取测试，先用官网与 H5 跳转验证故障检出及资源收益 |
-| [V6 #248](https://github.com/lovelybowen/DarwinDex/issues/248) | V3 | 对照草稿转正式事件，同一候选只跑一次代码验证 |
-| [V7 #243](https://github.com/lovelybowen/DarwinDex/issues/243) | V3、V4 | 复核已启用范围的耗时、成本、覆盖、停用与恢复 |
+| [V4 #242](https://github.com/lovelybowen/DarwinDex/issues/242) | V1、V2 | 已核对建议范围，未启用远端裁剪 |
+| [V5 #247](https://github.com/lovelybowen/DarwinDex/issues/247) | V3、V4 | 官网两项作业内部并行，保留 H5 联动、6 条用例和 6 张 W101 图 |
+| [V6 #248](https://github.com/lovelybowen/DarwinDex/issues/248) | V3 | 一次性试验结束，提前推送与复用默认关闭 |
+| [V7 #243](https://github.com/lovelybowen/DarwinDex/issues/243) | V3、V4、V5 | [分组实测、停用与恢复](verification-rollout.md#v7)，未达预算，暂停扩围 |
 
 [独立验证评估 #253](https://github.com/lovelybowen/DarwinDex/issues/253) · [自管 GitHub App 的收益与风险](independent-check-assessment.md)。仅评估 V4 的可信来源，保留现行检查。安装和修改保护须分别确认。
 
 [官网误发布 #246](https://github.com/lovelybowen/DarwinDex/issues/246) · 故事 01、WEB-01、W101。[只读回放 #220](verification-rollout.md#v4-路径回放与历史基线) 确认两份队列说明不触发官网构建。未知文件和混入官网输入仍触发构建。远端必跑范围保持全量。UAT-01 真实访问另验。
 
-V5 与 V6 已登记，按实测决定是否启用。若启用，补充 V7 的直接前置。功能与架构开发等待维护者恢复。
+[交付明细与 P90](https://github.com/lovelybowen/DarwinDex/issues/243#issuecomment-7857215515)按实际执行范围分组。功能与架构开发等待维护者恢复。
 
 <a id="architecture"></a>
 
