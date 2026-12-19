@@ -181,7 +181,9 @@ test(
         },
       }),
     )
-    await page.getByRole('button', { name: 'CARD', exact: true }).click()
+    const card = page.getByRole('button', { name: 'CARD', exact: true })
+    await expect(card).toBeEnabled()
+    await card.click()
     const modal = page.getByRole('dialog')
     await expect(modal.locator('canvas')).toBeVisible()
     await expect(modal.getByRole('button', { name: /SHARE|SAVE IMAGE/ })).toHaveCount(0)
@@ -193,11 +195,22 @@ test(
     const reset = modal.getByRole('button', { name: 'Reset zoom' })
     expect(await reset.evaluate((el) => el.clientWidth)).toBeGreaterThan(width)
     await reset.click()
+    await page.setViewportSize({ width: 360, height: 740 })
+    await modal.getByText('BACK TO CARD').click()
+    const reader = page.locator('main').first().locator(':scope > div')
+    const offset = await reader.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+      return el.scrollTop
+    })
+    expect(offset).toBeGreaterThan(0)
+    await card.click()
+    await expect(modal.locator('canvas')).toBeVisible()
     await page.clock.fastForward(56000)
     await expect(modal.getByText(/AUTO-SAVE|Checking collection/)).toHaveCount(0)
     await expect(modal.locator('canvas')).toBeVisible()
     await modal.getByText('BACK TO CARD').click()
     await expect(page.getByRole('button', { name: 'SHARE' })).toBeEnabled()
+    expect(await reader.evaluate((el) => el.scrollTop)).toBe(offset)
     expect(writes).toEqual([])
   },
 )

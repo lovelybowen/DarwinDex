@@ -134,7 +134,7 @@ export function CardContent({
   const source = tr('原照', 'ORIGINAL')
   return (
     <>
-      <div className={s.page}>
+      <div className={s.page} data-collected-in-place={pending && !!copies}>
         <button className={s.art} onClick={() => setPanel('art')} aria-label={picture}>
           <img src={art} alt={name} onLoad={onIllustrated} />
         </button>

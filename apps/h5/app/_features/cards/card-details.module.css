@@ -1,6 +1,9 @@
 .page {
   padding: 6px var(--pad) 16px;
 }
+.page[data-collected-in-place='true'] {
+  padding-bottom: calc(var(--inset) + 1lh + var(--gap));
+}
 .page button.art,
 .thumbnail {
   display: block;
