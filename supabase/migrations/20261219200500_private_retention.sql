@@ -147,6 +147,67 @@ create trigger retire_billed_receipt after update of actual_micros on public.sca
   for each row when (new.channel='controlled' and old.actual_micros is null and new.actual_micros is not null)
   execute function public.retire_billed_receipt();
 
+alter table public.catalog_availability_events
+  alter column administrator drop not null,
+  alter column action drop not null,
+  alter column base_version drop not null,
+  add column replay_key bytea,
+  add constraint availability_receipt check (
+    (replay_key is null and num_nonnulls(administrator,action,base_version)=3)
+    or (replay_key is not null and result='applied' and num_nonnulls(administrator,action,base_version)=0)
+  );
+create index availability_expiry on public.catalog_availability_events(finished_at) where replay_key is null;
+
+create function public.availability_replay_key(request uuid, actor uuid, operation text, base integer)
+returns bytea language sql immutable strict set search_path='' as $$
+  select sha256(uuid_send(request)||uuid_send(actor)||int4send(base)||convert_to(operation,'UTF8'))
+$$;
+revoke execute on function public.availability_replay_key from public,anon,authenticated,service_role;
+
+create or replace function public.change_availability(session_hash text, action_name text, input jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  actor uuid;
+  target text := input->>'id';
+  request uuid := (input->>'requestId')::uuid;
+  base integer := (input->>'base')::int;
+  expected integer := (input->>'revision')::int;
+  receipt public.catalog_availability_events;
+  outcome text := 'applied';
+begin
+  if public.read_admin_session(session_hash,true) is null then return null; end if;
+  select grant_id into strict actor from public.admin_sessions where token_hash=session_hash;
+  perform pg_advisory_xact_lock(hashtextextended('catalog-release',0));
+  select * into receipt from public.catalog_availability_events where request_id=request;
+  if found then
+    if (receipt.species_id,receipt.revision) is distinct from (target,expected) or
+        coalesce(receipt.replay_key,public.availability_replay_key(request,receipt.administrator,receipt.action,receipt.base_version))
+          is distinct from public.availability_replay_key(request,actor,action_name,base)
+      then return '{"status":"conflict"}'; end if;
+  else
+    if not exists(select from public.published_scan_species where species_id=target and collecting) then
+      outcome := 'missing';
+    elsif expected<>(select count(*) from public.catalog_availability_events
+        where species_id=target and result='applied') or base<>(select coalesce(max(base_version+1),0) from public.catalog_releases where status='published') then
+      outcome := 'conflict';
+    else
+      begin
+        if action_name='pause' then
+          insert into public.scan_pauses(species_id,paused_at) values(target,clock_timestamp()) on conflict do nothing;
+        else
+          delete from public.scan_pauses where species_id=target;
+        end if;
+        if not found then outcome := 'conflict'; end if;
+      exception when others then
+        outcome := 'failed';
+      end;
+    end if;
+    insert into public.catalog_availability_events(request_id,administrator,species_id,action,base_version,revision,result)
+      values(request,actor,target,action_name,base,expected,outcome) returning * into receipt;
+  end if;
+  return jsonb_build_object('status',receipt.result,'at',receipt.finished_at,'requestId',receipt.request_id);
+end $$;
+
 create function public.claim_private_cleanup(cutoff timestamptz default now())
 returns setof public.private_cleanup language plpgsql security definer set search_path='' as $$
 declare
@@ -195,6 +256,12 @@ begin
   delete from public.budget_changes where occurred_at<=cutoff-interval '365 days';
   delete from public.budget_alerts where budget_day+365<=(cutoff at time zone 'UTC')::date;
   delete from public.category_changes where saved_at<=cutoff-interval '365 days';
+  delete from public.catalog_releases where status in ('failed','blocked') and finished_at<=cutoff-interval '365 days';
+  delete from public.catalog_availability_events where result<>'applied' and finished_at<=cutoff-interval '365 days';
+  update public.catalog_availability_events set
+    replay_key=public.availability_replay_key(request_id,administrator,action,base_version),
+    administrator=null,action=null,base_version=null
+    where result='applied' and replay_key is null and finished_at<=cutoff-interval '365 days';
   delete from public.player_codes where issued_at<=cutoff-interval '10 minutes';
   delete from public.deletion_challenges where issued_at<=cutoff-interval '10 minutes';
   delete from public.email_verification_locks where expires_at<=cutoff;

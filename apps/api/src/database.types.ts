@@ -295,10 +295,11 @@ export type Database = {
       };
       catalog_availability_events: {
         Row: {
-          action: string;
-          administrator: string;
-          base_version: number;
+          action: string | null;
+          administrator: string | null;
+          base_version: number | null;
           finished_at: string;
+          replay_key: string | null;
           request_id: string;
           result: string;
           revision: number;
@@ -306,20 +307,22 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          action: string;
-          administrator: string;
-          base_version: number;
+          action?: string | null;
+          administrator?: string | null;
+          base_version?: number | null;
           finished_at?: string;
+          replay_key?: string | null;
           request_id: string;
           result: string;
           revision: number;
           species_id: string;
         };
         Update: {
-          action?: string;
-          administrator?: string;
-          base_version?: number;
+          action?: string | null;
+          administrator?: string | null;
+          base_version?: number | null;
           finished_at?: string;
+          replay_key?: string | null;
           request_id?: string;
           result?: string;
           revision?: number;
@@ -2018,6 +2021,15 @@ export type Database = {
           zone: string;
         };
         Returns: undefined;
+      };
+      availability_replay_key: {
+        Args: {
+          actor: string;
+          base: number;
+          operation: string;
+          request: string;
+        };
+        Returns: string;
       };
       browse_dex: { Args: { filters: Json; owner_id: string }; Returns: Json };
       card_decision: {
