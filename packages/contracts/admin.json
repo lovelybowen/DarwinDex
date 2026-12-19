@@ -442,6 +442,485 @@
           "items"
         ]
       },
+      "AdminScans": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9-]{0,36}$"
+              },
+              "day": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      ""
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "format": "date"
+                  }
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "manual",
+                  "automatic",
+                  "deleted",
+                  "discarded",
+                  "pending",
+                  "processing",
+                  "no_card",
+                  "no_animal",
+                  "unclear",
+                  "ambiguous",
+                  "outside",
+                  "paused",
+                  "failed"
+                ]
+              },
+              "species": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "q",
+              "day",
+              "outcome",
+              "species"
+            ]
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scanId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "playerId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "cursor": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "receivedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "name": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "zh": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "zh"
+                  ]
+                },
+                "scientificName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "speciesId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "automatic",
+                    "deleted",
+                    "discarded",
+                    "pending",
+                    "processing",
+                    "no_card"
+                  ]
+                },
+                "deletedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "no_animal",
+                    "unclear",
+                    "ambiguous",
+                    "outside",
+                    "paused",
+                    "failed",
+                    null
+                  ]
+                },
+                "balance": {
+                  "type": "string",
+                  "enum": [
+                    "used",
+                    "reserved",
+                    "returned",
+                    "carryover"
+                  ]
+                },
+                "paid": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "unknown": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reviewing": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "reserved": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "scanId",
+                "playerId",
+                "cursor",
+                "receivedAt",
+                "name",
+                "scientificName",
+                "speciesId",
+                "outcome",
+                "deletedAt",
+                "reason",
+                "balance",
+                "paid",
+                "unknown",
+                "reviewing",
+                "reserved"
+              ]
+            }
+          }
+        },
+        "required": [
+          "filters",
+          "first",
+          "total",
+          "species",
+          "items"
+        ]
+      },
+      "AdminScan": {
+        "type": "object",
+        "properties": {
+          "scanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "zh": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "en",
+              "zh"
+            ]
+          },
+          "scientificName": {
+            "type": "string",
+            "nullable": true
+          },
+          "speciesId": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "automatic",
+              "deleted",
+              "discarded",
+              "pending",
+              "processing",
+              "no_card"
+            ]
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "no_animal",
+              "unclear",
+              "ambiguous",
+              "outside",
+              "paused",
+              "failed",
+              null
+            ]
+          },
+          "balance": {
+            "type": "string",
+            "enum": [
+              "used",
+              "reserved",
+              "returned",
+              "carryover"
+            ]
+          },
+          "paid": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reviewing": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "reserved": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "gameDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "creditDay": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "allowance": {
+            "type": "string",
+            "enum": [
+              "free",
+              "extra"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "settledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "cardId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "readyAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "discardedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "readable": {
+            "type": "boolean"
+          },
+          "cleanedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "budgetDay": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "initialMicros": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "reconciledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "enum": [
+                    "identification",
+                    "illustration"
+                  ]
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "model": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "prepared",
+                    "sent",
+                    "unknown",
+                    "not_sent",
+                    "rejected",
+                    "failed",
+                    "saved"
+                  ]
+                },
+                "sentAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "reportedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "actualMicros": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "billing": {
+                  "type": "string",
+                  "enum": [
+                    "reserved",
+                    "reviewing",
+                    "settled"
+                  ]
+                }
+              },
+              "required": [
+                "step",
+                "attempt",
+                "model",
+                "status",
+                "sentAt",
+                "reportedAt",
+                "actualMicros",
+                "billing"
+              ]
+            }
+          }
+        },
+        "required": [
+          "scanId",
+          "playerId",
+          "cursor",
+          "receivedAt",
+          "name",
+          "scientificName",
+          "speciesId",
+          "outcome",
+          "deletedAt",
+          "reason",
+          "balance",
+          "paid",
+          "unknown",
+          "reviewing",
+          "reserved",
+          "nickname",
+          "timeZone",
+          "gameDay",
+          "creditDay",
+          "allowance",
+          "stage",
+          "settledAt",
+          "cardId",
+          "readyAt",
+          "savedAt",
+          "discardedAt",
+          "readable",
+          "cleanedAt",
+          "budgetDay",
+          "initialMicros",
+          "reconciledAt",
+          "calls"
+        ]
+      },
       "FeedbackPage": {
         "type": "object",
         "properties": {
@@ -3243,6 +3722,615 @@
           },
           "404": {
             "description": "Player or card unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/scans": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9-]{0,36}$"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "format": "date"
+                }
+              ]
+            },
+            "required": false,
+            "name": "day",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "",
+                "manual",
+                "automatic",
+                "deleted",
+                "discarded",
+                "pending",
+                "processing",
+                "no_card",
+                "no_animal",
+                "unclear",
+                "ambiguous",
+                "outside",
+                "paused",
+                "failed"
+              ]
+            },
+            "required": false,
+            "name": "outcome",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "species",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "after",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observations by UTC receipt and ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminScans"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/scans/{id}": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observation, decisions and model attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminScan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scan unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/scans/{id}/original": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audited original",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scan unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/scans/{id}/illustration": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available scan illustration",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scan unavailable",
             "content": {
               "application/json": {
                 "schema": {

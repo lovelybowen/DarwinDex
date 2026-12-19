@@ -9,7 +9,7 @@ import css from './players.module.css'
 type Player = components['schemas']['AdminPlayer']
 type Scan = Player['items'][number]
 type Translate = WorkspaceProps['t']
-type Props = { t: Translate; data: Player; paging: React.ReactNode }
+type Props = { inspect: (id: string) => void; t: Translate; data: Player; paging: React.ReactNode }
 export function Person({ player: p }: { player: Pick<Player, 'id' | 'nickname' | 'email'> }) {
   return (
     <div className={css.person}>
@@ -23,7 +23,7 @@ export function Person({ player: p }: { player: Pick<Player, 'id' | 'nickname' |
     </div>
   )
 }
-export function Account({ t, data: p, dex, paging }: Props & { dex: () => void }) {
+export function Account({ inspect, t, data: p, dex, paging }: Props & { dex: () => void }) {
   const [scan, setScan] = useState<Scan>()
   const b = p.balance
   return (
@@ -169,7 +169,7 @@ export function Account({ t, data: p, dex, paging }: Props & { dex: () => void }
       </section>
       {scan && (
         <div className={css.source}>
-          <Timeline t={t} item={scan} close={() => setScan(undefined)} />
+          <Timeline inspect={inspect} t={t} item={scan} close={() => setScan(undefined)} />
         </div>
       )}
     </>

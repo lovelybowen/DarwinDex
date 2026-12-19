@@ -200,6 +200,7 @@ export function Usage({
                   t('Calls', '调用'),
                   t('Retries', '重试'),
                   labels[0],
+                  ...(scan ? [t('Reserved calls', '预留调用')] : []),
                   t('Unknown calls', '待核对调用'),
                   ...(!scan ? [t('Status', '状态')] : []),
                 ].map((label) => (
@@ -214,6 +215,7 @@ export function Usage({
                   <td>{row.calls}</td>
                   <td>{row.retries}</td>
                   <td>{money(row.settled)}</td>
+                  {scan && <td>{row.reserved}</td>}
                   <td>{row.unknown}</td>
                   {!scan && (
                     <td>

@@ -1,3 +1,6 @@
+import { Scans } from './scans'
+import { Paging } from './paging'
+export { Scans }
 import { useEffect, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -14,7 +17,7 @@ type Filters = Required<
 type Request = { history: string[] } & (
   | { kind: 'users'; filters: Filters }
   | { kind: 'account'; id: string }
-  | { kind: 'dex'; id: string; species: string; accountHistory: string[] }
+  | { kind: 'dex'; id: string; species: string; accountHistory: string[]; selectedScan?: string }
 )
 type Result =
   | { kind: 'users'; data: components['schemas']['AdminPlayers'] }
@@ -37,7 +40,10 @@ export function Players(props: WorkspaceProps) {
   return <Directory key={props.email} {...props} />
 }
 
-function Directory({ t, lang, email, language, back, navigate, logout, recheck }: WorkspaceProps) {
+function Directory(props: WorkspaceProps) {
+  const { t, lang, email, language, back, navigate, logout, recheck } = props
+  const [source, setSource] = useState<string>()
+
   const [directory, remember] = useState({
     kind: 'users' as const,
     filters: initial,
@@ -100,38 +106,29 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
   const title = t('Users', '用户')
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
-  const first = typeof result === 'object' ? result.data.first : 0
-  const next =
-    typeof result === 'object' && first + result.data.items.length < result.data.total
-      ? result.data.items.at(-1)?.cursor
-      : undefined
   const paging = typeof result === 'object' &&
     (result.kind !== 'dex' || result.data.total > 8 || history.length > 0) && (
-      <div className={'row ' + css.paging}>
-        <span>
-          {t('Showing ', '显示 ')}
-          {result.data.items.length ? first + 1 : 0}-
-          {result.data.items.length ? first + result.data.items.length : 0}
-          {t(' of ', ' / ')}
-          {result.data.total}
-        </span>
-        <div className="row">
-          <button
-            className={ui.secondary}
-            disabled={!history.length}
-            onClick={() => go({ ...request, history: history.slice(0, -1) })}
-          >
-            {t('Previous', '上一页')}
-          </button>
-          <button
-            className={ui.secondary}
-            disabled={!next}
-            onClick={() => next && go({ ...request, history: [...history, next] })}
-          >
-            {t('Next', '下一页')}
-          </button>
-        </div>
-      </div>
+      <Paging t={t} data={result.data} history={history} go={(history) => go({ ...request, history })} />
+    )
+  function inspect(id: string) {
+    setSource(id)
+    window.scrollTo(0, 0)
+  }
+  if (source)
+    return (
+      <Scans
+        {...props}
+        source={source}
+        navigate={(page) => {
+          if (page !== 'players') return navigate(page)
+          setSource(undefined)
+          go({ ...directory })
+        }}
+        returnToPlayer={() => {
+          setSource(undefined)
+          go(request.kind === 'dex' ? { ...request, selectedScan: source } : { ...request })
+        }}
+      />
     )
   return (
     <main className={ui.workspace} lang={lang}>
@@ -265,6 +262,7 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
             <Account
               t={t}
               data={result.data}
+              inspect={inspect}
               paging={paging}
               dex={() =>
                 go({ kind: 'dex', id: request.id, history: [], species: '', accountHistory: history })
@@ -275,7 +273,9 @@ function Directory({ t, lang, email, language, back, navigate, logout, recheck }
               english={lang === 'en'}
               t={t}
               data={result.data}
+              inspect={inspect}
               paging={paging}
+              selectedScan={request.selectedScan}
               species={request.species}
               filter={(species) => go({ ...request, species, history: [] })}
               back={() => go({ kind: 'account', id: request.id, history: request.accountHistory })}

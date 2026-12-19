@@ -22,10 +22,12 @@ export function Timeline({
   t,
   item,
   close,
+  inspect,
 }: {
   t: Translate
   item: Omit<Scan, 'xp'>
   close: () => void
+  inspect: (id: string) => void
 }) {
   const time = (at: string) => stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
   return (
@@ -63,6 +65,7 @@ export function Timeline({
         )}
         {outcome(t, item.outcome)}
       </section>
+      <button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</button>
       <button data-cancel className={ui.secondary} onClick={close}>
         {t('Back', '返回')}
       </button>
