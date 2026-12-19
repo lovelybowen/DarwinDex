@@ -94,6 +94,68 @@ export type Database = {
           },
         ];
       };
+      budget_alerts: {
+        Row: {
+          budget_day: string;
+          claimed_at: string | null;
+          kind: string;
+          recipient: string;
+          sent_at: string | null;
+          threshold: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          budget_day: string;
+          claimed_at?: string | null;
+          kind: string;
+          recipient: string;
+          sent_at?: string | null;
+          threshold: number;
+        };
+        Update: {
+          budget_day?: string;
+          claimed_at?: string | null;
+          kind?: string;
+          recipient?: string;
+          sent_at?: string | null;
+          threshold?: number;
+        };
+        Relationships: [];
+      };
+      budget_changes: {
+        Row: {
+          actor: string;
+          id: number;
+          kind: string;
+          occurred_at: string;
+          previous: NonNullable<Json>;
+          requested: NonNullable<Json>;
+          result: string;
+          saved_revision: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor: string;
+          id?: never;
+          kind: string;
+          occurred_at?: string;
+          previous: NonNullable<Json>;
+          requested: NonNullable<Json>;
+          result: string;
+          saved_revision?: string | null;
+        };
+        Update: {
+          actor?: string;
+          id?: never;
+          kind?: string;
+          occurred_at?: string;
+          previous?: NonNullable<Json>;
+          requested?: NonNullable<Json>;
+          result?: string;
+          saved_revision?: string | null;
+        };
+        Relationships: [];
+      };
       card_collections: {
         Row: {
           card_id: string;
@@ -246,6 +308,37 @@ export type Database = {
           },
         ];
       };
+      catalog_calls: {
+        Row: {
+          actual_micros: number | null;
+          attempt: number;
+          budget_day: string;
+          reserved_micros: number;
+          status: string;
+          task: string;
+          work: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_micros?: number | null;
+          attempt: number;
+          budget_day?: string;
+          reserved_micros: number;
+          status?: string;
+          task: string;
+          work: string;
+        };
+        Update: {
+          actual_micros?: number | null;
+          attempt?: number;
+          budget_day?: string;
+          reserved_micros?: number;
+          status?: string;
+          task?: string;
+          work?: string;
+        };
+        Relationships: [];
+      };
       catalog_categories: {
         Row: {
           en: string;
@@ -302,6 +395,31 @@ export type Database = {
           source_id?: never;
           species_id?: string;
           synonyms?: string[];
+        };
+        Relationships: [];
+      };
+      catalog_policy: {
+        Row: {
+          daily_limit_micros: number;
+          notify_email: string | null;
+          revision: string;
+          singleton: boolean;
+          thresholds: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          daily_limit_micros?: number;
+          notify_email?: string | null;
+          revision?: string;
+          singleton?: boolean;
+          thresholds?: number[];
+        };
+        Update: {
+          daily_limit_micros?: number;
+          notify_email?: string | null;
+          revision?: string;
+          singleton?: boolean;
+          thresholds?: number[];
         };
         Relationships: [];
       };
@@ -1175,24 +1293,33 @@ export type Database = {
         Row: {
           daily_limit_micros: number;
           enabled: boolean;
+          notify_email: string | null;
           reserve_micros: number;
+          revision: string;
           reward_version: string;
           singleton: boolean;
+          thresholds: number[];
         };
         ComputedFields: never;
         Insert: {
           daily_limit_micros?: number;
           enabled?: boolean;
+          notify_email?: string | null;
           reserve_micros?: number;
+          revision?: string;
           reward_version?: string;
           singleton?: boolean;
+          thresholds?: number[];
         };
         Update: {
           daily_limit_micros?: number;
           enabled?: boolean;
+          notify_email?: string | null;
           reserve_micros?: number;
+          revision?: string;
           reward_version?: string;
           singleton?: boolean;
+          thresholds?: number[];
         };
         Relationships: [];
       };
@@ -1374,9 +1501,24 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      budget_policies: {
+        Row: {
+          daily_limit_micros: number | null;
+          kind: string | null;
+          notify_email: string | null;
+          reserve_micros: number | null;
+          revision: string | null;
+          thresholds: number[] | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
+      admin_budgets: {
+        Args: { change?: Json; lookup?: string; session_hash: string };
+        Returns: Json;
+      };
       advance_illustration: {
         Args: { action: string; asset_key?: string; task: string };
         Returns: Json;
@@ -1415,6 +1557,23 @@ export type Database = {
         Returns: Json;
       };
       catalog_key: { Args: { value: string }; Returns: string };
+      claim_budget_alerts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          budget_day: string;
+          claimed_at: string | null;
+          kind: string;
+          recipient: string;
+          sent_at: string | null;
+          threshold: number;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "budget_alerts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       claim_discard_cleanup: {
         Args: { target?: string };
         Returns: {
@@ -1435,6 +1594,10 @@ export type Database = {
       collect_player_cards: {
         Args: { owner_id: string; target: string };
         Returns: undefined;
+      };
+      daily_budget: {
+        Args: { category: string; day_key: string };
+        Returns: Json;
       };
       dex_card: {
         Args: { owner_id: string; slot: string; target?: string };
@@ -1517,6 +1680,10 @@ export type Database = {
       prepare_scan_call: {
         Args: { phase: string; task: string };
         Returns: Json;
+      };
+      queue_budget_alerts: {
+        Args: { category: string; day_key: string };
+        Returns: undefined;
       };
       read_admin_session: {
         Args: { session_hash: string; touch: boolean };
@@ -1608,6 +1775,10 @@ export type Database = {
         };
         Returns: string;
       };
+      report_catalog_cost: {
+        Args: { charge?: number; job: string; number: number; step: string };
+        Returns: boolean;
+      };
       report_scan_call: {
         Args: { candidate?: Json; outcome: string; ref: string; task: string };
         Returns: number;
@@ -1615,6 +1786,10 @@ export type Database = {
       reserve_admin_code: {
         Args: { at_time: string; mailbox: string; origin_key: string };
         Returns: string;
+      };
+      reserve_catalog_call: {
+        Args: { amount: number; job: string; number: number; step: string };
+        Returns: boolean;
       };
       reserve_player_code: {
         Args: { address_key: string; at_time: string; origin_key: string };
