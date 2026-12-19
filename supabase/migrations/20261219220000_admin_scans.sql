@@ -28,7 +28,8 @@ left join public.scan_credits cr on cr.player_id=s.player_id and cr.source='carr
 left join public.scan_reservations r on r.observation_id=s.id
 left join public.private_cleanup q on q.observation_id=s.id and q.kind='outcome'
 cross join lateral (
-  select sum(actual_micros) paid,count(*) filter(where actual_micros is null and status not in ('prepared','sent')) unknown
+  select sum(actual_micros) paid,count(*) filter(where actual_micros is null and status<>'prepared'
+    and (status<>'sent' or t.settled_at is not null)) unknown
   from public.scan_calls where observation_id=s.id
 ) fee;
 revoke all on public.admin_scan_records from public,anon,authenticated,service_role;

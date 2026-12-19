@@ -17,7 +17,7 @@ type Filters = Required<
 type Request = { history: string[] } & (
   | { kind: 'users'; filters: Filters }
   | { kind: 'account'; id: string }
-  | { kind: 'dex'; id: string; species: string; accountHistory: string[] }
+  | { kind: 'dex'; id: string; species: string; accountHistory: string[]; selectedScan?: string }
 )
 type Result =
   | { kind: 'users'; data: components['schemas']['AdminPlayers'] }
@@ -119,9 +119,14 @@ function Directory(props: WorkspaceProps) {
       <Scans
         {...props}
         source={source}
+        navigate={(page) => {
+          if (page !== 'players') return navigate(page)
+          setSource(undefined)
+          go({ ...directory })
+        }}
         returnToPlayer={() => {
           setSource(undefined)
-          go({ ...request })
+          go(request.kind === 'dex' ? { ...request, selectedScan: source } : { ...request })
         }}
       />
     )
@@ -270,6 +275,7 @@ function Directory(props: WorkspaceProps) {
               data={result.data}
               inspect={inspect}
               paging={paging}
+              selectedScan={request.selectedScan}
               species={request.species}
               filter={(species) => go({ ...request, species, history: [] })}
               back={() => go({ kind: 'account', id: request.id, history: request.accountHistory })}

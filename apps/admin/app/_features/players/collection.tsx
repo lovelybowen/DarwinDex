@@ -27,6 +27,7 @@ function Art({ id, t }: { id: string; t: Translate }) {
 }
 export function Collection({
   inspect,
+  selectedScan,
   t,
   data,
   paging,
@@ -34,8 +35,16 @@ export function Collection({
   species,
   filter,
   back,
-}: Props & { english: boolean; species: string; filter: (id: string) => void; back: () => void }) {
-  const [picked, pick] = useState(data.items[0])
+}: Props & {
+  selectedScan?: string
+  english: boolean
+  species: string
+  filter: (id: string) => void
+  back: () => void
+}) {
+  const [picked, pick] = useState(
+    data.items.find((item) => item.scanId === selectedScan) ?? data.items[0],
+  )
   const [source, open] = useState(false)
   const tier = rarityOptions(english)
   return (

@@ -124,7 +124,7 @@ test('scan photos require live access and leave a result for each original read'
   })
   const intercepted = await beforeReply(
     new URL(process.env.R2_BUCKET_URL + '/' + key).pathname,
-    () => read('/' + fresh.observation + '/original'),
+    async () => read('/' + fresh.observation + '/original'),
     async () => {
       revoke()
     },
@@ -192,6 +192,29 @@ test('scan history counts one receipt across retries, cross-day credit, late inv
   })
   assert.equal((await list(p.id)).total, 1)
   assert.equal((await list(id + '&outcome=failed&day=' + failed.budgetDay)).total, 1)
+  const paused = {
+    id: (await (await p.request('observations', await p.put((await sample()).photo))).json()).id,
+  }
+  localSql(
+    `insert into public.scan_calls(observation_id,step,attempt,call_id,model,config_version,channel,status,actual_micros)
+    values(:'id','identification',1,:'id'||'/1','Vision','v1','controlled','saved',2000),
+      (:'id','illustration',1,:'id'||'/3','Art','v2','controlled','sent',null)`,
+    paused,
+  )
+  assert.partialDeepStrictEqual(await detail(paused.id), { reserved: 58000, unknown: 0 })
+  localSql("update public.scan_tasks set stage='paused' where observation_id=:'id'", paused)
+  assert.partialDeepStrictEqual(await detail(paused.id), {
+    balance: 'returned',
+    reviewing: 58000,
+    unknown: 1,
+  })
+  localSql(invoice + invoice, paused)
+  assert.partialDeepStrictEqual(await detail(paused.id), {
+    balance: 'returned',
+    paid: 16000,
+    reviewing: 0,
+    unknown: 0,
+  })
   const old = '/' + id + '/original'
   assert.equal((await read(old)).status, 200)
   localSql("update public.scan_tasks set cleanup_queued_at=now() where observation_id=:'id'", { id })
