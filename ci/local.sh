@@ -25,6 +25,9 @@ finish_local() {
   if [[ -n $scratch ]]; then rm -rf -- "$scratch"; fi
 }
 started=
+if [[ $(git branch --show-current) =~ ^parallel/([1-9][0-9]{0,9})- ]]; then
+  export DARWINDEX_ISSUE="${BASH_REMATCH[1]}"
+fi
 if [[ -n ${DARWINDEX_ISSUE:-} ]]; then
   started=$(python3 ci/local_event.py local_start) || echo "Could not record local start" >&2
 fi
@@ -39,6 +42,8 @@ bash ci/baseline.sh
 case "$tier" in
   baseline) echo "Baseline complete. Record any task-specific evidence and review." ;;
   static)
+    npm run generate
+    verify_candidate
     node ci/design.mjs
     npm run lint
     npm run typecheck

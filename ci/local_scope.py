@@ -1,19 +1,32 @@
 import os
+import re
 
 import verify
+from inventory import CASES
+
+
+BUSINESS = re.compile(
+    r"(?:apps/api/(?:src|workflows)|packages/(?:ai|jobs|contracts))/(?:[\w-]+/)*[\w-]+(?:\.d)?\.ts"
+    r"|apps/api/src/database\.types\.ts|tests/growth\.ts"
+    r"|packages/contracts/(?:player|admin)\.json"
+    r"|supabase/migrations/[0-9]{14}_[a-z0-9_]+\.sql"
+)
 
 
 def tier(changes):
-    if not changes or any(changes.values()) or verify.STOP != frozenset():
+    if not changes or verify.STOP != frozenset():
         return "full"
     selected = "baseline"
-    for path in changes:
+    for path, risk in changes.items():
+        if risk and risk != "identity, privacy or write risk":
+            return "full"
         if path in verify.PROPOSALS["queue"] or path in verify.PROPOSALS["offline"]:
             continue
         profile = verify.profile_for([path])
         if profile == "docs":
             continue
-        if profile in verify.FRONTENDS or path == "packages/ui/action.module.css":
+        if (profile in verify.FRONTENDS or path == "packages/ui/action.module.css"
+                or BUSINESS.fullmatch(path) or path in CASES["node"]):
             selected = "static"
         else:
             return "full"

@@ -101,6 +101,8 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 
 ## 工程效率专项
 
+[单票交付 #257](https://github.com/lovelybowen/DarwinDex/issues/257) 对应故事 55 和 #42 第 5 节。按 [ADR 0019](../adr/0019-parallel-review.md) 核对本地分级、待审阻塞、用例删减与实际交付耗时。
+
 [专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 对应 #42 第 5 节。核对 [UAT-01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) 的工程证据和完整回归清单。各任务记录运行编号、基准、评审提交与实测结果，业务与生产验收仍由原任务承接。
 
 - CI 验证：[耗时统计 #201](https://github.com/lovelybowen/DarwinDex/issues/201)、[单端范围 #202](https://github.com/lovelybowen/DarwinDex/issues/202)、[并行证据 #203](https://github.com/lovelybowen/DarwinDex/issues/203)、[Node 分片 #204](https://github.com/lovelybowen/DarwinDex/issues/204)、[浏览器准备 #205](https://github.com/lovelybowen/DarwinDex/issues/205)。
@@ -128,6 +130,8 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 <a id="architecture"></a>
 
 ## 架构优化专项
+
+阶段号保留原始追溯。按 [ADR 0019](../adr/0019-parallel-review.md) 提前 AR21，随后 AR15 与 AR22 可并行。AR08 等 AR22，AR23 汇总 AR13、AR14、AR20 和 AR22。
 
 [专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161) 关联 #42 第 5 节。[代码架构](codebase-architecture.md)规定迁移与检查方法。下表列出已交付行为的回归范围，编号链接到本页同号故事和 UAT。规范与工具任务用这些场景核对规则和测试覆盖。产品功能、生产和真机验收仍由原任务负责。进度与直接依赖以 GitHub 为准。
 

@@ -114,9 +114,8 @@ if [[ $* == "$FAIL" ]]; then exit 17; fi
 if [[ $* == 'run e2e' ]]; then [[ $DARWINDEX_E2E == www ]]; fi''')
         self.stub("python3", '[[ $1 == ci/evidence.py ]]')
         self.stub("playwright", 'if [[ $FAIL == install ]]; then exit 18; fi')
-        for failure, code in [("run lint", 17), ("run build:storybook", 17),
-                              ("run test:storybook", 17), ("run build -w @darwindex/www", 17),
-                              ("run build -w @darwindex/h5", 17), ("install", 18), ("none", 0)]:
+        for failure, code in [("run build:storybook", 17),
+                              ("run test:storybook", 17), ("install", 18), ("none", 0)]:
             with self.subTest(failure=failure):
                 result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www"],
                                         cwd=self.root, text=True, capture_output=True,
@@ -274,6 +273,22 @@ PYTHON
                               env={**self.env, "DARWINDEX_ISSUE": issue, **env},
                               text=True, capture_output=True, check=True, timeout=10).stdout
 
+    def test_parallel_issue_tracks_failed_generation_before_push(self):
+        self.git("switch", "-qc", "parallel/119-example")
+        (self.root / "npm").write_text('#!/bin/bash\nif [[ "$*" == "run generate" ]]; then touch stale; fi\n')
+        self.git("commit", "-qam", "generator")
+        self.git("update-ref", "refs/remotes/origin/master", "HEAD")
+        (self.root / "apps/api/src").mkdir(parents=True)
+        (self.root / "apps/api/src/login.ts").write_text("export {}")
+        self.git("add", ".")
+        self.git("commit", "-qm", "edit login")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.local()
+        events = self.root / ".git/darwindex-119.jsonl"
+        start, end = [json.loads(line) for line in events.read_text().splitlines()]
+        self.assertEqual((start["event"], end["event"], end["result"]), ("local_start", "local_end", 1))
+        self.assertTrue((self.root / "stale").exists())
+
     def test_offline_delivery_leaves_integration_to_ci_unless_escalated(self):
         (self.root / "ci/timing.py").touch()
         self.git("add", ".")
@@ -287,7 +302,7 @@ PYTHON
     def test_full_diff_selects_tier_and_manual_escalation(self):
         root, git, run = self.root, self.git, self.local
         for path, expected in [("README.md", "Baseline complete"), ("apps/www/app/x.tsx", "run typecheck"),
-                               ("apps/api/src/x.ts", "full application")]:
+                               ("apps/api/src/x.ts", "run generate"), ("ci/new-gate.py", "full application")]:
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.touch()

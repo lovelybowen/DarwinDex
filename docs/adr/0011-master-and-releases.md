@@ -1,5 +1,7 @@
 # 单主干开发，官网与业务应用分开发布
 
+[ADR 0019](0019-parallel-review.md) 更新普通单 PR 的验证和评审时机、测试取舍与迁移顺序。
+
 **后续决定**　[ADR 0017](0017-small-pull-requests.md) 在 CI-06 #210 验收通过后调整同一 Issue 的 PR 数量及分支选择。
 
 **补充**　[ADR 0015](0015-nightly-verification.md) 细化推送前本地验证范围、主干夜间检查和发布前置条件。

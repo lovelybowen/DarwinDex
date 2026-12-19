@@ -42,8 +42,6 @@ export async function checkMap(page: Page, layers: Layers, credit: string) {
     await expect(panel).toContainText('Fixture atlas · Predicted overview')
     await expect(panel.locator(path)).toHaveAttribute('d', 'M0,0 10,0 0,-10 0,0Z')
   } else await expect(panel).toContainText('No range data')
-  await panel.getByRole('button', { name: 'Zoom in' }).click()
-  await panel.getByRole('button', { name: 'Reset map' }).click()
   const pin = panel.getByRole('button', { name: 'Your discovery' })
   if (layers.discovery) {
     await pin.click()

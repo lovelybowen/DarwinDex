@@ -1,5 +1,7 @@
 # 按业务组织代码，按实际使用范围复用
 
+[ADR 0019](0019-parallel-review.md) 更新普通单 PR 的验证和评审时机、测试取舍与迁移顺序。
+
 **2026-12-17 · 已确认**　[架构专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161) 补充 [ADR 0005](0005-application-boundaries-and-recovery.md) 的应用内分工，落实 [ADR 0004](0004-monorepo-catalog.md) 中共享设计与控件的目录建议。保留四个部署项目和每个环境一套数据库。
 
 ## 背景与决定

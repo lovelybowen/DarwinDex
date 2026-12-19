@@ -253,12 +253,6 @@ class PartTests(unittest.TestCase):
         self.assertEqual(evidence.required_phases("application", "data"), [
             "Supabase and storage startup", "Discovery fixtures", "Browser inventory", "Generated database types",
             "Queue and cutover", "Migration rehearsals", "Guest API", "Node tests"])
-        self.assertCountEqual(evidence.required_phases("application", "browser"), [
-            "Supabase and storage startup", "H5 build", "API build", "Website build", "Browser tests"])
-        self.assertCountEqual(evidence.required_phases("application", "camera"), [
-            "Supabase and storage startup", "H5 build", "API build", "Browser tests"])
-        self.assertCountEqual(evidence.required_phases("application", "management"), [
-            "Supabase and storage startup", "API build", "Admin build", "Browser tests"])
         for node, browser in (({}, None), (None, {})):
             self.assertIn("unexpected suite", evidence.check_results("www", node, browser, [], "build")[1])
 

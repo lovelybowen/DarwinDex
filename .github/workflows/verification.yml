@@ -22,12 +22,6 @@ env:
 
 jobs:
   baseline:
-    if: &run_checks >-
-      github.event.action != 'ready_for_review' ||
-      vars.DARWINDEX_DRAFT_TRIAL_PR != format('{0}@{1}', github.event.number, github.event.pull_request.base.sha) ||
-      github.event.pull_request.head.repo.full_name != github.repository ||
-      github.event.pull_request.stack != null ||
-      !contains(github.event.pull_request.body, '<!-- darwindex-ready-proof -->')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -50,21 +44,6 @@ jobs:
           git archive "$BASE_SHA" ci | tar -x -C "$RUNNER_TEMP/trunk"
           rules="$RUNNER_TEMP/trunk/ci"
           python3 "$rules/stack_target.py" --ancestry
-
-          # f3980a2 predates plan receipts. Allow only the reviewed upgrade after the old full gate.
-          if [[ $(git rev-parse "$BASE_SHA:ci/verify.py") == efcb3eab17069d6003f20ea1a311b52869deea13 ]]; then
-            old=$(git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" | python3 "$rules/verify.py" scope)
-            test "$old" = '["application"]'
-            for script in verify inventory evidence; do
-              git show "$GITHUB_SHA:ci/$script.py" > "$rules/$script.py"
-            done
-            (cd "$rules" && sha256sum --check <<'SUMS'
-          0325a41c76b472ed3084ddd18ea94c25bbb7b5c303eb7ea65d834777a342ad36  verify.py
-          b449de426251bb2ca2e52bda3078ec2ae6f215cdfc6ec607d5a32b58023e14ae  inventory.py
-          a154b37eef1547bb66a260f4291b43d9b9facfd8edad91a5e950d2e214d84ef5  evidence.py
-          SUMS
-            )
-          fi
       - name: Select checks from the complete PR diff
         id: plan
         shell: bash
@@ -122,7 +101,6 @@ jobs:
       profile: application
 
   dependencies:
-    if: *run_checks
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -137,10 +115,6 @@ jobs:
 
   verification:
     if: always()
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
     needs: [baseline, build, data, node, browser, camera, management, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -150,18 +124,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - *rules
-      - name: Recheck the original draft verification
-        id: previous
-        if: needs.baseline.result == 'skipped' && needs.dependencies.result == 'skipped'
-        env:
-          DARWINDEX_DRAFT_TRIAL_PR: ${{ vars.DARWINDEX_DRAFT_TRIAL_PR }}
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          prior=$(python3 "$RUNNER_TEMP/trunk/ci/ready_evidence.py")
-          echo "Confirmed [draft verification]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$prior) for $HEAD_SHA." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verified ${{ env.BASE_SHA }} ${{ env.HEAD_SHA }} ${{ github.sha }}
-        if: steps.previous.outcome != 'success'
         shell: bash
         env:
           RESULTS: ${{ toJSON(needs) }}

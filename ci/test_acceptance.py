@@ -80,6 +80,20 @@ class AcceptanceTests(unittest.TestCase):
             ac.preflight(PR)
         self.assertFalse(self.calls)
 
+    def test_parallel_branch_blocks_unreviewed_heads_without_requesting_closure(self):
+        pr = dict(PR, merged=False, head=dict(PR["head"], ref="parallel/119-login"))
+        for body in (None, "waiting", BODY.replace(SHA, "b" * 40), f"<!-- darwindex-part #119 {SHA} -->"):
+            with self.subTest(body=body), self.assertRaises(RuntimeError):
+                ac.preflight(dict(pr, body=body))
+        with self.assertRaises(RuntimeError):
+            ac.preflight(dict(pr, head=dict(pr["head"], ref="parallel/118-other")))
+        ac.preflight(pr, changes={"body": {"from": "waiting"}})
+        ac.preflight(dict(pr, body=f"<!-- darwindex-reviewed #119 {SHA} -->\n暂缓关单"))
+        for change in (dict(head=dict(pr["head"], sha="d" * 40)), dict(title="改投 (#118)")):
+            with self.assertRaises(RuntimeError):
+                ac.preflight(dict(pr, body=f"<!-- darwindex-reviewed #119 {SHA} -->", **change))
+        self.assertFalse(self.calls)
+
     def test_native_closing_directives_cannot_bypass_acceptance(self):
         for directive in ("Closes #94", "FIXED: lovelybowen/DarwinDex#94",
                           "resolves https://github.com/lovelybowen/DarwinDex/issues/119"):

@@ -21,15 +21,26 @@ class LocalScopeTests(unittest.TestCase):
     def test_gate_and_unknown_changes_keep_full_protection(self):
         for path in ("ci/verify.py", "ci/test-cases.json", "ci/evidence.py", "ci/local_scope.py",
                      ".github/workflows/verification.yml", ".agents/skills/issue-queue/run.sh",
-                     "packages/ui/package.json", "apps/api/src/index.ts", "tests/fixtures.ts",
-                     "supabase/migrations/a.sql", "DESIGN.md", "docs/package-lock.json"):
+                     "packages/ui/package.json", "apps/api/src/build.config.ts", "tests/fixtures.ts", "tests/bucket.ts",
+                     "supabase/migrations/a.sql", "supabase/config.toml", "DESIGN.md", "docs/package-lock.json"):
             with self.subTest(path=path):
                 self.assertEqual(tier({"ci/timing.py": None, path: None}), "full")
         self.assertEqual(tier({}), "full")
 
-    def test_risk_and_irregular_files_override_otherwise_eligible_paths(self):
-        for path, mode in [("apps/h5/app/page.tsx", "100644"), ("apps/admin/app/page.tsx", "100644"),
-                           ("apps/h5/app/dex-reader.tsx", "100644"), ("docs/x.md", "120000"),
+    def test_business_risk_requires_remote_full_and_local_static(self):
+        for path in ["apps/api/src/login.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
+                     "apps/h5/app/dex-reader.tsx", "packages/contracts/player.json",
+                     "tests/scans.test.ts", "apps/api/src/database.types.ts", "supabase/migrations/20261217006800_growth_summary.sql"]:
+            with self.subTest(path=path):
+                raw = f":100644 100644 {'a'*40} {'b'*40} M\0{path}\0"
+                changes = verify.change_set(raw.encode())
+                self.assertEqual(verify.selection(changes, False)["required"], "application")
+                self.assertEqual(tier(changes), "static")
+                self.assertEqual(tier({**changes, "ci/verify.py": None}), "full")
+                self.assertEqual(tier({path: "unmapped risk"}), "full")
+
+    def test_irregular_files_override_otherwise_eligible_paths(self):
+        for path, mode in [("apps/h5/app/page.tsx", "120000"), ("apps/api/src/login.ts", "000000"), ("docs/x.md", "120000"),
                            ("docs/x.md", "000000"), ("docs/settings.py", "100644")]:
             with self.subTest(path=path):
                 status = "D" if mode == "000000" else "M"

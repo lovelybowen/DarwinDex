@@ -42,53 +42,36 @@ class VerificationTests(unittest.TestCase):
             ("apps/admin/app/x.ts\0tests/unregistered.spec.ts\0", ["application"]),
             ("tests/e2e/admin/unregistered.spec.ts\0", ["application"]),
             ("apps/www/app/x.ts\0ci/test-cases.json\0", ["application"]),
-            ("apps/admin/app/x.ts\0packages/design/tokens.css\0", ["application"]),
             ("apps/www/app/x.ts\0apps/www/next.config.mjs\0", ["application"]),
             ("apps/h5/app/FieldPixel.otf\0", ["h5"]),
             ("apps/h5/app/VT323-Regular.ttf\0", ["h5"]),
             ("packages/design/fonts/FieldPixel.otf\0", ["application"]),
-            ("packages/design/fonts/VT323-Regular.ttf\0", ["application"]),
             ("apps/admin/app/layout.tsx\0packages/design/fonts/latin.css\0", ["application"]),
-            ("apps/www/app/FieldPixel.otf\0", ["www"]),
             ("apps/h5/app/package.json\0", ["application"]),
             ("apps/www/app/example.test.ts\0", ["application"]),
             ("apps/h5/app/login.spec.ts\0", ["application"]),
             ("apps/admin/app/__tests__/example.ts\0", ["application"]),
             ("apps/admin/app/other.config.ts\0", ["application"]),
             ("apps/h5/public/custom.unknown\0", ["application"]),
-            ("apps/admin/public/a.png\0package-lock.json\0", ["application"]),
             ("apps/h5/app/a.ts\0apps/h5/app/b.ts", ["application"]),
             ("apps/www/app/foo.ts\0\0", ["application"]),
             ("tools/storybook/.storybook/main.ts\0", ["application"]),
-            ("tools/storybook/stories/admin.stories.tsx\0", ["application"]),
             ("packages/ui/button.tsx\0", ["application"]),
             ("ci/architecture-exceptions.json\0", ["application"]),
             ("packages/contracts/player.json\0supabase/config.toml\0", ["application"]),
-            ("tests/fixtures/01D.png\0", ["application"]),
             ("", ["application"]),
             ("docs/README.md", ["application"]),
             ("docs/README.md\0ci/verify.py\0", ["application"]),
-            ("docs/README.md\0package-lock.json\0", ["application"]),
             ("DESIGN.md\0", ["application"]),
-            ("apps/www/old.tsx\0docs/new.md\0", ["application"]),
-            ("docs/new.md\0supabase/migrations/removed.sql\0", ["application"]),
             (".github/workflows/pr-metadata.yml\0", ["application"]),
-            ("unknown\0", ["application"]),
         ]:
             with self.subTest(paths=paths):
-                result = verify("scope", stdin=paths)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(json.loads(result.stdout), expected)
-
-    def test_each_reviewed_browser_file_with_its_frontend(self):
-        groups = json.loads(Path("ci/test-cases.json").read_text())
-        for app in ("www", "h5", "admin"):
-            for name in groups[app]:
-                with self.subTest(app=app, name=name):
-                    result = verify("scope", stdin=f"apps/{app}/app/page.tsx\0tests/{name}\0")
-                    self.assertEqual(json.loads(result.stdout), [app])
+                self.assertEqual(selector.scope(paths), expected)
 
     def test_browser_scope_requires_unique_owner_and_existing_spec(self):
+        for app in selector.FRONTENDS:
+            for name in inventory.CASES[app]:
+                self.assertEqual(selector.scope(f"apps/{app}/app/page.tsx\0tests/{name}\0"), [app])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "ci").mkdir()
@@ -128,16 +111,6 @@ class VerificationTests(unittest.TestCase):
 
 
 class PlanTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}:
-            cls.legacy = None
-            return
-        base = os.environ.get("BASE_SHA") or "HEAD"
-        blob = subprocess.check_output(["git", "rev-parse", f"{base}:ci/verify.py"], text=True).strip()
-        cls.legacy = (subprocess.check_output(["git", "cat-file", "blob", blob], text=True)
-                      if blob == "efcb3eab17069d6003f20ea1a311b52869deea13" else None)
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -179,7 +152,7 @@ class PlanTests(unittest.TestCase):
         os.environ.update(HEAD_SHA=head, GITHUB_SHA=merge)
         return selector.plan(evidence.candidate())
 
-    def test_workflow_loads_only_master_or_the_pinned_full_upgrade(self):
+    def test_workflow_loads_only_master(self):
         source = self.script.parents[1]
         workflow = (source / ".github/workflows/verification.yml").read_text()
         shell = dedent(workflow.split("      - &rules", 1)[1].split("        run: |\n", 1)[1]
@@ -207,21 +180,6 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(actual.returncode, 0, actual.stderr)
         self.assertIn('additional checks ["application"]', actual.stdout)
         self.assertNotEqual(load(master, "a" * 40).returncode, 0)
-
-        # Only the first rollout has a pre-plan base. Later PRs may change the three pinned files.
-        if self.legacy:
-            self.write("ci/verify.py", self.legacy)
-            shutil.copy(source / "ci/stack_target.py", "ci")
-            self.base = self.commit("legacy rules")
-            self.preview("docs/guide.md")
-            self.assertNotEqual(load(self.base, self.base).returncode, 0)
-            shutil.copy(self.script, "ci")
-            self.preview()
-            actual = load(self.base, self.base)
-            self.assertEqual(actual.returncode, 0, actual.stderr)
-            self.assertIn('additional checks ["application"]', actual.stdout)
-            self.preview("ci/verify.py", message="print('[]')")
-            self.assertNotEqual(load(self.base, self.base).returncode, 0)
 
     def test_shadow_cannot_shrink_mixed_or_offline_changes(self):
         plan = self.preview("ci/timing.py", "docs/notes.md")

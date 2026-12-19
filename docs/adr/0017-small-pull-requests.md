@@ -1,5 +1,7 @@
 # 按可验证的变更拆分 PR，只在同一 Issue 内按代码依赖堆叠
 
+[ADR 0019](0019-parallel-review.md) 更新普通单 PR 的验证和评审时机、测试取舍与迁移顺序。
+
 **2026-12-18 · 正式启用**　[工程效率专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 的 [#206](https://github.com/lovelybowen/DarwinDex/issues/206) 记录本决定。[CI-06 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 合入后新领取的任务立即采用下述规则及[验证指南](../engineering/pr-verification.md)。在途任务可按原规则完成。
 
 ## 如何选择分支
