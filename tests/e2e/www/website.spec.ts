@@ -189,6 +189,12 @@ test('www and H5 share only the language choice, replacing an older app-only val
     const [doc] = await Promise.all([context.waitForEvent('page'), trigger.click()])
     await expect(doc.locator('h1')).toHaveText(link)
     expect(await doc.evaluate(() => [document.referrer, window.opener])).toEqual(['', null])
+    await doc.setViewportSize({ width: 1201, height: 850 })
+    await doc.addStyleTag({ content: 'html { font-size: 125% }' })
+    await doc.evaluate(() => document.fonts.ready)
+    const tabs = await doc.locator('nav').first().boundingBox()
+    const back = await doc.locator('header button').first().boundingBox()
+    expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(back!.x)
     await doc.locator('nav a[href="/terms"]').click()
     await Promise.all([
       doc.waitForEvent('close'),

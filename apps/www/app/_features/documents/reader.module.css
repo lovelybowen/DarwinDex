@@ -55,6 +55,7 @@
   gap: var(--gap);
 }
 .top {
+  container-type: inline-size;
   height: 100%;
 }
 .top img {
@@ -360,13 +361,15 @@
 .reader dialog button:focus-visible {
   outline-offset: -3px;
 }
-@media (max-width: 1200px) {
+@container (max-width: 48em) {
   .back span:first-child {
     display: none;
   }
   .back span + span {
     display: inline;
   }
+}
+@media (max-width: 1200px) {
   .tabs a {
     font-size: 1.25rem;
   }
