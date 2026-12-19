@@ -38,6 +38,15 @@ for (const [title, first, levelUp, progress] of [
         } satisfies components['schemas']['CardDecision'],
       })
     })
+    if (!levelUp) {
+      await page.evaluate(() => {
+        const camera = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+        navigator.mediaDevices.getUserMedia = async (constraints) => {
+          await new Promise((resolve) => window.addEventListener('open-camera', resolve, { once: true }))
+          return camera(constraints)
+        }
+      })
+    }
     await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
     const notice = page.getByText('Saved to Dex · Domestic Cat ×2 +10 XP')
     if (levelUp) {
@@ -48,6 +57,10 @@ for (const [title, first, levelUp, progress] of [
       await expect(page.getByText('2/36')).toBeVisible()
       await page.getByRole('button', { name: 'CONTINUE' }).click()
     } else {
+      await expect(notice).toBeVisible()
+      await expect(page.locator('video')).toBeHidden()
+      await page.evaluate(() => window.dispatchEvent(new Event('open-camera')))
+      await expect(page.locator('video')).toBeVisible()
       await expect(notice).toBeVisible()
       await page.clock.fastForward(4100)
       await expect(notice).toHaveCount(0)
@@ -205,12 +218,98 @@ test(
     expect(offset).toBeGreaterThan(0)
     await card.click()
     await expect(modal.locator('canvas')).toBeVisible()
+    await zoom.click()
+    const canvas = modal.locator('canvas')
+    await reset.evaluate((el) => el.parentElement!.scrollTo(90, 160))
+    const region = await canvas.boundingBox()
+    expect(region!.x).toBeLessThan(0)
+    expect(region!.y).toBeLessThan(0)
     await page.clock.fastForward(56000)
     await expect(modal.getByText(/AUTO-SAVE|Checking collection/)).toHaveCount(0)
     await expect(modal.locator('canvas')).toBeVisible()
+    await expect(reset).toBeVisible()
+    expect(await canvas.boundingBox()).toEqual(region)
+    await expect(modal.getByRole('button', { name: /SHARE|SAVE IMAGE/ })).toHaveCount(0)
     await modal.getByText('BACK TO CARD').click()
     await expect(page.getByRole('button', { name: 'SHARE' })).toBeEnabled()
     expect(await reader.evaluate((el) => el.scrollTop)).toBe(offset)
     expect(writes).toEqual([])
   },
 )
+
+for (const [reader, entry] of [
+  ['illustration', /PIXEL ART/],
+  ['original', /View original photo/],
+  ['guide', /Ask Dr. Lin/],
+] as const) {
+  test('automatic collection preserves the open ' + reader, mock, async ({ page }) => {
+    const { id, cardId, writes, commit } = await pendingCard(page)
+    const result = {
+      id: cardId,
+      original: false,
+      status: 'collected',
+      currentCopies: 2,
+      receipt: { copies: 1, method: 'automatic', firstXp: 50, levelUp: true },
+    }
+    let checks = 0
+    await page.route('**/v1/player/cards/' + cardId + '?*', (route) => {
+      checks++
+      if (reader === 'guide' && checks === 1)
+        return route.fulfill({ json: { ...result, status: 'pending' } })
+      if (reader === 'guide' && checks === 2)
+        return route.fulfill({ json: { ...result, id } })
+      commit()
+      return route.fulfill({ json: result })
+    })
+    const opener = page.getByRole('button', { name: entry })
+    await opener.click()
+    const modal = page.getByRole('dialog')
+    const guide = reader === 'guide'
+    const content = guide ? modal.getByRole('button', { name: 'White bib' }) : modal.locator('img')
+    if (guide) await modal.getByText('Show all').click()
+    await expect(content).toBeVisible()
+    const source = guide ? null : await content.getAttribute('src')
+    if (reader === 'original') {
+      await page.route('**/observations/' + id + '/photo?*', (route) =>
+        route.fulfill({ status: 404, json: { code: 'not_found' } }),
+      )
+      await page.route('**/cards/' + cardId + '/original?verify=1', (route) =>
+        route.fulfill({ status: 204 }),
+      )
+    }
+    const readerPane = page.locator('main > div').first()
+    const offset = await readerPane.evaluate((el) => el.scrollTop)
+    await page.clock.fastForward(56000)
+    const share = page.getByRole('button', { name: 'SHARE' })
+    await expect.poll(() => checks).toBe(1)
+    if (!guide) {
+      await expect(page.locator('header').first()).toHaveText('MY CARD')
+      await expect(content).toHaveAttribute('src', source!)
+    }
+    await expect(content).toBeVisible()
+    await modal.getByRole('button', { name: guide ? 'Close' : 'BACK TO CARD' }).click()
+    await expect(opener).toBeFocused()
+    if (guide) {
+      await expect(page.getByText('Checking collection…')).toBeVisible()
+      await expect(share).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'SAVE TO DEX' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'DISCARD' })).toBeDisabled()
+      await page.clock.fastForward(3500)
+      await expect.poll(() => checks).toBe(2)
+      await expect(share).toHaveCount(0)
+      await page.clock.fastForward(3500)
+    }
+    await expect(share).toBeEnabled()
+    await expect(page.getByText('Collected 2 times')).toBeVisible()
+    await expect(page.getByRole('button', { name: /SAVE TO DEX|DISCARD/ })).toHaveCount(0)
+    expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(offset)
+    await expect(page.getByText(/White bib/)).toBeVisible()
+    await share.click()
+    await expect(modal.getByRole('button', { name: 'SAVE IMAGE' })).toBeVisible()
+    await modal.getByText('Cancel').click()
+    await page.reload()
+    await expect(page.locator('video')).toBeVisible()
+    await expect(page.getByText(/Saved to Dex|LEVEL UP|FIRST DISCOVERY/)).toHaveCount(0)
+    expect(writes).toEqual([])
+  })
+}
