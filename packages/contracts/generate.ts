@@ -74,6 +74,7 @@ import {
   publishRelease,
   readRelease,
   readOperation,
+  readDashboard,
   readBudgets,
   changeBudget,
 } from './admin.js'
@@ -196,6 +197,7 @@ for (const route of [
   publishRelease,
   readRelease,
   readOperation,
+  readDashboard,
   readBudgets,
   changeBudget,
 ])

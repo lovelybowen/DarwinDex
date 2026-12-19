@@ -1284,3 +1284,79 @@ export const readScanIllustration = createRoute({
     200: { description: 'Available scan illustration', content: { 'image/png': binary } },
   },
 })
+
+const count = z.int().nonnegative()
+export const Dashboard = z
+  .strictObject({
+    asOf: z.iso.datetime({ offset: true }),
+    firstDay: z.iso.date(),
+    day: z.iso.date(),
+    registered: count,
+    yesterday: count,
+    activity: z.strictObject({ dau: count, mau: count, returned: count }),
+    processing: z.strictObject({
+      received: count,
+      finished: count,
+      identified: count,
+      generated: count,
+      illustrations: count,
+      illustrated: count,
+      seconds: z.number().nullable(),
+      exceptions: count,
+    }),
+    cohort: z.strictObject({
+      made: count,
+      manual: count,
+      automatic: count,
+      discarded: count,
+      pending: count,
+    }),
+    saves: z.strictObject({
+      total: count,
+      held: count,
+      manual: count,
+      automatic: count,
+      todayManual: count,
+      todayAutomatic: count,
+    }),
+    trend: z.array(
+      z.strictObject({
+        day: z.iso.date(),
+        players: count,
+        scans: count,
+        settled: micros.nullable(),
+        unknown: count,
+        reserved: micros,
+      }),
+    ),
+    top: z
+      .array(
+        z.strictObject({
+          id: z.string(),
+          en: z.string().nullable(),
+          zh: z.string().nullable(),
+          players: count,
+        }),
+      )
+      .max(10),
+    feedback: count,
+    latestFeedback: z.iso.datetime({ offset: true }).nullable(),
+    scan: budget,
+    catalog: budget,
+  })
+  .openapi('Dashboard')
+export const readDashboard = createRoute({
+  method: 'get',
+  path: '/v1/admin/dashboard',
+  security: [{ admin: [] }],
+  request: { query: z.strictObject({ days: z.enum(['7', '30']) }) },
+  responses: {
+    ...errors,
+    401: failure('Session ended', 'unauthorized'),
+    200: {
+      description:
+        'UTC trends and top species through asOf. Processing by receipt, conversion by card creation and saves by collection. Costs in USD micros.',
+      content: json(Dashboard),
+    },
+  },
+})

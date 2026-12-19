@@ -1628,6 +1628,7 @@ export type Database = {
           identity_id: string;
           joined_at: string;
           last_login_at: string | null;
+          last_visit_day: string | null;
           nickname: string;
           time_zone: string;
         };
@@ -1641,6 +1642,7 @@ export type Database = {
           identity_id: string;
           joined_at?: string;
           last_login_at?: string | null;
+          last_visit_day?: string | null;
           nickname: string;
           time_zone: string;
         };
@@ -1653,6 +1655,7 @@ export type Database = {
           identity_id?: string;
           joined_at?: string;
           last_login_at?: string | null;
+          last_visit_day?: string | null;
           nickname?: string;
           time_zone?: string;
         };
@@ -1741,6 +1744,22 @@ export type Database = {
           species_id?: string;
           synonyms?: string[];
           zh?: string;
+        };
+        Relationships: [];
+      };
+      retired_registrations: {
+        Row: {
+          day: string;
+          registrations: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          registrations: number;
+        };
+        Update: {
+          day?: string;
+          registrations?: number;
         };
         Relationships: [];
       };
@@ -2388,6 +2407,10 @@ export type Database = {
         Args: { session_hash: string; target: string };
         Returns: string;
       };
+      admin_dashboard: {
+        Args: { days: number; session_hash: string };
+        Returns: Json;
+      };
       admin_feedback: {
         Args: {
           end_at: string;
@@ -2621,6 +2644,10 @@ export type Database = {
         Args: { category: string; day_key: string };
         Returns: Json;
       };
+      dashboard_report: {
+        Args: { cutoff: string; days: number };
+        Returns: Json;
+      };
       decide_player_deletion: {
         Args: {
           owner_id: string;
@@ -2722,6 +2749,7 @@ export type Database = {
         Returns: Json;
       };
       next_collection_check: { Args: { owner_id: string }; Returns: string };
+      open_player_session: { Args: { session_hash: string }; Returns: Json };
       peek_player_session: { Args: { session_hash: string }; Returns: Json };
       pending_decision: {
         Args: {

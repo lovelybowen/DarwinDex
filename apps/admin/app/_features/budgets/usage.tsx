@@ -1,4 +1,4 @@
-import { money, type Summary, type Daily, type Translate } from './model'
+import { money, unitCost, type Summary, type Daily, type Translate } from './model'
 import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
 
@@ -161,7 +161,7 @@ export function Usage({
               ].map((label, i) => (
                 <div key={label}>
                   {label}
-                  <b>{costs[i] ? '$' + (b.settled / 1e6 / costs[i]!).toFixed(3) : '—'}</b>
+                  <b>{unitCost(b, costs[i]!, t)}</b>
                 </div>
               ))}
             </div>

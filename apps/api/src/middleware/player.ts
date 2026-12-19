@@ -16,10 +16,17 @@ export function playerDigest(value: string) {
     .digest('hex')
 }
 
-export async function playerSession(db: DatabaseClient, hash: string, policy: SessionPolicy) {
-  const { data } = await db
-    .rpc(policy === 'verify' ? 'peek_player_session' : 'read_player_session', { session_hash: hash })
-    .throwOnError()
+export async function playerSession(
+  db: DatabaseClient,
+  hash: string,
+  policy: SessionPolicy | 'foreground',
+) {
+  const procedure = {
+    verify: 'peek_player_session',
+    renew: 'read_player_session',
+    foreground: 'open_player_session',
+  } as const
+  const { data } = await db.rpc(procedure[policy], { session_hash: hash }).throwOnError()
   return data ? Session.parse(data) : null
 }
 

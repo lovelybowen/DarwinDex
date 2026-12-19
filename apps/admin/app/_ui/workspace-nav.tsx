@@ -6,7 +6,7 @@ export type WorkspaceProps = {
   email?: string
   back: () => void
   logout: () => void
-  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players') => void
+  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players' | 'settings') => void
   recheck: () => void
   retry?: () => void
 }
@@ -16,10 +16,12 @@ export function WorkspaceNav({
   email,
   navigate,
   reset,
+  dashboard,
   users,
   scans,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & {
   reset: () => void
+  dashboard?: boolean
   users?: boolean
   scans?: boolean
 }) {
@@ -27,13 +29,17 @@ export function WorkspaceNav({
     <aside>
       <div className="brand" role="img" aria-label="DarwinDex" />
       <h3>{t('Workspace', '管理区')}</h3>
-      <button className={ui.inactive} onClick={back}>
+      <button
+        className={dashboard ? undefined : ui.inactive}
+        aria-current={dashboard ? 'page' : undefined}
+        onClick={back}
+      >
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H7V7H2ZM10 2H15V7H10ZM2 10H7V15H2ZM10 10H15V15H10Z" />
         </svg>
-        {t('Admin workspace', '管理首页')}
+        {dashboard ? t('Dashboard', '运营概览') : t('Admin workspace', '管理首页')}
       </button>
-      {(users || scans) && (
+      {(users || scans || dashboard) && (
         <button
           aria-current={users ? 'page' : undefined}
           className={users ? undefined : ui.inactive}
@@ -45,7 +51,7 @@ export function WorkspaceNav({
           {t('Users', '用户')}
         </button>
       )}
-      {(users || scans) && (
+      {(users || scans || dashboard) && (
         <button
           aria-current={scans ? 'page' : undefined}
           className={scans ? undefined : ui.inactive}
@@ -64,9 +70,9 @@ export function WorkspaceNav({
         {t('Species', '物种')}
       </button>
       <button
-        aria-current={users || scans ? undefined : 'page'}
-        className={users || scans ? ui.inactive : undefined}
-        onClick={() => (users || scans ? navigate('feedback') : reset())}
+        aria-current={users || scans || dashboard ? undefined : 'page'}
+        className={users || scans || dashboard ? ui.inactive : undefined}
+        onClick={() => (users || scans || dashboard ? navigate('feedback') : reset())}
       >
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H16V13H6L2 17ZM5 6H13M5 9H10" />
@@ -80,6 +86,14 @@ export function WorkspaceNav({
         </svg>
         {t('Usage & Budget', '用量与预算')}
       </button>
+      {dashboard && (
+        <button className={ui.inactive} onClick={() => navigate('settings')}>
+          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
+            <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
+          </svg>
+          {t('Settings', '设置')}
+        </button>
+      )}
       <footer>
         {email}
         <small>{t('Administrator', '管理员')}</small>

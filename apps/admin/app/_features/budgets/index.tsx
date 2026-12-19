@@ -16,7 +16,9 @@ export function Budgets({
   logout,
   recheck,
   retry,
+  settingsOpen,
 }: {
+  settingsOpen?: boolean
   t: Translate
   lang: string
   language: React.ReactNode
@@ -26,7 +28,7 @@ export function Budgets({
   recheck: () => void
   retry?: () => void
 }) {
-  const [view, setView] = useState<View>('scan')
+  const [view, setView] = useState<View>(settingsOpen ? 'settings' : 'scan')
   const [summary, setSummary] = useState<Summary>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -36,7 +38,7 @@ export function Budgets({
   const editing = view === 'settings'
   const active = !!email
   useEffect(() => {
-    if (!active || editing) return
+    if (!active || (editing && summary)) return
     let stopped = false
     async function load() {
       try {
@@ -54,7 +56,7 @@ export function Budgets({
       }
     }
     void load()
-    const timer = setInterval(load, 30000)
+    const timer = editing ? undefined : setInterval(load, 30000)
     return () => {
       stopped = true
       clearInterval(timer)
@@ -208,4 +210,4 @@ export function Budgets({
     </main>
   )
 }
-export { money } from './model'
+export { money, unitCost } from './model'
