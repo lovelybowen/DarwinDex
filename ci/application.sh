@@ -84,6 +84,7 @@ export DARWINDEX_BROWSER_REPORT="$workdir/browser.json"
 export DARWINDEX_NODE_REPORT="$workdir/node.jsonl"
 
 contracts() {
+  local comparison
   git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
     packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
   npm run generate
@@ -95,7 +96,16 @@ contracts() {
       spec="packages/contracts/$contract.json"
       echo "Checking $spec against $BASE_SHA"
       git show "$BASE_SHA:$spec" > "$workdir/previous.json"
-      openapi-diff "$workdir/previous.json" "$spec"
+      if cmp -s "$workdir/previous.json" "$spec"; then
+        echo "$spec is byte-identical to the baseline"
+      else
+        comparison=$?
+        if (( comparison != 1 )); then
+          echo "Cannot compare $spec with its baseline" >&2
+          return "$comparison"
+        fi
+        openapi-diff "$workdir/previous.json" "$spec"
+      fi
     done
   fi
 }
