@@ -567,7 +567,10 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CategoryFields"];
+                    "application/json": components["schemas"]["CategoryFields"] & {
+                        /** Format: uuid */
+                        requestId: string;
+                    };
                 };
             };
             responses: {
@@ -614,6 +617,15 @@ export interface paths {
                             /** @enum {string} */
                             code: "forbidden";
                         };
+                    };
+                };
+                /** @description Request already used for different settings */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CategoryResult"];
                     };
                 };
                 /** @description Service unavailable */

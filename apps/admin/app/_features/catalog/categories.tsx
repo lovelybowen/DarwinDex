@@ -76,8 +76,9 @@ export function Categories({
             if (status === 'in_use') {
               setBlocked(item)
               setForm({ ...form, enabled: true })
-            } else if (status === 'stale') setStale(item)
-            else {
+            } else if (status === 'stale') {
+              setStale(item)
+            } else {
               setCreate(undefined)
               choose(item)
             }
@@ -147,13 +148,19 @@ export function Categories({
             </button>
           )}
           {(!create || creating) && message}
-          {stale && !creating && (
+          {stale && (!create || creating) && (
             <div role="alert">
               {t(
                 'Category changed. Reload to review the latest settings.',
                 '分类已更新，请重新加载查看最新设置。',
               )}
-              <button type="button" onClick={() => choose(stale)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreate(undefined)
+                  choose(stale)
+                }}
+              >
                 {t('Reload', '重新加载')}
               </button>
             </div>
@@ -190,7 +197,15 @@ export function Categories({
           disabled={busy}
           onClick={() => {
             clear()
-            setCreate({ en: '', zh: '', icon: 'paw', enabled: true, position: categories.length + 1 })
+            setStale(undefined)
+            setCreate({
+              requestId: crypto.randomUUID(),
+              en: '',
+              zh: '',
+              icon: 'paw',
+              enabled: true,
+              position: categories.length + 1,
+            })
           }}
         >
           {t('New category', '新建分类')}

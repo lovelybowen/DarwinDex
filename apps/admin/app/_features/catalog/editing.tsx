@@ -47,7 +47,7 @@ export function useEditing(t: Translate, recheck: () => void) {
   const [language, setLanguage] = useState<'en' | 'zh'>('en')
   const [more, setMore] = useState(false)
   const [categoryForm, setCategoryForm] = useState<{ selected: Category; fields: Fields }>()
-  const [creation, setCreation] = useState<Fields>()
+  const [creation, setCreation] = useState<Fields & { requestId: string }>()
   const [draft, setDraft] = useState<Revision>()
   const [latest, setLatest] = useState<Revision>()
   const [notice, setNotice] = useState<'saved' | 'error' | 'disabled' | 'invalid'>()
@@ -122,7 +122,7 @@ export function useEditing(t: Translate, recheck: () => void) {
             body: { ...fields, version: selected.version },
             signal,
           })
-        : await api.POST('/v1/admin/categories', { body: fields, signal })
+        : await api.POST('/v1/admin/categories', { body: creation!, signal })
       const result = data ?? (error && 'categories' in error ? error : undefined)
       if (!result) return failed(response.status)
       setCategories(result.categories)

@@ -32,7 +32,8 @@ export function registerEditing(
   })
   app.openapi(createCategory, async (c) => {
     const result = await categories(c, c.req.valid('json'))
-    return result ? c.json(result, 200) : unauthorized(c)
+    if (!result) return unauthorized(c)
+    return result.status === 'ok' ? c.json(result, 200) : c.json(result, 409)
   })
   app.openapi(updateCategory, async (c) => {
     const result = await categories(c, c.req.valid('json'), c.req.valid('param').id)

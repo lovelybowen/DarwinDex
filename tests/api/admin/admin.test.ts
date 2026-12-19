@@ -349,8 +349,12 @@ test('category retirement follows publication and concurrent manual drafts prese
     })
   }
   const settings = { en: 'Coastal', zh: '海岸', position: 11, icon: 'fish', enabled: true }
-  assert.equal((await request('categories', settings, 'player=invalid')).status, 401)
-  const created = await (await request('categories', settings)).json()
+  const creation = { ...settings, requestId: randomUUID() }
+  assert.equal((await request('categories', creation, 'player=invalid')).status, 401)
+  const replies = await Promise.all([request('categories', creation), request('categories', creation)])
+  const created = await replies[0]!.json()
+  assert.equal((await replies[1]!.json()).selected, created.selected)
+  assert.equal((await request('categories', { ...creation, position: 2 })).status, 409)
   const category = created.selected
   assert.ok(category)
   t.after(() => {

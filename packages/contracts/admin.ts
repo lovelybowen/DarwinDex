@@ -189,7 +189,11 @@ export const listCategories = createRoute({ ...categories, method: 'get' })
 export const createCategory = createRoute({
   ...categories,
   method: 'post',
-  request: body(categoryFields),
+  request: body(categoryFields.extend({ requestId: z.uuid() })),
+  responses: {
+    ...categories.responses,
+    409: { description: 'Request already used for different settings', content: json(CategoryResult) },
+  },
 })
 export const updateCategory = createRoute({
   ...categories,

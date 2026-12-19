@@ -1292,7 +1292,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CategoryFields"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CategoryFields"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "requestId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
           }
@@ -1370,6 +1387,16 @@
                     "code"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Request already used for different settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResult"
                 }
               }
             }

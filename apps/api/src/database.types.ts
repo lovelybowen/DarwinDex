@@ -334,6 +334,7 @@ export type Database = {
         Row: {
           category_id: string;
           editor: string;
+          request_id: string | null;
           saved_at: string;
           settings: NonNullable<Json>;
           version: number;
@@ -342,6 +343,7 @@ export type Database = {
         Insert: {
           category_id: string;
           editor: string;
+          request_id?: string | null;
           saved_at?: string;
           settings: NonNullable<Json>;
           version: number;
@@ -349,6 +351,7 @@ export type Database = {
         Update: {
           category_id?: string;
           editor?: string;
+          request_id?: string | null;
           saved_at?: string;
           settings?: NonNullable<Json>;
           version?: number;

@@ -31,6 +31,8 @@ create table public.category_changes (
   category_id text not null,
   version integer not null,
   settings jsonb not null,
+  request_id uuid,
+  unique(editor,request_id),
   editor uuid not null,
   saved_at timestamptz not null default clock_timestamp(),
   primary key(category_id, version)
@@ -60,13 +62,26 @@ declare
   item public.catalog_categories;
   result text := 'ok';
   categories jsonb;
+  actor uuid;
+  receipt public.category_changes;
+  request uuid := (settings->>'requestId')::uuid;
 begin
   if public.read_admin_session(session_hash,true) is null then return null; end if;
   if settings is not null then
+    select grant_id into strict actor from public.admin_sessions where token_hash=session_hash;
     if target is null then
-      insert into public.catalog_categories(en,zh,icon,position,enabled)
-        values(settings->>'en',settings->>'zh',settings->>'icon',(settings->>'position')::int,
-          (settings->>'enabled')::boolean) returning * into item;
+      perform pg_advisory_xact_lock(hashtextextended('category:'||actor||':'||request,0));
+      select * into receipt from public.category_changes where editor=actor and request_id=request;
+      if found then
+        select * into strict item from public.catalog_categories where id=receipt.category_id;
+        if (receipt.settings - 'id' - 'version') <> (settings - 'requestId') then
+          result := 'stale';
+        end if;
+      else
+        insert into public.catalog_categories(en,zh,icon,position,enabled)
+          values(settings->>'en',settings->>'zh',settings->>'icon',(settings->>'position')::int,
+            (settings->>'enabled')::boolean) returning * into item;
+      end if;
     else
       lock table public.published_scan_species in share mode;
       select * into item from public.catalog_categories where id=target for update;
@@ -81,10 +96,9 @@ begin
           where id=target returning * into item;
       end if;
     end if;
-    if result='ok' then
-      insert into public.category_changes
-        (category_id,version,settings,editor) select item.id,item.version,to_jsonb(item),grant_id
-        from public.admin_sessions where token_hash=session_hash;
+    if result='ok' and receipt.category_id is null then
+      insert into public.category_changes(category_id,version,settings,editor,request_id)
+        values(item.id,item.version,to_jsonb(item),actor,request);
     end if;
   end if;
   select jsonb_agg(to_jsonb(c) || jsonb_build_object('species',coalesce((
