@@ -1,4 +1,5 @@
 export { PlayerAuth } from './player-auth'
 export { usePlayerTabs } from './player-session'
 export { playerApi } from './client'
-export { Mail, Policy } from './sign-in-content'
+export { Mail, Policy, Lock, EmailCode } from './sign-in-content'
+export { AuthNotice } from './auth-notice'

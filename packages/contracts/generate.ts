@@ -52,7 +52,15 @@ import {
   readBudgets,
   changeBudget,
 } from './admin.js'
-import { requestCode, verifyCode, getSession, endSession } from './login.js'
+import {
+  requestDeletion,
+  verifyDeletion,
+  decideDeletion,
+  requestCode,
+  verifyCode,
+  getSession,
+  endSession,
+} from './login.js'
 import { writeFile } from 'node:fs/promises'
 import { OpenAPIHono } from '@hono/zod-openapi'
 import openapiTS, { astToString } from 'openapi-typescript'
@@ -77,6 +85,9 @@ for (const route of [
   verifyCode,
   getSession,
   endSession,
+  requestDeletion,
+  verifyDeletion,
+  decideDeletion,
   scanner,
   playerUpload,
   submitScan,

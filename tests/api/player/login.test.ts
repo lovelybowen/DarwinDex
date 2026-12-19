@@ -1,5 +1,5 @@
 import { localSql } from '../../fixtures/services.js'
-import { adminCode, playerCode } from '../../helpers/mail.js'
+import { adminCode, playerCode, deletionCode } from '../../helpers/mail.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
@@ -321,4 +321,51 @@ test('player inactivity slides at 30 days and never extends the 180-day limit', 
     { id, email: id + '@example.test' },
   )
   assert.equal(result, 't\nt\nt\nt')
+})
+
+test('player sign-in, admin sign-in and deletion codes stay separate for the same mailbox', async () => {
+  const { app, send, verify, email, advance } = login()
+  localSql(
+    "insert into public.player_admissions values(:'email');insert into public.admin_grants(email) values(:'email')",
+    { email },
+  )
+  assert.equal((await send()).status, 200)
+  const session = await verify(await playerCode(email))
+  const { player } = await session.json()
+  const cookie = session.headers.get('set-cookie')!.split(';')[0]!
+  const post = (path: string, body: object) =>
+    app.request('/v1/player/account/' + path, {
+      method: 'POST',
+      headers: { cookie, 'x-player-id': player.id, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const origin = process.env.ADMIN_ORIGIN!
+  const admin = (step: string, body: object) =>
+    app.request('/v1/admin/auth/' + step, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, ...body }),
+    })
+  advance(60000)
+  assert.equal((await send()).status, 200)
+  const playerOtp = await playerCode(email)
+  const grant = await (await admin('challenges', { language: 'en' })).json()
+  const adminOtp = await adminCode(email)
+  const { challengeId } = await (await post('deletion-challenges', { language: 'en' })).json()
+  const otp = await deletionCode(email)
+  assert.equal((await verify(otp)).status, 422)
+  const adminLogin = (code: string) => admin('sessions', { challengeId: grant.challengeId, code })
+  assert.equal((await adminLogin(otp)).status, 422)
+  const prove = (code: string) => post('deletion-verifications', { code, challengeId })
+  for (const other of [playerOtp, adminOtp]) assert.equal((await prove(other)).status, 422)
+  const { confirmation } = await (await prove(otp)).json()
+  assert.equal((await prove(otp)).status, 422)
+  const adminSession = await adminLogin(adminOtp)
+  const adminCookie = adminSession.headers.get('set-cookie')!.split(';')[0]!
+  assert.equal((await post('deletions', { confirmation, decision: 'delete' })).status, 204)
+  assert.equal((await verify(playerOtp)).status, 403)
+  assert.equal(
+    (await app.request('/v1/admin/session', { headers: { origin, cookie: adminCookie } })).status,
+    200,
+  )
 })

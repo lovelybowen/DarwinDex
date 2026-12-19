@@ -235,3 +235,44 @@ export function Lock({ disabled = false }: { disabled?: boolean }) {
     </svg>
   )
 }
+
+export function EmailCode({
+  english,
+  disabled,
+  code,
+  change,
+}: {
+  english: boolean
+  disabled: boolean
+  code: string
+  change: (value: string) => void
+}) {
+  return (
+    <>
+      {' '}
+      <label className={s.label} htmlFor="code">
+        {english ? 'Email code' : '六位验证码'}
+      </label>
+      <div className={s.digits}>
+        <input
+          id="code"
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          required
+          value={code}
+          disabled={disabled}
+          onChange={(e) => {
+            change(e.target.value.replace(/\D/g, ''))
+          }}
+        />
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} aria-hidden>
+            {code[i]}
+          </span>
+        ))}
+      </div>
+    </>
+  )
+}

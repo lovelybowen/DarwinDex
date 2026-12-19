@@ -5,7 +5,10 @@ export function playerCode(email: string, language = 'en') {
 }
 
 export function adminCode(email: string, language = 'en') {
-  return mailCode(email, language === 'en' ? 'DarwinDex admin sign-in code' : 'DarwinDex 管理员登录验证码')
+  return mailCode(
+    email,
+    language === 'en' ? 'DarwinDex admin sign-in code' : 'DarwinDex 管理员登录验证码',
+  )
 }
 
 async function mailCode(email: string, subject: string) {
@@ -20,4 +23,11 @@ async function mailCode(email: string, subject: string) {
   const code = latest.Snippet.match(/\b\d{6}\b/)?.[0]
   assert.ok(code)
   return code as string
+}
+
+export function deletionCode(email: string, language = 'en') {
+  return mailCode(
+    email,
+    language === 'en' ? 'DarwinDex account deletion code' : 'DarwinDex 注销玩家账号验证码',
+  )
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
-import { app, player, readyCard } from '../../fixtures/player.js'
+import { app, player, readyCard, deletionReview } from '../../fixtures/player.js'
 import { localSql, sample } from '../../fixtures/services.js'
 import { FeedbackPage } from '../../../packages/contracts/admin.js'
 import { tickWithoutModels } from '../../helpers/player.js'
@@ -101,7 +101,15 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   assert.equal((await read(remaining)).status, 401)
   grant()
   assert.equal((await read(remaining)).status, 200)
-  localSql("update public.players set deleted_at=now() where id=:'owner'", { owner: p.id })
+  const decision = await deletionReview(p)
+  assert.equal((await p.request('account/deletions', decision)).status, 204)
+  assert.equal((await p.request('session')).status, 401)
+  assert.equal(
+    localSql("select retain_admin_identity from public.player_deletions where player_id=:'id'", {
+      id: p.id,
+    }),
+    't',
+  )
   assert.equal((await list()).total, 0)
   assert.equal((await read(remaining)).status, 404)
   localSql("delete from public.admin_grants where email=:'email'", { email })

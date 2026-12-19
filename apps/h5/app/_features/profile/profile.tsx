@@ -1,3 +1,4 @@
+import { AccountDeletion, useDeletionCode, type DeletionChallenge } from './account-deletion'
 import { useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { useFeedback } from '../feedback'
@@ -21,6 +22,10 @@ type Props = {
   signIn: () => void
   busy: boolean
   logout: () => void
+  deleted: () => void
+  challenge?: DeletionChallenge
+  setChallenge: (value?: DeletionChallenge) => void
+  sessionTag?: string
   changeLanguage: () => void
   notice: ReactNode
 }
@@ -32,8 +37,12 @@ export function Profile({
   dex,
   collected,
   signIn,
-  busy,
+  busy: pending,
   logout,
+  deleted,
+  challenge,
+  setChallenge,
+  sessionTag,
   changeLanguage,
   notice,
 }: Props) {
@@ -42,9 +51,11 @@ export function Profile({
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { data, failed, reload } = useGrowth(player.id, signIn)
   const [history, setHistory] = useState(false)
-  const [account, setAccount] = useState(false)
+  const [account, setAccount] = useState(!!challenge)
   const [editing, edit] = useState<'name' | 'avatar' | 'rare'>()
   const identity = { playerId: player.id, signIn }
+  const delivery = useDeletionCode(identity, english, sessionTag, setChallenge)
+  const busy = pending || delivery.sending
   const info = useProfile(identity)
   const profile = info.data
   const editor = {
@@ -58,6 +69,18 @@ export function Profile({
   }
   const nameEditor = editing === 'name' && profile ? <Nickname {...editor} profile={profile} /> : null
   const avatar = profile && <Avatar {...identity} english={english} avatar={profile.avatar} />
+  if (challenge)
+    return (
+      <AccountDeletion
+        {...identity}
+        english={english}
+        email={player.email}
+        deleted={deleted}
+        back={() => setChallenge()}
+        challenge={challenge}
+        delivery={delivery}
+      />
+    )
   if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
     return (
@@ -89,13 +112,22 @@ export function Profile({
             </button>
             <button className={s.row} onClick={() => edit('avatar')} disabled={busy}>
               {tr('选择头像', 'Choose avatar')}
-              <span>›</span>
+              {next}
             </button>
           </div>
           <small>{tr('已在此设备登录。', 'Signed in on this device.')}</small>
           <button className={s.signOut} type="button" onClick={logout} disabled={busy}>
             {tr('退出登录', 'SIGN OUT')}
           </button>
+          <div className={s.panel}>
+            <button className={s.deleteAccount} onClick={delivery.send} disabled={busy}>
+              {tr('注销账号', 'Delete account')} <span aria-hidden>›</span>
+            </button>
+            <small>
+              {tr('须重新验证邮箱，再确认注销。', 'Requires a new email code and final confirmation.')}
+            </small>
+          </div>
+          {delivery.notice}
           {notice}
           {nameEditor}
         </section>

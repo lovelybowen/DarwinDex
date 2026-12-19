@@ -334,7 +334,10 @@ test('open profile lists release deleted cards and invalidate a pending avatar s
   await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
   await page.getByRole('button', { name: 'Choose avatar' }).click()
   const save = page.getByRole('button', { name: 'SAVE AVATAR' })
-  await page.getByRole('button', { name: /Domestic Cat/ }).last().click()
+  await page
+    .getByRole('button', { name: /Domestic Cat/ })
+    .last()
+    .click()
   await expect(save).toBeEnabled()
   rare.pop()
   await page.clock.fastForward(61000)
@@ -512,4 +515,69 @@ test('a deleted card cannot reopen its draft after a gallery switch', async ({ p
   await checked
   await page.getByRole('button', { name: /^Feedback/ }).click()
   await expect(page.getByRole('textbox')).toHaveValue('')
+})
+
+test('deletion keeps the verify target safe and requires a separate final click', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 884 })
+  const { session } = await profile(page)
+  const challengeId = randomUUID()
+  const decisions: string[] = []
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const confirmation = 'a'.repeat(64)
+  await page.route('**/account/deletion-challenges', (r) =>
+    r.fulfill({ json: { challengeId, resendAfter: 60 } }),
+  )
+  await page.route('**/account/deletion-verifications', (r) => {
+    expect(r.request().headers()['x-player-id']).toBe(session.player.id)
+    expect(r.request().postDataJSON()).toEqual({ challengeId, code: '408627' })
+    return r.fulfill({ json: { confirmation, cleanupHours: 24, backupDays: 7 } })
+  })
+  await page.route('**/account/deletions', async (r) => {
+    const body = r.request().postDataJSON()
+    expect(body.confirmation).toBe(confirmation)
+    decisions.push(body.decision)
+    if (body.decision === 'delete') await pending
+    await r.fulfill({ status: 204 })
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.getByRole('button', { name: /^Account/ }).click()
+  await button('Delete account').click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
+  await hideFeedback(page, true)
+  await expect(page.getByLabel('Email code')).toHaveCount(0)
+  await hideFeedback(page, false)
+  const verify = async () => {
+    await page.getByLabel('Email code').fill('408627')
+    const key = button('VERIFY CODE')
+    const box = await key.boundingBox()
+    await key.click()
+    await expect(button('KEEP MY ACCOUNT')).toBeFocused()
+    await expect(page.getByText(/online data within 24 hours/)).toBeVisible()
+    const danger = await button('Delete account').boundingBox()
+    expect(box!.y + box!.height).toBeLessThanOrEqual(danger!.y)
+    return box!
+  }
+  const box = await verify()
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.locator('header')).toHaveText('ACCOUNT')
+  expect(decisions).toEqual(['keep'])
+  await page.setViewportSize({ width: 640, height: 320 })
+  await button('Delete account').click()
+  await verify()
+  await hideFeedback(page, true)
+  await expect(button('KEEP MY ACCOUNT')).toHaveCount(0)
+  await hideFeedback(page, false)
+  await expect(button('KEEP MY ACCOUNT')).toBeFocused()
+  await button('Delete account').click()
+  await expect(button('Delete account')).toBeDisabled()
+  await expect(button('KEEP MY ACCOUNT')).toBeDisabled()
+  await page.route('**/v1/player/session', (r) =>
+    r.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  finish()
+  await expect(page.locator('header')).toHaveText('SIGN IN')
+  expect(decisions).toEqual(['keep', 'delete'])
 })

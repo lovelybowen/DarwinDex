@@ -1,3 +1,4 @@
+import { deletionRoutes } from './modules/auth/index.js'
 import { feedbackRoutes } from './modules/feedback/index.js'
 import { authorizedTick, recoveryTick, type Recovery } from './recovery.js'
 import { adminLogin } from './admin.js'
@@ -47,6 +48,7 @@ export function createApp(
     await next()
   })
   app.route('/', playerLogin(env.H5_ORIGIN, now))
+  app.route('/', deletionRoutes())
   app.route('/', profileRoutes())
   app.route('/', feedbackRoutes())
   app.route('/', collectionRoutes())

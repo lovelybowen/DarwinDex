@@ -5,7 +5,7 @@ import form from '../../_ui/form.module.css'
 import { AuthNotice } from './auth-notice'
 import { authApi } from './client'
 import type { usePlayerTabs } from './player-session'
-import { Policy, Mail, Lock } from './sign-in-content'
+import { Policy, Mail, Lock, EmailCode } from './sign-in-content'
 import s from './sign-in.module.css'
 
 type Challenge = { id: string; resendAt: number; expiresAt: number }
@@ -165,30 +165,15 @@ export function SignIn({
             </p>
           </div>
           <section className={form.box + ' ' + s.box}>
-            <label className={s.label} htmlFor="code">
-              {tr('六位验证码', 'Email code')}
-            </label>
-            <div className={s.digits}>
-              <input
-                id="code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                value={code}
-                disabled={busy || expired}
-                onChange={(e) => {
-                  setCode(e.target.value.replace(/\D/g, ''))
-                  setError('')
-                }}
-              />
-              {Array.from({ length: 6 }, (_, i) => (
-                <span key={i} aria-hidden>
-                  {code[i]}
-                </span>
-              ))}
-            </div>
+            <EmailCode
+              english={english}
+              disabled={busy || !!expired}
+              code={code}
+              change={(value) => {
+                setCode(value)
+                setError('')
+              }}
+            />
             {alert}
             {!expired &&
               (remaining > 0 ? (

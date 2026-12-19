@@ -1,3 +1,4 @@
+import { deletionCode } from '../helpers/mail.js'
 import { illustrateScan, identifyScan } from '../../apps/api/src/modules/scans/index.js'
 import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
 import { privatePhotos } from '../../apps/api/src/infrastructure/photos.js'
@@ -85,4 +86,21 @@ export async function readyCard(p = player()) {
   const discard = (requestId: string = key.requestId) =>
     p.request(path + '/discard', { ...key, requestId, confirmed: true })
   return { id, observation, expiresAt, key, save, decision, discard, p, path }
+}
+
+export async function deletionReview(p: ReturnType<typeof player>) {
+  const challenge = await p.request('account/deletion-challenges', { language: 'en' })
+  assert.equal(challenge.status, 200)
+  const { challengeId } = await challenge.json()
+  const code = await deletionCode(p.id + '@example.test')
+  const verified = await p.request('account/deletion-verifications', { challengeId, code })
+  assert.equal(verified.status, 200)
+  const review = await verified.json()
+  assert.partialDeepStrictEqual(review, {
+    cleanupHours: 24,
+    backupDays: 7,
+    revoke: 'all_player_sessions',
+    remove: 'account_and_private_assets',
+  })
+  return { confirmation: review.confirmation as string, decision: 'delete' }
 }

@@ -6,6 +6,7 @@ import { usePlayerSession, type usePlayerTabs } from './player-session'
 import { SignIn } from './sign-in'
 
 type PlayerAccess = {
+  sessionTag?: string
   player: components['schemas']['PlayerSession']['player']
   signIn: () => void
   busy: boolean
@@ -79,6 +80,7 @@ export function PlayerAuth({
         <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
       ) : (
         children({
+          sessionTag: session.sessionTag,
           player: session.player,
           signIn,
           busy,
