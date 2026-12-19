@@ -10,8 +10,11 @@ import { findSubmission, receipt } from './queries.js'
 
 type Submission = z.infer<(typeof submitScan.request.body.content)['application/json']['schema']>
 
-const postgresError = z.object({
-  code: z.string().regex(/^[0-9A-Z]{5}$/),
+const postgresRollback = z.object({
+  code: z.union([
+    z.string().regex(/^(22|23)[0-9A-Z]{3}$/),
+    z.enum(['40001', '40P01', 'P0001', 'P0002', 'P0003', 'P0004']),
+  ]),
   message: z.string(),
   details: z.string().nullable(),
   hint: z.string().nullable(),
@@ -71,7 +74,7 @@ export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
         })
       : await db.rpc('receive_scan', intake)
     if (error) {
-      if (status >= 400 && status <= 500 && postgresError.safeParse(error).success)
+      if (status >= 400 && status <= 500 && postgresRollback.safeParse(error).success)
         await photos.discard(key)
       throw new Error('Scan intake unavailable')
     }
