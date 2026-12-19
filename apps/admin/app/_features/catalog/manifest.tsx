@@ -1,3 +1,4 @@
+import { overall } from '@darwindex/ui/stats'
 import type { Translate } from './identity'
 import type { Publication } from './use-publication'
 import css from './catalog.module.css'
@@ -29,10 +30,12 @@ export function Manifest({
   record,
   t,
   detailed,
+  rollback,
 }: {
   record: Publication
   t: Translate
   detailed?: boolean
+  rollback?: boolean
 }) {
   const labels: Record<string, string> = {
     en: t('English name', '英文名'),
@@ -61,7 +64,7 @@ export function Manifest({
       {detailed && (
         <div className={s.head}>
           <span>{t('Species', '物种')}</span>
-          <span>{t('Changes', '变更')}</span>
+          <span>{rollback ? t('Change on rollback', '回滚变更') : t('Changes', '变更')}</span>
           <span>{t('Player impact', '玩家影响')}</span>
         </div>
       )}
@@ -71,6 +74,13 @@ export function Manifest({
         const changes = [...new Set([...Object.keys(old), ...Object.keys(next)])].filter(
           (k) => JSON.stringify(old[k]) !== JSON.stringify(next[k]),
         )
+        const scores =
+          changes.includes('stats') && Array.isArray(old.stats) && Array.isArray(next.stats)
+            ? 'OVR ' + overall(old.stats) + t(' to ', ' 到 ') + overall(next.stats)
+            : null
+        const withdrawn = before?.collecting && !after?.collecting
+        const restored = before && !before.collecting && after?.collecting
+        if (record.target != null && !changes.length) return null
         const visible = changes.filter(
           (k) => !['review', 'assets', 'version', 'rangeDigest'].includes(k),
         )
@@ -82,24 +92,33 @@ export function Manifest({
                 {!detailed && ' · '}
               </span>
               <span>
-                {!before
-                  ? t('New species', '新增物种')
-                  : changes.length
-                    ? (visible.length ? visible : changes).map((k) => labels[k] ?? k).join(' / ')
-                    : t('Unchanged', '无变化')}
+                {withdrawn
+                  ? t('Removed from open Dex', '撤下')
+                  : restored
+                    ? t('Restored', '恢复上架')
+                    : !before
+                      ? t('New species', '新增物种')
+                      : changes.length
+                        ? (visible.length ? visible : changes).map((k) => labels[k] ?? k).join(' / ')
+                        : t('Unchanged', '无变化')}
               </span>
+              {!detailed && record.target != null && scores && ' · ' + scores}
               {detailed && (
                 <span>
-                  {!before
-                    ? t('Collect now', '可收集')
-                    : [
-                        changes.includes('stats') && t('Updated OVR', '属性更新'),
-                        changes.includes('rarity') && t('Rarity for new cards', '新卡档位'),
-                        visible.some((key) => key !== 'stats' && key !== 'rarity') &&
-                          t('Updated profile', '资料更新'),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') || '-'}
+                  {withdrawn
+                    ? t('Existing cards kept', '旧卡保留')
+                    : restored
+                      ? t('Subject to pauses', '独立暂停仍生效')
+                      : !before
+                        ? t('Collect now', '可收集')
+                        : [
+                            scores,
+                            changes.includes('rarity') && t('Rarity for new cards', '新卡档位'),
+                            visible.some((key) => key !== 'stats' && key !== 'rarity') &&
+                              t('Updated profile', '资料更新'),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || '-'}
                 </span>
               )}
             </summary>

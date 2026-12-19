@@ -601,9 +601,19 @@ const releaseItem = z
 export const Releases = z
   .object({
     active: assetVersion,
+    availability: z.array(
+      z.object({
+        id: z.string(),
+        en: z.string(),
+        zh: z.string(),
+        paused: z.boolean(),
+        revision: assetVersion,
+      }),
+    ),
     history: z.array(
       z.object({
         id: requestId,
+        target: assetVersion.nullable(),
         version: assetVersion,
         publisher: z.uuid(),
         at: z.string(),
@@ -671,3 +681,45 @@ export const publishRelease = createRoute({
 const lookup = { ...releases, method: 'get' as const, request: { params: z.object({ id: requestId }) } }
 export const readRelease = createRoute({ ...lookup, path: '/v1/admin/releases/{id}' })
 export const readOperation = createRoute({ ...lookup, path: '/v1/admin/operations/{id}' })
+
+const rollback = z.strictObject({ base: assetVersion, target: z.number().int().positive() })
+export const previewRollback = createRoute({
+  ...releases,
+  path: '/v1/admin/rollback-previews',
+  method: 'post',
+  request: body(rollback),
+})
+export const confirmRollback = createRoute({
+  ...releases,
+  path: '/v1/admin/rollbacks',
+  method: 'post',
+  request: body(rollback.extend({ id: requestId, confirmed: z.literal(true) })),
+})
+export const AvailabilityReceipt = z.object({
+  requestId,
+  at: z.string(),
+  status: z.literal('applied'),
+})
+const availability = {
+  security: releases.security,
+  method: 'post' as const,
+  request: {
+    params: z.object({ id: pick.shape.id }),
+    ...body(
+      z.strictObject({
+        base: assetVersion,
+        revision: assetVersion,
+        requestId,
+        confirmed: z.literal(true),
+      }),
+    ),
+  },
+  responses: {
+    ...protectedErrors,
+    404: failure('Species unavailable', 'missing'),
+    409: failure('Availability changed', 'conflict'),
+    200: { description: 'Availability changed', content: json(AvailabilityReceipt) },
+  },
+}
+export const pauseSpecies = createRoute({ ...availability, path: '/v1/admin/species/{id}/pause' })
+export const resumeSpecies = createRoute({ ...availability, path: '/v1/admin/species/{id}/resume' })

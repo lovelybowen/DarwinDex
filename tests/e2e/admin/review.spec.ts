@@ -269,6 +269,14 @@ test('species review requires independent samples and six bilingual previews wit
     await expect(page.locator('details').getByText('Verified', { exact: true })).toHaveCount(8)
     await expect(page.getByText('1/6', { exact: true })).toBeVisible()
     await post('/review', { ...next, requestId: randomUUID(), revision: 3, assets: 5 })
+    localSql(
+      `insert into public.catalog_releases(publisher,base_version,selection,previous,manifest,status,finished_at)
+    select (select id from public.admin_grants where email=:'email'),0,
+      jsonb_build_array(jsonb_build_object('id',species_id,'revision',1)),'{}',
+      jsonb_build_object(species_id,to_jsonb(s)-'release_id'),'published',now()
+    from public.published_scan_species s where source_ids=array['fixture:cat']`,
+      { email },
+    )
     await page.reload()
     await button('Species').click()
     await button('Select drafts').click()
@@ -291,6 +299,17 @@ test('species review requires independent samples and six bilingual previews wit
     await expect(dialog).toContainText('Both languages are live')
     await expect(button('Close')).toBeFocused()
     await button('Close').click()
+    const availability = page.locator('span').filter({ hasText: id }).locator('..')
+    await availability.getByRole('button', { name: 'Pause collection' }).click()
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Pause collection' }).click()
+    await availability.getByRole('button', { name: 'Resume collection' }).click()
+    await dialog.getByRole('button', { name: 'Resume collection' }).click()
+    await expect(availability.getByRole('button', { name: 'Pause collection' })).toBeVisible()
+    await button('Roll back').click()
+    await expect(dialog).toContainText('Removed from open Dex')
+    await page.keyboard.press('Escape')
+    await expect(button('Roll back')).toBeFocused()
     await button('View version').first().click()
     await expect(page.getByRole('heading', { name: 'Version details' })).toBeVisible()
     await button('Species').click()
@@ -299,9 +318,37 @@ test('species review requires independent samples and six bilingual previews wit
     await published.getByRole('button', { name: 'View' }).click()
     await expect(page.getByRole('link', { name: source.url })).toBeVisible()
     expect(writes).toBe(1)
+    await button('Species').click()
+    await button('Versions').click()
+    await button('Roll back').click()
+    const rollbacks = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/rollbacks'
+    await page.route(rollbacks, (route) => route.abort(), { times: 1 })
+    await dialog.getByRole('button', { name: 'Roll back' }).click()
+    await expect(dialog).toContainText('The result is unknown')
+    await button('Close').click()
+    await button('Versions').click()
+    await expect(dialog).toContainText('Roll back to version 1?')
+    await expect(dialog).toContainText('Removed from open Dex')
+    await page.route(
+      rollbacks,
+      async (route) => {
+        await route.fetch()
+        await route.abort()
+      },
+      { times: 1 },
+    )
+    await dialog.getByRole('button', { name: 'Roll back' }).click()
+    await expect(dialog).toContainText('The result is unknown')
+    await button('Check request').click()
+    await expect(dialog).toContainText('Version 3 published')
+    await button('Close').click()
+    await expect(page.getByText('Rollback to 1', { exact: true })).toBeVisible()
+    await expect(availability).toHaveCount(0)
   } finally {
     localSql(
-      `delete from public.published_scan_species where species_id=:'id';
+      `delete from public.scan_pauses where species_id=:'id';
+ delete from public.catalog_availability_events where species_id=:'id';
+ delete from public.published_scan_species where species_id=:'id';
  update public.published_scan_species set release_id=:'priorRelease' where source_ids=array['fixture:cat'];
  delete from public.catalog_releases where publisher=(select id from public.admin_grants where email=:'email');
  delete from public.catalog_reviews where species_id=:'id';
