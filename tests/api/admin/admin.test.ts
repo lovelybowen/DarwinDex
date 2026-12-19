@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { createApp } from '../apps/api/src/app.js'
-import { localSql } from './fixtures.js'
-import { adminCode } from './mail.js'
+import { createApp } from '../../../apps/api/src/app.js'
+import { localSql } from '../../fixtures/services.js'
+import { adminCode } from '../../helpers/mail.js'
 
 function setup() {
   const email = randomUUID() + '@example.test'

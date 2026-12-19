@@ -1,5 +1,5 @@
 import { point, range, checkMap, type Layers } from './map'
-import { defaultProfile } from './growth'
+import { defaultProfile } from './fixtures/growth'
 import { test, expect, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'

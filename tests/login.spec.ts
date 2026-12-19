@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { playerCode } from './mail'
+import { playerCode } from './helpers/mail'
 
 test.describe('Chinese browser', () => {
   test.use({ locale: 'zh-CN' })
@@ -8,7 +8,7 @@ test.describe('Chinese browser', () => {
     page,
   }) => {
     const email = randomUUID() + '@example.test'
-    const { localSql } = await import('./fixtures')
+    const { localSql } = await import('./fixtures/services')
     localSql("insert into public.player_admissions(email) values (:'email')", { email })
     let requests = 0
     page.on('request', (request) => {

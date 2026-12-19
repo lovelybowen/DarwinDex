@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -13,11 +13,16 @@ function discover(dir) {
   return files
 }
 
-const files = process.env.DARWINDEX_NODE_PART === 'node'
-  ? ['tests/scans.test.ts']
-  : ['tests', 'apps', 'packages'].flatMap(discover).sort()
+const part = process.env.DARWINDEX_NODE_PART
+let files = ['tests', 'apps', 'packages'].flatMap(discover).sort()
+if (part) {
+  if (!['data', 'node'].includes(part)) throw new Error('Invalid Node partition')
+  const paths = execFileSync('python3', ['ci/inventory.py', '--node-files'], { encoding: 'utf8' })
+  const nodeFiles = new Set(JSON.parse(paths))
+  files = files.filter((file) => nodeFiles.has(file) === (part === 'node'))
+}
 if (!files.length) throw new Error('No Node tests discovered')
-const options = ['--import', 'tsx', '--test']
+const options = ['--import', 'tsx', '--test', '--test-concurrency=1']
 const report = process.env.DARWINDEX_NODE_REPORT
 if (report) {
   options.push('--test-reporter=tap', '--test-reporter-destination=stdout',

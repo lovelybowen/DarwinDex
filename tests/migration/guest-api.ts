@@ -1,8 +1,8 @@
 // Serial fixture for ci/application.sh only. The local services are disposable.
 // Never replace a pre-existing cutoff, or remove any value except our fixture.
 import assert from 'node:assert/strict'
-import { localSql, sample, submit } from './fixtures.js'
-import { createApp } from '../apps/api/src/app.js'
+import { localSql, sample, submit } from '../fixtures/services.js'
+import { createApp } from '../../apps/api/src/app.js'
 
 const app = createApp()
 const { owner, receipt, replay } = await submit(app)

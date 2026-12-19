@@ -15,7 +15,7 @@ fi
 if [[ ${1:-} == --start ]]; then
   storage_pid=
   if [[ $stack_dir != . ]]; then
-    bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3" &
+    bash tests/helpers/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3" &
     storage_pid=$!
   fi
   startup_status=0
@@ -50,7 +50,7 @@ export ADMIN_SMTP_URL=$PLAYER_SMTP_URL ADMIN_MAIL_FROM=admin@example.test
 
 if [[ ${1:-} == --start ]]; then
   if [[ $stack_dir == . ]]; then
-    bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
+    bash tests/helpers/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
   fi
-  node --import tsx tests/bucket.ts
+  node --import tsx tests/fixtures/bucket.ts
 fi

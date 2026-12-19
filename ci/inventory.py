@@ -28,21 +28,27 @@ def expected(profile, cases=CASES):
                    for file, titles in cases[group].items() for title in titles)
 
 
-# Temporary split of the long serial integration suite until its file migration (#182).
-SCAN_FILE = "tests/scans.test.ts"
-BOUNDARY = "discard revokes all access, removes stored content once and preserves quota and billing"
+NODE_FILES = {
+    "tests/api/collection/save.test.ts",
+    "tests/api/collection/discard.test.ts",
+    "tests/api/dex/entries.test.ts",
+    "tests/api/growth/summary.test.ts",
+    "tests/api/profile/profile.test.ts",
+    "tests/api/location/discovery.test.ts",
+}
 
 
 def node_expected(part, cases=CASES):
     full = expected("node", cases)
     if part == "all":
         return full
-    titles = cases["node"][SCAN_FILE]
-    late = Counter((SCAN_FILE, title) for title in titles[titles.index(BOUNDARY):])
-    early = full - late
-    if part not in ("data", "node") or not early or not late or early & late or early + late != full:
-        raise ValueError("Invalid or overlapping Node partitions")
-    return early if part == "data" else late
+    if not NODE_FILES <= cases["node"].keys():
+        raise ValueError("Missing Node partition file")
+    node = Counter({case: n for case, n in full.items() if case[0] in NODE_FILES})
+    data = full - node
+    if part not in ("data", "node") or not data or not node:
+        raise ValueError("Invalid Node partition")
+    return data if part == "data" else node
 
 
 def digest(value):
@@ -150,8 +156,8 @@ def check_discovery():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--late-scans"]:
-        print(json.dumps([title for _, title in node_expected("node")]))
+    if sys.argv[1:] == ["--node-files"]:
+        print(json.dumps(sorted(NODE_FILES)))
     elif sys.argv[1:2] == ["--suite"]:
         _, _, profile, part = sys.argv
         if part not in BROWSER_JOBS.get(profile, {}):

@@ -1,23 +1,47 @@
 {
   "migration": ["clean-install", "guest-upgrade"],
   "node": {
-    "tests/admin-contract.test.ts": [
+    "tests/api/admin/admin-contract.test.ts": [
       "only the dedicated admin contract describes management paths and credentials"
     ],
-    "tests/admin.test.ts": [
+    "tests/api/admin/admin.test.ts": [
       "no admin registration, no Auth identity on denial, no H5 access",
       "only the latest challenge works, with 60s resend, 5 guesses and 10min expiry",
       "revocation removes all sessions and pending codes even after reauthorization",
       "passive checks do not extend 30min idle, activity never extends 12h, logout rejects replay"
     ],
-    "tests/concurrency.test.ts": [
-      "failed browser steps release every waiting route",
-      "interception fails on missed requests and restores fetch on actor failure"
+    "tests/api/collection/discard.test.ts": [
+      "discard revokes all access, removes stored content once and preserves quota and billing",
+      "discard retries a failed storage cleanup without reopening a released card",
+      "a stale discard never deletes either a manual or an automatic collection",
+      "a manual save racing discard leaves one durable disposition",
+      "save and discard cannot reuse a request ID for a different card in either direction"
     ],
-    "tests/contracts.test.ts": [
-      "a player can ignore a new optional field but still needs the original receipt time"
+    "tests/api/collection/save.test.ts": [
+      "manual save exposes one private receipt, one lit entry and 60 XP even after replay",
+      "a collection outbox fault rolls back all rewards, the dex, unread and camera release",
+      "earlier automatic deadline beats a manual save, and two same-day cats share a single award",
+      "simultaneous manual saves serialize per player and report a combined first discovery and level",
+      "exactly at the deadline automatic settlement wins, and delayed processing uses the earlier catalog",
+      "a missed collection tick settles in deadline order across Tokyo midnight without a session or visit",
+      "minute 29 remains pending, the scheduler processes disabled accounts and never touches session activity",
+      "automatic tick racing a manual save never doubles a same-species first reward or cover",
+      "returning to the scanner or Dex catches up an overdue card even before a missed tick runs",
+      "an invalid reward snapshot defers only its owner and can be retried without duplicating the healthy account"
     ],
-    "tests/discoveries.test.ts": [
+    "tests/api/dex/entries.test.ts": [
+      "Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change",
+      "Dex filters and individual reads preserve both dog cards, the cat and the latest cover after a rebuild",
+      "Dex anonymous search never locates a silhouette by name or leaks an unsafe clue",
+      "card detail binds private assets to the session, current card and browser without new calls"
+    ],
+    "tests/api/growth/summary.test.ts": [
+      "growth summary starts empty and accounts for 190 XP, three species, four cards and five scans",
+      "growth rewards match the five acquisition tiers, with carryover across levels",
+      "growth history uses account dates across short and long DST days and preserves the best after a gap",
+      "growth summary checks the current player and admission without extending idle sessions"
+    ],
+    "tests/api/guest/discoveries.test.ts": [
       "a saved observation has one private progress record and its old receipt stays readable",
       "concurrent deliveries reveal the catalog name then issue one private D card",
       "a failed workflow start is retried by task id, without losing the receipt",
@@ -26,13 +50,30 @@
       "a temporary photo failure leaves the step safe to retry before recognition",
       "reading progress does not dispatch a stranded task, replay uses its original id"
     ],
-    "tests/identification.test.ts": [
-      "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
-    ],
-    "tests/local.test.ts": [
+    "tests/api/guest/local.test.ts": [
       "legacy tester flag cannot expose the guest sample on remote services"
     ],
-    "tests/login.test.ts": [
+    "tests/api/guest/observations.test.ts": [
+      "private journal rejects an unauthenticated request",
+      "a new guest cannot self-grant shooting rights or read another journal",
+      "only the owner sees one queued observation after concurrent replays",
+      "missing, mismatched, malformed and truncated uploads leave the journal empty",
+      "even an upload bypassing H5 cannot put EXIF in the accepted photo",
+      "invalid wire data is rejected before signing or accepting anything",
+      "a verified email identity cannot use the guest API even with a stale invitation"
+    ],
+    "tests/api/location/discovery.test.ts": [
+      "discovery point is private, immutable on replay and retained only for the collected individual",
+      "regional assistance checks separate authorization, scope, boundary, subject and visual support",
+      "terminal rejection clears the discovery point while keeping the original receipt",
+      "concurrent discovery points cannot mix or overwrite coordinates on the winning submission",
+      "discovery point reads recheck disposition and session after intervening requests",
+      "pending and collected maps use only the published range revision and degrade independently"
+    ],
+    "tests/api/player/contracts.test.ts": [
+      "a player can ignore a new optional field but still needs the original receipt time"
+    ],
+    "tests/api/player/login.test.ts": [
       "only an explicit adult declaration and agreement can request a player code",
       "concurrent sends, resend at 60 seconds, replacement and 5 wrong guesses",
       "a verified player gets one profile and keeps the registration time zone when registration closes",
@@ -43,16 +84,12 @@
       "two logins share one profile, but a late sign-out cannot revoke the new login",
       "player inactivity slides at 30 days and never extends the 180-day limit"
     ],
-    "tests/observations.test.ts": [
-      "private journal rejects an unauthenticated request",
-      "a new guest cannot self-grant shooting rights or read another journal",
-      "only the owner sees one queued observation after concurrent replays",
-      "missing, mismatched, malformed and truncated uploads leave the journal empty",
-      "even an upload bypassing H5 cannot put EXIF in the accepted photo",
-      "invalid wire data is rejected before signing or accepting anything",
-      "a verified email identity cannot use the guest API even with a stale invitation"
+    "tests/api/profile/profile.test.ts": [
+      "profile editing allows duplicate names and updates only the current owner and card credits",
+      "profile avatar is a private independent copy of an owned collection, never a supplied image",
+      "profile rare list uses the acquired tier of each individual even for a paused or reclassified species"
     ],
-    "tests/scans.test.ts": [
+    "tests/api/scans/acceptance.test.ts": [
       "temporary player upload leaves the game-day balance and browser slot untouched",
       "concurrent submissions return one immutable receipt, charge and task",
       "rejected JPEG, metadata and foreign upload cannot occupy the scanner",
@@ -63,12 +100,17 @@
       "a submission cannot be reassigned to another browser, even during concurrent acceptance",
       "two instances contest the last personal scan",
       "two players contest the last shared reservation",
+      "two sessions spend two remaining scans and restore only their own photo and task",
+      "free scans precede extra credits, which expire at the registered midnight",
+      "the next game day begins at the first local midnight, including DST changes"
+    ],
+    "tests/api/scans/identification.test.ts": [
+      "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
+    ],
+    "tests/api/scans/processing.test.ts": [
       "one location-free identification survives delivery races and polling, scoped to player and browser",
       "catalog conflicts, ambiguity, paused, unlisted and unknown never disclose a guide",
       "a late result cannot reopen a released observation",
-      "two sessions spend two remaining scans and restore only their own photo and task",
-      "free scans precede extra credits, which expire at the registered midnight",
-      "the next game day begins at the first local midnight, including DST changes",
       "a drawing claim issues one private pending card and keeps acquisition data without collection",
       "a pause during illustration, a released slot and an unreadable result all prevent issuance",
       "a broken published profile cannot start a pending deadline or trigger another paid attempt",
@@ -76,7 +118,9 @@
       "a paused species returns exactly one free credit despite duplicate delivery",
       "a paused species returns exactly one extra credit despite duplicate delivery",
       "a paused species returns exactly one carryover credit despite duplicate delivery",
-      "empty provider replies stay unresolved, invalid external species names never reach the player",
+      "empty provider replies stay unresolved, invalid external species names never reach the player"
+    ],
+    "tests/api/scans/recovery.test.ts": [
       "a missed dispatch and a prepared but unsent call recover without a browser or a duplicate charge",
       "only the rejected step gets two additional attempts with jitter and cannot fail before minute 15",
       "no reply means one alert and a held budget, never a second purchase or a refund",
@@ -85,42 +129,14 @@
       "independently authorized recovery tick handles missed dispatch once and checks invoices without players",
       "a live call is checked after five minutes and a failed lookup still raises the 15-minute alert",
       "positive cost proof prevents retry and a late illustration cannot revive a final failure",
-      "a pause during prepared or unconfirmed drawing settles without another paid call",
-      "manual save exposes one private receipt, one lit entry and 60 XP even after replay",
-      "a collection outbox fault rolls back all rewards, the dex, unread and camera release",
-      "earlier automatic deadline beats a manual save, and two same-day cats share a single award",
-      "simultaneous manual saves serialize per player and report a combined first discovery and level",
-      "exactly at the deadline automatic settlement wins, and delayed processing uses the earlier catalog",
-      "a missed collection tick settles in deadline order across Tokyo midnight without a session or visit",
-      "minute 29 remains pending, the scheduler processes disabled accounts and never touches session activity",
-      "automatic tick racing a manual save never doubles a same-species first reward or cover",
-      "returning to the scanner or Dex catches up an overdue card even before a missed tick runs",
-      "an invalid reward snapshot defers only its owner and can be retried without duplicating the healthy account",
-      "Dex separates paused holdings and replaces an obsolete cursor after a collection or catalog change",
-      "discard revokes all access, removes stored content once and preserves quota and billing",
-      "discard retries a failed storage cleanup without reopening a released card",
-      "a stale discard never deletes either a manual or an automatic collection",
-      "a manual save racing discard leaves one durable disposition",
-      "save and discard cannot reuse a request ID for a different card in either direction",
-      "growth summary starts empty and accounts for 190 XP, three species, four cards and five scans",
-      "growth rewards match the five acquisition tiers, with carryover across levels",
-      "growth history uses account dates across short and long DST days and preserves the best after a gap",
-      "growth summary checks the current player and admission without extending idle sessions",
-      "Dex filters and individual reads preserve both dog cards, the cat and the latest cover after a rebuild",
-      "Dex anonymous search never locates a silhouette by name or leaks an unsafe clue",
-      "card detail binds private assets to the session, current card and browser without new calls",
-      "profile editing allows duplicate names and updates only the current owner and card credits",
-      "profile avatar is a private independent copy of an owned collection, never a supplied image",
-      "profile rare list uses the acquired tier of each individual even for a paused or reclassified species",
-      "discovery point is private, immutable on replay and retained only for the collected individual",
-      "regional assistance checks separate authorization, scope, boundary, subject and visual support",
-      "terminal rejection clears the discovery point while keeping the original receipt",
-      "concurrent discovery points cannot mix or overwrite coordinates on the winning submission",
-      "discovery point reads recheck disposition and session after intervening requests",
-      "pending and collected maps use only the published range revision and degrade independently"
+      "a pause during prepared or unconfirmed drawing settles without another paid call"
     ],
-    "tests/storage.test.ts": [
+    "tests/api/storage/storage.test.ts": [
       "private and catalog identities only access their own objects, catalog is read-only"
+    ],
+    "tests/helpers/concurrency.test.ts": [
+      "failed browser steps release every waiting route",
+      "interception fails on missed requests and restores fetch on actor failure"
     ]
   },
   "www": {

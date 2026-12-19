@@ -1,6 +1,5 @@
 """Check omissions against the reviewed, pre-migration inventory."""
 import unittest
-from unittest.mock import patch
 
 import inventory
 
@@ -24,11 +23,14 @@ class InventoryTests(unittest.TestCase):
                             [dict(cases[0], passed=False)] + cases[1:]):
                 self.assertFalse(inventory.node_matches(invalid, len(invalid), part))
 
-    def test_boundary_must_exist_and_cannot_separate_identical_names(self):
-        for titles in (["first"], ["first", inventory.BOUNDARY, "first"]):
-            with patch.dict(inventory.CASES, node={inventory.SCAN_FILE: titles}):
-                with self.assertRaises(ValueError):
-                    inventory.node_expected("data")
+    def test_partitions_require_whole_files_and_reject_missing_paths(self):
+        data, node = (inventory.node_expected(part) for part in ("data", "node"))
+        self.assertFalse({file for file, _ in data} & {file for file, _ in node})
+        self.assertEqual({file for file, _ in node}, inventory.NODE_FILES)
+        files = inventory.CASES["node"].copy()
+        del files[next(iter(inventory.NODE_FILES))]
+        with self.assertRaises(ValueError):
+            inventory.node_expected("node", {"node": files})
 
     def test_nightly_needs_both_browsers_and_budgets_even_with_green_stats(self):
         specs = []

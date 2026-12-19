@@ -1,9 +1,9 @@
-import { localSql } from './fixtures.js'
-import { playerCode } from './mail.js'
+import { localSql } from '../../fixtures/services.js'
+import { playerCode } from '../../helpers/mail.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { createApp } from '../apps/api/src/app.js'
+import { createApp } from '../../../apps/api/src/app.js'
 
 async function withRegistrationClosed(check: () => Promise<void>) {
   const changed = localSql(

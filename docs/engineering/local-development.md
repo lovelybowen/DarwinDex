@@ -13,9 +13,9 @@ npm ci
 bash tests/local.sh --start
 ```
 
-[启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
+[启动脚本](../../tests/local.sh)启动本地 Supabase、Mailpit 与 RustFS，准备[测试桶和家猫样例](../../tests/fixtures/bucket.ts)。每次启动一套服务只执行一次。开发期间可保留服务，直接在终端加载环境。已有数据库需要应用新迁移时见[修改与复验](#修改与复验)。
 
-RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用仅取得 observations 对象读写删除和 catalog 对象只读两套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/storage.test.ts` 复验权限。
+RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用仅取得 observations 对象读写删除和 catalog 对象只读两套独立凭据。升级前已在运行的旧容器需先按下文停止本地存储，再重新执行 `bash tests/local.sh --start` 和 `source tests/local.sh`。用 `node --import tsx --test tests/api/storage/storage.test.ts` 复验权限。
 
 ## 本地 Storybook
 
@@ -52,7 +52,7 @@ node_modules/.bin/playwright install --with-deps chromium
 BASE_SHA="${BASE_SHA:-$(git rev-parse origin/master)}" bash ci/application.sh
 ```
 
-`npm test` 在 Node 测试子进程中将模拟绘图等待固定为 1 毫秒。直接用 `node --import tsx --test tests/scans.test.ts` 可复现默认等待，浏览器独立使用 2200 毫秒。
+`npm test` 在 Node 测试子进程中将模拟绘图等待固定为 1 毫秒。直接用 `node --import tsx --test tests/api/scans/recovery.test.ts` 可复现默认等待，浏览器独立使用 2200 毫秒。
 
 这里的 `ci/application.sh` 用于主动复现隔离套件，默认执行全量。日常推送前用[本地验证入口](pr-verification.md#本地复验)，不要再追加一轮相同的隔离套件。若[验证范围](pr-verification.md#按差异选取应用检查)为单个前端，在命令末尾加对应参数，例如 `BASE_SHA=$(git rev-parse origin/master) bash ci/application.sh www`。官网范围只运行本地官网和 H5，不启动数据库。
 
@@ -126,11 +126,11 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "insert into public.pl
 
 [#65](https://github.com/lovelybowen/DarwinDex/issues/65) 的到期处理不依赖模型或玩家会话。使用上述入口模拟每分钟触发，按玩家串行处理到期卡，跳过其他事务正在处理的账号。错过触发时，通过下一次调度或打开取景器、图鉴及卡片核对补写。按原截止时间和当时的目录结算，实际处理时间单列。关闭浏览器后验证 NEW 和红点，不补播庆祝。
 
-在可丢弃的隔离库中模拟每分钟触发，断开玩家浏览器。首五分钟内保留仍在执行的原调用，满五分钟主动核对其回执。明确未发出或未受理且未计费时，约两秒、五秒后只重试失败步骤。满十五分钟后仍未核清的观察保留占用并告警，只有证据充分的最终失败才释放并返还。每五分钟独立核对未结账单。模拟识别和插画的费用分别为 1,000 和 50,000 微美元，未知账单保持空值。可运行以下[扫描集成测试](../../tests/scans.test.ts)复验。
+在可丢弃的隔离库中模拟每分钟触发，断开玩家浏览器。首五分钟内保留仍在执行的原调用，满五分钟主动核对其回执。明确未发出或未受理且未计费时，约两秒、五秒后只重试失败步骤。满十五分钟后仍未核清的观察保留占用并告警，只有证据充分的最终失败才释放并返还。每五分钟独立核对未结账单。模拟识别和插画的费用分别为 1,000 和 50,000 微美元，未知账单保持空值。可运行以下[扫描集成测试](../../tests/api/scans/recovery.test.ts)复验。
 
 ```bash
 source tests/local.sh
-CONTROLLED_DRAW_MS=1 node --import tsx --test tests/scans.test.ts
+CONTROLLED_DRAW_MS=1 node --import tsx --test tests/api/scans/recovery.test.ts
 ```
 
 ## 走查管理员登录与撤权
@@ -157,11 +157,11 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.ad
 
 打开 [本地游客回归入口](http://127.0.0.1:3000/guest)。玩家首页不提供游客入口。
 
-[初始化脚本](../../tests/bucket.ts)把[家猫测试资料](../../tests/cat.json)写入本地数据库，把[固定样图](../../tests/fixtures/01D.png)写入测试桶。1.0 的物种草稿、审核和整版发布由[管理后台与 API](../adr/0009-catalog-publication.md)负责，测试资料只用于复验游客样例。
+[初始化脚本](../../tests/fixtures/bucket.ts)把[家猫测试资料](../../tests/fixtures/cat.json)写入本地数据库，把[固定样图](../../tests/fixtures/01D.png)写入测试桶。1.0 的物种草稿、审核和整版发布由[管理后台与 API](../adr/0009-catalog-publication.md)负责，测试资料只用于复验游客样例。
 
 使用合成 JPEG。新浏览器首次确认时创建匿名身份，提示需要邀请资格。只在隔离测试库中，将该游客在本地 Auth 的 UUID 写入 `public.eligible_guests(owner_id)` 后重试。确认后看学名和预设家猫卡，刷新后在私有日志核对同一编号与接收时间。自动化用例自行准备资格。
 
-[浏览器用例](../../tests/capture.spec.ts)和[接口用例](../../tests/discoveries.test.ts)使用受控模型。它们覆盖现有流程，真实服务、手机相机和新版入鉴另按[验收追踪表](darwindex-1.0-acceptance.md)验证。改造旧数据前查[兼容升级 #44](https://github.com/lovelybowen/DarwinDex/issues/44)。
+[浏览器用例](../../tests/capture.spec.ts)和[接口用例](../../tests/api/guest/discoveries.test.ts)使用受控模型。它们覆盖现有流程，真实服务、手机相机和新版入鉴另按[验收追踪表](darwindex-1.0-acceptance.md)验证。改造旧数据前查[兼容升级 #44](https://github.com/lovelybowen/DarwinDex/issues/44)。
 
 ## 修改与复验
 
@@ -198,10 +198,10 @@ RustFS 容器停止后自动移除。下次启动时重新准备测试桶和样�
 
 ```bash
 source tests/local.sh
-bash tests/upgrade.sh
+bash tests/migration/upgrade.sh
 ```
 
-[演练脚本](../../tests/upgrade.sh)只连接本地测试容器，用独立 schema 分别验证空库和旧库，事务最后回滚。两条路径按文件名顺序执行目录内全部 SQL，再核对管理员授权与会话隔离。旧库在前两份迁移之后分别插入回执和任务样本，改变这两个版本时须同步核对插入位置。旧库使用六张合成照片、一张受控插画和四笔结果未明的调用。脚本核对升级前后的文件内容、回执、任务与卡片，演练异常阻断、重复切换以及旧客户端重放。只清理本次生成的随机对象。完整应用检查还会在可丢弃的本地库中[模拟关闭受理](../../tests/guest-api.ts)，核对停签、新提交被拒和旧回执重放。此项串行执行，只还原本次写入的测试时间。
+[演练脚本](../../tests/migration/upgrade.sh)只连接本地测试容器，用独立 schema 分别验证空库和旧库，事务最后回滚。两条路径按文件名顺序执行目录内全部 SQL，再核对管理员授权与会话隔离。旧库在前两份迁移之后分别插入回执和任务样本，改变这两个版本时须同步核对插入位置。旧库使用六张合成照片、一张受控插画和四笔结果未明的调用。脚本核对升级前后的文件内容、回执、任务与卡片，演练异常阻断、重复切换以及旧客户端重放。只清理本次生成的随机对象。完整应用检查还会在可丢弃的本地库中[模拟关闭受理](../../tests/migration/guest-api.ts)，核对停签、新提交被拒和旧回执重放。此项串行执行，只还原本次写入的测试时间。
 
 ### 在隔离副本中核对切换条件
 

@@ -1,9 +1,9 @@
-import { admin, bucket, reference, sample, storage, visitor } from './fixtures.js'
-import { Journal, Observation, Ticket } from '../packages/contracts/observations.js'
+import { admin, bucket, reference, sample, storage, visitor } from '../../fixtures/services.js'
+import { Journal, Observation, Ticket } from '../../../packages/contracts/observations.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createApp } from '../apps/api/src/app.js'
+import { createApp } from '../../../apps/api/src/app.js'
 
 const app = createApp()
 
