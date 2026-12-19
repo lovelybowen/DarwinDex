@@ -1,0 +1,15 @@
+{
+  "name": "@darwindex/ai",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./controlled": "./controlled.ts",
+    "./controlled-identification": "./controlled-identification.ts",
+    "./controlled-illustration": "./controlled-illustration.ts",
+    "./controlled-scans": "./controlled-scans.ts"
+  },
+  "dependencies": {
+    "@darwindex/jobs": "*",
+    "sharp": "^0.35.6"
+  }
+}

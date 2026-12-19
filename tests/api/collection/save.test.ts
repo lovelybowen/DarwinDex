@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { localSql, sample } from '../../fixtures/services.js'
 import { player, readyCard } from '../../fixtures/player.js'
-import { growth, offlineTick } from '../../helpers/player.js'
+import { growth, offlineTick, tickWithoutModels } from '../../helpers/player.js'
 
 test('manual save exposes one private receipt, one lit entry and 60 XP even after replay', async () => {
   const { p, id, path, observation, key, save, decision } = await readyCard()
@@ -232,7 +232,7 @@ test('a missed collection tick settles in deadline order across Tokyo midnight w
     commit;`,
     vars,
   )
-  await offlineTick()
+  await tickWithoutModels()
   await offlineTick()
   assert.equal(
     localSql(

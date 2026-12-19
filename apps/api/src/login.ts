@@ -1,7 +1,7 @@
 import { playerDigest as digest, playerSession } from './middleware/player.js'
 import { apiRouter } from './middleware/router.js'
 import { z } from 'zod'
-import { createTransport } from 'nodemailer'
+import { loginMailer } from './infrastructure/mail.js'
 import { setCookie, getCookie } from 'hono/cookie'
 import { randomBytes, randomInt } from 'node:crypto'
 import {
@@ -31,8 +31,7 @@ export function playerLogin(origin: string, now: () => number) {
   const timestamp = () => new Date(now()).toISOString()
   app.openapi(requestCode, async (c) => {
     const { email, language } = c.req.valid('json')
-    const transport = createTransport(z.url().parse(process.env.PLAYER_SMTP_URL))
-    const from = z.email().parse(process.env.PLAYER_MAIL_FROM)
+    const send = loginMailer('PLAYER')
     const source = process.env.VERCEL ? c.req.header('x-vercel-forwarded-for') : undefined
     const issued = timestamp()
     const mailbox = digest(email)
@@ -59,8 +58,7 @@ export function playerLogin(origin: string, now: () => number) {
       .single()
       .throwOnError()
     const en = language === 'en'
-    await transport.sendMail({
-      from,
+    await send({
       to: email,
       subject: en ? 'DarwinDex sign-in code' : 'DarwinDex 玩家登录验证码',
       text: en

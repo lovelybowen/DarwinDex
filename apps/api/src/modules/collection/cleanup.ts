@@ -1,4 +1,4 @@
-import { clearFixtureReceipts } from '../../controlled-scans.js'
+import { clearFixtureReceipts } from '../billing/index.js'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import { privatePhotos } from '../../infrastructure/photos.js'
 

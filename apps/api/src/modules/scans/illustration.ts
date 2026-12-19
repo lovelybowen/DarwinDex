@@ -1,31 +1,6 @@
-import { database } from './infrastructure/database.js'
+import { database } from '../../infrastructure/database.js'
 import sharp from 'sharp'
-import { z } from 'zod'
-import { illustrationPrompt, type Illustrate } from '../../../packages/jobs/illustration.js'
-import { runScanCall } from './scan-calls.js'
-import { privatePhotos } from './infrastructure/photos.js'
-
-const claim = z.object({
-  key: z.string(),
-  scientificName: z.string().min(1),
-  model: z.literal('gemini-nano-banana-3'),
-  prompt: z.literal('07.1'),
-})
-
-export async function illustrateScan(task: string, draw: Illustrate) {
-  return runScanCall(task, 'illustration', async (callId, photo, data) => {
-    const job = claim.parse(data)
-    const bytes = await draw({
-      callId,
-      photo,
-      model: job.model,
-      size: 1024,
-      prompt: illustrationPrompt(job.scientificName),
-    })
-    await saveIllustration(task, bytes)
-    return null
-  })
-}
+import { privatePhotos } from '../../infrastructure/photos.js'
 
 async function validate(bytes: Uint8Array) {
   const image = sharp(bytes, { limitInputPixels: 1024 * 1024, failOn: 'warning' })

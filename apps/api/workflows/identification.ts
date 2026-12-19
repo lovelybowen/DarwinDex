@@ -1,18 +1,14 @@
 import { sleep } from 'workflow'
-import { identifyFixture, illustrateFixture } from '../src/controlled-scans.js'
-import { illustrateScan } from '../src/illustration.js'
-import { identifyScan, controlledScansEnabled } from '../src/identification.js'
+import { identifyScan, illustrateScan } from '../src/modules/scans/index.js'
 
 async function identify(id: string) {
   'use step'
-  if (!controlledScansEnabled()) throw new Error('Controlled model disabled')
-  return identifyScan(id, identifyFixture)
+  return identifyScan(id)
 }
 
 async function illustrate(id: string) {
   'use step'
-  if (!controlledScansEnabled()) throw new Error('Controlled model disabled')
-  return illustrateScan(id, illustrateFixture)
+  return illustrateScan(id)
 }
 
 export async function identifyPlayerScan(id: string) {

@@ -29,15 +29,22 @@ export function privatePhotos() {
     if (!res.ok) throw new Error('Private asset lookup unavailable')
     return new Uint8Array(await res.arrayBuffer())
   }
+  const receiptKey = (ref: string) => 'fixtures/receipts/' + ref
+  async function discard(key: string) {
+    const response = await s3.fetch(env.R2_BUCKET_URL + '/' + key, { method: 'DELETE' })
+    if (!response.ok) throw new Error('Photo cleanup unavailable')
+  }
   return {
     find,
+    discardFixtureReceipt: (ref: string) => discard(receiptKey(ref)),
+    findFixtureReceipt: (ref: string) => find(receiptKey(ref)),
     async read(key: string) {
       const bytes = await find(key)
       if (!bytes) throw new Error('Private asset unavailable')
       return bytes
     },
     async saveFixtureReceipt(ref: string, body: Uint8Array) {
-      const res = await s3.fetch(env.R2_BUCKET_URL + '/fixtures/receipts/' + ref, {
+      const res = await s3.fetch(env.R2_BUCKET_URL + '/' + receiptKey(ref), {
         method: 'PUT',
         headers: { 'If-None-Match': '*' },
         body: new Uint8Array(body),
@@ -62,10 +69,7 @@ export function privatePhotos() {
       })
       return signed.url
     },
-    async discard(key: string) {
-      const response = await s3.fetch(env.R2_BUCKET_URL + '/' + key, { method: 'DELETE' })
-      if (!response.ok) throw new Error('Photo cleanup unavailable')
-    },
+    discard,
     async accept(owner: string, upload: Upload, playerKey?: string) {
       const response = await s3.fetch(temp(owner, upload))
       if (response.status === 404) return false
