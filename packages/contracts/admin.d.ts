@@ -1838,6 +1838,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/drafts/{id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest suggestions and current draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerationResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Unknown species */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "missing";
+                        };
+                    };
+                };
+                /** @description Review source, budget or draft version */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerationResult"];
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GenerationRequest"];
+                };
+            };
+            responses: {
+                /** @description Latest suggestions and current draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerationResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Unknown species */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "missing";
+                        };
+                    };
+                };
+                /** @description Review source, budget or draft version */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GenerationResult"];
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/drafts/{id}/review": {
         parameters: {
             query?: never;
@@ -3525,6 +3725,75 @@ export interface components {
             /** @enum {string} */
             action: "hide";
             version: number;
+        };
+        GenerationResult: {
+            /** @enum {string} */
+            status: "ok" | "budget" | "source" | "conflict";
+            draft: {
+                version: number;
+                content: components["schemas"]["DraftContent"];
+                /** @enum {string} */
+                status: "ok";
+            };
+            source: components["schemas"]["CatalogSource"] & unknown;
+            /** Format: uuid */
+            receipt: string | null;
+            preset: components["schemas"]["CatalogPreset"];
+            job: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                startedAt: string;
+                /** @enum {string} */
+                module: "all" | "guide" | "facts" | "clues" | "scores";
+                source: components["schemas"]["CatalogSource"];
+                preset: components["schemas"]["CatalogPreset"];
+                /** @enum {string} */
+                status: "pending" | "complete";
+                attempt: number;
+                charge: number | null;
+                suggestions: {
+                    guide?: {
+                        introduction: {
+                            en: string;
+                            zh: string;
+                        };
+                        trait: {
+                            en: string;
+                            zh: string;
+                        };
+                    };
+                    facts?: {
+                        en: string;
+                        zh: string;
+                    }[];
+                    clues?: {
+                        en: string;
+                        zh: string;
+                    }[];
+                    scores?: {
+                        /** @enum {string} */
+                        rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+                        difficulty: number[];
+                        weighted: number;
+                        stats: number[];
+                        ovr: number;
+                    };
+                };
+            } | null;
+        };
+        CatalogPreset: {
+            rules: string;
+            prompt: string;
+            skill: string;
+            model: string;
+        };
+        GenerationRequest: {
+            version: number;
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            module: "all" | "guide" | "facts" | "clues" | "scores";
         };
         ReviewResult: {
             version: number;

@@ -4,9 +4,10 @@ import { test } from 'node:test'
 import sharp from 'sharp'
 import { localSql, catalogBucket, seedStorage } from '../../fixtures/services.js'
 import { app } from '../../fixtures/player.js'
-import { AssetResult } from '../../../packages/contracts/admin.js'
+import { catalogFixture } from '../../../apps/api/src/modules/catalog/suggestions.fixture.js'
+import { AssetResult, GenerationResult } from '../../../packages/contracts/admin.js'
 
-test('catalog selection survives replay, stale review, failed drawing and missing distribution', async (t) => {
+function fixture(t: import('node:test').TestContext) {
   const email = randomUUID() + '@example.test'
   const token = randomUUID()
   const hash = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -25,6 +26,10 @@ update public.catalog_policy set daily_limit_micros=0`)
   t.after(() =>
     localSql(
       `delete from public.catalog_calls where task in (select id from public.catalog_drawings where species_id=:'id');
+delete from public.catalog_calls where task in (select id from public.catalog_generations where species_id=:'id');
+delete from public.catalog_generations where species_id=:'id';
+delete from public.catalog_revisions where species_id=:'id';
+delete from public.catalog_drafts where species_id=:'id';
 delete from public.catalog_drawings where species_id=:'id';
 delete from public.catalog_asset_revisions where species_id=:'id';
 delete from public.published_scan_species where species_id=:'id';
@@ -39,6 +44,11 @@ update public.catalog_policy set daily_limit_micros=:'prior'`,
       headers: { origin: process.env.ADMIN_ORIGIN!, cookie, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
+  return { request, sql, token }
+}
+
+test('catalog selection survives replay, stale review, failed drawing and missing distribution', async (t) => {
+  const { request, sql, token } = fixture(t)
   async function read(body?: object, path?: string) {
     const response = await request(body, path)
     assert.equal(response.status, 200)
@@ -159,5 +169,94 @@ update public.catalog_policy set daily_limit_micros=:'prior'`,
   assert.equal(
     sql("select card_profile is not null from public.published_scan_species where species_id=:'id'"),
     'f',
+  )
+})
+
+test('source-backed bilingual suggestions isolate revisions, retries and unsettled production costs', async (t) => {
+  const { request, sql } = fixture(t)
+  const original = catalogFixture.generate
+  const call = t.mock.method(catalogFixture, 'generate')
+  const command = (version: number, module = 'all') => ({ version, module, requestId: randomUUID() })
+  async function generate(body?: object, status = 200) {
+    const response = await request(body, 'generate')
+    const result = await response.json()
+    assert.equal(response.status, status, JSON.stringify(result).slice(0, 160))
+    return GenerationResult.parse(result)
+  }
+  const blocked = command(0)
+  assert.equal((await request(blocked, 'generate', '')).status, 401)
+  assert.equal((await generate(blocked, 409)).status, 'source')
+  sql(`update public.published_scan_species set source_ids=array['gbif:990085'] where species_id=:'id';
+  insert into public.catalog_drafts(species_id,scientific_name,synonyms,source) values(:'id','Fixture cat','{}',
+    '{"provider":"gbif","externalId":"990085","version":"1","date":"2026-12-19","license":"CC0","attribution":"Fixture","processing":"Verified","url":"https://www.gbif.org/species/990085"}');
+  insert into public.catalog_asset_revisions(species_id,version,editor,action,selected)
+    select :'id',1,grant_id,'select','{"rights":"Manual"}' from public.admin_sessions where token_hash=:'hash'`)
+  const live = () =>
+    sql("select to_jsonb(s) from public.published_scan_species s where species_id=:'id'")
+  const before = live()
+  const denied = await generate(blocked, 409)
+  assert.equal(denied.status, 'budget')
+  assert.equal(denied.draft.version, 0)
+  sql('update public.catalog_policy set daily_limit_micros=10000000')
+  assert.deepEqual(await generate(blocked, 409), denied)
+  assert.equal(call.mock.callCount(), 0)
+  const start = command(0)
+  call.mock.mockImplementationOnce(async (input, part) => {
+    const result = await original(input, part)
+    result.output.clues = []
+    return result
+  })
+  const [one, two] = await Promise.all([generate(start), generate(start)])
+  assert.equal(one.receipt, two.receipt)
+  assert.equal(call.mock.callCount(), 1)
+  const first = await generate()
+  assert.equal(first.job?.suggestions.clues, undefined)
+  assert.equal(first.job?.suggestions.facts?.length, 5)
+  assert.deepEqual(first.draft.content, denied.draft.content)
+  await generate({ ...start, module: 'scores' }, 409)
+  await generate(command(0), 409)
+  const retry = await generate(command(1, 'clues'))
+  assert.equal(retry.job?.attempt, 2)
+  assert.equal(retry.job?.charge, 1000)
+  assert.deepEqual(retry.job?.suggestions.guide, first.job?.suggestions.guide)
+  assert.equal(retry.job?.suggestions.clues?.length, 3)
+  assert.doesNotMatch(JSON.stringify(retry.job?.suggestions.clues), /cat|猫/i)
+  assert.deepEqual(retry.job?.preset, {
+    rules: 'v1',
+    prompt: 'v3',
+    skill: 'v2',
+    model: 'local-fixture-v1',
+  })
+  assert.equal(retry.job?.source.externalId, '990085')
+  assert.equal(retry.job?.suggestions.scores?.ovr, 64)
+  assert.equal(retry.job?.suggestions.scores?.weighted, 1.45)
+  assert.equal(retry.draft.version, 2)
+  assert.deepEqual(retry.draft.content, denied.draft.content)
+  assert.equal((await generate(start)).receipt, one.receipt)
+  assert.equal(call.mock.callCount(), 2)
+  const unknown = command(2)
+  call.mock.mockImplementationOnce(async () => {
+    throw new Error('Result not confirmed')
+  })
+  assert.equal((await request(unknown, 'generate')).status, 503)
+  const pending = await generate(unknown)
+  assert.equal(pending.job?.status, 'pending')
+  assert.equal(pending.job?.charge, null)
+  await generate(command(3), 409)
+  assert.equal(call.mock.callCount(), 3)
+  const costs = () =>
+    sql(`select count(*),sum(actual_micros),count(*) filter(where c.status='unknown'),
+    count(*) filter(where c.work='artwork') from public.catalog_calls c join public.catalog_generations g on c.task=g.id where species_id=:'id'`)
+  assert.equal(costs(), '3|2000|1|0')
+  sql(
+    `select public.finish_catalog_generation(id,'{}',700) from public.catalog_generations where species_id=:'id' and version=3`,
+  )
+  assert.equal(costs(), '3|2700|0|0')
+  assert.equal((await generate(unknown)).job?.charge, 700)
+  assert.equal(call.mock.callCount(), 3)
+  assert.equal(live(), before)
+  assert.equal(
+    sql("select selected->>'rights' from public.catalog_asset_revisions where species_id=:'id'"),
+    'Manual',
   )
 })
