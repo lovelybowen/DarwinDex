@@ -15,10 +15,12 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   const base = process.env.NEXT_PUBLIC_API_URL + '/v1/player/'
   const auth = { email, language: 'en', agreed: true }
   const challenge = await page.request.post(base + 'auth/challenges', { data: auth })
+  expect(challenge.status()).toBe(200)
   const { challengeId } = await challenge.json()
   const login = await page.request.post(base + 'auth/sessions', {
-    data: { ...auth, challengeId, code: await playerCode(email) },
+    data: { email, agreed: true, challengeId, code: await playerCode(email) },
   })
+  expect(login.status()).toBe(200)
   const { player } = await login.json()
   const submit = async (path: string, data: object) => {
     const response = await page.request.post(base + path, {
@@ -37,6 +39,7 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.getByLabel('Administrator email').fill(email)
   await button('Send code').click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
   await button('Verify and sign in').click()
   await button('Feedback').click()
