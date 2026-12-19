@@ -34,9 +34,21 @@ const intakeResult = z.union([
 export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
   const photos = privatePhotos()
 
+  async function stage(owner: string, key: string, incoming: boolean) {
+    const { data } = await db
+      .rpc('stage_private_upload', {
+        owner_id: owner,
+        object_key: key,
+        incoming,
+      })
+      .throwOnError()
+    return data
+  }
+
   async function signUpload(owner: string, upload: Upload) {
     if (await findSubmission(db, owner, upload.submissionId)) return
-    return photos.sign('players/' + owner, upload)
+    const path = 'players/' + owner
+    if (await stage(owner, photos.incomingKey(path, upload), true)) return photos.sign(path, upload)
   }
 
   async function receive(owner: string, sessionHash: string, { discovery, ...upload }: Submission) {
@@ -54,6 +66,7 @@ export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
 
     await collectDue(db, owner)
     const key = 'photos/players/' + owner + '/' + randomUUID()
+    if (!(await stage(owner, key, false))) return { code: 'unauthorized' } as const
     if (!(await photos.accept('players/' + owner, upload, key)))
       return { code: 'invalid_upload' } as const
 

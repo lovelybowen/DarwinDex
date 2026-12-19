@@ -1,9 +1,11 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
-import { bucket, localSql, reference, sample, storage } from '../../fixtures/services.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
+import { admin, bucket, localSql, reference, sample, storage } from '../../fixtures/services.js'
 import { player } from '../../fixtures/player.js'
 
 test('temporary player upload leaves the game-day balance and browser slot untouched', async () => {
@@ -11,6 +13,20 @@ test('temporary player upload leaves the game-day balance and browser slot untou
   const body = await p.put((await sample()).photo)
   assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
   assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
+  const key = privatePhotos().incomingKey('players/' + p.id, body)
+  localSql(
+    "update public.private_cleanup set due_at='2021-01-01Z'::timestamptz+interval '24 hours' where player_id=:'owner'",
+    { owner: p.id },
+  )
+  await cleanPrivateAssets(admin, '2021-01-01T23:59:59.999Z')
+  assert.ok(await privatePhotos().find(key))
+  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  assert.equal(await privatePhotos().find(key), null)
+  assert.equal(
+    localSql(`select not has_function_privilege('anon','public.claim_private_cleanup(timestamptz)','execute')
+    and not has_table_privilege('authenticated','public.private_cleanup','select')`),
+    't',
+  )
 })
 
 test('concurrent submissions return one immutable receipt, charge and task', async () => {

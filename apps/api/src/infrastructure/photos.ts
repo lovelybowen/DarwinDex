@@ -22,7 +22,8 @@ export function privatePhotos() {
   function path(owner: string, upload: Upload) {
     return owner + '/' + upload.submissionId + '/' + upload.sha256
   }
-  const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/incoming/' + path(owner, upload)
+  const incomingKey = (owner: string, upload: Upload) => 'incoming/' + path(owner, upload)
+  const temp = (owner: string, upload: Upload) => env.R2_BUCKET_URL + '/' + incomingKey(owner, upload)
   async function find(key: string) {
     const res = await s3.fetch(env.R2_BUCKET_URL + '/' + key)
     if (res.status === 404) return null
@@ -44,6 +45,7 @@ export function privatePhotos() {
   }
   return {
     find,
+    incomingKey,
     saveJpeg,
     discardFixtureReceipt: (ref: string) => discard(receiptKey(ref)),
     findFixtureReceipt: (ref: string) => find(receiptKey(ref)),

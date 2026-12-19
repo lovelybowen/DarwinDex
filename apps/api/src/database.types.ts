@@ -298,6 +298,7 @@ export type Database = {
           actual_micros: number | null;
           attempt: number;
           budget_day: string;
+          created_at: string;
           reserved_micros: number;
           status: string;
           task: string;
@@ -308,6 +309,7 @@ export type Database = {
           actual_micros?: number | null;
           attempt: number;
           budget_day?: string;
+          created_at?: string;
           reserved_micros: number;
           status?: string;
           task: string;
@@ -317,6 +319,7 @@ export type Database = {
           actual_micros?: number | null;
           attempt?: number;
           budget_day?: string;
+          created_at?: string;
           reserved_micros?: number;
           status?: string;
           task?: string;
@@ -601,7 +604,7 @@ export type Database = {
           deleted_at: string | null;
           game_day: string;
           method: string;
-          player_id: string;
+          player_id: string | null;
           processed_at: string;
           read_at: string | null;
           receipt: NonNullable<Json>;
@@ -614,7 +617,7 @@ export type Database = {
           deleted_at?: string | null;
           game_day: string;
           method: string;
-          player_id: string;
+          player_id?: string | null;
           processed_at: string;
           read_at?: string | null;
           receipt: NonNullable<Json>;
@@ -626,7 +629,7 @@ export type Database = {
           deleted_at?: string | null;
           game_day?: string;
           method?: string;
-          player_id?: string;
+          player_id?: string | null;
           processed_at?: string;
           read_at?: string | null;
           receipt?: NonNullable<Json>;
@@ -1141,35 +1144,33 @@ export type Database = {
       player_deletions: {
         Row: {
           backup_due: string;
+          cleaned_at: string | null;
           cleanup_due: string;
           player_id: string;
           requested_at: string;
           retain_admin_identity: boolean;
+          scrubbed_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           backup_due: string;
+          cleaned_at?: string | null;
           cleanup_due: string;
           player_id: string;
           requested_at: string;
           retain_admin_identity: boolean;
+          scrubbed_at?: string | null;
         };
         Update: {
           backup_due?: string;
+          cleaned_at?: string | null;
           cleanup_due?: string;
           player_id?: string;
           requested_at?: string;
           retain_admin_identity?: boolean;
+          scrubbed_at?: string | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "player_deletions_player_id_fkey";
-            columns: ["player_id"];
-            isOneToOne: true;
-            referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       player_feedback: {
         Row: {
@@ -1282,13 +1283,13 @@ export type Database = {
           id: string;
           instance_id: string;
           photo_key: string;
-          player_id: string;
+          player_id: string | null;
           received_at: string;
           released_at: string | null;
           remaining: number;
           submission_id: string;
-          upload_bytes: number;
-          upload_sha256: string;
+          upload_bytes: number | null;
+          upload_sha256: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1297,13 +1298,13 @@ export type Database = {
           id?: string;
           instance_id: string;
           photo_key: string;
-          player_id: string;
+          player_id?: string | null;
           received_at: string;
           released_at?: string | null;
           remaining: number;
           submission_id: string;
-          upload_bytes: number;
-          upload_sha256: string;
+          upload_bytes?: number | null;
+          upload_sha256?: string | null;
         };
         Update: {
           allowance_kind?: string;
@@ -1311,13 +1312,13 @@ export type Database = {
           id?: string;
           instance_id?: string;
           photo_key?: string;
-          player_id?: string;
+          player_id?: string | null;
           received_at?: string;
           released_at?: string | null;
           remaining?: number;
           submission_id?: string;
-          upload_bytes?: number;
-          upload_sha256?: string;
+          upload_bytes?: number | null;
+          upload_sha256?: string | null;
         };
         Relationships: [
           {
@@ -1390,6 +1391,46 @@ export type Database = {
           joined_at?: string;
           nickname?: string;
           time_zone?: string;
+        };
+        Relationships: [];
+      };
+      private_cleanup: {
+        Row: {
+          asset_id: string | null;
+          attempts: number;
+          cleaned_at: string | null;
+          due_at: string;
+          id: string;
+          kind: string;
+          objects: string[];
+          observation_id: string | null;
+          player_id: string | null;
+          retry_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          asset_id?: string | null;
+          attempts?: number;
+          cleaned_at?: string | null;
+          due_at: string;
+          id?: string;
+          kind: string;
+          objects: string[];
+          observation_id?: string | null;
+          player_id?: string | null;
+          retry_at?: string | null;
+        };
+        Update: {
+          asset_id?: string | null;
+          attempts?: number;
+          cleaned_at?: string | null;
+          due_at?: string;
+          id?: string;
+          kind?: string;
+          objects?: string[];
+          observation_id?: string | null;
+          player_id?: string | null;
+          retry_at?: string | null;
         };
         Relationships: [];
       };
@@ -1693,6 +1734,7 @@ export type Database = {
       scan_tasks: {
         Row: {
           alerted_at: string | null;
+          cleanup_queued_at: string | null;
           drawing: string | null;
           drawing_model: string;
           drawing_price: string;
@@ -1713,6 +1755,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           alerted_at?: string | null;
+          cleanup_queued_at?: string | null;
           drawing?: string | null;
           drawing_model?: string;
           drawing_price?: string;
@@ -1732,6 +1775,7 @@ export type Database = {
         };
         Update: {
           alerted_at?: string | null;
+          cleanup_queued_at?: string | null;
           drawing?: string | null;
           drawing_model?: string;
           drawing_price?: string;
@@ -1860,7 +1904,7 @@ export type Database = {
           collected_at: string;
           game_day: string;
           method: string;
-          player_id: string;
+          player_id: string | null;
           processed_at: string;
           read_at: string | null;
           receipt: NonNullable<Json>;
@@ -2006,6 +2050,27 @@ export type Database = {
         Returns: boolean;
       };
       claim_identification: { Args: { task: string }; Returns: string };
+      claim_private_cleanup: {
+        Args: { cutoff?: string };
+        Returns: {
+          asset_id: string | null;
+          attempts: number;
+          cleaned_at: string | null;
+          due_at: string;
+          id: string;
+          kind: string;
+          objects: string[];
+          observation_id: string | null;
+          player_id: string | null;
+          retry_at: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "private_cleanup";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       collect_due: { Args: { owner_id?: string }; Returns: Json };
       collect_player_cards: {
         Args: { owner_id: string; target: string };
@@ -2070,6 +2135,10 @@ export type Database = {
       };
       finish_catalog_drawing: {
         Args: { charge?: number; files?: Json; task_id: string };
+        Returns: undefined;
+      };
+      finish_private_cleanup: {
+        Args: { completed: string[]; finished?: string };
         Returns: undefined;
       };
       growth_summary: {
@@ -2256,6 +2325,10 @@ export type Database = {
         Args: { address_key: string; at_time: string; origin_key: string };
         Returns: string;
       };
+      retire_feedback: {
+        Args: { cutoff: string; owner_id: string };
+        Returns: undefined;
+      };
       review_drawing: { Args: { task: string }; Returns: boolean };
       review_scan_failure: {
         Args: { checked: boolean; task: string };
@@ -2274,6 +2347,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      scrub_deleted_player: {
+        Args: { cutoff: string; owner_id: string };
+        Returns: undefined;
+      };
       send_scan_call: { Args: { ref: string; task: string }; Returns: boolean };
       set_player_profile: {
         Args: {
@@ -2284,6 +2361,10 @@ export type Database = {
           session_hash: string;
         };
         Returns: Json;
+      };
+      stage_private_upload: {
+        Args: { incoming: boolean; object_key: string; owner_id: string };
+        Returns: boolean;
       };
       submit_feedback: {
         Args: {

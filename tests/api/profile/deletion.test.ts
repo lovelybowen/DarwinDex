@@ -1,3 +1,4 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { admin, localSql, sample } from '../../fixtures/services.js'
@@ -10,8 +11,15 @@ import { reconcileFee } from '../../../apps/api/src/modules/billing/index.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 
 test('deletion requires a fresh session-bound code and a separate one-use decision', async () => {
-  const { p, save, id } = await readyCard()
+  const { p, save, id, observation } = await readyCard()
   await save()
+  const { avatar } = await (await p.request('profile', { avatar: { cardId: id } })).json()
+  const keys = [
+    localSql("select photo_key from public.player_scans where id=:'observation'", { observation }),
+    'avatars/players/' + p.id + '/' + avatar.version,
+    'illustrations/players/' + observation,
+  ]
+  for (const key of keys) assert.ok(await privatePhotos().find(key))
   const other = player(p.id)
   const owner = { id: p.id }
   const age = () =>
@@ -63,6 +71,50 @@ test('deletion requires a fresh session-bound code and a separate one-use decisi
     ),
     'f|f|t|t|t',
   )
+  localSql(
+    `update public.player_deletions set requested_at='2021-01-01Z',cleanup_due='2021-01-02Z'
+    where player_id=:'id';
+    insert into public.discovery_locations values(:'observation',1,2)`,
+    { ...owner, observation },
+  )
+  const prior = process.env.R2_SECRET_ACCESS_KEY
+  try {
+    process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+    assert.ok((await cleanPrivateAssets(admin, '2021-01-01T23:59:00Z')) > 0)
+  } finally {
+    process.env.R2_SECRET_ACCESS_KEY = prior
+  }
+  assert.equal(
+    localSql(
+      `select scrubbed_at is not null,cleaned_at is null,
+    not exists(select from public.players where id=:'id'),
+    not exists(select from auth.users where id=:'id'),
+    not exists(select from public.discovery_locations where observation_id=:'observation')
+    from public.player_deletions where player_id=:'id'`,
+      { ...owner, observation },
+    ),
+    't|t|t|t|t',
+  )
+  assert.equal((await other.request(original)).status, 401)
+  assert.ok(await privatePhotos().find(keys[0]!))
+  const retry = () => cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  assert.deepEqual(await Promise.all([retry(), retry()]), [0, 0])
+  for (const key of keys) assert.equal(await privatePhotos().find(key), null)
+  assert.equal(
+    localSql(`select cleaned_at=cleanup_due from public.player_deletions where player_id=:'id'`, owner),
+    't',
+  )
+  assert.equal(
+    localSql(
+      `select s.player_id is null,l.player_id is null,t.identification is null,
+    s.photo_key not like '%'||:'id'||'%',count(*) from public.player_scans s
+    join public.scan_tasks t on t.observation_id=s.id join public.scan_calls i using(observation_id)
+    join public.player_cards c using(observation_id) join public.collection_ledger l on l.card_id=c.id
+    where s.id=:'observation' group by s.id,l.card_id,t.observation_id`,
+      { ...owner, observation },
+    ),
+    't|t|t|t|2',
+  )
 })
 
 test('an in-flight illustration after account deletion can settle fees but cannot create a card', async () => {
@@ -85,6 +137,11 @@ test('an in-flight illustration after account deletion can settle fees but canno
     localSql("select count(*) from public.player_cards where observation_id=:'id'", { id }),
     '0',
   )
+  localSql("update public.player_deletions set requested_at='2021-01-01Z' where player_id=:'id'", {
+    id: p.id,
+  })
+  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  assert.equal(await privatePhotos().find('fixtures/receipts/' + ref), null)
   for (const call of [ref, id + '/identification', ref]) await reconcileFee(admin, id, call, recovery)
   assert.equal(
     localSql(

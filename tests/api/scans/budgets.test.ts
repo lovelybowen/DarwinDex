@@ -1,3 +1,4 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { test } from 'node:test'
@@ -192,6 +193,39 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     ),
     'f|f',
   )
+  const sampleIds = { job, id, email }
+  localSql(
+    `update public.budget_changes set occurred_at='2021-01-01Z' where requested->>'email'=:'email';
+    update public.catalog_calls set budget_day='2021-01-01',created_at='2021-01-01Z' where task=:'job';
+    update public.player_scans set received_at='2021-01-01Z',released_at='2021-01-01Z' where id=:'id';
+    update public.scan_tasks set workflow_id='synthetic',alerted_at='2021-01-01Z' where observation_id=:'id';
+    update public.scan_calls set created_at='2021-01-01Z',sent_at='2021-01-01Z',reported_at='2021-01-01Z'
+      where observation_id=:'id'`,
+    sampleIds,
+  )
+  const logs = () =>
+    localSql(
+      `select workflow_id is null and alerted_at is null,sent_at is null and reported_at is null
+    from public.scan_tasks join public.scan_calls using(observation_id) where observation_id=:'id'`,
+      sampleIds,
+    )
+  const amounts = () =>
+    localSql(
+      `select
+    (select sum(actual_micros) from public.scan_calls where observation_id=:'id'),
+    (select micros from public.scan_reservations where observation_id=:'id'),
+    (select sum(actual_micros) from public.catalog_calls where task=:'job'),
+    exists(select from public.budget_changes where requested->>'email'=:'email')`,
+      sampleIds,
+    )
+  await cleanPrivateAssets(admin, '2021-01-30T23:59:59.999Z')
+  assert.equal(logs(), 'f|f')
+  await cleanPrivateAssets(admin, '2021-01-31T00:00:00Z')
+  assert.equal(logs(), 't|t')
+  await cleanPrivateAssets(admin, '2021-12-31T23:59:59.999Z')
+  assert.equal(amounts(), '12000|12000|70000|t')
+  await cleanPrivateAssets(admin, '2022-01-01T00:00:00Z')
+  assert.equal(amounts(), '|||f')
   localSql("delete from public.admin_grants where email=:'email'", { email })
   assert.equal((await request(scanChange)).status, 401)
 })
