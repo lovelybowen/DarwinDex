@@ -8,6 +8,21 @@ import { admin, localSql } from '../../fixtures/services.js'
 import { player, acceptedScan, readyCard } from '../../fixtures/player.js'
 import { growth, recovery, offlineTick, tickWithoutModels } from '../../helpers/player.js'
 
+function reachCleanupDeadline(id: string, observation: string) {
+  assert.equal(
+    localSql(
+      `begin;
+    update public.player_scans set received_at=now()-interval '25 hours' where id=:'observation';
+    update public.card_discards set discarded_at=now()-interval '24 hours',cleanup_at=now() where card_id=:'id';
+    select final_pass from public.claim_discard_cleanup(:'id');
+    update public.card_discards set cleanup_at=now() where card_id=:'id';
+    commit;`,
+      { observation, id },
+    ),
+    't',
+  )
+}
+
 test('discard revokes all access, removes stored content once and preserves quota and billing', async () => {
   const { p, id: observation } = await acceptedScan()
   await recovery.resume(observation)
@@ -98,15 +113,12 @@ test('discard retries a failed storage cleanup without reopening a released card
     process.env.R2_SECRET_ACCESS_KEY = prior
   }
   assert.ok(await privatePhotos().find(path))
+  assert.equal((await player(p.id).request('cards/' + id + '/original')).status, 404)
   assert.equal(
     (await p.request('observations/' + observation + '/photo?instanceId=' + p.instanceId)).status,
     404,
   )
-  localSql(
-    `update public.player_scans set received_at=now()-interval '6 minutes' where id=:'observation';
-    update public.card_discards set cleanup_at=now() where card_id=:'id'`,
-    { observation, id },
-  )
+  reachCleanupDeadline(id, observation)
   await tickWithoutModels()
   assert.equal(await privatePhotos().find(path), null)
   assert.equal(
@@ -318,13 +330,10 @@ test('deleting an automatic cover revokes access before the cleanup retry and re
   }
   const art = 'illustrations/players/' + observation
   assert.ok(await privatePhotos().find(art))
+  assert.equal((await player(p.id).request(path + '/illustration')).status, 404)
   assert.equal((await p.request(path + '/illustration')).status, 404)
   assert.partialDeepStrictEqual(await grid(), { copies: 1, coverId: first.id, unread: false })
-  localSql(
-    `update public.player_scans set received_at=now()-interval '6 minutes' where id=:'observation';
-     update public.card_discards set cleanup_at=now() where card_id=:'id'`,
-    { observation, id },
-  )
+  reachCleanupDeadline(id, observation)
   await tickWithoutModels()
   assert.equal(await privatePhotos().find(art), null)
   assert.equal(

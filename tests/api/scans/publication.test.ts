@@ -6,7 +6,8 @@ import { controlledIdentification } from '@darwindex/ai/controlled-identificatio
 import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
 import { identifyScan, illustrateScan } from '../../../apps/api/src/modules/scans/index.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
-import { localSql } from '../../fixtures/services.js'
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
+import { admin, localSql } from '../../fixtures/services.js'
 import { app, acceptedScan, deletionReview } from '../../fixtures/player.js'
 
 test('reviewed publications switch scans and Dex atomically and preserve old card acquisition', async (t) => {
@@ -422,6 +423,86 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
       "select count(*) from public.catalog_availability_events where species_id=:'a' and result='applied'",
     ),
     '4',
+  )
+  const terminal = [delayed, withdrawn, drawing]
+  const photos = terminal.map((job) =>
+    localSql(
+      `update public.scan_tasks set settled_at='2021-01-01Z'
+    where observation_id=:'id' and stage='paused';
+    update public.scan_calls set created_at='2021-01-01Z' where observation_id=:'id';
+    update public.player_scans set received_at='2021-01-01Z',released_at='2021-01-01Z'
+      where id=:'id' returning photo_key`,
+      { id: job.id },
+    ),
+  )
+  for (const job of [deletedFirst, pausedFirst]) {
+    localSql(`update public.player_deletions set requested_at='2021-01-01Z' where player_id=:'owner'`, {
+      owner: job.p.id,
+    })
+  }
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
+  for (const key of photos) assert.ok(await privatePhotos().find(key))
+  for (const job of [deletedFirst, pausedFirst]) {
+    assert.equal(
+      localSql(
+        `select s.player_id is null, d.cleaned_at is not null, c.actual_micros is null
+      from public.player_scans s join public.scan_calls c on c.observation_id=s.id
+      cross join public.player_deletions d where s.id=:'id' and d.player_id=:'owner'`,
+        { id: job.id, owner: job.p.id },
+      ),
+      't|t|t',
+    )
+  }
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  for (const key of photos) assert.equal(await privatePhotos().find(key), null)
+  assert.deepEqual(await image(), original)
+  sql(`update public.catalog_availability_events set finished_at='2021-01-01Z' where species_id in (:'a',:'b');
+    update public.catalog_releases set finished_at='2021-01-01Z'
+      where finished_at is not null and manifest ? :'a'`)
+  const availability = () =>
+    sql(`select count(*) filter(where result='applied'),count(administrator),
+    count(*) filter(where result<>'applied')>0 from public.catalog_availability_events where species_id in (:'a',:'b')`)
+  const versions = await request('releases')
+  const pauseReceipt = await request(pause, pauseRequest)
+  await cleanPrivateAssets(admin, '2021-12-31T23:59:59.999Z')
+  assert.match(availability(), /^4\|[1-9]\d*\|t$/)
+  assert.equal((await request('operations/' + failed.id)).status, 'failed')
+  await cleanPrivateAssets(admin, '2022-01-01T00:00:00Z')
+  assert.equal(availability(), '4|0|f')
+  await request('operations/' + failed.id, undefined, 404)
+  assert.deepEqual(await request('releases'), versions)
+  assert.deepEqual(await request(pause, pauseRequest), pauseReceipt)
+  await request(pause, pauseRequest, 409, other)
+  await request(resume, pauseRequest, 409)
+  await request(pause, change(4, 0), 409)
+  assert.deepEqual((await request('releases/' + rollback.id)).manifest, restored.manifest)
+  await request(pause, change(4, 4))
+  assert.equal(
+    (await request('releases')).availability.find((r: { id: string }) => r.id === a).revision,
+    5,
+  )
+  assert.equal(
+    localSql(
+      `select count(*) from public.scan_calls where observation_id=:'id' and actual_micros is null`,
+      { id: withdrawn.id },
+    ),
+    '1',
+  )
+  await admin
+    .rpc('record_scan_invoice', {
+      task: withdrawn.id,
+      ref: withdrawn.id + '/identification',
+      provider: 'synthetic',
+      units: { requests: 1 },
+      amount: 1000,
+    })
+    .throwOnError()
+  assert.equal(
+    localSql(
+      `select micros,reconciled_at is not null from public.scan_reservations where observation_id=:'id'`,
+      { id: withdrawn.id },
+    ),
+    '1000|t',
   )
   sql("delete from public.admin_grants where email=:'email'")
   await request(lookup, undefined, 401)
