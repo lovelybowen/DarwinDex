@@ -11,8 +11,10 @@ import s from './reader.module.css'
 type Source = 'settings' | 'about' | 'home' | 'direct'
 
 function readSource(): Source {
-  if (location.hash === '#settings') return 'settings'
-  if (location.hash === '#about') return 'about'
+  if (history.length === 1) {
+    if (location.hash === '#settings') return 'settings'
+    if (location.hash === '#about') return 'about'
+  }
   if (
     location.hash === '#home' &&
     history.length > 1 &&

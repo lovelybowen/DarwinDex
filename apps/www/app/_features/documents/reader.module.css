@@ -292,6 +292,9 @@
   min-height: 96px;
   padding-bottom: env(safe-area-inset-bottom);
 }
+:global(html):has(.reader dialog[open]) {
+  overflow: hidden;
+}
 .reader dialog {
   margin: auto auto 0;
   width: min(100%, 700px);

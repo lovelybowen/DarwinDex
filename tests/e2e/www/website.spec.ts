@@ -370,6 +370,14 @@ test('mobile contents, independent original licenses and a rotated return preser
   await expect(contents).toContainText('04 / 05')
   const y = await page.evaluate(() => scrollY)
   await contents.click()
+  await page.mouse.move(20, 55)
+  await page.mouse.wheel(0, 500)
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
   await page.keyboard.press('Escape')
   await expect(contents).toBeFocused()
   expect(await page.evaluate(() => scrollY)).toBe(y)
@@ -402,7 +410,8 @@ test('direct access at large text keeps the last short chapter selected and retu
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 884 })
-  await page.goto(website + 'terms')
+  await page.goto(website)
+  await page.goto(website + 'terms#settings')
   await page.addStyleTag({ content: 'html{font-size:125%}' })
   await expect(page.getByText('DRAFT FOR REVIEW')).toBeVisible()
   const bar = page.locator('[aria-haspopup=dialog]')
