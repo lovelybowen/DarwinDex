@@ -6,6 +6,17 @@ import type { Json } from './database.types.js'
 export type ScanStep = 'identification' | 'illustration'
 export type CallResult = 'saved' | 'unknown' | 'not_sent' | 'rejected' | 'failed'
 
+type Invoice = { provider: string; amount: number; units: Record<string, number> }
+type Reply =
+  | { state: 'unknown' | 'failed' | 'rejected' }
+  | { state: 'identified'; candidate: unknown }
+  | { state: 'illustrated'; bytes: Uint8Array }
+
+export type ScanReceipts = {
+  lookup: (ref: string) => Promise<Reply>
+  invoice: (ref: string) => Promise<Invoice | null>
+}
+
 // Only an explicit rejection with no acceptance AND no charge is retryable.
 // Ordinary exceptions (including timeouts) carry no such evidence.
 export class RejectedUnbilled extends Error {}

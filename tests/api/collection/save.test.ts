@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { localSql } from '../../fixtures/services.js'
+import { localSql, sample } from '../../fixtures/services.js'
 import { player, readyCard } from '../../fixtures/player.js'
-import { offlineTick } from '../../helpers/player.js'
+import { growth, offlineTick } from '../../helpers/player.js'
 
 test('manual save exposes one private receipt, one lit entry and 60 XP even after replay', async () => {
   const { p, id, path, observation, key, save, decision } = await readyCard()
@@ -98,6 +98,7 @@ test('a collection outbox fault rolls back all rewards, the dex, unread and came
       'first_discoveries',
       'exploration_days',
       'save_requests',
+      'card_operations',
     ]) {
       assert.equal(
         localSql(`select count(*) from public.${table} where player_id=:'owner'`, { owner: p.id }),
@@ -105,6 +106,10 @@ test('a collection outbox fault rolls back all rewards, the dex, unread and came
         table,
       )
     }
+    assert.equal(
+      localSql("select count(*) from public.collection_events where card_id=:'id'", { id }),
+      '0',
+    )
   } finally {
     localSql(`alter table public.collection_events drop constraint ${name}`)
   }
@@ -274,8 +279,10 @@ test('minute 29 remains pending, the scheduler processes disabled accounts and n
   const pending = await (await decision()).json()
   await offlineTick()
   assert.equal((await (await decision()).json()).expiresAt, pending.expiresAt)
-  assert.equal((await p.scanner()).active.id, observation)
-  assert.equal((await (await p.request('dex')).json()).unread, false)
+  const nextDeadline = pending.expiresAt
+  assert.partialDeepStrictEqual(await p.scanner(), { active: { id: observation }, nextDeadline })
+  assert.partialDeepStrictEqual(await (await p.request('dex')).json(), { unread: false, nextDeadline })
+  assert.equal((await growth(p)).nextDeadline, nextDeadline)
   const active = () =>
     localSql("select active_at from public.player_sessions where player_id=:'owner'", vars)
   const time = active()
@@ -339,7 +346,7 @@ test('returning to the scanner or Dex catches up an overdue card even before a m
       { id },
     )
     const response = screen === 'scanner' ? await p.scanner() : await (await p.request('dex')).json()
-    assert.equal(response.unread, true)
+    assert.partialDeepStrictEqual(response, { unread: true, nextDeadline: null })
     assert.equal((await p.scanner()).active, null)
     assert.equal(
       localSql(
@@ -388,4 +395,31 @@ test('an invalid reward snapshot defers only its owner and can be retried withou
     localSql(`select count(*),sum(xp) from public.xp_events where card_id in (:'a',:'b')`, vars),
     '4|120',
   )
+})
+
+test('growth, card detail, receipt lookup and new submissions catch up only the current player', async () => {
+  const cards = await Promise.all([readyCard(), readyCard(), readyCard(), readyCard()])
+  const [summary, detail, receipt, scan] = cards
+  const slot = localSql(
+    "select dex_key from public.published_scan_species join public.player_cards using(species_id) where id=:'id'",
+    { id: detail.id },
+  )
+  for (const { id } of cards) {
+    localSql(
+      "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+      { id },
+    )
+  }
+  assert.partialDeepStrictEqual(await growth(summary.p), { cards: 1, nextDeadline: null })
+  assert.equal((await (await detail.p.request('dex/' + slot + '/cards')).json()).id, detail.id)
+  assert.partialDeepStrictEqual(await (await receipt.decision()).json(), {
+    status: 'collected',
+    receipt: { method: 'automatic' },
+  })
+  const upload = await scan.p.put((await sample()).photo)
+  const method = () =>
+    localSql("select method from public.card_collections where card_id=:'id'", { id: scan.id })
+  assert.equal(method(), '')
+  assert.equal((await scan.p.request('observations', upload)).status, 200)
+  assert.equal(method(), 'automatic')
 })
