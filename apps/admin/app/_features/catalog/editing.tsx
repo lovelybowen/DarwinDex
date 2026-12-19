@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
@@ -16,36 +16,7 @@ export type Review = components['schemas']['ReviewResult']
 export type Decision = NonNullable<Review['decision']>
 export const primary = `primary ${action.primary}`
 
-export function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string
-  close: () => void
-  children: ReactNode
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const node = dialog.current!
-    node.showModal()
-    node.querySelector<HTMLButtonElement>('[data-cancel]')?.focus()
-    return () => node.close()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-    >
-      <h2>{title}</h2>
-      {children}
-    </dialog>
-  )
-}
+export { Modal } from '../../_ui/modal'
 
 export function useEditing(t: Translate, recheck: () => void) {
   const [categories, setCategories] = useState<Category[]>([])

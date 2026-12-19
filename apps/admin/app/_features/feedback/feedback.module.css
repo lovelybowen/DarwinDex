@@ -1,0 +1,239 @@
+aside button.inactive {
+  box-shadow: none;
+  background: none;
+  color: var(--muted);
+}
+section.list {
+  padding: 0;
+  gap: 0;
+  font: var(--caption-en);
+}
+.list:lang(zh),
+.list :is(input, select):lang(zh) {
+  font: var(--body-zh);
+}
+.filters {
+  display: flex;
+  gap: 12px;
+  padding: var(--inset) 20px;
+  flex-wrap: wrap;
+}
+.filters input {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 160px;
+  font: inherit;
+}
+.filters select,
+.paging button {
+  font: inherit;
+  color-scheme: dark;
+}
+.filters option {
+  background: var(--canvas);
+}
+.row,
+.head {
+  display: grid;
+  grid-template-columns: 27fr 47fr 24fr;
+  padding: 10px 20px;
+  align-items: center;
+  text-align: left;
+  gap: var(--gap);
+}
+.head {
+  background: var(--raised);
+  border-block: 1px solid var(--edge);
+}
+.row {
+  min-height: 63px;
+  border-bottom: 1px solid var(--raised);
+  color: var(--ink);
+}
+.row:hover,
+.row[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--raised) 28%, transparent);
+}
+.row:focus-visible {
+  outline-offset: -3px;
+}
+.tag {
+  display: inline-block;
+  color: var(--info);
+  font-size: 1.125rem;
+  padding: 5px var(--gap);
+  border-radius: 5px;
+  background: var(--canvas);
+}
+.paging {
+  padding: 13px 20px;
+}
+.list > p,
+.list > [role='alert'] {
+  padding: 20px;
+}
+.list [role='alert'] button {
+  min-height: var(--tap-min);
+}
+.details {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.details section {
+  padding: 17px 18px 20px;
+  gap: 3px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.person > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  background: var(--raised);
+  color: var(--info);
+  border-radius: var(--key);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 10px 0;
+  min-height: 48px;
+  border-bottom: 1px solid var(--raised);
+  color: var(--muted);
+}
+.line b {
+  color: var(--ink);
+  text-align: right;
+}
+.line .tag,
+.expired {
+  color: var(--gold);
+}
+.card {
+  color: var(--info);
+  font-size: 1.125rem;
+}
+.message,
+.text {
+  white-space: pre-wrap;
+}
+.message {
+  padding: 6px 0 2px;
+}
+.expired {
+  text-align: left;
+  min-height: var(--tap-min);
+  text-decoration: underline;
+}
+.images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.images button {
+  aspect-ratio: 1;
+  background: var(--canvas);
+  border-radius: var(--key);
+}
+.images img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.details dialog {
+  width: min(564px, 94vw);
+  max-height: 90dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  border-radius: var(--panel);
+  padding: 27px;
+  box-shadow: 0 7px var(--edge);
+}
+.details dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.details dialog::backdrop {
+  background: color-mix(in srgb, var(--edge) 75%, transparent);
+}
+.details dialog h2 {
+  font: var(--heading-en);
+}
+.details dialog img {
+  width: 100%;
+  height: min(440px, 55dvh);
+  object-fit: contain;
+  background: var(--canvas);
+}
+.close {
+  text-align: right;
+  border-top: 1px solid var(--raised);
+  padding-top: 18px;
+}
+.close button {
+  font: var(--admin-action-en);
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.close button:lang(zh) {
+  font: var(--body-zh);
+}
+section.history {
+  gap: 4px;
+  padding-bottom: 24px;
+}
+.history h2 {
+  margin: 0 0 12px;
+}
+.text {
+  border: 1px solid var(--neutral-top);
+  background: var(--canvas);
+  border-radius: var(--key);
+  padding: 14px;
+}
+.text h3 {
+  text-transform: none;
+  margin: 0 0 10px;
+}
+.search {
+  flex: 1 1 160px;
+  position: relative;
+  min-width: 0;
+}
+.search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.search input {
+  padding-left: 40px;
+}
+.search input::placeholder {
+  color: var(--muted);
+}
+.close button:focus {
+  border-radius: var(--key);
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (max-height: 560px) {
+  main aside:has(.inactive) {
+    overflow-y: auto;
+  }
+}
