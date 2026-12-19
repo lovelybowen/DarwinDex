@@ -8,7 +8,9 @@
     "start": "node .output/server/index.mjs"
   },
   "dependencies": {
+    "@darwindex/ai": "*",
     "@darwindex/contracts": "*",
+    "@darwindex/jobs": "*",
     "@hono/zod-openapi": "^1",
     "@supabase/supabase-js": "^2",
     "aws4fetch": "^1",

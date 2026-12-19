@@ -1,0 +1,14 @@
+{
+  "name": "@darwindex/jobs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./discovery": "./discovery.ts",
+    "./identification": "./identification.ts",
+    "./illustration": "./illustration.ts",
+    "./scans": "./scans.ts"
+  },
+  "dependencies": {
+    "zod": "^4"
+  }
+}

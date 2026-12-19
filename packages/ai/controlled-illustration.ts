@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import type { Illustrate } from '../jobs/illustration.js'
+import type { Illustrate } from '@darwindex/jobs/illustration'
 
 // Fixed synthetic response for the local stack. No other photo enters the request.
 export function controlledIllustration(read: (key: string) => Promise<Uint8Array>): Illustrate {

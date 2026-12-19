@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { localSql } from '../../fixtures/services.js'
 import { player, readyCard } from '../../fixtures/player.js'
-import { growth, offlineTick } from '../../helpers/player.js'
+import { growth, tickWithoutModels } from '../../helpers/player.js'
 
 test('profile editing allows duplicate names and updates only the current owner and card credits', async () => {
   const p = player()
@@ -157,7 +157,7 @@ test('avatar replacement invalidates an in-flight read and retries failed cleanu
   assert.deepEqual(await response.json(), { code: 'not_found', retryable: false })
   assert.ok(await privatePhotos().find(key))
   assert.equal((await read()).status, 404)
-  await offlineTick()
+  await tickWithoutModels()
   assert.equal(await privatePhotos().find(key), null)
   assert.deepEqual((await (await p.request('profile')).json()).avatar, { official: 'fox' })
 })

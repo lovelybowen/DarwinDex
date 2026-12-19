@@ -1,5 +1,5 @@
 import { collectedCard } from '../../fixtures/collection.js'
-import { identifyScan } from '../../../apps/api/src/identification.js'
+import { identifyScan } from '../../../apps/api/src/modules/scans/index.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'

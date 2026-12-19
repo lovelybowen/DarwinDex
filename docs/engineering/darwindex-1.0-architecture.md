@@ -245,7 +245,7 @@ P0 涉及泄露、资产丢失或费用失控，P1 涉及核心功能不可用�
 | [游客提交](../../apps/h5/app/observations.ts)与[原有拍摄页](../../apps/h5/app/page.tsx) | 改为独立玩家登录、相机实时取景与本机恢复。移除旧交互依赖，明确既有测试身份与数据的迁移处置 |
 | [数据库受理](../../supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](../../supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别[演练空库和旧库升级](local-development.md#游客样例升级演练)。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
 | [现有任务](../../packages/jobs/discovery.ts)与[调度实现](../../apps/api/src/modules/guest/index.ts) | 补齐无人访问时的恢复机制、实际计费证据、未知结果处理与超时裁决，验证真实服务能否查询原结果 |
-| [目录匹配](../../apps/api/src/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
+| [目录匹配](../../apps/api/src/modules/guest/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
 | [现有应用检查](../../ci/application.sh)和[本地迁移回归](local-development.md#游客样例升级演练) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
 
 历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。迁移时按[兼容升级任务](https://github.com/lovelybowen/DarwinDex/issues/44)核对原有数据。实际渠道的结果查询与失败判据仍须验证，新增真实调用须单独获准。

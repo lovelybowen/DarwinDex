@@ -1,16 +1,22 @@
-import { recoverScan, reconcileFee, type Recovery } from '../../../apps/api/src/recovery.js'
-import { RejectedUnbilled, PermanentScanFailure, reportCall } from '../../../apps/api/src/scan-calls.js'
-import { identifyFixture, illustrateFixture } from '../../../apps/api/src/controlled-scans.js'
-import { saveIllustration, illustrateScan } from '../../../apps/api/src/illustration.js'
-import { identifyScan } from '../../../apps/api/src/identification.js'
-import { controlledIdentification } from '../../../packages/ai/controlled-identification.js'
+import {
+  recoverScan,
+  reportCall,
+  saveIllustration,
+  illustrateScan,
+  identifyScan,
+} from '../../../apps/api/src/modules/scans/index.js'
+import { RejectedUnbilled, PermanentScanFailure } from '@darwindex/jobs/scans'
+import { reconcileFee } from '../../../apps/api/src/modules/billing/index.js'
+import type { Recovery } from '../../../apps/api/src/recovery.js'
+import { identifyFixture, illustrateFixture } from '../../../apps/api/src/infrastructure/models.js'
+import { controlledIdentification } from '@darwindex/ai/controlled-identification'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
 import { admin, localSql } from '../../fixtures/services.js'
 import { acceptedScan } from '../../fixtures/player.js'
-import { recovery } from '../../helpers/player.js'
+import { recovery, offlineTick } from '../../helpers/player.js'
 
 function ageScan(id: string, seconds: number) {
   localSql(
@@ -58,9 +64,9 @@ test('a missed dispatch and a prepared but unsent call recover without a browser
       `select micros,original_micros,reconciled_at is not null from public.scan_reservations where observation_id=:'id'`,
       { id },
     )
-  await reconcileFee(id, refs[0]!, services)
+  await reconcileFee(admin, id, refs[0]!, services)
   assert.equal(balance(), '60000|60000|f')
-  await Promise.all(refs.map((ref) => reconcileFee(id, ref, services)))
+  await Promise.all(refs.map((ref) => reconcileFee(admin, id, ref, services)))
   assert.equal(balance(), '51000|60000|t')
 })
 
@@ -233,8 +239,8 @@ test('cross-day final failure settles once, late success only settles its origin
     invoice: async () => ({ amount: 1800, provider: 'mock', units: { tokens: 110 } }),
   }
   await Promise.all([
-    reconcileFee(id, ref, late),
-    reconcileFee(id, ref, late),
+    reconcileFee(admin, id, ref, late),
+    reconcileFee(admin, id, ref, late),
     reportCall(id, ref, 'saved', await controlledIdentification({ photo: Uint8Array.of(1) })),
   ])
   await recovery.resume(id)
@@ -350,7 +356,7 @@ test('positive cost proof prevents retry and a late illustration cannot revive a
     throw new Error('connection closed')
   })
   const ref = id + '/illustration'
-  await reconcileFee(id, ref, {
+  await reconcileFee(admin, id, ref, {
     ...recovery,
     invoice: async () => ({ amount: 42000, provider: 'paid', units: { images: 1 } }),
   })
@@ -405,5 +411,54 @@ test('a pause during prepared or unconfirmed drawing settles without another pai
       sent ? 'sent|' : 'not_sent|0',
     )
     unpause()
+  }
+})
+
+test('one unavailable receipt and one invoice failure leave other records recoverable in the same tick', async () => {
+  const tasks = [(await acceptedScan()).id, (await acceptedScan()).id]
+  for (const id of tasks) {
+    await identifyScan(id, async (input) => {
+      await identifyFixture(input)
+      throw new Error('lost response')
+    })
+    localSql(
+      `update public.scan_tasks set recovery_at='-infinity' where observation_id=:'id';
+       update public.scan_calls set next_fee_check='-infinity' where observation_id=:'id'`,
+      { id },
+    )
+  }
+  const refs = tasks.map((id) => id + '/identification')
+  const lookups: string[] = []
+  const invoices: string[] = []
+  const api = createApp(undefined, Date.now, undefined, {
+    ...recovery,
+    async lookup(ref) {
+      if (!refs.includes(ref)) return { state: 'unknown' }
+      lookups.push(ref)
+      if (lookups.length === 1) throw new Error('receipt unavailable')
+      return recovery.lookup(ref)
+    },
+    async invoice(ref) {
+      if (!refs.includes(ref)) return null
+      invoices.push(ref)
+      if (invoices.length === 1) throw new Error('invoice unavailable')
+      return recovery.invoice(ref)
+    },
+    async resume(id) {
+      if (tasks.includes(id)) await recovery.resume(id)
+    },
+  })
+  const result = await offlineTick(503, api)
+  assert.equal(result.errors, 2)
+  assert.deepEqual(new Set(lookups), new Set(refs))
+  assert.deepEqual(new Set(invoices), new Set(refs))
+  for (const ref of refs) {
+    const result = localSql("select status,actual_micros from public.scan_calls where call_id=:'ref'", {
+      ref,
+    })
+    assert.equal(
+      result,
+      (ref === lookups[0] ? 'unknown' : 'saved') + '|' + (ref === invoices[0] ? '' : '1000'),
+    )
   }
 })

@@ -1,10 +1,12 @@
 import { beforeReply } from '../../helpers/concurrency.js'
-import { regionalSelection } from '../../../apps/api/src/region.js'
-import { illustrateScan } from '../../../apps/api/src/illustration.js'
-import { controlledIllustration } from '../../../packages/ai/controlled-illustration.js'
+import {
+  regionalSelection,
+  illustrateScan,
+  identifyScan,
+} from '../../../apps/api/src/modules/scans/index.js'
+import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
-import { identifyScan } from '../../../apps/api/src/identification.js'
-import { controlledIdentification } from '../../../packages/ai/controlled-identification.js'
+import { controlledIdentification } from '@darwindex/ai/controlled-identification'
 import assert from 'node:assert/strict'
 import { randomUUID, createHash } from 'node:crypto'
 import { test } from 'node:test'
