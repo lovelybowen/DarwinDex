@@ -1,3 +1,4 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import { illustrateScan, identifyScan } from '../../../apps/api/src/modules/scans/index.js'
 import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
-import { localSql, sample } from '../../fixtures/services.js'
+import { admin, localSql, sample } from '../../fixtures/services.js'
 import { player, acceptedScan } from '../../fixtures/player.js'
 
 test('one location-free identification survives delivery races and polling, scoped to player and browser', async () => {
@@ -62,9 +63,32 @@ test('catalog conflicts, ambiguity, paused, unlisted and unknown never disclose 
     await identifyScan(id, controlledIdentification)
     assert.deepEqual(await (await check()).json(), { id, stage, identification: null })
     assert.equal((await p.scanner()).used, ['unconfirmed', 'outside'].includes(stage) ? 1 : 0)
+    return id
   }
-  await verify('unknown', null)
-  await verify('unconfirmed', { sourceId: 'fixture:other' })
+  const unresolved = await verify('unknown', null)
+  const ended = await verify('unconfirmed', { sourceId: 'fixture:other' })
+  const photo = (id: string) =>
+    localSql("select photo_key from public.player_scans where id=:'id'", { id })
+  const pendingPhoto = photo(unresolved)
+  const finalPhoto = photo(ended)
+  localSql(
+    `update public.player_scans set received_at='2020-01-01Z' where id in (:'unresolved',:'ended');
+    update public.scan_calls set created_at='2020-01-01Z' where observation_id in (:'unresolved',:'ended');
+    update public.scan_tasks set settled_at='2021-01-01Z' where observation_id=:'ended'`,
+    { unresolved, ended },
+  )
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
+  assert.ok(await privatePhotos().find(finalPhoto))
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  assert.equal(await privatePhotos().find(finalPhoto), null)
+  assert.ok(await privatePhotos().find(pendingPhoto))
+  assert.equal(
+    localSql(
+      "select count(*) from public.scan_calls where observation_id=:'ended' and actual_micros is null",
+      { ended },
+    ),
+    '1',
+  )
   await verify('unconfirmed', { scientificName: 'Other cat' })
   await verify('outside', { scientificName: 'Other cat', sourceId: 'fixture:other' })
   const vars = { paused: randomUUID(), other: randomUUID(), release: randomUUID() }

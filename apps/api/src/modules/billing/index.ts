@@ -1,18 +1,20 @@
 import type { ScanReceipts } from '@darwindex/jobs/scans'
 import type { DatabaseClient } from '../../infrastructure/database.js'
-import { controlledReceipts, controlledScansEnabled } from '../../infrastructure/models.js'
+import { cleanupReceipts } from '../../infrastructure/models.js'
 import { privatePhotos } from '../../infrastructure/photos.js'
 
 type Invoices = Pick<ScanReceipts, 'invoice'>
 
 export async function reconcileFee(db: DatabaseClient, task: string, ref: string, services: Invoices) {
   const invoice = await services.invoice(ref)
-  if (!invoice) return
+  if (!invoice) return false
   await db.rpc('record_scan_invoice', { task, ref, ...invoice }).throwOnError()
+  return true
 }
 
 export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
-  if (!controlledScansEnabled()) return
+  const receipts = cleanupReceipts()
+  if (!receipts) return
   const { data: calls } = await db
     .from('scan_calls')
     .select('call_id,actual_micros')
@@ -20,7 +22,7 @@ export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
     .eq('channel', 'controlled')
     .throwOnError()
   for (const { call_id: ref, actual_micros } of calls) {
-    if (actual_micros === null) await reconcileFee(db, task, ref, controlledReceipts)
+    if (actual_micros === null && !(await reconcileFee(db, task, ref, receipts))) continue
     await privatePhotos().discardFixtureReceipt(ref)
   }
 }

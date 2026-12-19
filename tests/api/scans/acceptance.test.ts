@@ -1,9 +1,11 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
-import { bucket, localSql, reference, sample, storage } from '../../fixtures/services.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
+import { admin, bucket, localSql, reference, sample, storage } from '../../fixtures/services.js'
 import { player } from '../../fixtures/player.js'
 
 test('temporary player upload leaves the game-day balance and browser slot untouched', async () => {
@@ -11,11 +13,80 @@ test('temporary player upload leaves the game-day balance and browser slot untou
   const body = await p.put((await sample()).photo)
   assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
   assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
+  const key = privatePhotos().incomingKey('players/' + p.id, body)
+  localSql(
+    "update public.private_cleanup set due_at='2021-01-01T00:00:30Z'::timestamptz+interval '22 hours' where player_id=:'owner'",
+    { owner: p.id },
+  )
+  assert.equal(
+    localSql(
+      `begin;
+    insert into public.private_cleanup(kind,objects,due_at,retry_at,attempts)
+      select 'staged',array['synthetic/'||i], '2020-01-01Z','2021-01-03Z',1 from generate_series(1,50) i;
+    select count(*) from public.claim_private_cleanup('2021-01-03Z') where player_id=:'owner';
+    rollback;`,
+      { owner: p.id },
+    ),
+    '1',
+  )
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  assert.ok(await privatePhotos().find(key))
+  const prior = process.env.R2_SECRET_ACCESS_KEY
+  try {
+    process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+    assert.equal(await cleanPrivateAssets(admin, '2021-01-01T23:00:00Z'), 1)
+  } finally {
+    process.env.R2_SECRET_ACCESS_KEY = prior
+  }
+  assert.ok(await privatePhotos().find(key))
+  localSql(
+    `insert into public.private_cleanup(kind,asset_id,objects,due_at)
+    select 'staged',:'owner',array['synthetic/'||:'owner'||'/'||i],'2021-01-01T22:30:00Z'
+    from generate_series(1,100) i`,
+    { owner: p.id },
+  )
+  await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
+  assert.equal(
+    localSql(
+      `select count(*) from public.private_cleanup where asset_id=:'owner'
+    and attempts=1 and cleaned_at='2021-01-02T00:00:00Z'`,
+      { owner: p.id },
+    ),
+    '100',
+  )
+  assert.equal(await privatePhotos().find(key), null)
+  assert.equal(
+    localSql(`select not has_function_privilege('anon','public.claim_private_cleanup(timestamptz)','execute')
+    and not has_function_privilege('authenticated','public.prepare_private_cleanup(timestamptz)','execute')
+    and not has_table_privilege('authenticated','public.private_cleanup','select')`),
+    't',
+  )
 })
 
 test('concurrent submissions return one immutable receipt, charge and task', async () => {
   const p = player()
   const body = await p.put((await sample()).photo)
+  localSql("delete from public.private_cleanup where player_id=:'owner' and kind='upload'", {
+    owner: p.id,
+  })
+  const legacy = 'photos/players/' + p.id + '/' + randomUUID()
+  assert.equal(
+    localSql(
+      `begin;
+    select public.receive_scan(player_id,token_hash,:'browser',:'submission',:'sha',:'size',:'key')->>'photoKey'
+      from public.player_sessions where player_id=:'owner';
+    rollback;`,
+      {
+        owner: p.id,
+        browser: p.instanceId,
+        submission: body.submissionId,
+        sha: body.sha256,
+        size: String(body.bytes),
+        key: legacy,
+      },
+    ),
+    legacy,
+  )
   const send = () => p.request('observations', body)
   const responses = await Promise.all([send(), send()])
   const original = await responses[0]!.json()
@@ -26,6 +97,19 @@ test('concurrent submissions return one immutable receipt, charge and task', asy
     status: 'queued',
   })
   assert.ok(Date.parse(original.receivedAt) <= Date.now() + 1000)
+  assert.equal(
+    localSql(
+      `select count(*) from public.private_cleanup
+    where kind='upload' and player_id=:'owner' and objects[1]=:'incoming'
+      and due_at=:'received'::timestamptz+interval '22 hours'`,
+      {
+        owner: p.id,
+        incoming: privatePhotos().incomingKey('players/' + p.id, body),
+        received: original.receivedAt,
+      },
+    ),
+    '1',
+  )
   assert.deepEqual(await responses[1]!.json(), original)
   assert.deepEqual(await (await p.request('submissions/' + body.submissionId)).json(), original)
   assert.partialDeepStrictEqual(await p.scanner(), { active: original, remaining: 4, restriction: null })

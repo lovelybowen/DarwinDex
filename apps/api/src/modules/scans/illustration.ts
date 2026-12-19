@@ -13,11 +13,11 @@ async function validate(bytes: Uint8Array) {
 async function discarded(task: string) {
   const { data } = await database()
     .from('scan_tasks')
-    .select('stage')
+    .select('stage,settled_at')
     .eq('observation_id', task)
     .single()
     .throwOnError()
-  return data.stage === 'discarded' || data.stage === 'deleted'
+  return data.settled_at !== null || data.stage === 'discarded' || data.stage === 'deleted'
 }
 
 export async function saveIllustration(task: string, bytes: Uint8Array) {

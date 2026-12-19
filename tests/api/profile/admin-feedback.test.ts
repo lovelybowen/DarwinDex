@@ -1,8 +1,10 @@
+import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
 import { app, player, readyCard, deletionReview } from '../../fixtures/player.js'
-import { localSql, sample } from '../../fixtures/services.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
+import { admin, localSql, sample } from '../../fixtures/services.js'
 import { FeedbackPage } from '../../../packages/contracts/admin.js'
 import { tickWithoutModels } from '../../helpers/player.js'
 
@@ -101,6 +103,37 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   assert.equal((await read(remaining)).status, 401)
   grant()
   assert.equal((await read(remaining)).status, 200)
+  const draft = await upload()
+  const draftKey = 'feedback/' + p.id + '/' + draft
+  localSql("update public.feedback_attachments set expires_at='2021-01-02Z' where id=:'draft'", {
+    draft,
+  })
+  await cleanPrivateAssets(admin, '2021-01-01T21:59:59.999Z')
+  assert.ok(await privatePhotos().find(draftKey))
+  await cleanPrivateAssets(admin, '2021-01-01T22:00:00Z')
+  assert.equal(await privatePhotos().find(draftKey), null)
+  const timed = { ...general, requestId: randomUUID(), attachments: [await upload()] }
+  assert.equal((await p.request('feedback', timed)).status, 200)
+  const attachment = 'feedback/' + p.id + '/' + timed.attachments[0]
+  localSql(
+    `update public.player_feedback set created_at='2021-01-01Z',expires_at='2022-01-01Z'
+      where request_id=:'request';
+    update public.feedback_attachments set expires_at='2021-01-01Z'::timestamptz+interval '90 days'
+      where request_id=:'request'`,
+    { request: timed.requestId },
+  )
+  await cleanPrivateAssets(admin, '2021-03-31T23:59:59.999Z')
+  assert.ok(await privatePhotos().find(attachment))
+  await cleanPrivateAssets(admin, '2021-04-01T00:00:00Z')
+  assert.equal(await privatePhotos().find(attachment), null)
+  await cleanPrivateAssets(admin, '2021-12-31T23:59:59.999Z')
+  const text = () =>
+    localSql("select message from public.player_feedback where request_id=:'request'", {
+      request: timed.requestId,
+    })
+  assert.equal(text(), timed.message)
+  await cleanPrivateAssets(admin, '2022-01-01T00:00:00Z')
+  assert.equal(text(), '')
   const decision = await deletionReview(p)
   assert.equal((await p.request('account/deletions', decision)).status, 204)
   assert.equal((await p.request('session')).status, 401)
@@ -112,5 +145,16 @@ test('admin feedback enforces ownership, card deletion and separate image, text 
   )
   assert.equal((await list()).total, 0)
   assert.equal((await read(remaining)).status, 404)
+  localSql("update public.player_deletions set requested_at='2021-01-01Z' where player_id=:'id'", {
+    id: p.id,
+  })
+  assert.equal(await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z'), 0)
+  assert.equal(await privatePhotos().find('feedback/' + p.id + '/' + generalImage), null)
+  assert.equal((await list()).total, 0)
+  assert.equal((await read(remaining)).status, 404)
+  assert.equal(
+    localSql("select count(*) from public.player_admissions where email=:'email'", { email }),
+    '0',
+  )
   localSql("delete from public.admin_grants where email=:'email'", { email })
 })
