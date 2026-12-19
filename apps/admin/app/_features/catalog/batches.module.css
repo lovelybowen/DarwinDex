@@ -30,7 +30,7 @@
   position: sticky;
   top: 0;
   background: var(--raised);
-  z-index: 1;
+  z-index: 2;
   font-weight: normal;
   padding: 9px 12px;
 }
@@ -46,12 +46,13 @@
 .history td:first-child {
   background: var(--surface);
   position: sticky;
+  z-index: 1;
   left: 0;
 }
 .rows th:first-child,
 .history th:first-child {
   left: 0;
-  z-index: 2;
+  z-index: 3;
 }
 .rows th:first-child {
   width: 36%;
