@@ -1,6 +1,6 @@
 import { illustrateScan } from '../../apps/api/src/illustration.js'
 import { controlledIllustration } from '../../packages/ai/controlled-illustration.js'
-import { privatePhotos } from '../../apps/api/src/photos.js'
+import { privatePhotos } from '../../apps/api/src/infrastructure/photos.js'
 import { identifyScan } from '../../apps/api/src/identification.js'
 import { controlledIdentification } from '../../packages/ai/controlled-identification.js'
 import assert from 'node:assert/strict'

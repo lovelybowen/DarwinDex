@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { database } from './database.js'
-import { privatePhotos } from './photos.js'
+import { database } from './infrastructure/database.js'
+import { privatePhotos } from './infrastructure/photos.js'
 import type { Json } from './database.types.js'
 
 export type ScanStep = 'identification' | 'illustration'

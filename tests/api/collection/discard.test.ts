@@ -1,6 +1,6 @@
 import { reportCall } from '../../../apps/api/src/scan-calls.js'
 import { saveIllustration } from '../../../apps/api/src/illustration.js'
-import { privatePhotos } from '../../../apps/api/src/photos.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'

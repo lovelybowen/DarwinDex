@@ -1,7 +1,7 @@
 import { controlledReceipts } from './controlled-scans.js'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 import { controlledScansEnabled } from './identification.js'
-import { privatePhotos } from './photos.js'
+import { privatePhotos } from './infrastructure/photos.js'
 
 // The disposable provider keeps its own synthetic reply. Keep the billing
 // evidence before removing it. Never contact an external model for cleanup.

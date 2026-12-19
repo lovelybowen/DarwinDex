@@ -1,9 +1,9 @@
-import { clearAvatars } from './avatars.js'
+import { clearAvatars } from './modules/profile/index.js'
 import { cleanDiscards } from './discard-cleanup.js'
 import { z } from 'zod'
 import { timingSafeEqual } from 'node:crypto'
 import { parseIdentification } from '../../../packages/jobs/identification.js'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 import { saveIllustration, savedIllustration } from './illustration.js'
 import { reportCall } from './scan-calls.js'
 
@@ -129,7 +129,7 @@ export async function recoveryTick(services?: Recovery) {
     .object({ players: z.number(), errors: z.number() })
     .parse(data)
   if (collectionErrors) console.warn('Automatic collection deferred', collectionErrors)
-  const cleanupErrors = (await cleanDiscards()) + (await clearAvatars())
+  const cleanupErrors = (await cleanDiscards()) + (await clearAvatars(db))
   if (!services) return { players, scans: 0, invoices: 0, errors: collectionErrors + cleanupErrors }
   const { data: tasks } = await db.rpc('due_scan_tasks').throwOnError()
   const { data: fees } = await db.rpc('due_scan_fees').throwOnError()

@@ -3,13 +3,12 @@ import { scanError } from '@darwindex/contracts/api/scans'
 import type { Context, MiddlewareHandler } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { createHmac } from 'node:crypto'
-import type { database } from '../database.js'
+import type { DatabaseClient } from '../infrastructure/database.js'
 
 export type PlayerEnv = {
   Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
 }
 type SessionPolicy = 'verify' | 'renew'
-type Database = ReturnType<typeof database>
 
 export function playerDigest(value: string) {
   return createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -17,14 +16,14 @@ export function playerDigest(value: string) {
     .digest('hex')
 }
 
-export async function playerSession(db: Database, hash: string, policy: SessionPolicy) {
+export async function playerSession(db: DatabaseClient, hash: string, policy: SessionPolicy) {
   const { data } = await db
     .rpc(policy === 'verify' ? 'peek_player_session' : 'read_player_session', { session_hash: hash })
     .throwOnError()
   return data ? Session.parse(data) : null
 }
 
-export function playerAccess(db: Database) {
+export function playerAccess(db: DatabaseClient) {
   function requirePlayer(policy: SessionPolicy): MiddlewareHandler<PlayerEnv> {
     return async (c, next) => {
       const token = getCookie(c, 'player')

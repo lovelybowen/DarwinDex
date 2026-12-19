@@ -1,4 +1,4 @@
-import { stageAvatar, currentAvatar, clearAvatars } from './avatars.js'
+import { collectDue } from './modules/collection/index.js'
 import { cleanDiscards } from './discard-cleanup.js'
 import type { Context } from 'hono'
 import { randomUUID } from 'node:crypto'
@@ -25,10 +25,6 @@ import {
   ReadMarker,
   collectedOriginal,
   growthSummary,
-  PlayerProfile,
-  readProfile,
-  editProfile,
-  readAvatar,
   GrowthSummary,
   CardDecision,
   cardDecision,
@@ -40,11 +36,11 @@ import {
   ScanReceipt,
   ScannerState,
 } from '@darwindex/contracts/api/scans'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 import { playerAccess, type PlayerEnv } from './middleware/player.js'
 import { apiRouter } from './middleware/router.js'
 import { publishedRange } from './species-range.js'
-import { privatePhotos } from './photos.js'
+import { privatePhotos } from './infrastructure/photos.js'
 
 export function playerScans(now: () => number, startScan?: (id: string) => Promise<void>) {
   const db = database()
@@ -81,51 +77,9 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
     }
   }
   const receipt = (row: object) => ScanReceipt.parse({ ...row, status: 'queued', charged: 1 })
-  async function catchUp(owner: string) {
-    const { data } = await db.rpc('collect_due', { owner_id: owner }).throwOnError()
-    return z.object({ nextDeadline: z.string().nullable() }).parse(data).nextDeadline
-  }
-  app.openapi({ ...readProfile, middleware: verify }, async (c) => {
-    const owner = c.get('owner')
-    const { section, after } = c.req.valid('query')
-    if (section) await catchUp(owner)
-    const { data } = await db
-      .rpc('player_profile', { owner_id: owner, section, after_card: after })
-      .throwOnError()
-    if (!data) return c.json(scanError('unauthorized'), 401)
-    return c.json(PlayerProfile.parse(data), 200)
-  })
-  app.openapi({ ...editProfile, middleware: renew }, async (c) => {
-    const owner = c.get('owner')
-    const change = c.req.valid('json')
-    const updates: { display_name?: string; official_name?: string; image_id?: string } = {}
-    if ('nickname' in change) updates.display_name = change.nickname
-    else if ('official' in change.avatar) updates.official_name = change.avatar.official
-    else {
-      const copy = await stageAvatar(owner, change.avatar.cardId)
-      if (!copy) return c.json(scanError('not_found'), 404)
-      updates.image_id = copy
-    }
-    const { data } = await db
-      .rpc('set_player_profile', { owner_id: owner, session_hash: c.get('sessionHash'), ...updates })
-      .throwOnError()
-    const result = z
-      .union([PlayerProfile, z.object({ code: z.enum(['unauthorized', 'not_found']) })])
-      .parse(data)
-    if ('code' in result)
-      return c.json(scanError(result.code), result.code === 'unauthorized' ? 401 : 404)
-    if ('avatar' in change) await clearAvatars(owner).catch(() => console.warn('Avatar cleanup pending'))
-    return c.json(result, 200)
-  })
-  app.openapi({ ...readAvatar, middleware: verify }, async (c) => {
-    const bytes = await currentAvatar(c.get('owner'), c.req.valid('param').version)
-    if (!bytes) return c.json(scanError('not_found'), 404)
-    if (!(await authorized(c))) return c.json(scanError('unauthorized'), 401)
-    return c.body(bytes, 200, { 'Content-Type': 'image/png' })
-  })
   app.openapi({ ...growthSummary, middleware: verify }, async (c) => {
     const owner = c.get('owner')
-    await catchUp(owner)
+    await collectDue(db, owner)
     const { data } = await db
       .rpc('growth_summary', { owner_id: owner, decision: new Date(now()).toISOString() })
       .throwOnError()
@@ -134,7 +88,7 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
   })
   app.openapi({ ...dexPage, middleware: verify }, async (c) => {
     const owner = c.get('owner')
-    await catchUp(owner)
+    await collectDue(db, owner)
     const { data } = await db
       .rpc('browse_dex', { owner_id: owner, filters: c.req.valid('query') })
       .throwOnError()
@@ -142,7 +96,7 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
   })
   app.openapi({ ...scanner, middleware: renew }, async (c) => {
     const owner = c.get('owner')
-    const nextDeadline = await catchUp(owner)
+    const nextDeadline = await collectDue(db, owner)
     const serverTime = new Date(now()).toISOString()
     const { data } = await db
       .rpc('scanner_state', {
@@ -198,7 +152,7 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
       await dispatch(prior.id, true)
       return c.json(receipt(prior), 200)
     }
-    await catchUp(owner)
+    await collectDue(db, owner)
     // Each attempt owns a separate object. A losing race can only remove its own copy.
     const key = 'photos/players/' + owner + '/' + randomUUID()
     if (!(await photos.accept('players/' + owner, upload, key)))
@@ -415,7 +369,7 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
     key: { instanceId: string; requestId: string },
     action: 'save' | 'discard' | 'check',
   ) {
-    if (action === 'check') await catchUp(c.get('owner'))
+    if (action === 'check') await collectDue(db, c.get('owner'))
     const params = {
       owner_id: c.get('owner'),
       session_hash: c.get('sessionHash'),
@@ -447,7 +401,7 @@ export function playerScans(now: () => number, startScan?: (id: string) => Promi
   )
   app.openapi({ ...dexCard, middleware: renew }, async (c) => {
     const owner = c.get('owner')
-    await catchUp(owner)
+    await collectDue(db, owner)
     const { data } = await db
       .rpc('dex_card', {
         owner_id: owner,
