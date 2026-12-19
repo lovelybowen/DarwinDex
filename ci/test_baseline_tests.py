@@ -35,6 +35,7 @@ class Checks(unittest.TestCase):
                 + passing)
             result = run(GITHUB_STEP_SUMMARY=str(root / "test-summary"))
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("test_timing (2)", (root / "test-summary").read_text())
             self.assertEqual(output.read_text(), "baseline_tests=10\n")
             path = root / "ci/test_delivery.py"
             for bad in (

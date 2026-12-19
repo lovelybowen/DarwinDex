@@ -53,7 +53,7 @@
 | 物种目录 | [0009 后台维护、整版发布与暂停](adr/0009-catalog-publication.md) |
 | 环境与发布 | [0011 单主干与分开发布](adr/0011-master-and-releases.md)取代 0010 的双云环境安排。[0014 共用 Vercel 团队](adr/0014-shared-vercel-team.md)更新官网发布条件。 |
 | 交付与验收 | [0012 自动合并](adr/0012-agent-auto-merge.md) · [0013 验收与关单](adr/0013-issue-acceptance.md) · [0017 小 PR 与原生堆叠](adr/0017-small-pull-requests.md) |
-| 验证与评审 | [0015 夜间验证](adr/0015-nightly-verification.md) · [0018 按风险分配验证](adr/0018-verification-strategy.md) · [0019 普通单 PR 并行评审](adr/0019-parallel-review.md) |
+| 验证与评审 | [检查范围与对照](engineering/pr-verification.md#按差异选取应用检查) · [0015 夜间验证](adr/0015-nightly-verification.md) · [0018 按风险分配验证](adr/0018-verification-strategy.md) · [0019 普通单 PR 并行评审](adr/0019-parallel-review.md) |
 
 ## 维护与追溯
 

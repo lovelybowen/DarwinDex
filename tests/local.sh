@@ -13,8 +13,18 @@ if [[ ( ${1:-} == --start || ${1:-} == --load ) && -n ${2:-} ]]; then
 fi
 
 if [[ ${1:-} == --start ]]; then
+  storage_pid=
+  if [[ $stack_dir != . ]]; then
+    bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3" &
+    storage_pid=$!
+  fi
+  startup_status=0
   node_modules/.bin/supabase start --workdir "$stack_dir" \
-    -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+    -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor >/dev/null || startup_status=$?
+  if [[ -n $storage_pid ]]; then
+    wait "$storage_pid" || startup_status=$?
+  fi
+  if (( startup_status )); then exit "$startup_status"; fi
 fi
 local_status=$(node_modules/.bin/supabase status --workdir "$stack_dir" -o env)
 local_value() { printf '%s\n' "$local_status" | sed -n "s/^${1}=\"\(.*\)\"$/\1/p"; }
@@ -39,6 +49,8 @@ export PLAYER_SMTP_URL=smtp://127.0.0.1:${ports}6 PLAYER_MAIL_FROM=login@example
 export ADMIN_SMTP_URL=$PLAYER_SMTP_URL ADMIN_MAIL_FROM=admin@example.test
 
 if [[ ${1:-} == --start ]]; then
-  bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
+  if [[ $stack_dir == . ]]; then
+    bash tests/storage.sh "$DARWINDEX_TEST_PROJECT" "${ports}3"
+  fi
   node --import tsx tests/bucket.ts
 fi

@@ -56,14 +56,22 @@ class DiscoveryTests(unittest.TestCase):
         night = ["nightly.ts", "e2e/www/nightly.ts"]
         for path in [*player, *camera, *admin, *night]:
             self.write("tests/" + path, "import {test} from '@playwright/test'; test('entry', () => {})")
+        self.write("tests/camera.spec.ts", """import {test} from '@playwright/test'
+test('integration', () => {})
+test('mocked', {tag: '@mock'}, () => {})
+""")
         for profile, expected, ports in [
             ("www", www, [3043, 3000]), ("h5", player + camera, [3043, 3000, 56324]),
+            ("camera-mock", camera, [3000]), ("camera-live", camera, [3000, 56324]),
             ("camera", camera, [3000, 56324]), ("player", player, [3043, 3000, 56324]),
             ("admin", admin, [56324, 3048]), ("application", player + camera + admin, [3043, 3000, 56324, 3048]),
             ("nightly", night, [3043, 3000, 3048]),
         ]:
             with self.subTest(profile=profile):
                 raw = inventory.list_browser(profile, self.root)
+                if profile in ("camera-mock", "camera-live"):
+                    self.assertEqual([spec["title"] for _, spec in inventory.specs(raw)],
+                                     ["mocked" if profile == "camera-mock" else "integration"])
                 self.assertCountEqual([suite["file"] for suite in raw["suites"]], expected)
                 config = "ci/metrics/playwright.config.ts" if profile == "nightly" else "playwright.config.ts"
                 script = f"import c from './{config}'; console.log(JSON.stringify(c.webServer.map(s=>s.port)))"

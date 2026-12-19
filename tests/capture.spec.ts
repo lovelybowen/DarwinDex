@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { admin, sample } from './fixtures'
+
+async function sample() {
+  const fixtures = await import('./fixtures')
+  return fixtures.sample()
+}
 
 test('retake stays local, confirmation uploads only the second image and refresh restores the receipt', async ({
   page,
@@ -64,6 +68,7 @@ test('capture fits narrow screens in both languages at enlarged text size', asyn
 })
 
 async function qualify(page: Page, registered: () => void) {
+  const { admin } = await import('./fixtures')
   await page.route('**/auth/v1/signup', async (route) => {
     registered()
     const response = await route.fetch()

@@ -18,7 +18,7 @@ def tier(changes):
         return "full"
     selected = "baseline"
     for path, risk in changes.items():
-        if risk and risk != "identity, privacy or write risk":
+        if risk and risk != verify.WRITE_RISK:
             return "full"
         if path in verify.OFFLINE_TESTS:
             continue
@@ -39,7 +39,10 @@ def local_scope(base, head):
     if verify.git("log", "-1", "--format=%H", "--grep=^Verification-Risk:", "-i", f"{base}..{head}"):
         return "full"
     raw = verify.git("diff", "--raw", "--no-renames", "--no-abbrev", "-z", base, head)
-    return tier(verify.change_set(raw))
+    changes = verify.change_set(raw)
+    if verify.browser_append(changes, base, head):
+        del changes[verify.INVENTORY]
+    return tier(changes)
 
 
 if __name__ == "__main__":

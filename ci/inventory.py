@@ -108,6 +108,29 @@ def browser_matches(raw, profile, *, listing=False):
             and (listing or raw["stats"]["expected"] == actual.total()))
 
 
+def camera_report(mock, live, *, listing=False):
+    combined = dict(suites=[], stats=Counter(), errors=False)
+    for raw, mocked in [(mock, True), (live, False)]:
+        if not raw:
+            combined["errors"] = True
+            continue
+        count = 0
+        for _, spec in specs(raw):
+            if ("mock" in spec.get("tags", [])) != mocked:
+                combined["errors"] = True
+            count += len(spec["tests"])
+        if not count or raw.get("errors"):
+            combined["errors"] = True
+        combined["suites"].extend(raw["suites"])
+        if not listing:
+            stats = raw["stats"]
+            if stats["expected"] != count or any(stats[key] for key in ("skipped", "unexpected", "flaky")):
+                combined["errors"] = True
+            for key in ("expected", "skipped", "unexpected", "flaky"):
+                combined["stats"][key] += stats[key]
+    return combined
+
+
 def list_browser(profile, cwd=None):
     command = ["node_modules/.bin/playwright", "test", "--list", "--reporter=json"]
     if profile == "nightly":
@@ -117,6 +140,9 @@ def list_browser(profile, cwd=None):
 
 
 def check_discovery():
+    split = camera_report(list_browser("camera-mock"), list_browser("camera-live"), listing=True)
+    if not browser_matches(split, "camera", listing=True):
+        raise SystemExit("Camera partitions differ from the reviewed inventory")
     for profile in ("www", "h5", "admin", "application", "nightly", "camera", "player"):
         if not browser_matches(list_browser(profile), profile, listing=True):
             raise SystemExit(f"Unexpected {profile} discovery. Check ci/test-cases.json")

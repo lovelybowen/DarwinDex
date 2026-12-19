@@ -120,6 +120,35 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 17)
         self.assertEqual(report["browser"]["failures"], ["website.spec.ts:23"])
 
+    def test_partial_camera_reports_retain_safe_failures_but_cannot_pass(self):
+        self.spec.update(file="camera.spec.ts")
+
+        def write(path, mocked, passed):
+            self.spec.update(tags=["mock"] if mocked else [])
+            self.result.update(status="passed" if passed else "failed", errors=["private"], attachments=[])
+            self.raw["stats"].update(expected=int(passed), unexpected=int(not passed))
+            path.write_text(json.dumps(self.raw))
+
+        mock = self.root / "mock.json"
+        for mode in ("mock failed", "live failed", "missing mock", "corrupt live"):
+            with self.subTest(mode=mode):
+                write(mock, True, mode == "live failed")
+                write(self.data, False, False)
+                if mode == "missing mock":
+                    mock.unlink()
+                elif mode == "mock failed":
+                    self.data.unlink()
+                elif mode == "corrupt live":
+                    self.data.write_text('{"private"')
+                out = self.root / mode
+                self.assertFalse(evidence.collect(self.root, out, "h5", 0, "camera"))
+                text = (out / "report.json").read_text()
+                self.assertNotIn("private", text)
+                report = json.loads(text)
+                self.assertIn("browser inventory", report["missing"])
+                self.assertEqual(report["browser"]["unexpected"], 1)
+                self.assertEqual(report["browser"]["failures"], ["camera.spec.ts:23"])
+
     def test_skipped_tests_block_success(self):
         self.raw["stats"]["skipped"] = 1
         self.assertIn("browser tests", self.collect(False)["missing"])
@@ -242,6 +271,8 @@ class PartTests(unittest.TestCase):
                         return evidence.check_results(profile, node, browser, phases, part)
 
                     rows = [dict(name=n, exit_code=0) for n in evidence.required_phases(profile, part)]
+                    if part == "camera":
+                        rows.insert(-1, dict(name="Mock camera tests", exit_code=0))
                     self.assertEqual(check(rows), ([], []))
                     for i in range(len(rows)):
                         self.assertTrue(check(rows[:i] + rows[i+1:])[1])

@@ -60,14 +60,19 @@ if __name__ == "__main__":
     if base := os.getenv("BASE_SHA"):
         review_removals(base, expected)
     output = os.environ.pop("GITHUB_OUTPUT", None)
-    os.environ.pop("GITHUB_STEP_SUMMARY", None)
+    summary = os.environ.pop("GITHUB_STEP_SUMMARY", None)
     suite = unittest.defaultTestLoader.discover("ci")
     result = unittest.TextTestRunner(verbosity=2, resultclass=BaselineResult).run(suite)
     if not result.wasSuccessful():
         sys.exit(1)
     if result.started != expected or result.passed != expected:
         sys.exit(f"Offline baseline mismatch: missing {expected - result.passed}, extra {result.started - expected}")
+    counts = Counter(name.partition(".")[0] for name in result.passed)
+    proof = ", ".join(f"{module} ({counts[module]})" for module in sorted(MODULES))
     print(f"Offline baseline: {expected.total()} tests passed once")
+    if summary:
+        with open(summary, "a") as stream:
+            print(f"Offline modules verified once: {proof}", file=stream)
     if output:
         with open(output, "a") as stream:
             print(f"baseline_tests={result.testsRun}", file=stream)
