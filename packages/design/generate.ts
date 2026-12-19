@@ -17,9 +17,9 @@ for (const [name, style] of Object.entries<{ fontSize: string; lineHeight: numbe
       style.fontSize +
       '/' +
       style.lineHeight +
-      ' "' +
-      style.fontFamily +
-      '", monospace;',
+      (style.fontFamily === 'system-ui'
+        ? ' system-ui, sans-serif;'
+        : ' "' + style.fontFamily + '", monospace;'),
   )
 }
 await writeFile(

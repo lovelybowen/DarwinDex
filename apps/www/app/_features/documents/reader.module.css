@@ -1,0 +1,479 @@
+.reader {
+  --pad: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --header: calc(70px + env(safe-area-inset-top));
+  --offset: var(--header);
+  --line: 2px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.reader button,
+.tabs a,
+.reader summary,
+.reader article a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  color: var(--info);
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.reader button:hover,
+.reader a:hover {
+  color: var(--primary-top);
+}
+.reader button:active {
+  text-decoration: underline;
+}
+.reader header,
+.tabs,
+.bar,
+.reader aside {
+  position: sticky;
+  top: 0;
+  background: var(--canvas);
+  z-index: 2;
+}
+.reader header {
+  border-bottom: var(--line);
+  height: var(--header);
+  padding-top: env(safe-area-inset-top);
+}
+.top,
+.reader footer,
+.banner > div,
+.grid {
+  width: min(88%, 1140px);
+  margin: auto;
+}
+.top,
+.reader footer,
+.reader dialog > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+.top {
+  height: 100%;
+}
+.top img {
+  width: clamp(124px, 13vw, 174px);
+  order: -1;
+}
+.reader .language {
+  border: 1px solid var(--neutral-top);
+  border-radius: var(--key);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--body-zh);
+  font-size: 1.125rem;
+  justify-content: center;
+  padding: 4px 7px;
+}
+.reader .back {
+  margin-left: auto;
+  gap: 6px;
+}
+.tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: fit-content;
+  max-width: 50%;
+  margin: calc(0px - var(--header)) auto 0;
+  height: var(--header);
+  padding-top: env(safe-area-inset-top);
+  gap: clamp(14px, 2.35vw, 42px);
+  border-bottom: var(--line);
+}
+.tabs a {
+  justify-content: center;
+  color: var(--ink);
+  font-size: 1.4375rem;
+  border-bottom: 4px solid transparent;
+  padding-top: 4px;
+}
+.tabs a:lang(zh) {
+  font-size: 1.125rem;
+}
+.tabs a[aria-current] {
+  color: var(--primary-top);
+  border-color: currentColor;
+}
+.tabs span + span,
+.back span + span,
+.reader .bar {
+  display: none;
+}
+.banner {
+  background:
+    linear-gradient(
+      90deg,
+      var(--brand-outline),
+      color-mix(in srgb, var(--brand-outline) 85%, transparent) 30%,
+      transparent 77%
+    ),
+    url('/valley.webp') center 55% / cover;
+  border-bottom: 3px solid var(--edge);
+  text-shadow: 2px 2px 2px var(--edge);
+}
+.banner > div {
+  padding-block: 44px 42px;
+}
+.reader small {
+  color: var(--gold);
+  font: var(--action-en);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.reader h1 {
+  font: var(--heading-en);
+  font-size: clamp(1.375rem, 2.35vw, 2.125rem);
+  line-height: 1.38;
+  letter-spacing: -0.04em;
+  margin: 19px 0 12px;
+  text-shadow: 0 3px var(--edge);
+}
+.reader h1:lang(zh) {
+  font: var(--heading-zh);
+  font-weight: bold;
+}
+.reader small:lang(zh) {
+  font: var(--body-zh);
+}
+.banner p {
+  margin: 0;
+  max-width: min(58%, 570px);
+  font-size: 1.625rem;
+  line-height: 1.13;
+}
+.banner p:lang(zh) {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.grid {
+  display: grid;
+  grid-template-columns: clamp(242px, 22vw, 288px) minmax(0, 1fr);
+  gap: clamp(44px, 6vw, 88px);
+  align-items: start;
+  padding-block: 48px 52px;
+}
+.reader aside {
+  top: calc(var(--header) + 36px);
+  max-height: calc(100dvh - var(--header) - 48px);
+  overflow: auto;
+  z-index: 1;
+  padding: 5px;
+}
+.reader aside small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 17px;
+}
+.list button {
+  width: 100%;
+  gap: 15px;
+  padding: 12px 12px 12px 15px;
+  border-left: 3px solid var(--raised);
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.2;
+}
+.list span,
+.bar > span {
+  font: var(--stage-en);
+  color: var(--muted);
+  flex: none;
+}
+.list [aria-current] {
+  background: var(--surface);
+  color: var(--primary-top);
+  border-color: var(--primary);
+}
+.list [aria-current] span {
+  color: inherit;
+}
+.reader article {
+  max-width: 745px;
+}
+.reader section + section {
+  border-top: 1px solid var(--raised);
+  margin-top: 30px;
+  padding-top: 30px;
+}
+.reader h2 {
+  font: var(--heading-en);
+  font-size: clamp(0.9375rem, 1.25vw, 1.125rem);
+  letter-spacing: -0.03em;
+  margin: 0 0 13px;
+}
+.reader h2:lang(zh) {
+  font: var(--action-zh);
+  font-weight: bold;
+}
+.reader article p,
+.reader pre,
+.source,
+.note {
+  font: var(--document-body);
+  margin: 12px 0 0;
+  color: var(--body-copy);
+}
+.reader article a {
+  display: inline-flex;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  scroll-margin-top: var(--offset);
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-radius: var(--key);
+  padding: 14px;
+  background: var(--surface);
+}
+.source img {
+  width: 108px;
+  aspect-ratio: 1;
+  border-radius: var(--key);
+}
+.source b {
+  color: var(--ink);
+}
+.reader summary {
+  cursor: pointer;
+  gap: 8px;
+  color: var(--ink);
+  font: var(--body-en);
+  min-height: 57px;
+  border-bottom: 1px solid var(--raised);
+  scroll-margin-top: calc(var(--offset) + 20px);
+}
+.reader summary::-webkit-details-marker {
+  display: none;
+}
+.reader summary span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+.reader summary::after {
+  content: '+';
+  font: var(--heading-en);
+  color: var(--primary-top);
+}
+.reader details[open] summary::after {
+  content: '-';
+}
+.reader pre {
+  white-space: pre-wrap;
+  font-size: 1rem;
+}
+.contact {
+  margin-top: 16px;
+  color: var(--gold);
+}
+.note {
+  margin-top: 32px;
+  padding: 18px 22px;
+  border-left: 4px solid var(--gold);
+  background: var(--surface);
+  font-size: 1rem;
+}
+.note b {
+  color: var(--gold);
+  display: block;
+}
+.reader footer {
+  border-top: 2px solid var(--raised);
+  min-height: 96px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.reader dialog {
+  margin: auto auto 0;
+  width: min(100%, 700px);
+  max-width: none;
+  max-height: 85dvh;
+  background: var(--canvas);
+  border: var(--line);
+  border-radius: var(--panel) var(--panel) 0 0;
+  color: var(--ink);
+  padding: var(--pad) var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.reader dialog::backdrop {
+  background: color-mix(in srgb, var(--edge) 75%, transparent);
+}
+.reader dialog [aria-current]::after {
+  content: '';
+  margin-left: auto;
+  height: 12px;
+  width: 6px;
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.reader dialog > div {
+  margin-bottom: 12px;
+}
+@media (max-width: 1200px) {
+  .back span:first-child {
+    display: none;
+  }
+  .back span + span {
+    display: inline;
+  }
+  .tabs a {
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 960px) {
+  .reader {
+    --header: calc(58px + env(safe-area-inset-top));
+    --offset: calc(var(--header) + 58px);
+  }
+  .top,
+  .grid,
+  .reader footer,
+  .banner > div {
+    width: min(700px, 100% - 2 * var(--pad));
+  }
+  .top img {
+    order: 0;
+    width: min(36vw, 148px);
+  }
+  .reader .back {
+    margin: 0;
+  }
+  .tabs {
+    position: static;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    gap: 0;
+    padding: 0 var(--pad);
+    border: 0;
+  }
+  .tabs a {
+    flex: 1;
+    min-height: 48px;
+  }
+  .banner {
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--brand-outline) 85%, transparent),
+        color-mix(in srgb, var(--brand-outline) 30%, transparent)
+      ),
+      url('/valley.webp') center/cover;
+  }
+  .banner > div {
+    padding: 20px 0 26px;
+  }
+  .reader h1 {
+    margin: 10px 0 12px;
+    font-size: 1.3125rem;
+  }
+  .banner p {
+    font-size: 1.375rem;
+    max-width: 100%;
+  }
+  .grid {
+    display: block;
+    padding-block: 24px 26px;
+  }
+  .reader aside {
+    display: none;
+  }
+  .reader .bar {
+    display: flex;
+    top: var(--header);
+    width: 100%;
+    min-height: 50px;
+    background: var(--surface);
+    border-bottom: var(--line);
+    padding: 8px max(var(--pad), 50% - 350px);
+    gap: 14px;
+    text-align: left;
+    color: var(--primary-top);
+  }
+  .bar > span {
+    font-size: 0.625rem;
+  }
+  /* Reserve the tallest chapter name so highlighting cannot move the reading position. */
+  .bar strong {
+    display: grid;
+    font: inherit;
+  }
+  .bar strong span {
+    grid-area: 1/1;
+  }
+  .bar strong [aria-hidden='true'] {
+    visibility: hidden;
+  }
+  .bar svg {
+    flex: none;
+    margin-left: auto;
+  }
+  .reader h2 {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .reader section + section {
+    padding-top: 24px;
+    margin-top: 24px;
+  }
+  .reader article p,
+  .source {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .source img {
+    width: clamp(66px, 20vw, 96px);
+  }
+  .note {
+    margin-top: 23px;
+    padding: 15px 17px;
+  }
+  .reader footer {
+    min-height: 74px;
+  }
+}
+@media (max-width: 660px) {
+  .tabs span:first-child {
+    display: none;
+  }
+  .tabs span + span {
+    display: inline;
+  }
+}
+@media (max-width: 360px) {
+  .reader {
+    --pad: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .reader h1 {
+    font-size: 1.125rem;
+  }
+  .reader h2 {
+    font-size: 0.875rem;
+  }
+  .reader footer,
+  .back {
+    font-size: 1.125rem;
+  }
+}
+@media (max-height: 410px) and (max-width: 960px) {
+  .reader header {
+    position: static;
+  }
+  .reader .bar {
+    top: env(safe-area-inset-top);
+  }
+  .reader {
+    --offset: calc(60px + env(safe-area-inset-top));
+  }
+}

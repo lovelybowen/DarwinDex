@@ -50,6 +50,10 @@ colors:
   brand-gold: "#ffc439"
   brand-orange: "#ff9942"
 typography:
+  document-body:
+    fontFamily: system-ui
+    fontSize: 1.125rem
+    lineHeight: 1.6
   heading-zh:
     fontFamily: FieldPixel
     fontSize: 2rem

@@ -133,7 +133,7 @@ test('www and H5 share only the language choice, replacing an older app-only val
   const www = 'https://www.darwindex.app/'
   // Simulate distinct HTTPS origins entirely from the two local builds. Never contact production.
   await context.addCookies([{ url: player, name: 'darwindex_language', value: 'en' }])
-  await page.route('**/*', async (route) => {
+  await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     const scanner = url.pathname === '/v1/player/scanner'
     if (url.pathname === '/v1/player/session' || scanner) {
@@ -180,6 +180,25 @@ test('www and H5 share only the language choice, replacing an older app-only val
   await page.reload()
   await page.getByRole('button', { name: 'PROFILE' }).click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  for (const [link, label] of [
+    ['Privacy Policy', 'Back to Settings'],
+    ['Credits & Attribution', 'Back to About'],
+  ] as const) {
+    if (label === 'Back to About') await page.getByRole('button', { name: /About DarwinDex/ }).click()
+    const trigger = page.getByRole('link', { name: link })
+    const [doc] = await Promise.all([context.waitForEvent('page'), trigger.click()])
+    await expect(doc.locator('h1')).toHaveText(link)
+    expect(await doc.evaluate(() => [document.referrer, window.opener])).toEqual(['', null])
+    await doc.locator('nav a[href="/terms"]').click()
+    await Promise.all([
+      doc.waitForEvent('close'),
+      doc
+        .getByRole('button', { name: new RegExp(label) })
+        .last()
+        .click(),
+    ])
+    await expect(trigger).toBeFocused()
+  }
   await page.goto(www)
   await expect(page.getByRole('button', { name: 'English' })).toBeVisible()
   expect(await context.cookies([www, player])).toEqual([
@@ -287,4 +306,115 @@ test.describe('touch samples', () => {
     await expect(opener).toBeFocused()
     await expect(opener).toBeInViewport()
   })
+})
+
+test('FAQ selection and the original footer link survive a round trip through all three drafts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto(website)
+  await page.getByRole('link', { name: 'FAQ' }).click()
+  const questions = page.locator('#faq button')
+  const expanded = page.locator('#faq [aria-expanded=true]')
+  await expect(questions).toHaveCount(10)
+  await expect(page.locator('footer')).toContainText('Contact Us (email pending)')
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
+  await expect(expanded).toHaveText('Is DarwinDex free?')
+  await questions.nth(7).press('Enter')
+  await expect(expanded).toHaveText('Who can see my photos?')
+  await questions.nth(7).press('Space')
+  await expect(expanded).toHaveCount(0)
+  await questions.nth(7).click()
+  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: '简体中文' }).click()
+  await expect(expanded).toHaveText('谁能看到我的照片？')
+  const privacy = page.getByRole('link', { name: '隐私政策' })
+  await privacy.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  const y = await page.evaluate(() => scrollY)
+  await privacy.click()
+  await expect(page.locator('h1')).toHaveText('隐私政策')
+  await expect(page.locator('article')).toContainText('不发送坐标')
+  await page.getByRole('link', { name: '用户协议' }).click()
+  await expect(page.locator('article')).toContainText('30 分钟')
+  await page.getByRole('link', { name: '来源与署名' }).click()
+  await expect(page.locator('h1')).toHaveText('来源与署名')
+  await page.locator('aside button').last().press('Enter')
+  await expect(page.locator('h2').last()).toBeFocused()
+  await expect(page.locator('aside [aria-current]')).toContainText('更正署名')
+  await page.locator('footer button').first().click()
+  await expect(privacy).toBeFocused()
+  await expect(expanded).toHaveText('谁能看到我的照片？')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y)
+  await privacy.click()
+  await expect(page.locator('h1')).toHaveText('隐私政策')
+  await page.goBack()
+  await expect(privacy).toBeFocused()
+  await expect(expanded).toHaveText('谁能看到我的照片？')
+})
+
+test('mobile contents, independent original licenses and a rotated return preserve the reader’s place', async ({
+  page,
+}) => {
+  await page.goto(website)
+  await page.locator('#faq button').nth(7).click()
+  const from = page.locator('footer a[href="/credits"]')
+  await from.click()
+  const contents = page.locator('button[aria-haspopup=dialog]')
+  const sheet = page.getByRole('dialog')
+  await expect(page.locator('details[open]')).toHaveCount(0)
+  await contents.click()
+  await expect(sheet.locator('[aria-current]')).toContainText('Animal information')
+  await sheet.getByRole('button', { name: /Type & licenses/ }).click()
+  await expect(page.getByRole('heading', { name: 'Type & licenses' })).toBeFocused()
+  await expect(contents).toContainText('04 / 05')
+  const y = await page.evaluate(() => scrollY)
+  await contents.click()
+  await page.keyboard.press('Escape')
+  await expect(contents).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(y)
+  for (const summary of await page.locator('summary').all()) await summary.click()
+  await expect(page.locator('details[open]')).toHaveCount(3)
+  await page.getByRole('button', { name: '简中' }).click()
+  await expect(contents).toContainText('字体与许可')
+  for (const [i, name] of ['PressStart2P', 'VT323', 'FieldPixel'].entries()) {
+    const details = page.locator('details').nth(i)
+    const original = await page.request.get(website + 'licenses/' + name + '-OFL.txt')
+    expect(await details.locator('pre').textContent()).toBe(
+      (await original.text()).replaceAll('\r\n', '\n'),
+    )
+    await details.getByRole('button', { name: /收起/ }).click()
+    await expect(details.locator('summary')).toBeFocused()
+    await expect(page.locator('details[open]')).toHaveCount(2 - i)
+  }
+  await expect(page.getByRole('link', { name: /Animal Diversity Web/ })).toHaveAttribute(
+    'target',
+    '_blank',
+  )
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.locator('header button').first().click()
+  await expect(from).toBeFocused()
+  await expect(from).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#faq [aria-expanded=true]')).toHaveText('谁能看到我的照片？')
+})
+
+test('direct access at large text keeps the last short chapter selected and returns to the footer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 884 })
+  await page.goto(website + 'terms')
+  await page.addStyleTag({ content: 'html{font-size:125%}' })
+  await expect(page.getByText('DRAFT FOR REVIEW')).toBeVisible()
+  const bar = page.locator('[aria-haspopup=dialog]')
+  await bar.click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Sharing & contact/ })
+    .click()
+  await expect(bar).toHaveAccessibleName(/06 .*Sharing & contact/)
+  await page.locator('footer button').last().click()
+  await expect(page.locator('h1')).toBeFocused()
+  await page.locator('header button').first().click()
+  await expect(page.locator('#footer')).toBeFocused()
+  await expect(page.locator('#footer')).toBeInViewport()
 })

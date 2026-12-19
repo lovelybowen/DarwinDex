@@ -42,11 +42,12 @@
 .header img {
   width: 180px;
 }
+.links a {
+  min-width: var(--tap-min);
+  justify-content: center;
+}
 .header a:hover {
   color: var(--primary-top);
-}
-.header [aria-disabled] {
-  color: var(--muted);
 }
 .header button {
   white-space: nowrap;
@@ -297,8 +298,10 @@
 
 .again {
   width: clamp(350px, 30.1vw, 420px);
-  max-width: calc(100% - 36px);
-  margin: 42px auto max(42px, env(safe-area-inset-bottom));
+  max-width: 100%;
+  margin: 0 auto;
+  position: sticky;
+  top: calc(var(--bar) + 16px);
   border: 3px solid var(--edge);
   border-radius: var(--panel);
   background: var(--surface);
@@ -586,7 +589,7 @@
 }
 @media (max-width: 960px) {
   .site[data-direct='true'] .again {
-    width: min(470px, 100% - 36px);
+    width: min(470px, 100%);
   }
   .again .scene {
     background-position: 50% 62%;
@@ -605,7 +608,7 @@
   .site[data-direct='true'] .again {
     display: grid;
     grid-template-columns: 38% 1fr;
-    width: min(700px, 100% - 56px);
+    width: min(700px, 100%);
   }
   .site[data-direct='true'] .scene {
     height: auto;
@@ -631,5 +634,16 @@
   }
   .direct a {
     transition: none;
+  }
+}
+
+@media (max-width: 960px), (max-height: 620px) {
+  .again {
+    position: static;
+  }
+}
+@media (min-width: 961px) and (max-height: 760px) {
+  .scene {
+    height: 120px;
   }
 }

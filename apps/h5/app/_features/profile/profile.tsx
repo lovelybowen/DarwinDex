@@ -1,3 +1,4 @@
+import { About, Documents } from './about'
 import { AccountDeletion, useDeletionCode, type DeletionChallenge } from './account-deletion'
 import { useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
@@ -102,7 +103,7 @@ export function Profile({
   const balance = useScanBalance(player.id, data, signIn)
   const [history, setHistory] = useState(false)
   const [account, setAccount] = useState(!!challenge)
-  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'today'>()
+  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'today' | 'about'>()
   const identity = { playerId: player.id, signIn }
   const delivery = useDeletionCode(identity, english, sessionTag, setChallenge)
   const busy = pending || delivery.sending
@@ -131,6 +132,7 @@ export function Profile({
         delivery={delivery}
       />
     )
+  if (editing === 'about') return <About tr={tr} english={english} back={editor.back} />
   if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
     return (
@@ -338,6 +340,11 @@ export function Profile({
           >
             {tr('账号', 'Account')}
             <span>{player.email}</span>›
+          </button>
+          <Documents tr={tr} />
+          <button type="button" className={s.row} onClick={() => edit('about')}>
+            {tr('关于 DarwinDex', 'About DarwinDex')}
+            {next}
           </button>
           <div className={s.row}>
             {tr('游戏时区', 'Game time zone')}
