@@ -6,7 +6,7 @@ import type { Identify } from '../../../packages/jobs/identification.js'
 import type { Illustrate } from '../../../packages/jobs/illustration.js'
 import { controlledScansEnabled } from './identification.js'
 import { privatePhotos } from './infrastructure/photos.js'
-import type { Recovery } from './recovery.js'
+import type { ScanReceipts } from './scan-calls.js'
 
 function fixtures() {
   if (!controlledScansEnabled()) throw new Error('Controlled model disabled')
@@ -31,7 +31,7 @@ function isDrawing(ref: string) {
   return ref.split('/')[1] === 'illustration'
 }
 
-export const controlledReceipts: Pick<Recovery, 'lookup' | 'invoice'> = {
+export const controlledReceipts: ScanReceipts = {
   async lookup(ref) {
     const bytes = await fixtures().find('fixtures/receipts/' + ref)
     if (!bytes) return { state: 'unknown' }

@@ -5,18 +5,10 @@ import { timingSafeEqual } from 'node:crypto'
 import { parseIdentification } from '../../../packages/jobs/identification.js'
 import { database } from './infrastructure/database.js'
 import { saveIllustration, savedIllustration } from './illustration.js'
-import { reportCall } from './scan-calls.js'
+import { reportCall, type ScanReceipts } from './scan-calls.js'
 
-type Invoice = { provider: string; amount: number; units: Record<string, number> }
-type Reply =
-  | { state: 'unknown' | 'failed' | 'rejected' }
-  | { state: 'identified'; candidate: unknown }
-  | { state: 'illustrated'; bytes: Uint8Array }
-
-export type Recovery = {
+export type Recovery = ScanReceipts & {
   active: (workflow: string) => Promise<boolean>
-  lookup: (ref: string) => Promise<Reply>
-  invoice: (ref: string) => Promise<Invoice | null>
   resume: (task: string) => Promise<void>
 }
 
