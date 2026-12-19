@@ -10,15 +10,15 @@ dialog.exportSheet h2:lang(en) {
 dialog.exportSheet button:first-of-type {
   margin-top: var(--pad);
 }
-.layout button.retry {
+.layout button.retry,
+dialog button.cancel {
+  min-width: var(--tap-min);
   color: var(--policy-link);
   text-decoration: underline;
 }
 dialog button.cancel {
   display: block;
   margin: var(--pad) auto 0;
-  color: var(--policy-link);
-  text-decoration: underline;
 }
 .preview {
   padding: 0;
@@ -61,6 +61,13 @@ dialog button.cancel {
   width: min(1200px, max(200cqw, 150cqh));
   cursor: zoom-out;
 }
+.viewport button:focus-visible {
+  outline: none;
+}
+.viewport:has(button:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
 .viewport canvas {
   display: block;
   width: 100%;
@@ -91,7 +98,6 @@ dialog button.cancel {
   }
   .preview footer button[data-key] {
     width: auto;
-    min-height: var(--tap-min);
   }
   .layout {
     padding: var(--micro);
