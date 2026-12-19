@@ -48,6 +48,11 @@ async function openDex(
     coverId: null,
     commonName: null,
     silhouette: 'fish',
+    silhouettePng: (
+      await sharp({ create: { width: 40, height: 40, channels: 3, background: 'black' } })
+        .png()
+        .toBuffer()
+    ).toString('base64'),
     unread: false,
     clue: { en: 'Watch the reeds.', zh: '看看芦苇丛。' },
   } as const
@@ -167,6 +172,7 @@ test('Dex browser filters, resets an empty result and presents an anonymous clue
   await panel.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
   await page.locator('article button').nth(1).click()
+  await expect(panel.locator('img[alt=""]').first()).toHaveAttribute('src', /^data:image\/png;base64,/)
   await expect(panel).toContainText('Watch the reeds.')
   await expect(panel).not.toContainText(/Dog|eagle|Canis/)
   await panel.getByRole('button', { name: 'Show all' }).click()
@@ -182,7 +188,14 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   const dex = page.getByRole('button', { name: 'DEX', exact: true })
   await expect(dex).toHaveAccessibleDescription('New collection')
   await expect(page.getByText('RARE', { exact: true })).toBeVisible()
-  await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 129)
+  await expect(page.getByRole('button', { name: /Domestic Dog/ }).locator('img')).toHaveJSProperty(
+    'naturalWidth',
+    129,
+  )
+  await expect(page.getByRole('button', { name: /[?]{3}/ }).locator('img')).toHaveJSProperty(
+    'naturalWidth',
+    40,
+  )
   expect(reads).toEqual([])
   await page.locator('article button').first().click()
   await expect(page.getByText('COMMON', { exact: true })).toBeVisible()

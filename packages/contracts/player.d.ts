@@ -4104,6 +4104,7 @@ export interface components {
                     zh: string;
                     en: string;
                 } | null;
+                silhouettePng?: string;
                 /** @enum {string} */
                 silhouette: "fish" | "bird" | "butterfly" | "spider" | "turtle" | "frog" | "quadruped" | "animal";
                 /** @enum {string} */

@@ -1024,6 +1024,9 @@
                     "en"
                   ]
                 },
+                "silhouettePng": {
+                  "type": "string"
+                },
                 "silhouette": {
                   "type": "string",
                   "enum": [

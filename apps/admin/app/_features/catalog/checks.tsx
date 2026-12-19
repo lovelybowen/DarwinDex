@@ -12,6 +12,7 @@ export function List({
   setFilter,
   search,
   edit,
+  release,
   categories,
   view,
   busy,
@@ -21,6 +22,7 @@ export function List({
   filter: string
   setFilter: (term: string) => void
   edit: (record: Species) => void
+  release: (history: boolean) => void
   categories: () => void
   search: (term: string) => void
   view: (species: Species) => void
@@ -38,6 +40,12 @@ export function List({
         <b>{t('Catalog', '图鉴')}</b>
         <button onClick={categories} disabled={busy}>
           {t('Categories', '分类')}
+        </button>
+        <button disabled={busy} onClick={() => release(true)}>
+          {t('Versions', '版本')}
+        </button>
+        <button disabled={busy} onClick={() => release(false)}>
+          {t('Select drafts', '选择草稿')}
         </button>
       </div>
       <section className={css.list}>
