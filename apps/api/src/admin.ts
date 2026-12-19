@@ -13,6 +13,8 @@ import {
   Dashboard,
   readBudgets,
   changeBudget,
+  readSettings,
+  changeSettings,
   AdminSession,
   requestAdminCode,
   verifyAdminCode,
@@ -20,7 +22,7 @@ import {
   touchAdmin,
   endAdmin,
 } from '@darwindex/contracts/api/admin'
-import { adminBudgets } from './modules/billing/index.js'
+import { adminBudgets, adminSettings } from './modules/billing/index.js'
 import { identify, registerEditing } from './modules/catalog/index.js'
 import { database } from './infrastructure/database.js'
 import { loginCode, verifyLoginIdentity } from './modules/auth/index.js'
@@ -133,6 +135,20 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     if (!data) return c.json({ code: 'unauthorized' } as const, 401)
     return c.json(Dashboard.parse(data), 200)
+  })
+  app.openapi(readSettings, async (c) => {
+    const token = getCookie(c, 'admin')
+    const result =
+      token && (await adminSettings(db, digest(token), undefined, c.req.valid('query').requestId))
+    if (!result || result === 'conflict') return c.json({ code: 'unauthorized' } as const, 401)
+    return c.json(result, 200)
+  })
+  app.openapi(changeSettings, async (c) => {
+    const token = getCookie(c, 'admin')
+    const result = token && (await adminSettings(db, digest(token), c.req.valid('json')))
+    if (!result) return c.json({ code: 'unauthorized' } as const, 401)
+    if (result === 'conflict') return c.json({ code: 'conflict' } as const, 409)
+    return c.json(result, 200)
   })
   app.openapi(readBudgets, async (c) => {
     const token = getCookie(c, 'admin')

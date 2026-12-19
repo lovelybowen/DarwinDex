@@ -57,7 +57,7 @@ export function useGrowth(playerId: string, signIn: () => void) {
 function Meter({ data }: { data: Summary }) {
   return (
     <span className={s.meter} aria-hidden>
-      <span style={{ width: (100 * data.progress) / data.nextLevelXp + '%' }} />
+      <span style={{ width: Math.min(100, (100 * data.progress) / data.nextLevelXp) + '%' }} />
     </span>
   )
 }
@@ -66,7 +66,7 @@ export function Level({ data, tr }: { data: Summary; tr: Translate }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const { progress, nextLevelXp, level, totalXp, rewards } = data
-  const left = nextLevelXp - progress
+  const left = Math.max(0, nextLevelXp - progress)
   const xp = progress + ' / ' + nextLevelXp + '\u00a0XP'
   return (
     <>

@@ -19,14 +19,19 @@ export function WorkspaceNav({
   dashboard,
   users,
   scans,
+  administration,
+  busy,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & {
   reset: () => void
   dashboard?: boolean
   users?: boolean
   scans?: boolean
+  administration?: React.ReactNode
+  busy?: boolean
 }) {
+  const feedback = !users && !scans && !administration && !dashboard
   return (
-    <aside>
+    <aside inert={busy}>
       <div className="brand" role="img" aria-label="DarwinDex" />
       <h3>{t('Workspace', '管理区')}</h3>
       <button
@@ -39,7 +44,7 @@ export function WorkspaceNav({
         </svg>
         {dashboard ? t('Dashboard', '运营概览') : t('Admin workspace', '管理首页')}
       </button>
-      {(users || scans || dashboard) && (
+      {!feedback && (
         <button
           aria-current={users ? 'page' : undefined}
           className={users ? undefined : ui.inactive}
@@ -51,7 +56,7 @@ export function WorkspaceNav({
           {t('Users', '用户')}
         </button>
       )}
-      {(users || scans || dashboard) && (
+      {!feedback && (
         <button
           aria-current={scans ? 'page' : undefined}
           className={scans ? undefined : ui.inactive}
@@ -70,9 +75,9 @@ export function WorkspaceNav({
         {t('Species', '物种')}
       </button>
       <button
-        aria-current={users || scans || dashboard ? undefined : 'page'}
-        className={users || scans || dashboard ? ui.inactive : undefined}
-        onClick={() => (users || scans || dashboard ? navigate('feedback') : reset())}
+        aria-current={!feedback ? undefined : 'page'}
+        className={!feedback ? ui.inactive : undefined}
+        onClick={() => (!feedback ? navigate('feedback') : reset())}
       >
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H16V13H6L2 17ZM5 6H13M5 9H10" />
@@ -80,12 +85,14 @@ export function WorkspaceNav({
         {t('Feedback', '反馈')}
       </button>
       <h3>{t('Administration', '管理设置')}</h3>
-      <button className={ui.inactive} onClick={() => navigate('budgets')}>
-        <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-          <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
-        </svg>
-        {t('Usage & Budget', '用量与预算')}
-      </button>
+      {administration ?? (
+        <button className={ui.inactive} onClick={() => navigate('budgets')}>
+          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
+            <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
+          </svg>
+          {t('Usage & Budget', '用量与预算')}
+        </button>
+      )}
       {dashboard && (
         <button className={ui.inactive} onClick={() => navigate('settings')}>
           <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>

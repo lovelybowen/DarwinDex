@@ -207,3 +207,90 @@ section.ledger {
   border-radius: var(--key);
   background: var(--canvas);
 }
+
+.game section {
+  padding: 18px;
+  gap: 14px;
+}
+.game > div {
+  gap: 14px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--neutral-top);
+  border-radius: var(--key);
+}
+.toggle::after {
+  content: '';
+  flex: 0 0 36px;
+  height: 21px;
+  border-radius: 11px;
+  background: radial-gradient(circle at 10px 50%, var(--canvas) 7px, transparent 8px) var(--muted);
+}
+.toggle[aria-checked='true']::after {
+  background: radial-gradient(circle at 26px 50%, var(--canvas) 7px, transparent 8px) var(--primary-top);
+}
+.number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  background: var(--canvas);
+  border: 1px solid var(--neutral-top);
+  border-radius: var(--key);
+  padding: 0 13px;
+}
+.number input {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  width: 4ch;
+  min-width: 0;
+}
+.number input:only-child {
+  width: 100%;
+}
+.number:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.number input:focus {
+  outline: none;
+}
+.tier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--raised);
+  color: var(--muted);
+}
+.tier .number {
+  color: var(--ink);
+  margin: 0;
+  padding: 0 9px;
+}
+.tier input {
+  text-align: right;
+  font: inherit;
+  min-height: 42px;
+}
+.tier [role='alert'] {
+  grid-column: 1 / -1;
+}
+.game section.rewards {
+  gap: 10px;
+  padding-bottom: 26px;
+}
+.differences small {
+  margin: 16px 0 20px;
+}
+.differences small:last-child {
+  margin-bottom: 0;
+}

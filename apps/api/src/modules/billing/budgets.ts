@@ -1,7 +1,19 @@
 import type { z } from 'zod'
-import { Budgets, type BudgetChange } from '@darwindex/contracts/api/admin'
+import {
+  Budgets,
+  SettingsSummary,
+  type SettingsChange,
+  type BudgetChange,
+} from '@darwindex/contracts/api/admin'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import { loginMailer } from '../../infrastructure/mail.js'
+
+function policyResult<T>(data: unknown, schema: z.ZodType<T>) {
+  if (!data) return null
+  if (typeof data === 'object' && 'error' in data && data.error === 'conflict')
+    return 'conflict' as const
+  return schema.parse(data)
+}
 
 export async function adminBudgets(
   db: DatabaseClient,
@@ -12,9 +24,19 @@ export async function adminBudgets(
   const { data } = await db
     .rpc('admin_budgets', { session_hash: sessionHash, change, lookup })
     .throwOnError()
-  if (!data) return null
-  if (typeof data === 'object' && 'error' in data && data.error === 'conflict') return 'conflict'
-  return Budgets.parse(data)
+  return policyResult(data, Budgets)
+}
+
+export async function adminSettings(
+  db: DatabaseClient,
+  sessionHash: string,
+  change?: z.infer<typeof SettingsChange>,
+  lookup?: string,
+) {
+  const { data } = await db
+    .rpc('admin_settings', { session_hash: sessionHash, change, lookup })
+    .throwOnError()
+  return policyResult(data, SettingsSummary)
 }
 
 export async function sendBudgetAlerts(db: DatabaseClient) {

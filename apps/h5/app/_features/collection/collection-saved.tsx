@@ -24,7 +24,7 @@ export function CollectionSaved({
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { dailyXp, firstXp, level, levelUp, progress, openSpecies, collectedSpecies } = receipt
-  const first = firstXp > 0
+  const first = receipt.firstDiscovery
   const name = receipt.commonName[english ? 'en' : 'zh']
   const tier = rarity(receipt.rarity, english)
   const src = useAsset(art)
@@ -79,7 +79,9 @@ export function CollectionSaved({
                 '今日首次 ' + dailyXp + '\u00a0XP + 首次发现 ' + firstXp + '\u00a0XP',
                 dailyXp + '\u00a0XP today + ' + firstXp + '\u00a0XP first discovery',
               )
-            : tr('今日首次入鉴该物种 · 已在图鉴中', 'First today · Already in your Dex')}
+            : dailyXp > 0
+              ? tr('今日首次入鉴该物种 · 已在图鉴中', 'First today · Already in your Dex')
+              : tr('已在图鉴中', 'Already in your Dex')}
         </p>
         {first && levelUp && <b className={s.upgrade}>{next}</b>}
         <div className={s.progress}>

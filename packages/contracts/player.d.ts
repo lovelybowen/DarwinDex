@@ -4548,6 +4548,7 @@ export interface components {
             /** @enum {string} */
             rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
             dailyXp: number;
+            firstDiscovery?: boolean;
             firstXp: number;
             level: number;
             levelUp: boolean;

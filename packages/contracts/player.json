@@ -922,6 +922,9 @@
             "type": "integer",
             "minimum": 0
           },
+          "firstDiscovery": {
+            "type": "boolean"
+          },
           "firstXp": {
             "type": "integer",
             "minimum": 0

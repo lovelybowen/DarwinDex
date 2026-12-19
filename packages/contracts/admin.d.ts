@@ -4929,6 +4929,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    requestId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Game settings and UTC budgets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsSummary"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SettingsChange"];
+                };
+            };
+            responses: {
+                /** @description Game settings and UTC budgets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SettingsSummary"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Settings changed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "conflict";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4974,6 +5142,7 @@ export interface components {
             accessVersion: string;
             xp: number;
             progress: number;
+            nextLevelXp: number;
             streak: number;
             longest: number;
             species: number;
@@ -5749,6 +5918,54 @@ export interface components {
             limitMicros: number;
             thresholds: number[];
             email: string;
+        };
+        SettingsSummary: {
+            /** Format: date */
+            day: string;
+            /** Format: date-time */
+            asOf: string;
+            scan: components["schemas"]["DailyBudget"];
+            catalog: components["schemas"]["DailyBudget"];
+            receipt: {
+                /** Format: uuid */
+                revision: string;
+                change: components["schemas"]["SettingsChange"] | components["schemas"]["BudgetChange"];
+                effective: ("budget_immediate" | "new_registrations" | "new_scans" | "next_game_day" | "new_cards" | "next_level")[];
+                previous: {
+                    limitMicros: number;
+                    thresholds: number[];
+                    /** Format: email */
+                    email: string | null;
+                    settings?: components["schemas"]["GameSettings"];
+                };
+            } | null;
+            settings: components["schemas"]["GameSettings"];
+        };
+        SettingsChange: {
+            /** @enum {string} */
+            kind: "scan" | "catalog";
+            /** Format: uuid */
+            revision: string;
+            /** Format: uuid */
+            requestId: string;
+            limitMicros: number;
+            thresholds: number[];
+            email: string | null;
+            settings?: components["schemas"]["GameSettings"];
+        };
+        GameSettings: {
+            registration: boolean;
+            scanning: boolean;
+            allowance: number;
+            levelStep: number;
+            rewards: {
+                common: number;
+                uncommon: number;
+                rare: number;
+                epic: number;
+                legendary: number;
+                first: number;
+            };
         };
     };
     responses: never;

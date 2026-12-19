@@ -153,7 +153,8 @@
       "receive_located_scan rollback removes the private copy and leaves the scan uncharged"
     ],
     "tests/api/scans/budgets.test.ts": [
-      "UTC budgets isolate intake, settle once against the original day and mail each threshold once"
+      "UTC budgets isolate intake, settle once against the original day and mail each threshold once",
+      "settings serialize edits and separate intake, local reset, card rewards and level progression"
     ],
     "tests/api/scans/catalog.test.ts": [
       "catalog selection survives replay, stale review, failed drawing and missing distribution",
@@ -216,6 +217,7 @@
       "deletion in another tab releases the discovery illustration",
       "deletion on another device releases the upgrade illustration",
       "growth shows a single manual upgrade with first discovery",
+      "first discovery still celebrates when its bonus is zero",
       "growth shows a single manual upgrade for a repeat collection",
       "a repeat manual save without an upgrade shows a temporary notice once",
       "card details recheck pending photo access for every visit and drop a revoked viewer",

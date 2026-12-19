@@ -26,4 +26,4 @@ export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
     await privatePhotos().discardFixtureReceipt(ref)
   }
 }
-export { adminBudgets, sendBudgetAlerts } from './budgets.js'
+export { adminBudgets, adminSettings, sendBudgetAlerts } from './budgets.js'
