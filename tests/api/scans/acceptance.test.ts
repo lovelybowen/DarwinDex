@@ -380,7 +380,7 @@ for (const located of [false, true]) {
   const rpc = located ? 'receive_located_scan' : 'receive_scan'
   const discovery = located ? { latitude: 43.12345, longitude: -122.0321 } : undefined
 
-  for (const fault of ['disconnect', 'text 502', 'JSON 502']) {
+  for (const fault of ['disconnect', 'text 502', 'JSON 502', 'JSON 500']) {
     test(`${rpc} committed before ${fault} preserves the photo and recovers once`, async (t) => {
       const dispatched: string[] = []
       const api = createApp(undefined, Date.now, async (id) => {
@@ -398,7 +398,11 @@ for (const located of [false, true]) {
         committedId = (await response.json()).id
         if (fault === 'disconnect') throw new TypeError('Connection lost')
         if (fault === 'text 502') return new Response('Bad Gateway', { status: 502 })
-        return Response.json({ code: 'PROXY', message: 'Bad Gateway' }, { status: 502 })
+        if (fault === 'JSON 500') return Response.json({ code: 'ERROR' }, { status: 500 })
+        return Response.json(
+          { code: 'PROXY', message: 'Bad Gateway', hint: null, details: null },
+          { status: 502 },
+        )
       })
       const failed = await send()
       upstream.mock.restore()

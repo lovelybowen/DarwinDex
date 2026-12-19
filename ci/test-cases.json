@@ -112,10 +112,12 @@
       "receive_scan committed before disconnect preserves the photo and recovers once",
       "receive_scan committed before text 502 preserves the photo and recovers once",
       "receive_scan committed before JSON 502 preserves the photo and recovers once",
+      "receive_scan committed before JSON 500 preserves the photo and recovers once",
       "receive_scan rollback removes the private copy and leaves the scan uncharged",
       "receive_located_scan committed before disconnect preserves the photo and recovers once",
       "receive_located_scan committed before text 502 preserves the photo and recovers once",
       "receive_located_scan committed before JSON 502 preserves the photo and recovers once",
+      "receive_located_scan committed before JSON 500 preserves the photo and recovers once",
       "receive_located_scan rollback removes the private copy and leaves the scan uncharged"
     ],
     "tests/api/scans/identification.test.ts": [
