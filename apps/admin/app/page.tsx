@@ -3,6 +3,7 @@
 import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
 import { Budgets } from './_features/budgets'
+import { Feedback } from './_features/feedback'
 import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
@@ -10,7 +11,10 @@ const primary = `primary ${action.primary}`
 
 export default function Admin() {
   const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
-  const [workspace, setWorkspace] = useState<{ account: string; page: 'budgets' | 'catalog' }>()
+  const [workspace, setWorkspace] = useState<{
+    account: string
+    page: 'budgets' | 'catalog' | 'feedback'
+  }>()
   const session = typeof view === 'object' ? view : undefined
   const account = session && session.email + '/' + session.absoluteExpiresAt
   const [zh, setZh] = useState(false)
@@ -36,13 +40,14 @@ export default function Admin() {
     workspace &&
     (workspace.account === account || view === 'checking' || view === 'hidden' || view === 'offline')
   ) {
-    const Workspace = workspace.page === 'budgets' ? Budgets : Catalog
+    const Workspace = { budgets: Budgets, catalog: Catalog, feedback: Feedback }[workspace.page]
     return (
       <Workspace
         t={t}
         lang={lang}
         language={language}
         email={session?.email}
+        navigate={(page: 'catalog' | 'budgets') => setWorkspace({ account: workspace.account, page })}
         back={() => setWorkspace(undefined)}
         logout={logout}
         recheck={recheck}
@@ -67,6 +72,9 @@ export default function Admin() {
                 </button>
                 <button onClick={() => setWorkspace({ account, page: 'catalog' })}>
                   {t('Species', '物种')}
+                </button>
+                <button onClick={() => setWorkspace({ account, page: 'feedback' })}>
+                  {t('Feedback', '反馈')}
                 </button>
                 <button className={primary} onClick={logout}>
                   {t('Sign out', '退出登录')}

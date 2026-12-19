@@ -1,3 +1,4 @@
+import { registerFeedback } from './modules/feedback/index.js'
 import { z } from 'zod'
 import { apiRouter } from './middleware/router.js'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -115,6 +116,7 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     return data ? AdminSession.parse(data) : null
   }
+  registerFeedback(app, db, digest)
   registerEditing(app, db, digest)
   app.openapi(readBudgets, async (c) => {
     const token = getCookie(c, 'admin')

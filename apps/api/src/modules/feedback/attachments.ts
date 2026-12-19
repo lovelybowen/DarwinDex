@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import { privatePhotos } from '../../infrastructure/photos.js'
 
-function key(player: string, id: string) {
+export function key(player: string, id: string) {
   return 'feedback/' + player + '/' + id
 }
 

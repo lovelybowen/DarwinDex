@@ -513,3 +513,67 @@ export const submitReview = createRoute({
   method: 'post',
   request: { params, ...body(reviewDecision) },
 })
+
+const instant = z.iso.datetime({ offset: true })
+export const FeedbackPage = z
+  .strictObject({
+    asOf: instant,
+    total: z.int().nonnegative(),
+    items: z
+      .array(
+        z
+          .strictObject({
+            id: z.uuid(),
+            playerId: z.uuid(),
+            nickname: z.string(),
+            email: z.string(),
+            createdAt: instant,
+            expiresAt: instant,
+            message: z.string(),
+            card: z
+              .string()
+              .nullable()
+              .refine((id) => id === null || id === 'deleted' || z.uuid().safeParse(id).success),
+            attachmentCount: z.int().min(0).max(5),
+            attachments: z.array(z.strictObject({ id: z.uuid(), expiresAt: instant })).max(5),
+          })
+          .openapi('FeedbackItem'),
+      )
+      .max(7),
+  })
+  .openapi('FeedbackPage')
+
+export const readFeedback = createRoute({
+  method: 'get',
+  path: '/v1/admin/feedback',
+  security: protectedSession.security,
+  request: {
+    query: z
+      .strictObject({
+        player: z.string().trim().max(254).optional(),
+        from: instant,
+        until: instant,
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+      })
+      .refine(({ from, until }) => Date.parse(from) < Date.parse(until)),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Newest first, from inclusive until exclusive', content: json(FeedbackPage) },
+  },
+})
+
+export const readFeedbackImage = createRoute({
+  method: 'get',
+  path: '/v1/admin/feedback/{id}/attachments/{assetId}',
+  security: protectedSession.security,
+  request: { params: z.strictObject({ id: z.uuid(), assetId: z.uuid() }) },
+  responses: {
+    ...protectedSession.responses,
+    200: {
+      description: 'Current private feedback attachment',
+      content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
+    },
+    404: failure('Attachment unavailable', 'not_found'),
+  },
+})

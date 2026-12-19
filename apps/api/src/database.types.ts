@@ -1062,6 +1062,7 @@ export type Database = {
           card_id: string | null;
           created_at: string;
           expires_at: string;
+          id: string;
           message: string;
           player_id: string;
           request_id: string;
@@ -1072,6 +1073,7 @@ export type Database = {
           card_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          id?: string;
           message: string;
           player_id: string;
           request_id: string;
@@ -1081,6 +1083,7 @@ export type Database = {
           card_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          id?: string;
           message?: string;
           player_id?: string;
           request_id?: string;
@@ -1244,6 +1247,7 @@ export type Database = {
       players: {
         Row: {
           avatar: string;
+          deleted_at: string | null;
           disabled: boolean;
           id: string;
           identity_id: string;
@@ -1254,6 +1258,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avatar?: string;
+          deleted_at?: string | null;
           disabled?: boolean;
           id?: string;
           identity_id: string;
@@ -1263,6 +1268,7 @@ export type Database = {
         };
         Update: {
           avatar?: string;
+          deleted_at?: string | null;
           disabled?: boolean;
           id?: string;
           identity_id?: string;
@@ -1791,6 +1797,16 @@ export type Database = {
         Args: { change?: Json; lookup?: string; session_hash: string };
         Returns: Json;
       };
+      admin_feedback: {
+        Args: {
+          end_at: string;
+          page_number: number;
+          search_text: string;
+          session_hash: string;
+          start_at: string;
+        };
+        Returns: Json;
+      };
       advance_illustration: {
         Args: { action: string; asset_key?: string; task: string };
         Returns: Json;
@@ -1923,6 +1939,10 @@ export type Database = {
       edit_categories: {
         Args: { session_hash: string; settings?: Json; target?: string };
         Returns: Json;
+      };
+      feedback_image_owner: {
+        Args: { asset_id: string; feedback_id: string; session_hash: string };
+        Returns: string;
       };
       finish_catalog_drawing: {
         Args: { charge?: number; files?: Json; task_id: string };
