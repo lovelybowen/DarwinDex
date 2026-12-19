@@ -1,5 +1,5 @@
 import { estimate, forgetWait, rememberWait } from './scan-wait'
-import { playerApi as api } from './_features/auth'
+import { playerApi as api } from '../auth'
 import type { components } from '@darwindex/contracts/player'
 
 export type ScanOutcome = components['schemas']['ScanOutcome']

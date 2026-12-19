@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CurrentDiscovery, Collection, useJournal } from './discovery'
 import { preview, submit, type Discovery, type Preview } from './observations'
 import { Viewfinder } from './viewfinder'
-import { Icon } from './_ui/icon'
+import { Icon } from '../_ui/icon'
 import s from './capture.module.css'
 
 export default function Capture() {

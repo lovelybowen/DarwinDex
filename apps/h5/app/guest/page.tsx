@@ -1,4 +1,4 @@
-import Capture from '../guest-capture'
+import Capture from './capture'
 import { localGuestEnabled } from './local'
 
 export default function GuestFixture() {

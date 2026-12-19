@@ -284,6 +284,16 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   await expect(page.getByText(/Connection lost/)).toBeVisible()
   await page.clock.fastForward(30000)
   await expect.poll(() => checks).toBeGreaterThan(0)
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+  await expect(page.getByRole('img', { name: 'Frozen photo' })).toHaveCount(0)
+  const resumed: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (request.method() !== 'OPTIONS' && pathname.startsWith('/v1/player/')) resumed.push(pathname)
+  })
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')))
+  await expect(page.getByText(/Connection lost/)).toBeVisible()
+  expect(resumed.slice(0, 2)).toEqual(['/v1/player/session', '/v1/player/submissions/' + submissionId])
   await page.reload()
   await expect(page.getByText(/Connection lost/)).toBeVisible()
   await page.clock.fastForward(30500)
@@ -304,6 +314,7 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   await expect(page.getByText(/Receipt not confirmed/)).toHaveCount(0)
   expect(checks).toBeGreaterThan(0)
   expect(attempts).toBe(1)
+  expect(resumed).not.toContain('/v1/player/uploads')
 })
 
 test('signing back in on the same browser restores the long wait without replaying a closed guide', mock, async ({

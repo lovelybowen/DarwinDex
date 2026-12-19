@@ -3,9 +3,10 @@
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useState, useCallback } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
+import { Guide } from './_features/cards'
 import { Dex } from './_features/dex'
-import { ScanFlow } from './scan-flow'
 import { Profile } from './_features/profile'
+import { ScanFlow } from './_features/scanner'
 
 export default function PlayerEntry() {
   const tabs = usePlayerTabs()
@@ -31,6 +32,7 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
         if (screen === 'scanner')
           return (
             <ScanFlow
+              Guide={Guide}
               playerId={player.id}
               signIn={signIn}
               english={english}

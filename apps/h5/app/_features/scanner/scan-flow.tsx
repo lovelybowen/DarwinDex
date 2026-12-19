@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { GuideData } from './_features/cards'
-import { Analyzing } from './analyzing'
+import { Analyzing, type Waiting, type ScanGuide } from './analyzing'
 import { estimate, recallWait, rememberWait, forgetWait } from './scan-wait'
 import {
   browserId,
@@ -10,30 +9,17 @@ import {
   type ScanOutcome,
   type ScannerState,
 } from './scan-client'
-import { firstPresentation } from './_lib/first-presentation'
+import { firstPresentation } from '../../_lib/first-presentation'
 import {
   collectionFlow,
   CollectionSaved,
   PendingCard,
   type CollectionView,
   useSavedNotice,
-} from './_features/collection'
-import { Handheld } from './_ui/handheld'
+} from '../collection'
+import { Handheld } from '../../_ui/handheld'
 import { Scanner, type Props } from './scanner'
 import s from './scanner.module.css'
-
-export type Waiting = {
-  startedAt: number
-  accepted: boolean
-  unresolved?: boolean
-  kind: 'waiting'
-  photo?: Blob
-  checking: boolean
-  verifyingArt?: boolean
-  progress?: string
-  guide?: GuideData
-  toggle?: () => void
-}
 
 type View =
   | { kind: 'loading' | 'unavailable' }
@@ -41,8 +27,13 @@ type View =
   | Waiting
   | CollectionView
 
-export function ScanFlow(props: Props & { playerId: string; signIn: () => void }) {
-  const { playerId, english, signIn } = props
+export function ScanFlow({
+  playerId,
+  signIn,
+  Guide,
+  ...props
+}: Props & { playerId: string; signIn: () => void; Guide: ScanGuide }) {
+  const { english } = props
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [saved, setSaved] = useSavedNotice(view.kind === 'ready', english)
   const [revision, retry] = useState(0)
@@ -459,7 +450,8 @@ export function ScanFlow(props: Props & { playerId: string; signIn: () => void }
         capture={(video) => capture.current(video)}
       />
     )
-  if (view.kind === 'waiting') return <Analyzing english={english} navigate={props.navigate} {...view} />
+  if (view.kind === 'waiting')
+    return <Analyzing Guide={Guide} english={english} navigate={props.navigate} {...view} />
   const failed = view.kind === 'unavailable'
   return (
     <Handheld
