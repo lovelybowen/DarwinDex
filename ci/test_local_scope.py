@@ -29,7 +29,8 @@ class LocalScopeTests(unittest.TestCase):
 
     def test_business_risk_requires_remote_full_and_local_static(self):
         for path in ["apps/api/src/login.ts", "apps/h5/app/page.tsx", "apps/admin/app/page.tsx",
-                     "apps/h5/app/dex-reader.tsx", "packages/contracts/player.json",
+                     "apps/h5/app/_features/profile-data/index.ts", "apps/h5/app/_features/profile/profile-client.ts",
+                     "apps/h5/app/_features/dex/dex-reader.tsx", "packages/contracts/player.json",
                      "tests/api/scans/recovery.test.ts", "apps/api/src/database.types.ts", "supabase/migrations/20261217006800_growth_summary.sql"]:
             with self.subTest(path=path):
                 raw = f":100644 100644 {'a'*40} {'b'*40} M\0{path}\0"

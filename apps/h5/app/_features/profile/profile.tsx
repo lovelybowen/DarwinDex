@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Handheld } from './_ui/handheld'
-import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
-import { playerApi as api } from './_features/auth'
+import { Handheld } from '../../_ui/handheld'
+import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
+import { playerApi as api } from '../auth'
 import { Avatar, AvatarPicker, Nickname, RareCards } from './profile-edit'
-import { useProfile, type ProfileData } from './profile-client'
-import { Icon } from './_ui/icon'
+import { useProfile, type ProfileData } from '../profile-data'
+import { Icon } from '../../_ui/icon'
 import s from './profile.module.css'
 
 type Summary = components['schemas']['GrowthSummary']

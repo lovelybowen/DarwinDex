@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { playerApi as api } from './_features/auth'
-import { Handheld } from './_ui/handheld'
-import { CardNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
-import { CardContent, readIllustration, useAsset } from './_features/cards'
+import { playerApi as api } from '../auth'
+import { Handheld } from '../../_ui/handheld'
+import { CardNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
+import { CardContent, readIllustration, useAsset } from '../cards'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']

@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { playerApi as api } from './_features/auth'
-import { Handheld } from './_ui/handheld'
-import { catSrc } from './_ui/animal-art'
-import { Icon } from './_ui/icon'
-import { DexReader } from './dex-reader'
-import { rarity, readIllustration } from './_features/cards'
-import { PrivateImage } from './_ui/private-image'
-import {
-  useProfile,
-  useProfileEdit,
-  type Identity,
-  type ProfileData,
-  type Change,
-} from './profile-client'
+import { playerApi as api } from '../auth'
+import { Handheld } from '../../_ui/handheld'
+import { catSrc } from '../../_ui/animal-art'
+import { Icon } from '../../_ui/icon'
+import { DexReader } from '../dex'
+import { rarity, readIllustration } from '../cards'
+import { PrivateImage } from '../../_ui/private-image'
+import { useProfile, type Identity, type ProfileData } from '../profile-data'
+import { useProfileEdit, type Change } from './profile-client'
 import s from './profile.module.css'
 
 type Base = Identity & { english: boolean; back: () => void }

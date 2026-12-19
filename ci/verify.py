@@ -84,10 +84,10 @@ BEHAVIOR = {
 WRITE_ENTRYPOINTS = {
     "apps/h5/app/page.tsx",
     "apps/admin/app/page.tsx",
-    "apps/h5/app/dex-reader.tsx",
+    "apps/h5/app/_features/dex/dex-reader.tsx",
 }
 RISK = re.compile(r"(?:^|[-/.])(session|auth|login|sign-in|scan|billing|refund|privacy|permission|"
-                  r"observations|profile-client|collection-client|discard)(?:[-/.]|$)", re.I)
+                  r"observations|profile-client|profile-data|collection-client|discard)(?:[-/.]|$)", re.I)
 
 
 def change_set(raw):

@@ -1,7 +1,7 @@
 import { SpeciesMap } from './species-map'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { useProfile } from '../../profile-client'
+import { useProfile } from '../profile-data'
 import { playerApi as api } from '../auth'
 import { Guide, type GuideData } from './guide'
 import { Handheld } from '../../_ui/handheld'
