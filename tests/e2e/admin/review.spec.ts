@@ -5,7 +5,7 @@ import { adminCode } from '../../helpers/mail'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 
-test('species review requires independent samples and six bilingual previews before a separate retrievable publication', async ({
+test('species review requires independent samples and six bilingual previews without publishing', async ({
   page,
 }) => {
   const { localSql } = await import('../../fixtures/services')

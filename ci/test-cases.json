@@ -362,7 +362,7 @@
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
     ],
     "e2e/admin/review.spec.ts": [
-      "species review requires independent samples and six bilingual previews before a separate retrievable publication"
+      "species review requires independent samples and six bilingual previews without publishing"
     ],
     "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",
