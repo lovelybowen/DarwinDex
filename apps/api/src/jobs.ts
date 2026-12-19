@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { discoveryJobs, type Models } from '../../../packages/jobs/discovery.js'
 import type { Database } from './database.types.js'
-import type { privatePhotos } from './photos.js'
+import type { privatePhotos } from './infrastructure/photos.js'
 
 export function jobs(
   db: SupabaseClient<Database>,

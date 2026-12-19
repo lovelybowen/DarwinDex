@@ -5,7 +5,7 @@ import { controlledIdentification } from '../../../packages/ai/controlled-identi
 import type { Identify } from '../../../packages/jobs/identification.js'
 import type { Illustrate } from '../../../packages/jobs/illustration.js'
 import { controlledScansEnabled } from './identification.js'
-import { privatePhotos } from './photos.js'
+import { privatePhotos } from './infrastructure/photos.js'
 import type { Recovery } from './recovery.js'
 
 function fixtures() {

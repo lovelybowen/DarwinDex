@@ -5,7 +5,7 @@ import { getRun, start } from 'workflow/api'
 import { HookConflictError } from 'workflow/errors'
 import { discover } from '../workflows/discovery.js'
 import { createApp } from './app.js'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 
 async function dispatch(id: string) {
   if (!controlledScansEnabled()) return
