@@ -226,9 +226,9 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     const trend = Array.from({ length: week ? 7 : 30 }, (_, i) => ({
       day: new Date(Date.UTC(2026, 11, (week ? 9 : -14) + i)).toISOString().slice(0, 10),
       players: 1,
-      scans: 120,
-      settled: null,
-      unknown: 1,
+      scans: i === (week ? 6 : 29) ? 120 : 0,
+      settled: i === (week ? 6 : 29) ? null : 0,
+      unknown: i === (week ? 6 : 29) ? 1 : 0,
       reserved: 0,
     }))
     return route.fulfill({
@@ -250,7 +250,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
           seconds: 18.4,
           exceptions: 2,
         },
-        cohort: { made: 100, manual: 65, automatic: 20, discarded: 10, pending: 5 },
+        cohort: { made: 100, manual: 65, automatic: 20, discarded: 10, pending: 5, cancelled: 0 },
         saves: { total: 86, held: 85, manual: 65, automatic: 21, todayManual: 65, todayAutomatic: 21 },
         feedback: 4,
         scan: budget,
@@ -268,6 +268,9 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByText('Identified · 111 / 118')).toContainText('94.1%')
   await expect(page.getByText('Cards generated · 100 / 118')).toContainText('84.7%')
   await expect(page.getByText('Illustrations · 100 / 102')).toContainText('98%')
+  await expect(
+    page.locator('section').filter({ hasText: 'Scan cost · USD' }).locator('strong'),
+  ).toHaveText('— Unsettled')
   await button('30 days').click()
   await expect(page.getByText(/Nov 16 – Dec 15/)).toBeVisible()
   await expect(page.getByText('42', { exact: true })).toBeVisible()

@@ -5655,6 +5655,7 @@ export interface components {
                 automatic: number;
                 discarded: number;
                 pending: number;
+                cancelled: number;
             };
             saves: {
                 total: number;

@@ -3206,6 +3206,10 @@
               "pending": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -3213,7 +3217,8 @@
               "manual",
               "automatic",
               "discarded",
-              "pending"
+              "pending",
+              "cancelled"
             ],
             "additionalProperties": false
           },

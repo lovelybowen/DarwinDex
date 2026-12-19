@@ -1310,6 +1310,7 @@ export const Dashboard = z
       automatic: count,
       discarded: count,
       pending: count,
+      cancelled: count,
     }),
     saves: z.strictObject({
       total: count,

@@ -70,23 +70,27 @@ begin
     ), series as (
       select day,coalesce((select sum(n) from registrations r where r.day=d.day),0) as players,
         coalesce(scans,0) scans,
-        case when unknown>0 or reserved>0 then paid else coalesce(paid,0) end settled,
+        case when unknown>0 or reserved>0 then nullif(paid,0) else coalesce(paid,0) end settled,
         coalesce(unknown,0) as unknown,coalesce(reserved,0) as reserved
       from (select first_day+i as day from generate_series(0,days-1) i) d
       left join received using(day) left join costs using(day)
     ), tasks as (
       select s.received_at,coalesce(c.created_at,t.settled_at) finished_at,
         t.result_reason,t.species_id,t.alerted_at,t.stage,t.drawing,c.id card,
-        exists(select from public.scan_calls i where i.observation_id=s.id and i.step='illustration') drawn
+        (select i.status from public.scan_calls i where i.observation_id=s.id and i.step='illustration'
+          order by i.attempt desc limit 1) illustration
       from public.player_scans s join public.scan_tasks t on t.observation_id=s.id
         left join public.player_cards c on c.observation_id=s.id
       where s.received_at between midnight and cutoff
     ), processing as (
       select count(*) received,count(finished_at) finished,
         count(*) filter(where finished_at is not null and (card is not null or species_id is not null
-          or result_reason in ('outside','paused') or drawn)) identified,
-        count(card) generated,count(*) filter(where finished_at is not null and (drawn or card is not null)) illustrations,
-        count(*) filter(where drawing='ready' or card is not null) illustrated,
+          or result_reason in ('outside','paused') or illustration is not null)) identified,
+        count(card) generated,
+        count(*) filter(where illustration='saved' or card is not null or
+          (finished_at is not null and (illustration='failed' or
+            (result_reason='failed' and illustration in ('not_sent','rejected'))))) illustrations,
+        count(*) filter(where illustration='saved' or card is not null) illustrated,
         avg(extract(epoch from finished_at-received_at)) seconds,
         count(*) filter(where result_reason='failed' or (finished_at is null and
           (stage='unknown' or drawing='unknown' or alerted_at is not null))) exceptions
@@ -95,8 +99,10 @@ begin
       select count(*) made,count(*) filter(where l.method='manual') manual,
         count(*) filter(where l.method='automatic') automatic,
         count(*) filter(where l.card_id is null and d.card_id is not null) discarded,
-        count(*) filter(where l.card_id is null and d.card_id is null) pending
-      from public.player_cards c left join public.collection_ledger l on l.card_id=c.id
+        count(*) filter(where l.card_id is null and d.card_id is null and t.stage<>'deleted') pending,
+        count(*) filter(where l.card_id is null and d.card_id is null and t.stage='deleted') cancelled
+      from public.player_cards c join public.scan_tasks t on t.observation_id=c.observation_id
+        left join public.collection_ledger l on l.card_id=c.id
         left join public.card_discards d on d.card_id=c.id
       where c.created_at between midnight and cutoff
     ), saves as (

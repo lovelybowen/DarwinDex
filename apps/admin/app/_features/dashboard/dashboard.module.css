@@ -11,6 +11,20 @@
 }
 .dashboard section button {
   text-align: left;
+  min-width: var(--tap-min);
+}
+.dashboard section button::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  height: var(--tap-min);
+}
+.dashboard section button:active {
+  color: var(--ink);
+}
+.dashboard section button:lang(zh) {
+  min-height: var(--tap-min);
 }
 .dashboard section div > div:last-child {
   border-bottom: 0;
@@ -114,6 +128,10 @@ div:nth-child(3) > .legend::before {
 .bar span:nth-child(4),
 div:nth-child(4) > .legend::before {
   background: var(--violet);
+}
+.bar span:nth-child(5),
+div:nth-child(5) > .legend::before {
+  background: var(--muted);
 }
 .chart,
 .large {

@@ -170,12 +170,13 @@ function ReportView({
     budgetDay.settled === null
       ? unsettled
       : money(budgetDay.settled) + (pending ? ' · ' + unsettled : '')
-  const conversion = [
+  const conversion: [string, number][] = [
     [t('Manual save', '手动入鉴'), c.manual],
     [t('Auto-save', '自动入鉴'), c.automatic],
     [t('Discarded', '已丢弃'), c.discarded],
     [t('Pending', '待收藏'), c.pending],
-  ] as const
+  ]
+  if (c.cancelled) conversion.push([t('Account deleted', '账号已注销'), c.cancelled])
   const alert = scan.alerts.toSorted((a, b) => b.threshold - a.threshold)[0]
   const unit = (n: number) => unitCost(scan, n, t)
   return (

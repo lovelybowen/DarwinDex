@@ -102,6 +102,17 @@ select public.dashboard_report('2001-02-15 23:00Z',7);
 update public.collection_ledger set deleted_at='2001-02-15 22:00Z' where card_id=(select id from batch where i=1);
 update public.scan_calls set actual_micros=null where observation_id=(select id from batch where i=101) and attempt=2;
 select public.dashboard_report('2001-02-15 23:00Z',30);
+insert into public.card_discards(card_id,discarded_at)
+  select id,'2001-02-15 22:00Z' from batch where i=1;
+update public.scan_tasks set stage='deleted',identification=null where observation_id=(select id from batch where i=100);
+update public.scan_tasks set stage='paused' where observation_id in (select id from batch where i in (119,120));
+update public.scan_tasks set settled_at='2001-02-15 16:00:10Z' where observation_id in (select id from batch where i in (119,120));
+insert into public.scan_calls(observation_id,step,attempt,model,call_id,channel,config_version,status,actual_micros)
+  select id,'illustration',1,'mock',id||'/art','mock','v1',case when i=119 then 'saved' else 'sent' end,null
+  from batch where i in (119,120);
+select public.dashboard_report('2001-02-15 23:00Z',7);
+update public.scan_calls set status='not_sent',actual_micros=0 where observation_id=(select id from batch where i=120);
+select public.dashboard_report('2001-02-15 23:00Z',7);
 rollback;
 `)
     .split('\n')
@@ -118,7 +129,14 @@ rollback;
     seconds: 10,
     exceptions: 2,
   })
-  assert.deepEqual(week.cohort, { made: 100, manual: 65, automatic: 20, discarded: 10, pending: 5 })
+  assert.deepEqual(week.cohort, {
+    made: 100,
+    manual: 65,
+    automatic: 20,
+    discarded: 10,
+    pending: 5,
+    cancelled: 0,
+  })
   assert.deepEqual(week.saves, {
     total: 87,
     held: 87,
@@ -127,6 +145,12 @@ rollback;
     todayManual: 65,
     todayAutomatic: 21,
   })
+  for (const paused of reports.slice(2)) {
+    assert.equal(paused.processing.generated, 100)
+    assert.equal(paused.processing.illustrations, 103)
+    assert.equal(paused.processing.illustrated, 101)
+    assert.deepEqual(paused.cohort, { ...week.cohort, pending: 4, cancelled: 1 })
+  }
   assert.deepEqual(month.cohort, week.cohort)
   assert.deepEqual(month.saves, { ...week.saves, held: 86 })
   assert.equal(week.yesterday, 4)

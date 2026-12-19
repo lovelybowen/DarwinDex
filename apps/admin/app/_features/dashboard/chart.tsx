@@ -52,7 +52,7 @@ export function Chart({
     >
       {!overview && (
         <strong>
-          {values.every((n) => n === null) ? '—' : format(total)}{' '}
+          {pending && !total ? '—' : format(total)}{' '}
           {pending && <small>{t('Unsettled', '未结算')}</small>}
         </strong>
       )}
