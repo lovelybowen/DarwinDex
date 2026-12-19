@@ -47,25 +47,14 @@ class EventTests(unittest.TestCase):
                                ("tools/storybook/.storybook/main.ts", False),
                                ("tools/storybook/package.json\0package-lock.json", True),
                                ("packages/ui/button.tsx", True), ("apps/www/page.ts", True), ("packages/design/tokens.css", True),
+                               (".agents/skills/example/SKILL.md", True),
                                ("apps/h5/a\0package-lock.json", True), ("unknown", True)]:
             with patch.object(prod, "git", return_value=path + "\0") as git:
                 self.assertEqual(prod.website_changed(OLD, SHA), expected)
                 self.assertEqual(git.call_args.args[-2:], (OLD, SHA))
 
-    def test_only_registered_queue_docs_skip_website_build(self):
-        skill = ".agents/skills/issue-queue/SKILL.md"
-        execution = ".agents/skills/issue-queue/references/execution.md"
-        for paths, expected in [
-            ([skill], False), ([execution], False), ([skill, execution, "docs/README.md"], False),
-            ([skill, "apps/www/app/page.tsx"], True), ([execution, "packages/ui/action.module.css"], True),
-            ([skill, "package-lock.json"], True), ([execution, "unknown"], True),
-            ([".agents/skills/issue-queue/references/other.md"], True),
-            ([".agents/skills/issue-queue/run.sh"], True), ([skill + ".bak"], True),
-        ]:
-            with self.subTest(paths=paths), patch.object(prod, "git", return_value="\0".join(paths) + "\0"):
-                self.assertEqual(prod.website_changed(OLD, SHA), expected)
-        with patch.object(prod, "git", return_value=skill + "\0"):
-            self.assertTrue(prod.website_changed("", SHA))
+    def test_first_website_release_always_builds(self):
+        self.assertTrue(prod.website_changed("", SHA))
 
     def test_archive_contains_only_build_inputs_and_expected_revision(self):
         sha = prod.git("rev-parse", "HEAD")

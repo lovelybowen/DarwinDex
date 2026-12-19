@@ -77,7 +77,7 @@ Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家�
 
 <a id="website-inputs"></a>
 
-官网按已探测的线上提交与目标提交之间的累计差异决定是否构建。除表中列出的范围外，还忽略根目录 `playwright.config.ts` 和两份不进入官网构建包的队列说明 `.agents/skills/issue-queue/SKILL.md`、`.agents/skills/issue-queue/references/execution.md`。同目录其他文件仍触发构建。若之前有尚未上线的官网、共享包或锁文件变更，即使最后一次提交只改说明，也会构建。首次发布始终构建。见 [#220 只读回放](verification-rollout.md#v4-路径回放与历史基线)。
+官网按已探测的线上提交与目标提交之间的累计差异决定是否构建。除表中列出的范围外，还忽略根目录 `playwright.config.ts`。若之前有尚未上线的官网、共享包或锁文件变更，即使最后一次提交只改说明，也会构建。首次发布始终构建。见 [#220 只读回放](verification-rollout.md#v4-路径回放与历史基线)。
 
 业务先发布，确认正式玩家域名可用后再接入官网。每次只发一个版本，等本次运行结束后再发布下一版。按[发布脚本](../../ci/production.py)核对以下结果。
 

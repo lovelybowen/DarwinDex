@@ -7,7 +7,7 @@ import verify
 class LocalScopeTests(unittest.TestCase):
     def test_known_changes_leave_full_integration_to_ci(self):
         for paths, local in [
-            (["docs/intro.md", ".agents/skills/issue-queue/references/execution.md"], "baseline"),
+            (["docs/intro.md", "ci/issue_queue.py"], "baseline"),
             (["ci/timing.py", "ci/test_timing.py"], "baseline"),
             (["ci/test_delivery.py", "README.md"], "baseline"),
             (["apps/www/app/page.tsx", "apps/h5/app/view.tsx"], "static"),
@@ -20,7 +20,7 @@ class LocalScopeTests(unittest.TestCase):
 
     def test_gate_and_unknown_changes_keep_full_protection(self):
         for path in ("ci/verify.py", "ci/test-cases.json", "ci/evidence.py", "ci/local_scope.py",
-                     ".github/workflows/verification.yml", ".agents/skills/issue-queue/run.sh",
+                     ".github/workflows/verification.yml", ".agents/skills/example/SKILL.md",
                      "packages/ui/package.json", "apps/api/src/build.config.ts", "tests/fixtures.ts", "tests/bucket.ts",
                      "supabase/migrations/a.sql", "supabase/config.toml", "DESIGN.md", "docs/package-lock.json"):
             with self.subTest(path=path):

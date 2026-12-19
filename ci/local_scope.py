@@ -20,7 +20,7 @@ def tier(changes):
     for path, risk in changes.items():
         if risk and risk != "identity, privacy or write risk":
             return "full"
-        if path in verify.PROPOSALS["queue"] or path in verify.PROPOSALS["offline"]:
+        if path in verify.OFFLINE_TESTS:
             continue
         profile = verify.profile_for([path])
         if profile == "docs":

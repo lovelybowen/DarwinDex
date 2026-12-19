@@ -66,20 +66,15 @@ def scope(raw):
 
 
 STOP = frozenset()
-QUEUE_TESTS = {"test_issue_queue", "test_delivery"}
 OFFLINE_TESTS = {
     "ci/timing.py": {"test_timing", "test_cycle"},
-    "ci/issue_queue.py": QUEUE_TESTS,
+    "ci/issue_queue.py": {"test_issue_queue", "test_delivery"},
     "ci/test_timing.py": {"test_timing"},
     "ci/test_issue_queue.py": {"test_issue_queue"},
     "ci/test_delivery.py": {"test_delivery"},
 }
-PROPOSALS = {
-    "queue": {".agents/skills/issue-queue/SKILL.md", ".agents/skills/issue-queue/references/execution.md"},
-    "offline": set(OFFLINE_TESTS),
-}
 BEHAVIOR = {
-    "docs": "links and instructions", "offline": "timing and queue replay", "queue": "queue instructions",
+    "docs": "links and instructions", "offline": "timing and queue replay",
     "www": "WEB-01 and H5 entry", "h5": "ACC-01, player and camera", "admin": "ADM-01 and isolation",
     "application": "all applications, contracts and migrations",
 }
@@ -151,11 +146,9 @@ def selection(paths, escalation):
     groups = set()
     modules = set()
     for path, risk in paths.items():
-        group = next((key for key, files in PROPOSALS.items() if path in files), None)
-        if group == "offline":
+        if path in OFFLINE_TESTS:
+            group = "offline"
             modules.update(OFFLINE_TESTS[path])
-        elif group == "queue":
-            modules.update(QUEUE_TESTS)
         else:
             group = profile_for([path])
         groups.add(group)
@@ -175,7 +168,7 @@ def selection(paths, escalation):
         required = suggested = "application"
     else:
         required = profile_for(paths)
-        profiles = groups - PROPOSALS.keys() - {"docs"}
+        profiles = groups - {"offline", "docs"}
         if not profiles:
             suggested = "offline" if "offline" in groups else "docs"
         else:

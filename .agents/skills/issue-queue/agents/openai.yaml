@@ -1,6 +1,0 @@
-interface:
-  display_name: "DarwinDex 任务推荐"
-  short_description: "按依赖和优先级推荐可并行的 Issue，支持 Grok Bot 和 Codex Cloud 分工"
-  default_prompt: "使用 $issue-queue 查询 DarwinDex 接下来能做哪些 Issue，按优先级推荐可并行组合。"
-policy:
-  allow_implicit_invocation: false
