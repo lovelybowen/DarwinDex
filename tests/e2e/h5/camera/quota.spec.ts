@@ -91,7 +91,7 @@ for (const [restriction, heading] of [
     await expect(page.getByText(empty ? '0/5' : '2 SCANS', { exact: true }).first()).toBeVisible()
     if (empty) {
       await expect(page.getByText('Total scans today · 9')).toBeVisible()
-      await expect(page.getByText('Scans used')).toContainText('8')
+      await expect(page.getByText(/^8 *Scans used$/)).toBeVisible()
       await expect(page.getByText('Returned')).toContainText('1')
     }
     await expect(page.locator('html')).not.toHaveAttribute('data-request')
@@ -234,7 +234,8 @@ test(
 )
 
 test('a slow daily summary catches up while balance polling continues', mock, async ({ page }) => {
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-12-15T23:49:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-15T23:50:00Z'))
   await camera(page, 'live')
   const initial = scannerState({
     dailyRemaining: 4,
@@ -243,16 +244,16 @@ test('a slow daily summary catches up while balance polling continues', mock, as
     resetAt: '2026-12-16T00:00:00Z',
   })
   await page.route('**/v1/player/scanner?*', (r) => r.fulfill({ json: initial }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+  const open = page.getByRole('button', { name: /Today’s scans/ })
+  await expect(open).toBeVisible()
   await page.route('**/v1/player/growth', (r) =>
     r.fulfill({
       json: { ...summary, ...initial, today: { ...summary.today, used: 1, scans: 1, xp: 10 } },
     }),
   )
-  await page.goto('/')
-  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
-  const opening = page.waitForResponse('**/v1/player/growth')
-  await page.getByRole('button', { name: /Today’s scans/ }).click()
-  await opening
+  await open.click()
   await expect(page.getByText('XP earned')).toContainText('10')
   let elapsed = 0
   const balance = () =>
@@ -263,7 +264,7 @@ test('a slow daily summary catches up while balance polling continues', mock, as
       serverTime: new Date(Date.parse(initial.serverTime) + elapsed).toISOString(),
     })
   await page.route('**/v1/player/scan-balance', (r) => {
-    elapsed += 4000
+    elapsed = elapsed ? 8000 : 4000
     return r.fulfill({ json: balance() })
   })
   await whileHeld(async (release) => {
