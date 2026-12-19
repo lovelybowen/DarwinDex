@@ -89,7 +89,8 @@
       "delivery time counts toward the resend and expiry limits",
       "two logins share one profile, but a late sign-out cannot revoke the new login",
       "player inactivity slides at 30 days and never extends the 180-day limit",
-      "player sign-in, admin sign-in and deletion codes stay separate for the same mailbox"
+      "player sign-in, admin sign-in and deletion codes stay separate for the same mailbox",
+      "disabling a player revokes every device but keeps the admin, invoices and original collection deadlines"
     ],
     "tests/api/profile/admin-players.test.ts": [
       "daily grants replay only for the same administrator and preview, expire and cannot buy budget",
@@ -386,7 +387,8 @@
     "e2e/admin/players.spec.ts": [
       "A105 confirms a daily grant, recovers a lost receipt and requires a fresh reason",
       "A103 and A104 preserve namesake filters through the read-only Dex and source scan",
-      "A106 keeps filters and A107 audits original reads and rejects the discarded image"
+      "A106 keeps filters and A107 audits original reads and rejects the discarded image",
+      "A105 confirms player access changes, checks a lost reply and closes on revocation"
     ],
     "e2e/admin/feedback.spec.ts": [
       "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"

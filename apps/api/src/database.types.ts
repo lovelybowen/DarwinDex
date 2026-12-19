@@ -1221,6 +1221,34 @@ export type Database = {
           },
         ];
       };
+      player_access_events: {
+        Row: {
+          action: string;
+          administrator: string | null;
+          id: string;
+          occurred_at: string;
+          player_id: string | null;
+          result: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          administrator?: string | null;
+          id?: string;
+          occurred_at?: string;
+          player_id?: string | null;
+          result: string;
+        };
+        Update: {
+          action?: string;
+          administrator?: string | null;
+          id?: string;
+          occurred_at?: string;
+          player_id?: string | null;
+          result?: string;
+        };
+        Relationships: [];
+      };
       player_admissions: {
         Row: {
           email: string;
@@ -1592,6 +1620,7 @@ export type Database = {
       };
       players: {
         Row: {
+          access_version: string;
           avatar: string;
           deleted_at: string | null;
           disabled: boolean;
@@ -1604,6 +1633,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          access_version?: string;
           avatar?: string;
           deleted_at?: string | null;
           disabled?: boolean;
@@ -1615,6 +1645,7 @@ export type Database = {
           time_zone: string;
         };
         Update: {
+          access_version?: string;
           avatar?: string;
           deleted_at?: string | null;
           disabled?: boolean;
@@ -2371,6 +2402,16 @@ export type Database = {
         Args: {
           before_id: string;
           before_time: string;
+          owner_id: string;
+          session_hash: string;
+        };
+        Returns: Json;
+      };
+      admin_player_access: {
+        Args: {
+          disable_account: boolean;
+          expected_version: string;
+          operator_email: string;
           owner_id: string;
           session_hash: string;
         };
