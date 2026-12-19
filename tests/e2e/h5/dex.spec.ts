@@ -147,6 +147,15 @@ test('Dex browser filters, resets an empty result and presents an anonymous clue
     rarity: 'rare',
     sort: 'ovr',
   })
+  const query = page.getByRole('button', { name: 'Golden eagle' })
+  await query.click()
+  await panel.getByRole('button', { name: 'Reset filters' }).click()
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(query).toBeFocused()
+  await query.click()
+  await expect(panel.getByRole('searchbox')).toHaveValue('Golden eagle')
+  await expect(panel.getByRole('combobox')).toHaveValue('birds')
+  await panel.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
   await page.locator('article button').nth(1).click()
   await expect(panel).toContainText('Watch the reeds.')
