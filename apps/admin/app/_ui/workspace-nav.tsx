@@ -6,7 +6,7 @@ export type WorkspaceProps = {
   email?: string
   back: () => void
   logout: () => void
-  navigate: (page: 'catalog' | 'budgets' | 'feedback') => void
+  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players') => void
   recheck: () => void
   retry?: () => void
 }
@@ -17,7 +17,12 @@ export function WorkspaceNav({
   navigate,
   reset,
   users,
-}: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & { reset: () => void; users?: boolean }) {
+  scans,
+}: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & {
+  reset: () => void
+  users?: boolean
+  scans?: boolean
+}) {
   return (
     <aside>
       <div className="brand" role="img" aria-label="DarwinDex" />
@@ -28,12 +33,28 @@ export function WorkspaceNav({
         </svg>
         {t('Admin workspace', '管理首页')}
       </button>
-      {users && (
-        <button aria-current="page" onClick={reset}>
+      {(users || scans) && (
+        <button
+          aria-current={users ? 'page' : undefined}
+          className={users ? undefined : ui.inactive}
+          onClick={users ? reset : () => navigate('players')}
+        >
           <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
             <path d="M4 2H9V7H4ZM2 16V11H11V16M12 3H15V7H12M13 11H17V16" />
           </svg>
           {t('Users', '用户')}
+        </button>
+      )}
+      {(users || scans) && (
+        <button
+          aria-current={scans ? 'page' : undefined}
+          className={scans ? undefined : ui.inactive}
+          onClick={scans ? reset : () => navigate('scans')}
+        >
+          <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
+            <path d="M2 6V3H6V1H12V3H16V15H2ZM6 7H12V12H6Z" />
+          </svg>
+          {t('Scans', '扫描')}
         </button>
       )}
       <button className={ui.inactive} onClick={() => navigate('catalog')}>
@@ -43,9 +64,9 @@ export function WorkspaceNav({
         {t('Species', '物种')}
       </button>
       <button
-        aria-current={users ? undefined : 'page'}
-        className={users ? ui.inactive : undefined}
-        onClick={() => (users ? navigate('feedback') : reset())}
+        aria-current={users || scans ? undefined : 'page'}
+        className={users || scans ? ui.inactive : undefined}
+        onClick={() => (users || scans ? navigate('feedback') : reset())}
       >
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H16V13H6L2 17ZM5 6H13M5 9H10" />

@@ -1,3 +1,4 @@
+import { registerAdminScans } from './modules/scans/index.js'
 import { registerPlayers } from './modules/players/index.js'
 import { registerFeedback } from './modules/feedback/index.js'
 import { z } from 'zod'
@@ -118,6 +119,7 @@ export function adminLogin(origin: string, now: () => number) {
     return data ? AdminSession.parse(data) : null
   }
   registerPlayers(app, db, digest)
+  registerAdminScans(app, db, digest)
   registerFeedback(app, db, digest)
   registerEditing(app, db, digest)
   app.openapi(readBudgets, async (c) => {

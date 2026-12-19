@@ -208,3 +208,4 @@ export function Budgets({
     </main>
   )
 }
+export { money } from './model'

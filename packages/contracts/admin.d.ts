@@ -383,6 +383,386 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    day?: "" | string;
+                    outcome?: "" | "manual" | "automatic" | "deleted" | "discarded" | "pending" | "processing" | "no_card" | "no_animal" | "unclear" | "ambiguous" | "outside" | "paused" | "failed";
+                    species?: string;
+                    after?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Observations by UTC receipt and ID */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminScans"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/scans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Observation, decisions and model attempts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminScan"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Scan unavailable */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/scans/{id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Audited original */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Scan unavailable */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/scans/{id}/illustration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Available scan illustration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Scan unavailable */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "not_found";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/feedback": {
         parameters: {
             query?: never;
@@ -3541,6 +3921,112 @@ export interface components {
                 outcome: "manual" | "automatic";
                 /** @enum {string} */
                 rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+            }[];
+        };
+        AdminScans: {
+            filters: {
+                q: string;
+                day: "" | string;
+                /** @enum {string} */
+                outcome: "" | "manual" | "automatic" | "deleted" | "discarded" | "pending" | "processing" | "no_card" | "no_animal" | "unclear" | "ambiguous" | "outside" | "paused" | "failed";
+                species: string;
+            };
+            first: number;
+            total: number;
+            species: string[];
+            items: {
+                /** Format: uuid */
+                scanId: string;
+                /** Format: uuid */
+                playerId: string;
+                cursor: string;
+                /** Format: date-time */
+                receivedAt: string;
+                name: {
+                    en: string;
+                    zh: string;
+                } | null;
+                scientificName: string | null;
+                speciesId: string | null;
+                /** @enum {string} */
+                outcome: "manual" | "automatic" | "deleted" | "discarded" | "pending" | "processing" | "no_card";
+                /** Format: date-time */
+                deletedAt: string | null;
+                /** @enum {string|null} */
+                reason: "no_animal" | "unclear" | "ambiguous" | "outside" | "paused" | "failed" | null;
+                /** @enum {string} */
+                balance: "used" | "reserved" | "returned" | "carryover";
+                paid: number | null;
+                unknown: number;
+                reviewing: number | null;
+                reserved: number | null;
+            }[];
+        };
+        AdminScan: {
+            /** Format: uuid */
+            scanId: string;
+            /** Format: uuid */
+            playerId: string;
+            cursor: string;
+            /** Format: date-time */
+            receivedAt: string;
+            name: {
+                en: string;
+                zh: string;
+            } | null;
+            scientificName: string | null;
+            speciesId: string | null;
+            /** @enum {string} */
+            outcome: "manual" | "automatic" | "deleted" | "discarded" | "pending" | "processing" | "no_card";
+            /** Format: date-time */
+            deletedAt: string | null;
+            /** @enum {string|null} */
+            reason: "no_animal" | "unclear" | "ambiguous" | "outside" | "paused" | "failed" | null;
+            /** @enum {string} */
+            balance: "used" | "reserved" | "returned" | "carryover";
+            paid: number | null;
+            unknown: number;
+            reviewing: number | null;
+            reserved: number | null;
+            nickname: string;
+            timeZone: string;
+            /** Format: date */
+            gameDay: string;
+            /** Format: date */
+            creditDay: string | null;
+            /** @enum {string} */
+            allowance: "free" | "extra";
+            stage: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** Format: uuid */
+            cardId: string | null;
+            /** Format: date-time */
+            readyAt: string | null;
+            /** Format: date-time */
+            savedAt: string | null;
+            /** Format: date-time */
+            discardedAt: string | null;
+            readable: boolean;
+            /** Format: date-time */
+            cleanedAt: string | null;
+            /** Format: date */
+            budgetDay: string | null;
+            initialMicros: number | null;
+            /** Format: date-time */
+            reconciledAt: string | null;
+            calls: {
+                /** @enum {string} */
+                step: "identification" | "illustration";
+                attempt: number;
+                model: string;
+                /** @enum {string} */
+                status: "prepared" | "sent" | "unknown" | "not_sent" | "rejected" | "failed" | "saved";
+                /** Format: date-time */
+                sentAt: string | null;
+                /** Format: date-time */
+                reportedAt: string | null;
+                actualMicros: number | null;
             }[];
         };
         FeedbackPage: {
