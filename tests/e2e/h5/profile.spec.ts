@@ -309,3 +309,34 @@ test('nickname stays open while saving and accepts Escape after a failure', asyn
   await edit.click()
   await expect(dialog.getByRole('textbox')).toHaveValue('Scout')
 })
+
+test('open profile lists release deleted cards and invalidate a pending avatar selection', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const { rare, requests } = await profile(page, 3)
+  await page.route('**/profile?section=rare*', (route) => {
+    const after = new URL(route.request().url()).searchParams.get('after')
+    const cards = after ? rare.slice(1) : rare.slice(0, 1)
+    return route.fulfill({
+      json: { ...defaultProfile, cards, total: rare.length, next: after ? null : rare[0]?.id },
+    })
+  })
+  await page.getByRole('button', { name: /3 Rare/ }).click()
+  const cards = page.getByRole('button', { name: /Open card/ })
+  await page.getByRole('button', { name: 'Load more' }).click()
+  await expect(cards).toHaveCount(3)
+  rare.pop()
+  await page.clock.fastForward(61000)
+  await expect(cards).toHaveCount(2)
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await page.getByRole('button', { name: 'Choose avatar' }).click()
+  const save = page.getByRole('button', { name: 'SAVE AVATAR' })
+  await page.getByRole('button', { name: /Domestic Cat/ }).last().click()
+  await expect(save).toBeEnabled()
+  rare.pop()
+  await page.clock.fastForward(61000)
+  await expect(page.getByRole('button', { name: /Domestic Cat/ })).toHaveCount(1)
+  await expect(save).toBeDisabled()
+  expect(requests).toEqual([])
+})

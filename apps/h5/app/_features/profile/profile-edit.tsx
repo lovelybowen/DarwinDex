@@ -92,7 +92,11 @@ export function AvatarPicker(props: Edit) {
   const { profile, english, back, saved } = props
   const tr = (zh: string, en: string) => (english ? en : zh)
   const list = useProfile(props, { section: 'cards' })
-  const [selection, select] = useState<Selection>()
+  const [draft, select] = useState<Selection>()
+  const selection =
+    draft && 'cardId' in draft && !list.data?.cards.some((card) => card.id === draft.cardId)
+      ? undefined
+      : draft
   const { busy, failed, save } = useProfileEdit(props, saved)
   const current = selection ?? profile.avatar
   return (
