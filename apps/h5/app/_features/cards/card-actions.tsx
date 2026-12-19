@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Dialog } from '../../_ui/dialog'
 import sheet from '../../_ui/card-sheet.module.css'
 import { playerApi } from '../auth'
 import { announceProfileChange } from '../profile-data'
+import { useCollectedAccess } from './illustration'
 import s from './card-actions.module.css'
 
 type Props = {
@@ -19,44 +20,8 @@ type Props = {
 }
 
 export function CardActions({ card, art, english, playerId, signIn, back, select }: Props) {
-  const channel = useRef<BroadcastChannel | null>(null)
+  const notifyDeletion = useCollectedAccess(playerId, card.id, back, signIn)
   const operation = useRef('')
-  const returnToDex = useRef(back)
-  useEffect(() => {
-    returnToDex.current = back
-  }, [back])
-  useEffect(() => {
-    const controller = new AbortController()
-    const events = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
-    channel.current = events
-    if (events)
-      events.onmessage = ({ data }) => {
-        if (data?.deleted === card.id) returnToDex.current()
-      }
-    let timer: number
-    async function verify() {
-      try {
-        const { response } = await playerApi.GET('/v1/player/cards/{id}/original', {
-          params: { header: { 'x-player-id': playerId }, path: { id: card.id }, query: { verify: '1' } },
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-          parseAs: 'blob',
-        })
-        if (controller.signal.aborted) return
-        if (response.status === 401 || response.status === 403) return signIn()
-        if (!response.ok) return returnToDex.current()
-        timer = window.setTimeout(verify, 10000)
-      } catch {
-        if (!controller.signal.aborted) returnToDex.current()
-      }
-    }
-    timer = window.setTimeout(verify, 10000)
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-      events?.close()
-      channel.current = null
-    }
-  }, [playerId, card.id, signIn])
 
   const [step, setStep] = useState<'closed' | 'menu' | 'confirm' | 'deleting' | 'failed'>('closed')
   const tr = (zh: string, en: string) => (english ? en : zh)
@@ -84,7 +49,7 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
       if (error?.code === 'not_found' || error?.code === 'conflict') return back()
       if (!data) throw error
       announceProfileChange(playerId)
-      channel.current?.postMessage({ deleted: card.id })
+      notifyDeletion()
       if (data.remaining && select) select(data.remaining)
       else back()
     } catch {

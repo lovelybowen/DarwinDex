@@ -1,17 +1,23 @@
 import type { Receipt } from './collection-client'
 import { Handheld } from '../../_ui/handheld'
-import { rarity, useAsset } from '../cards'
+import { rarity, useAsset, useCollectedAccess } from '../cards'
 import { Icon } from '../../_ui/icon'
 import { StatusDisplay } from '../../_ui/navigation'
 import s from './collection-saved.module.css'
 
 export function CollectionSaved({
   english,
+  playerId,
+  cardId,
+  signIn,
   receipt,
   art,
   done,
 }: {
   english: boolean
+  playerId: string
+  cardId: string
+  signIn: () => void
   receipt: Receipt
   art: Blob
   done: () => void
@@ -22,6 +28,7 @@ export function CollectionSaved({
   const name = receipt.commonName[english ? 'en' : 'zh']
   const tier = rarity(receipt.rarity, english)
   const src = useAsset(art)
+  useCollectedAccess(playerId, cardId, done, signIn)
   const target = receipt.nextLevelXp
   const next = tr('升至 ' + level + '\u00a0级！', 'LEVEL ' + level + '!')
   return (

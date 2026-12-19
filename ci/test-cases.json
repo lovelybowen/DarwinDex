@@ -181,6 +181,8 @@
   },
   "h5": {
     "e2e/h5/camera/card.spec.ts": [
+      "deletion in another tab releases the discovery illustration",
+      "deletion on another device releases the upgrade illustration",
       "growth shows a single manual upgrade with first discovery",
       "growth shows a single manual upgrade for a repeat collection",
       "a repeat manual save without an upgrade shows a temporary notice once",
