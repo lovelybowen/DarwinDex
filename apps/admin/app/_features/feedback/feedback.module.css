@@ -173,7 +173,7 @@ section.list {
 }
 .details dialog img {
   width: 100%;
-  height: min(440px, 55dvh);
+  height: 440px;
   object-fit: contain;
   background: var(--canvas);
 }
@@ -237,17 +237,17 @@ section.history {
     overflow-y: auto;
   }
 }
-@media (max-height: 540px) {
-  .details dialog {
-    padding: var(--inset);
-  }
+@media (min-width: 640px) and (max-height: 740px) {
   .details dialog[open] {
-    gap: var(--gap);
+    width: min(820px, 94vw);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    padding: 10px var(--inset);
+    gap: var(--inset);
   }
   .details dialog img {
-    height: max(120px, calc(90dvh - 12rem));
-  }
-  .close {
-    padding-top: var(--gap);
+    grid-area: 1 / 2 / 4 / 3;
+    height: clamp(350px, 80dvh, 440px);
   }
 }
