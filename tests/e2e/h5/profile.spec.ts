@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'
 import { defaultProfile, summary } from '../../fixtures/growth'
@@ -198,3 +198,59 @@ for (const english of [true, false])
       }
     },
   )
+
+test('profile releases rare thumbnails and rechecks avatar candidates on access denial', async ({
+  page,
+}) => {
+  const { id } = await profile(page)
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  const thumb = page.getByRole('button', { name: /Open card/ }).locator('img')
+  await expect(thumb).toBeVisible()
+  const src = await thumb.evaluate((img: HTMLImageElement) => img.src)
+  const readable = () =>
+    page.evaluate(
+      (url) =>
+        fetch(url).then(
+          (r) => r.ok,
+          () => false,
+        ),
+      src,
+    )
+  expect(await readable()).toBe(true)
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await expect.poll(readable).toBe(false)
+  await page.route('**/cards/' + id + '/illustration', (route) =>
+    route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  await page.getByRole('button', { name: 'Choose avatar' }).click()
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+})
+
+test('a late rare thumbnail denial cannot sign out the next player', async ({ page }) => {
+  const { id } = await profile(page)
+  const path = '**/cards/' + id + '/illustration'
+  let hold!: (route: Route) => void
+  const held = new Promise<Route>((resolve) => {
+    hold = resolve
+  })
+  await page.route(path, hold)
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  const pending = await held
+  const player = { id: randomUUID(), nickname: 'Robin', email: 'robin@example.test', timeZone: 'UTC' }
+  await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
+  const avatar = { version: randomUUID(), cardId: null }
+  await page.route('**/v1/player/profile/avatar/' + avatar.version, (route) => {
+    expect(route.request().headers()['x-player-id']).toBe(player.id)
+    return route.fulfill({ path: 'tests/fixtures/01D.png' })
+  })
+  await page.route('**/v1/player/profile*', (route) =>
+    route.fulfill({ json: { ...defaultProfile, nickname: player.nickname, avatar } }),
+  )
+  await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
+  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+  await expect(page.getByText(player.email)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose avatar' }).locator('img')).toBeVisible()
+  await pending.fulfill({ status: 403, json: { code: 'forbidden' } })
+  await page.getByRole('button', { name: 'Choose avatar' }).click()
+  await expect(page.getByRole('button', { name: 'Pixel rabbit' })).toBeVisible()
+})
