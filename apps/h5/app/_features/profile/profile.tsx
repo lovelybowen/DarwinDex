@@ -1,6 +1,6 @@
-import { About, Documents } from './about'
+import { About, Documents, type DocumentReturn } from './about'
 import { AccountDeletion, useDeletionCode, type DeletionChallenge } from './account-deletion'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { useFeedback } from '../feedback'
 import { Handheld } from '../../_ui/handheld'
@@ -28,6 +28,8 @@ type Props = {
   deleted: () => void
   challenge?: DeletionChallenge
   setChallenge: (value?: DeletionChallenge) => void
+  documentReturn?: DocumentReturn
+  setDocumentReturn: (value?: DocumentReturn) => void
   sessionTag?: string
   changeLanguage: () => void
   notice: ReactNode
@@ -92,6 +94,8 @@ export function Profile({
   challenge,
   setChallenge,
   sessionTag,
+  documentReturn,
+  setDocumentReturn,
   changeLanguage,
   notice,
 }: Props) {
@@ -103,7 +107,13 @@ export function Profile({
   const balance = useScanBalance(player.id, data, signIn)
   const [history, setHistory] = useState(false)
   const [account, setAccount] = useState(!!challenge)
-  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'today' | 'about'>()
+  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'today' | 'about' | undefined>(
+    documentReturn?.source === 'about' ? 'about' : undefined,
+  )
+  useLayoutEffect(() => setDocumentReturn(), [setDocumentReturn])
+  function remember(source: DocumentReturn['source'], path: string) {
+    if (sessionTag) setDocumentReturn({ owner: player.id, tag: sessionTag, source, path })
+  }
   const identity = { playerId: player.id, signIn }
   const delivery = useDeletionCode(identity, english, sessionTag, setChallenge)
   const busy = pending || delivery.sending
@@ -132,7 +142,16 @@ export function Profile({
         delivery={delivery}
       />
     )
-  if (editing === 'about') return <About tr={tr} english={english} back={editor.back} />
+  if (editing === 'about')
+    return (
+      <About
+        tr={tr}
+        english={english}
+        back={editor.back}
+        remember={remember}
+        restore={documentReturn?.path}
+      />
+    )
   if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
     return (
@@ -341,7 +360,7 @@ export function Profile({
             {tr('账号', 'Account')}
             <span>{player.email}</span>›
           </button>
-          <Documents tr={tr} />
+          <Documents tr={tr} remember={remember} restore={documentReturn?.path} />
           <button type="button" className={s.row} onClick={() => edit('about')}>
             {tr('关于 DarwinDex', 'About DarwinDex')}
             {next}

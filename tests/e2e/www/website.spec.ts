@@ -133,31 +133,40 @@ test('www and H5 share only the language choice, replacing an older app-only val
   const www = 'https://www.darwindex.app/'
   // Simulate distinct HTTPS origins entirely from the two local builds. Never contact production.
   await context.addCookies([{ url: player, name: 'darwindex_language', value: 'en' }])
+  let sessionTag = 'original'
+  let owner = '77192a59-50be-4c48-ad54-5e104508a8e1'
+  let revoked = false
+  let sessions = 0
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     const scanner = url.pathname === '/v1/player/scanner'
     if (url.pathname === '/v1/player/session' || scanner) {
+      if (!scanner) sessions++
       return route.fulfill({
+        status: revoked ? 403 : 200,
         headers: {
           'access-control-allow-origin': new URL(player).origin,
           'access-control-allow-credentials': 'true',
         },
-        json: scanner
-          ? {
-              allowance: 5,
-              remaining: 5,
-              restriction: null,
-              active: null,
-              resetAt: '2026-12-18T00:00:00Z',
-            }
-          : {
-              player: {
-                id: '77192a59-50be-4c48-ad54-5e104508a8e1',
-                email: 'test@example.test',
-                nickname: 'Test',
-                timeZone: 'UTC',
+        json: revoked
+          ? { code: 'forbidden' }
+          : scanner
+            ? {
+                allowance: 5,
+                remaining: 5,
+                restriction: null,
+                active: null,
+                resetAt: '2026-12-18T00:00:00Z',
+              }
+            : {
+                sessionTag,
+                player: {
+                  id: owner,
+                  email: 'test@example.test',
+                  nickname: 'Test',
+                  timeZone: 'UTC',
+                },
               },
-            },
       })
     }
     const local =
@@ -180,12 +189,17 @@ test('www and H5 share only the language choice, replacing an older app-only val
   await page.reload()
   await page.getByRole('button', { name: 'PROFILE' }).click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  const transition = (event: 'pagehide' | 'pageshow') =>
+    page.evaluate(
+      (event) => window.dispatchEvent(new PageTransitionEvent(event, { persisted: true })),
+      event,
+    )
   for (const [link, label] of [
     ['Privacy Policy', 'Back to Settings'],
     ['Credits & Attribution', 'Back to About'],
   ] as const) {
     if (label === 'Back to About') await page.getByRole('button', { name: /About DarwinDex/ }).click()
-    const trigger = page.getByRole('link', { name: link })
+    const trigger = page.locator('a[target="_blank"]').filter({ hasText: link })
     const [doc] = await Promise.all([context.waitForEvent('page'), trigger.click()])
     await expect(doc.locator('h1')).toHaveText(link)
     expect(await doc.evaluate(() => [document.referrer, window.opener])).toEqual(['', null])
@@ -195,6 +209,9 @@ test('www and H5 share only the language choice, replacing an older app-only val
     const tabs = await doc.locator('nav').first().boundingBox()
     const back = await doc.locator('header button').first().boundingBox()
     expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(back!.x)
+    const before = sessions
+    await transition('pagehide')
+    await expect(trigger).toHaveCount(0)
     await doc.locator('nav a[href="/terms"]').click()
     await Promise.all([
       doc.waitForEvent('close'),
@@ -203,7 +220,29 @@ test('www and H5 share only the language choice, replacing an older app-only val
         .last()
         .click(),
     ])
+    await transition('pageshow')
     await expect(trigger).toBeFocused()
+    expect(sessions).toBeGreaterThan(before)
+  }
+  for (const change of ['session', 'owner', 'revoked']) {
+    const credits = page.getByRole('link', { name: 'Credits & Attribution' })
+    const [doc] = await Promise.all([context.waitForEvent('page'), credits.click()])
+    await transition('pagehide')
+    await expect(credits).toHaveCount(0)
+    await doc.close()
+    if (change === 'session') sessionTag = 'replacement'
+    if (change === 'owner') owner = '77192a59-50be-4c48-ad54-5e104508a8e2'
+    if (change === 'revoked') revoked = true
+    await transition('pageshow')
+    const about = page.getByRole('button', { name: /About DarwinDex/ })
+    if (revoked) {
+      await expect(page.getByLabel('Email address')).toBeVisible()
+      await expect(about).toHaveCount(0)
+    } else {
+      await expect(about).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Privacy Policy' })).not.toBeFocused()
+      await about.click()
+    }
   }
   await page.goto(www)
   await expect(page.getByRole('button', { name: 'English' })).toBeVisible()
