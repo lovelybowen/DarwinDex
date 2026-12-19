@@ -135,7 +135,8 @@
       "independently authorized recovery tick handles missed dispatch once and checks invoices without players",
       "a live call is checked after five minutes and a failed lookup still raises the 15-minute alert",
       "positive cost proof prevents retry and a late illustration cannot revive a final failure",
-      "a pause during prepared or unconfirmed drawing settles without another paid call"
+      "a pause during prepared or unconfirmed drawing settles without another paid call",
+      "one unavailable receipt and one invoice failure leave other records recoverable in the same tick"
     ],
     "tests/api/storage/storage.test.ts": [
       "private and catalog identities only access their own objects, catalog is read-only"

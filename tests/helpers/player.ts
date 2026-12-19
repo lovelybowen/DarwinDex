@@ -19,12 +19,12 @@ export const recovery: Recovery = {
   },
 }
 
-export async function offlineTick(expected = 200) {
+export async function offlineTick(expected = 200, api = app) {
   const token = randomUUID()
   const previous = process.env.SCAN_RECOVERY_SECRET
   process.env.SCAN_RECOVERY_SECRET = token
   const tick = (secret: string) =>
-    app.request('/internal/scan-recovery', {
+    api.request('/internal/scan-recovery', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + secret },
     })

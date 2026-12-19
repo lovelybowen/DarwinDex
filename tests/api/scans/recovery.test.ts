@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import { createApp } from '../../../apps/api/src/app.js'
 import { admin, localSql } from '../../fixtures/services.js'
 import { acceptedScan } from '../../fixtures/player.js'
-import { recovery } from '../../helpers/player.js'
+import { recovery, offlineTick } from '../../helpers/player.js'
 
 function ageScan(id: string, seconds: number) {
   localSql(
@@ -405,5 +405,54 @@ test('a pause during prepared or unconfirmed drawing settles without another pai
       sent ? 'sent|' : 'not_sent|0',
     )
     unpause()
+  }
+})
+
+test('one unavailable receipt and one invoice failure leave other records recoverable in the same tick', async () => {
+  const tasks = [(await acceptedScan()).id, (await acceptedScan()).id]
+  for (const id of tasks) {
+    await identifyScan(id, async (input) => {
+      await identifyFixture(input)
+      throw new Error('lost response')
+    })
+    localSql(
+      `update public.scan_tasks set recovery_at='-infinity' where observation_id=:'id';
+       update public.scan_calls set next_fee_check='-infinity' where observation_id=:'id'`,
+      { id },
+    )
+  }
+  const refs = tasks.map((id) => id + '/identification')
+  const lookups: string[] = []
+  const invoices: string[] = []
+  const api = createApp(undefined, Date.now, undefined, {
+    ...recovery,
+    async lookup(ref) {
+      if (!refs.includes(ref)) return { state: 'unknown' }
+      lookups.push(ref)
+      if (lookups.length === 1) throw new Error('receipt unavailable')
+      return recovery.lookup(ref)
+    },
+    async invoice(ref) {
+      if (!refs.includes(ref)) return null
+      invoices.push(ref)
+      if (invoices.length === 1) throw new Error('invoice unavailable')
+      return recovery.invoice(ref)
+    },
+    async resume(id) {
+      if (tasks.includes(id)) await recovery.resume(id)
+    },
+  })
+  const result = await offlineTick(503, api)
+  assert.equal(result.errors, 2)
+  assert.deepEqual(new Set(lookups), new Set(refs))
+  assert.deepEqual(new Set(invoices), new Set(refs))
+  for (const ref of refs) {
+    const result = localSql("select status,actual_micros from public.scan_calls where call_id=:'ref'", {
+      ref,
+    })
+    assert.equal(
+      result,
+      (ref === lookups[0] ? 'unknown' : 'saved') + '|' + (ref === invoices[0] ? '' : '1000'),
+    )
   }
 })
