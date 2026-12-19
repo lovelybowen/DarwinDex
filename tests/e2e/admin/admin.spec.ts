@@ -388,7 +388,7 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await page.getByRole('checkbox').check()
     await concurrentEdit(3)
     await button('Save source').click()
-    await expect(page.getByRole('alert')).toContainText('Sources changed')
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Sources changed')
     await expect(file).toHaveValue(/sample.geojson$/)
     await expect(page.getByLabel('Attribution', { exact: true })).toHaveValue('Example')
     await expect(page.getByRole('checkbox')).not.toBeChecked()
