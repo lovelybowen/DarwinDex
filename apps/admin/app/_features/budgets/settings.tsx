@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useGameSettings } from './game-settings'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
 import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
@@ -6,7 +7,7 @@ import { api } from '../auth'
 import { money, type Change, type Summary, type Translate, type Kind } from './model'
 
 const primary = 'primary ' + action.primary
-const path = '/v1/admin/budgets'
+const path = '/v1/admin/settings'
 function Modal({
   title,
   close,
@@ -57,6 +58,7 @@ export function Settings({
   busy: boolean
   setBusy: (v: boolean) => void
 }) {
+  const [receipt, setReceipt] = useState<Summary['receipt']>(null)
   const [kind, setKind] = useState<Kind>('scan')
   const [modal, setModal] = useState<'confirm' | 'failed' | 'saved' | 'conflict' | 'unknown'>()
   const [request, setRequest] = useState<Change>()
@@ -75,6 +77,7 @@ export function Settings({
   const [catalogDraft, setCatalogDraft] = useState(() => start('catalog'))
   const [draft, setDraft] =
     kind === 'scan' ? ([scanDraft, setScanDraft] as const) : ([catalogDraft, setCatalogDraft] as const)
+  const game = useGameSettings(summary.settings, t, invalid)
   if (!active) return null
   const parts = draft.levels.split(/[,，]/).map((v) => v.trim())
   const thresholds = parts.map(Number)
@@ -84,21 +87,35 @@ export function Settings({
     (v, i) => /^\d+$/.test(parts[i]!) && v >= 1 && v <= 100 && (!i || v > thresholds[i - 1]!),
   )
   const email = draft.email.trim().toLowerCase()
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254
+  const untouchedEmail =
+    kind === 'scan' &&
+    !email &&
+    !current.email &&
+    limitMicros === current.limitMicros &&
+    thresholds.join() === current.thresholds.join()
+  const validEmail = untouchedEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254)
   const name =
     kind === 'scan'
       ? t('Player scan budget', '玩家扫描预算')
       : t('Catalog production budget', '物种制作预算')
   const thresholdLabel = t('Warning thresholds · %', '预警阈值 · %')
   const emailLabel = t('Notify by email', '通知邮箱')
+  const effect = t(
+    'Effective immediately. Existing reservations and spend stay on record.',
+    '对新任务立即生效，保留已有预留和实耗。',
+  )
   const differences = [
-    [name, money(current.limitMicros), money(limitMicros)],
-    [thresholdLabel, current.thresholds.join(', '), thresholds.join(', ')],
-    [emailLabel, current.email ?? '', email],
+    [name, money(current.limitMicros), money(limitMicros), effect],
+    [thresholdLabel, current.thresholds.join(', '), thresholds.join(', '), effect],
+    [emailLabel, current.email ?? '', email, effect],
+    ...(kind === 'scan' ? game.differences : []),
   ].filter(([, a, b]) => a !== b)
   function select(k: Kind) {
     if (kind === 'catalog') setCatalogDraft(start('catalog'))
-    if (modal === 'saved' && kind === 'scan') setScanDraft(start('scan'))
+    if (modal === 'saved' && kind === 'scan') {
+      setScanDraft(start('scan'))
+      game.reset()
+    }
     setKind(k)
     setInvalid(false)
     setRejected(false)
@@ -106,7 +123,7 @@ export function Settings({
     setRequest(undefined)
   }
   function confirm() {
-    if (!validAmount || !validLevels || !validEmail) {
+    if (!validAmount || !validLevels || !validEmail || (kind === 'scan' && !game.valid)) {
       setInvalid(true)
       return
     }
@@ -114,15 +131,20 @@ export function Settings({
       kind,
       limitMicros,
       thresholds,
-      email,
+      email: email || null,
+      settings: kind === 'scan' ? game.settings : undefined,
       revision: current.revision,
       requestId: crypto.randomUUID(),
     })
     setModal('confirm')
   }
+  function sync(s: Summary) {
+    update({ ...summary, [kind]: s[kind], settings: kind === 'scan' ? s.settings : summary.settings })
+  }
   function saved(s: Summary) {
-    update({ ...summary, [kind]: s[kind] })
-    setModal(s.receipt && s.receipt.revision !== s[kind].revision ? 'conflict' : 'saved')
+    setReceipt(s.receipt)
+    sync(s)
+    setModal('saved')
   }
   async function check(definiteFailure = false) {
     setBusy(true)
@@ -139,7 +161,7 @@ export function Settings({
       if (data.receipt?.change.requestId === request?.requestId && data.receipt) return saved(data)
       if (data[kind].revision === current.revision) setModal(definiteFailure ? 'failed' : 'unknown')
       else {
-        update({ ...summary, [kind]: data[kind] })
+        sync(data)
         setModal('conflict')
       }
     } catch {
@@ -152,7 +174,7 @@ export function Settings({
     if (!request || busy) return
     setBusy(true)
     try {
-      const { data, response } = await api.POST(path, {
+      const { data, response } = await api.PATCH(path, {
         body: request,
         signal: AbortSignal.timeout(10000),
       })
@@ -172,10 +194,6 @@ export function Settings({
   }
   const cancel = t('Cancel', '取消')
   const saveLabel = t('Save changes', '保存更改')
-  const effect = t(
-    'Effective immediately for new tasks. Existing reservations and spend stay on the ledger.',
-    '对新任务立即生效，保留已有预留和实耗。',
-  )
   const title =
     modal === 'saved'
       ? t('Settings saved', '设置已保存')
@@ -246,7 +264,10 @@ export function Settings({
       </button>
       <button
         className={primary}
-        disabled={(!differences.length && validAmount && validLevels) || busy}
+        disabled={
+          (!differences.length && validAmount && validLevels && (kind === 'catalog' || game.valid)) ||
+          busy
+        }
         onClick={confirm}
       >
         {kind === 'catalog' ? t('Save budget', '保存预算') : saveLabel}
@@ -272,53 +293,58 @@ export function Settings({
           {kind === 'scan' && buttons}
         </div>
       </div>
-      <div className={ui.columns}>
-        {kind === 'scan' ? (
+      <div className={ui.columns + ' ' + css.game}>
+        <div className={ui.stack}>
+          {game.access}
           <section>
-            <h2>{name}</h2>
-            {fields}
+            <h2>{t('Player scan budget', '玩家扫描预算')}</h2>
+            {kind === 'scan' && fields}
           </section>
-        ) : (
-          !modal && (
-            <Modal title={name} close={() => select('scan')}>
-              <p>
-                {t(
-                  'Species drafts and separate artwork. Independent from player scans.',
-                  '物种资料与单独绘图，和玩家扫描分开核算。',
-                )}
-              </p>
-              {fields}
-              <div className={css.actions}>{buttons}</div>
-            </Modal>
-          )
-        )}
-        <section>
-          <h2>{t('Daily budgets · UTC', '日预算 · UTC')}</h2>
-          <div className={ui.lines}>
-            <div>
-              {t('Player scans', '玩家扫描')}
-              <b>{money(summary.scan.limitMicros)}</b>
-            </div>
-            <div>
-              {t('Catalog production', '物种制作')}
-              <b>{money(summary.catalog.limitMicros)}</b>
-            </div>
-          </div>
-          <small>
-            {t(
-              'Resets at 00:00 UTC. Each threshold applies once per budget per day.',
-              'UTC 00:00 重置，每项预算的每个阈值每天最多提醒一次。',
-            )}
-          </small>
-        </section>
+        </div>
+        {game.rewards}
       </div>
+      {kind === 'catalog' && !modal && (
+        <Modal title={name} close={() => select('scan')}>
+          <p>
+            {t(
+              'Species drafts and separate artwork. Independent from player scans.',
+              '物种资料与单独绘图，和玩家扫描分开核算。',
+            )}
+          </p>
+          {fields}
+          <div className={css.actions}>{buttons}</div>
+        </Modal>
+      )}
       {modal && (
         <Modal key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (
             <>
-              <p role="status">
-                {name} · {effect}
-              </p>
+              {receipt && receipt.revision !== current.revision && (
+                <p role="status">
+                  {t(
+                    'Saved, then updated again. Close to review the latest values.',
+                    '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
+                  )}
+                </p>
+              )}
+              {receipt?.effective.includes('budget_immediate') && (
+                <p role="status">
+                  {name} · {effect}
+                </p>
+              )}
+              <div className={ui.lines}>
+                {receipt?.effective.map((item) => {
+                  if (item === 'budget_immediate') return null
+                  const [field, when] = game.effects[item]
+                  return (
+                    <div key={item}>
+                      {field}
+                      <b>{when}</b>
+                    </div>
+                  )
+                })}
+              </div>
+              <small>{t('Recorded in Activity Logs', '已记入操作日志')}</small>
               <div className={css.actions}>
                 <button className={ui.secondary} onClick={dismiss}>
                   {t('Close', '关闭')}
@@ -327,13 +353,13 @@ export function Settings({
             </>
           ) : (
             <>
-              {!differences.some(([field]) => field === name) && <b>{name}</b>}
+              {kind === 'catalog' && !differences.some(([field]) => field === name) && <b>{name}</b>}
               {modal !== 'confirm' && (
                 <div role="alert" className={css.error}>
                   {modal === 'conflict'
                     ? t(
-                        'Another administrator changed the budget. Review the latest values before saving.',
-                        '预算已由其他管理员修改，请核对最新值后再保存。',
+                        'Another administrator changed the settings. Review the latest values before saving.',
+                        '设置已由其他管理员修改，请核对最新值后再保存。',
                       )
                     : modal === 'unknown'
                       ? t('Save status unknown. Check before retrying.', '保存结果未知，请先核对。')
@@ -343,17 +369,36 @@ export function Settings({
                         )}
                 </div>
               )}
-              <div className={ui.lines}>
-                {differences.map(([field, a, b]) => (
-                  <div key={field}>
-                    {field}
-                    <b>
-                      {a || '—'} {t('to', '改为')} {b}
-                    </b>
-                  </div>
+              <div className={ui.lines + ' ' + css.differences}>
+                {differences.map(([field, a, b, when]) => (
+                  <Fragment key={field}>
+                    {modal === 'failed' ? (
+                      <>
+                        <div>
+                          {field}
+                          <b>
+                            {a || '—'} {t('remains active', '仍生效')}
+                          </b>
+                        </div>
+                        <div>
+                          {t('Draft', '草稿')}
+                          <b>{b}</b>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          {field}
+                          <b>
+                            {a || '—'} {t('to', '改为')} {b}
+                          </b>
+                        </div>
+                        <small>{when}</small>
+                      </>
+                    )}
+                  </Fragment>
                 ))}
               </div>
-              <small>{effect}</small>
               <div className={css.actions}>
                 <button
                   disabled={busy}

@@ -1,9 +1,10 @@
+import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { useState, useEffect } from 'react'
 import ui from '../../_ui/workspace.module.css'
 import { api } from '../auth'
 import { Usage } from './usage'
 import { Settings } from './settings'
-import type { Summary, Translate } from './model'
+import type { Summary } from './model'
 import css from './budgets.module.css'
 
 type View = 'scan' | 'limit' | 'catalog' | 'settings'
@@ -16,16 +17,8 @@ export function Budgets({
   logout,
   recheck,
   retry,
-}: {
-  t: Translate
-  lang: string
-  language: React.ReactNode
-  email?: string
-  back: () => void
-  logout: () => void
-  recheck: () => void
-  retry?: () => void
-}) {
+  navigate,
+}: WorkspaceProps) {
   const [view, setView] = useState<View>('scan')
   const [summary, setSummary] = useState<Summary>()
   const [failed, setFailed] = useState(false)
@@ -40,7 +33,7 @@ export function Budgets({
     let stopped = false
     async function load() {
       try {
-        const { data, response } = await api.GET('/v1/admin/budgets', {
+        const { data, response } = await api.GET('/v1/admin/settings', {
           signal: AbortSignal.timeout(10000),
         })
         if (stopped) return
@@ -78,48 +71,45 @@ export function Budgets({
   return (
     <main className={active ? ui.workspace : undefined} lang={lang}>
       {active && (
-        <aside>
-          <div className="brand" role="img" aria-label="DarwinDex" />
-          <h3>{t('Workspace', '管理区')}</h3>
-          <button className={css.inactive} disabled={busy} onClick={back}>
-            {t('Admin workspace', '管理首页')}
-          </button>
-          <h3>{t('Administration', '管理设置')}</h3>
-          <button className={editing ? css.inactive : ''} disabled={busy} onClick={() => go('scan')}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
-            </svg>
-            {usage}
-          </button>
-          <button
-            className={!editing ? css.inactive : ''}
-            disabled={busy || failed || !summary}
-            onClick={() => go('settings')}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
-            </svg>
-            {settings}
-          </button>
-          <footer>
-            {email}
-            <small>{t('Administrator', '管理员')}</small>
-          </footer>
-        </aside>
+        <WorkspaceNav
+          {...{ t, back, navigate, email }}
+          reset={() => go('scan')}
+          busy={busy}
+          administration={
+            <>
+              <button className={editing ? css.inactive : ''} disabled={busy} onClick={() => go('scan')}>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 18 18"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
+                </svg>
+                {usage}
+              </button>
+              <button
+                className={!editing ? css.inactive : ''}
+                disabled={busy || failed || !summary}
+                onClick={() => go('settings')}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 18 18"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
+                </svg>
+                {settings}
+              </button>
+            </>
+          }
+        />
       )}
       <div>
         {active && (

@@ -68,7 +68,7 @@ export function Account({
           <strong>{p.xp}</strong>
           <small>
             {t('LV. ', '等级 ')}
-            {p.level} · {p.progress}/{p.level * 100} XP
+            {p.level} · {p.progress}/{p.nextLevelXp} XP
           </small>
         </section>
         <section>

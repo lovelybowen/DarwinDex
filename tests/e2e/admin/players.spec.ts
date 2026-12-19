@@ -129,7 +129,7 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   await button('返回扫描').click()
   await expect(page.getByText(/没有符合条件的扫描/)).toBeVisible()
   const response = page.waitForResponse(
-    (r) => r.url().endsWith('/v1/admin/budgets') && r.request().method() === 'GET',
+    (r) => r.url().endsWith('/v1/admin/settings') && r.request().method() === 'GET',
   )
   await button('用量与预算').click()
   const { scan } = await (await response).json()

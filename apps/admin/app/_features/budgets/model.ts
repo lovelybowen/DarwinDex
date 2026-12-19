@@ -1,8 +1,8 @@
 import type { components } from '@darwindex/contracts/admin'
 export type Translate = (en: string, zh: string) => string
-export type Summary = components['schemas']['Budgets']
+export type Summary = components['schemas']['SettingsSummary']
 export type Daily = components['schemas']['DailyBudget']
-export type Change = components['schemas']['BudgetChange']
+export type Change = components['schemas']['SettingsChange']
 export type Kind = Change['kind']
 export function money(value: number | null) {
   if (value === null) return '—'

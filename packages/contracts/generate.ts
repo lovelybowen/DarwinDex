@@ -76,6 +76,8 @@ import {
   readOperation,
   readBudgets,
   changeBudget,
+  readSettings,
+  changeSettings,
 } from './admin.js'
 import {
   requestDeletion,
@@ -198,6 +200,8 @@ for (const route of [
   readOperation,
   readBudgets,
   changeBudget,
+  readSettings,
+  changeSettings,
 ])
   admin.openAPIRegistry.registerPath(route)
 
