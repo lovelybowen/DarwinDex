@@ -1,4 +1,4 @@
-import type { Models } from '../jobs/discovery.js'
+import type { Models } from '@darwindex/jobs/discovery'
 
 interface Assets {
   read(key: string): Promise<Uint8Array>

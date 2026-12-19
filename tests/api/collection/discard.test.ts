@@ -1,12 +1,11 @@
-import { reportCall } from '../../../apps/api/src/scan-calls.js'
-import { saveIllustration } from '../../../apps/api/src/illustration.js'
+import { reportCall, saveIllustration } from '../../../apps/api/src/modules/scans/index.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { admin, localSql } from '../../fixtures/services.js'
 import { player, acceptedScan, readyCard } from '../../fixtures/player.js'
-import { recovery, offlineTick } from '../../helpers/player.js'
+import { recovery, offlineTick, tickWithoutModels } from '../../helpers/player.js'
 
 test('discard revokes all access, removes stored content once and preserves quota and billing', async () => {
   const { p, id: observation } = await acceptedScan()
@@ -107,7 +106,7 @@ test('discard retries a failed storage cleanup without reopening a released card
     update public.card_discards set cleanup_at=now() where card_id=:'id'`,
     { observation, id },
   )
-  await offlineTick()
+  await tickWithoutModels()
   assert.equal(await privatePhotos().find(path), null)
   assert.equal(
     localSql("select cleaned_at is not null from public.card_discards where card_id=:'id'", { id }),

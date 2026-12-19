@@ -1,13 +1,14 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { discoveryJobs, type Models } from '../../../packages/jobs/discovery.js'
-import type { Database } from './database.types.js'
-import type { privatePhotos } from './infrastructure/photos.js'
+import { controlledModels } from '@darwindex/ai/controlled'
+import { database, type DatabaseClient } from '../../infrastructure/database.js'
+import { privatePhotos } from '../../infrastructure/photos.js'
+import { discoveryJobs, type Models } from '@darwindex/jobs/discovery'
 
-export function jobs(
-  db: SupabaseClient<Database>,
-  photos: ReturnType<typeof privatePhotos>,
-  models: Models,
-) {
+export function guestJobs() {
+  const photos = privatePhotos()
+  return jobs(database(), photos, controlledModels(photos))
+}
+
+export function jobs(db: DatabaseClient, photos: ReturnType<typeof privatePhotos>, models: Models) {
   return discoveryJobs(
     {
       async load(id, from) {

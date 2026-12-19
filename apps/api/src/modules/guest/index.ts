@@ -167,3 +167,5 @@ export function guestRoutes(startTask?: (id: string) => Promise<void>) {
   })
   return app
 }
+
+export { jobs, guestJobs } from './jobs.js'

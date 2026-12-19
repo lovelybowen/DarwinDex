@@ -1,0 +1,26 @@
+import type { ScanReceipts } from '@darwindex/jobs/scans'
+import type { DatabaseClient } from '../../infrastructure/database.js'
+import { controlledReceipts, controlledScansEnabled } from '../../infrastructure/models.js'
+import { privatePhotos } from '../../infrastructure/photos.js'
+
+type Invoices = Pick<ScanReceipts, 'invoice'>
+
+export async function reconcileFee(db: DatabaseClient, task: string, ref: string, services: Invoices) {
+  const invoice = await services.invoice(ref)
+  if (!invoice) return
+  await db.rpc('record_scan_invoice', { task, ref, ...invoice }).throwOnError()
+}
+
+export async function clearFixtureReceipts(db: DatabaseClient, task: string) {
+  if (!controlledScansEnabled()) return
+  const { data: calls } = await db
+    .from('scan_calls')
+    .select('call_id,actual_micros')
+    .eq('observation_id', task)
+    .eq('channel', 'controlled')
+    .throwOnError()
+  for (const { call_id: ref, actual_micros } of calls) {
+    if (actual_micros === null) await reconcileFee(db, task, ref, controlledReceipts)
+    await privatePhotos().discardFixtureReceipt(ref)
+  }
+}

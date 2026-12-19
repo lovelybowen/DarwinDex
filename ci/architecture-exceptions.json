@@ -1,16 +1,4 @@
 {
   "cycle apps/h5/app/analyzing.tsx apps/h5/app/scan-flow.tsx": "#173",
-  "cycle apps/h5/app/scan-flow.tsx apps/h5/app/analyzing.tsx": "#173",
-  "package-export apps/api/src/controlled-scans.ts packages/ai/controlled-identification.ts": "#181",
-  "package-export apps/api/src/controlled-scans.ts packages/ai/controlled-illustration.ts": "#181",
-  "package-export apps/api/src/controlled-scans.ts packages/jobs/identification.ts": "#181",
-  "package-export apps/api/src/controlled-scans.ts packages/jobs/illustration.ts": "#181",
-  "package-export apps/api/src/identification.ts packages/jobs/identification.ts": "#181",
-  "package-export apps/api/src/illustration.ts packages/jobs/illustration.ts": "#181",
-  "package-export apps/api/src/jobs.ts packages/jobs/discovery.ts": "#181",
-  "package-export apps/api/src/recovery.ts packages/jobs/identification.ts": "#181",
-  "package-export apps/api/src/region.ts packages/jobs/identification.ts": "#181",
-  "package-export apps/api/workflows/discovery.ts packages/ai/controlled.ts": "#181",
-  "package-export packages/ai/controlled-illustration.ts packages/jobs/illustration.ts": "#181",
-  "package-export packages/ai/controlled.ts packages/jobs/discovery.ts": "#181"
+  "cycle apps/h5/app/scan-flow.tsx apps/h5/app/analyzing.tsx": "#173"
 }

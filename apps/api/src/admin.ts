@@ -3,7 +3,7 @@ import { apiRouter } from './middleware/router.js'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { cors } from 'hono/cors'
 import { createHmac, randomBytes } from 'node:crypto'
-import { createTransport } from 'nodemailer'
+import { loginMailer } from './infrastructure/mail.js'
 import {
   AdminSession,
   requestAdminCode,
@@ -58,9 +58,8 @@ export function adminLogin(origin: string, now: () => number) {
       .single()
       .throwOnError()
     const en = language === 'en'
-    const transport = createTransport(z.url().parse(process.env.ADMIN_SMTP_URL))
-    await transport.sendMail({
-      from: z.email().parse(process.env.ADMIN_MAIL_FROM),
+    const send = loginMailer('ADMIN')
+    await send({
       to: email,
       subject: en ? 'DarwinDex admin sign-in code' : 'DarwinDex 管理员登录验证码',
       text: en
