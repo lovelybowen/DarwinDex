@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import createFetch from 'openapi-fetch'
-import type { components, paths } from '@darwindex/contracts/player'
-
-export const api = createFetch<paths>({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL,
-  credentials: 'include',
-  cache: 'no-store',
-})
+import type { components } from '@darwindex/contracts/player'
+import { authApi } from './client'
 
 type Session = components['schemas']['PlayerSession']
 const eventName = 'player-session'
 
-// Keep recovery hints across reloads of the same account, never across a sign-out.
-// The random browser instance in IndexedDB and language preference are not player data.
-function discardSubmissions(keep?: string) {
+function discardSubmissions(keepPlayerId?: string) {
   let storage: Storage
   try {
     storage = sessionStorage
@@ -21,7 +13,10 @@ function discardSubmissions(keep?: string) {
     return // Storage may be unavailable in private browsing.
   }
   for (const key of Object.keys(storage)) {
-    if (key.startsWith('submission.') && (!keep || !key.startsWith('submission.' + keep + '.')))
+    if (
+      key.startsWith('submission.') &&
+      (!keepPlayerId || !key.startsWith('submission.' + keepPlayerId + '.'))
+    )
       storage.removeItem(key)
   }
 }
@@ -57,12 +52,12 @@ export function usePlayerTabs() {
     return mutation.current.signal
   }
 
-  function changed() {
+  function sessionChanged() {
     reset()
     if (events.current) events.current.postMessage('changed')
     else localStorage.setItem(eventName, crypto.randomUUID())
   }
-  return { revision, beginMutation, changed }
+  return { revision, beginMutation, sessionChanged }
 }
 
 export function usePlayerSession() {
@@ -82,7 +77,7 @@ export function usePlayerSession() {
     if (expired) return
     let controller: AbortController | undefined
     let timer: number | undefined
-    let privateView = true
+    let recheckOnResume = true
     let suspended = false
 
     function cancel() {
@@ -91,7 +86,7 @@ export function usePlayerSession() {
     }
     function hide() {
       suspended = true
-      if (!privateView) return // Keep the email challenge while the player checks their inbox.
+      if (!recheckOnResume) return
       cancel()
       setSession(undefined)
       setChecking(true)
@@ -99,7 +94,7 @@ export function usePlayerSession() {
     function resume() {
       if (document.hidden || !suspended) return
       suspended = false
-      if (privateView) void check()
+      if (recheckOnResume) void check()
     }
     function deadline(at: number) {
       if (!Number.isFinite(at)) return
@@ -112,12 +107,12 @@ export function usePlayerSession() {
       controller = new AbortController()
       const { signal } = controller
       try {
-        const { data, response } = await api.GET('/v1/player/session', {
+        const { data, response } = await authApi.GET('/v1/player/session', {
           signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
         })
         if (signal.aborted) return
         if (!data) {
-          privateView = false
+          recheckOnResume = false
           if (response.status === 401 || response.status === 403) expire()
           else setUnavailable(true)
           return
@@ -128,7 +123,7 @@ export function usePlayerSession() {
         deadline(Date.parse(data.expiresAt))
       } catch {
         if (!signal.aborted) {
-          privateView = false
+          recheckOnResume = false
           setUnavailable(true)
         }
       } finally {

@@ -1,5 +1,5 @@
-import type createFetch from 'openapi-fetch'
-import type { components, paths } from '@darwindex/contracts/player'
+import { playerApi as api } from './_features/auth'
+import type { components } from '@darwindex/contracts/player'
 
 export type CardAction = 'save' | 'discard'
 export type Decision = components['schemas']['CardDecision']
@@ -8,7 +8,6 @@ export type Receipt = NonNullable<components['schemas']['CollectionReceipt']>
 // The tab stores only operation and card ids until the server confirms a result.
 // A refresh can read the receipt but cannot initiate a save or discard.
 export function collectionClient(
-  api: ReturnType<typeof createFetch<paths>>,
   header: { 'x-player-id': string },
   instanceId: string,
   scope: string,

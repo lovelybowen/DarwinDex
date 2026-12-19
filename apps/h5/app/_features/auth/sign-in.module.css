@@ -1,16 +1,3 @@
-.form {
-  padding: var(--pad);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.form p {
-  margin: 8px 0;
-  color: var(--body-copy);
-}
-.form p:lang(en) {
-  line-height: 1.13;
-}
 .art {
   margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
   height: clamp(124px, 29vh, 268px);
@@ -37,15 +24,6 @@
 }
 .intro > p {
   margin-bottom: 18px;
-}
-.box {
-  background: var(--surface);
-  border: var(--outline);
-  border-radius: var(--panel);
-  padding: var(--pad);
-  box-shadow:
-    inset 0 2px var(--raised),
-    0 2px var(--edge);
 }
 .label {
   display: block;
@@ -155,9 +133,6 @@
   height: 4px;
   background: var(--policy-dot);
 }
-.form [role='alert'] {
-  color: var(--danger);
-}
 @media (max-height: 760px) {
   .art {
     height: clamp(108px, calc(100svh - 486px), 191px);
@@ -165,14 +140,8 @@
   .art img {
     object-position: 50% 24%;
   }
-  .form {
-    gap: var(--gap);
-  }
   .intro > p {
     margin-block: 5px 8px;
-  }
-  .box {
-    padding-block: 10px;
   }
   .agreement {
     margin-top: 4px;
@@ -247,39 +216,6 @@
   color: var(--info);
   text-decoration: underline;
 }
-.spot {
-  padding: 40px 8px 14px;
-  text-align: center;
-  line-height: 1.08;
-}
-.spot[data-expanded='true'] {
-  padding-top: clamp(16px, 6vh, 60px);
-}
-.spot svg {
-  width: 68px;
-  height: 68px;
-  fill: var(--info);
-  background: var(--surface);
-  padding: 14px;
-  box-shadow: 0 3px var(--edge);
-  border-radius: var(--panel);
-  border: var(--outline);
-}
-.spot h1 {
-  margin: 19px 0 10px;
-  font: var(--action-zh);
-}
-.spot h1:lang(en) {
-  font: var(--heading-en);
-  line-height: 1.55;
-}
-.spot p {
-  max-width: 300px;
-  margin: auto;
-}
-.spot span {
-  color: var(--info);
-}
 .digits {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -315,28 +251,6 @@
   color: var(--info);
   text-decoration: underline;
 }
-.box [role='alert'] {
-  margin: 12px 0 0;
-  color: var(--danger);
-}
-@media (max-height: 760px) {
-  .spot,
-  .spot[data-expanded='true'] {
-    padding: 10px 0 5px;
-  }
-  .spot svg {
-    width: 54px;
-    height: 54px;
-    padding: 9px;
-  }
-  .spot h1:lang(en) {
-    font: var(--section-en);
-    margin: 10px 0 5px;
-  }
-}
-.spot svg[data-disabled='true'] {
-  fill: var(--danger);
-}
 .saved {
   color: var(--muted);
   max-width: 310px;
@@ -346,8 +260,7 @@
 .form > .policies {
   margin-top: -9px;
 }
-.saved:lang(en),
-.box [role='alert']:lang(en) {
+.saved:lang(en) {
   font: var(--caption-en);
   line-height: 1.13;
 }

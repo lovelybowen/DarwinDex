@@ -24,7 +24,11 @@ const config: StorybookConfig = {
         }
       },
       load(id) {
-        const session = /\/apps\/(admin\/app\/session|h5\/app\/player-session)\.ts/.test(id)
+        if (id.endsWith('/apps/h5/app/_features/auth/index.ts')) {
+          return "export { Mail, Policy } from './sign-in-content'"
+        }
+        const session =
+          /\/apps\/(admin\/app\/session|h5\/app\/_features\/auth\/(player-session|client))\.ts/.test(id)
         if (session || /\/(apps\/api|packages\/(ai|jobs))\//.test(id)) {
           this.error('Storybook must not load sessions or backend modules: ' + id)
         }

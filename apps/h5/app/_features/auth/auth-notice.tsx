@@ -1,0 +1,34 @@
+export function AuthNotice({
+  english,
+  busy,
+  notice,
+  expired,
+}: {
+  english: boolean
+  busy: boolean
+  notice: string
+  expired?: boolean
+}) {
+  const tr = (zh: string, en: string) => (english ? en : zh)
+  if (busy) return <p role="status">{tr('正在处理，请稍候。', 'Please wait…')}</p>
+  if (!notice) return null
+
+  const messages: Record<string, string> = {
+    logout: tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.'),
+    invalid_email: tr('请输入有效的邮箱地址。', 'Enter a valid email address.'),
+    invalid_request: tr('请检查输入后重试。', 'Check your entry and try again.'),
+    wrong_code: tr('验证码错误，请重新输入。', 'Incorrect code. Try again.'),
+    expired_code: tr('验证码已失效，请重新发送。', 'Code expired. Request a new one.'),
+    not_admitted: tr(
+      '未通过成年或地区准入核验，无法注册或扫描。',
+      'You do not meet the eligibility requirements for registration or scanning.',
+    ),
+    rate_limited: tr('发送过于频繁，请稍后再试。', 'Too many requests. Try again in a minute.'),
+  }
+  return (
+    <p role="alert">
+      {expired && notice !== 'expired_code' && <>{messages.expired_code} </>}
+      {messages[notice] ?? tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.')}
+    </p>
+  )
+}

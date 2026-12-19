@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Handheld } from '../../../apps/h5/app/_ui/handheld'
-import { Mail, Policy } from '../../../apps/h5/app/sign-in-content'
+import { Mail, Policy } from '../../../apps/h5/app/_features/auth'
 import appCss from '../../../apps/h5/app/global.css?inline'
 
-// H101 · apps/h5/app/page.tsx. A disabled key leaves the console available.
 const meta = {
   title: 'H5/H101 Handheld',
   parameters: { appCss },
