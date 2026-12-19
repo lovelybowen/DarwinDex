@@ -1,3 +1,4 @@
+import { CatalogConfirmation } from './catalog-confirmation'
 import { useRef } from 'react'
 import { rarityOptions } from '@darwindex/ui/rarity'
 import { Versions, Blocked, utc } from './versions'
@@ -19,6 +20,11 @@ type Props = {
 export function PublishCatalog({ t, history, initial, recheck, back, repair }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const {
+    confirmation,
+    availability,
+    rollback,
+    dismiss,
+    change,
     cancel,
     screen,
     busy,
@@ -63,10 +69,32 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
   )
   const table = css.list + ' ' + s.panel
   if (screen.kind === 'history' || screen.kind === 'detail')
-    return <Versions {...{ t, screen, catalog, busy, detail, back, load, list, feedback, impact }} />
+    return (
+      <>
+        <Versions
+          {...{
+            t,
+            screen,
+            catalog,
+            busy,
+            detail,
+            back,
+            load,
+            list,
+            feedback: confirmation ? null : feedback,
+            impact,
+            availability,
+            rollback,
+          }}
+        />
+        {confirmation && (
+          <CatalogConfirmation {...{ t, confirmation, busy, dismiss, change, publish, feedback }} />
+        )}
+      </>
+    )
   const tiers = rarityOptions(t('en', 'zh') === 'en')
   const record = 'record' in screen ? screen.record : undefined
-  if (record?.status === 'blocked')
+  if (record?.status === 'blocked' && record.target == null)
     return (
       <Blocked drafts={drafts} t={t} record={record} repair={repair} retry={list} feedback={feedback} />
     )
@@ -84,7 +112,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
     if (confirm) {
       cancel()
       requestAnimationFrame(() => trigger.current?.focus())
-    } else load(success ? 'history' : 'select')
+    } else load(success || record?.target != null ? 'history' : 'select')
   }
   return (
     <>
@@ -209,10 +237,15 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
           ) : (
             !confirm && (
               <p role="alert" className={s.failure + ' note'}>
-                {t(
-                  'Publication failed. No changes went live. All drafts are saved.',
-                  '发布失败，整版未变，草稿已保留。',
-                )}
+                {record?.target != null
+                  ? t(
+                      'Rollback failed. Check the live version and preview again.',
+                      '回滚未生效，请核对当前版本并重新预览。',
+                    )
+                  : t(
+                      'Publication failed. No changes went live. All drafts are saved.',
+                      '发布失败，整版未变，草稿已保留。',
+                    )}
               </p>
             )
           )}
@@ -271,7 +304,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
             >
               {confirm
                 ? t('Cancel', '取消')
-                : success || unknown
+                : success || unknown || record?.target != null
                   ? t('Close', '关闭')
                   : t('Back to candidate', '返回候选清单')}
             </button>

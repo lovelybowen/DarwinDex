@@ -7,7 +7,7 @@ import { controlledIllustration } from '@darwindex/ai/controlled-illustration'
 import { identifyScan, illustrateScan } from '../../../apps/api/src/modules/scans/index.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import { localSql } from '../../fixtures/services.js'
-import { app, acceptedScan } from '../../fixtures/player.js'
+import { app, acceptedScan, deletionReview } from '../../fixtures/player.js'
 
 test('reviewed publications switch scans and Dex atomically and preserve old card acquisition', async (t) => {
   function administrator() {
@@ -38,6 +38,8 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
     localSql(
       `drop trigger if exists stop_release on public.published_scan_species;
  drop function if exists public.stop_release();
+ delete from public.scan_pauses where species_id in (:'a',:'b');
+ delete from public.catalog_availability_events where species_id in (:'a',:'b');
  delete from public.catalog_releases where publisher in (:'actor',:'peer');
  delete from public.published_scan_species where species_id in (:'a',:'b');
  update public.published_scan_species set release_id=:'prior' where source_ids=array['fixture:cat'];
@@ -183,12 +185,12 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
   assert.deepEqual(await request(lookup), receipt)
   assert.deepEqual(await publish(single), receipt)
   assert.equal(count(), '1')
-  const scan = async () => {
+  const scan = async (species = a) => {
     const job = await acceptedScan()
     await identifyScan(job.id, async (input) => ({
       ...(await controlledIdentification(input)),
-      scientificName: 'Mus testus',
-      sourceId: 'gbif:900090',
+      scientificName: species === a ? 'Mus testus' : 'Mus alter',
+      sourceId: species === a ? 'gbif:900090' : 'gbif:900091',
     }))
     return job
   }
@@ -267,6 +269,139 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
       ).json()
     ).rarity,
     'epic',
+  )
+  const deletedFirst = await scan()
+  const pausedFirst = await scan()
+  const remove = async (job: typeof deletedFirst) => {
+    const decision = await deletionReview(job.p)
+    assert.equal((await job.p.request('account/deletions', decision)).status, 204)
+  }
+  await remove(deletedFirst)
+  const beforeCard = await scan()
+  const auto = await scan()
+  await illustrateScan(auto.id, controlledIllustration(privatePhotos().read))
+  const pending = await scan(b)
+  await illustrateScan(pending.id, controlledIllustration(privatePhotos().read))
+  const cardFor = async (job: typeof pending) =>
+    (
+      await (
+        await job.p.request('observations/' + job.id + '/card?instanceId=' + job.p.instanceId)
+      ).json()
+    ).id
+  const pendingId = await cardFor(pending)
+  const live = await (await p.request('dex')).json()
+  const change = (base: number, revision = 0) => ({
+    base,
+    revision,
+    requestId: randomUUID(),
+    confirmed: true,
+  })
+  const pause = 'species/' + a + '/pause',
+    resume = 'species/' + a + '/resume'
+  const pauseRequest = change(2)
+  await request(pause, pauseRequest, 401, 'player=' + token)
+  await request(pause, { ...pauseRequest, confirmed: false }, 400)
+  const plan = () => request('rollback-previews', { base: 2, target: 1 })
+  const cancelled = await plan()
+  const row = (id: string) => cancelled.manifest.find((entry: { id: string }) => entry.id === id)
+  assert.equal(row(b).before.collecting, true)
+  assert.equal(row(b).after.collecting, false)
+  assert.deepEqual(row(a).after.card_profile.stats, content.stats)
+  assert.equal((await request('releases')).history.length, 2)
+  assert.deepEqual((await (await p.request('dex/' + hidden.key + '/cards')).json()).stats, update.stats)
+  const rollback = await plan()
+  const [paused, repeated] = await Promise.all([
+    request(pause, pauseRequest),
+    request(pause, pauseRequest),
+  ])
+  assert.deepEqual(paused, repeated)
+  await request(resume, pauseRequest, 409)
+  await request(pause, change(2), 409)
+  const save = async (job: typeof pending, cardId: string) =>
+    job.p.request('cards/' + cardId + '/save', { requestId: randomUUID(), instanceId: job.p.instanceId })
+  assert.equal((await save(next, await cardFor(next))).status, 200)
+  const automaticId = await cardFor(auto)
+  localSql(
+    "update public.player_cards set created_at=now()-interval '30 minutes',expires_at=now() where id=:'id'",
+    { id: automaticId },
+  )
+  assert.equal(
+    (await (await auto.p.request('dex?section=paused')).json()).entries[0].coverId,
+    automaticId,
+  )
+  const draw = () => illustrateScan(beforeCard.id, controlledIllustration(privatePhotos().read))
+  await Promise.all([draw(), draw()])
+  assert.equal((await (await beforeCard.check()).json()).stage, 'paused')
+  assert.partialDeepStrictEqual(await beforeCard.p.scanner(), { remaining: 5, used: 0, active: null })
+  const deliver = async (job: typeof deletedFirst) =>
+    illustrateScan(job.id, controlledIllustration(privatePhotos().read))
+  await deliver(pausedFirst)
+  await remove(pausedFirst)
+  for (const job of [deletedFirst, pausedFirst]) {
+    await deliver(job)
+    assert.equal((await job.check()).status, 401)
+    assert.equal(
+      localSql(
+        `select stage,coalesce(settlement,'none'),not exists(select from public.player_cards where observation_id=:'id')
+      from public.scan_tasks where observation_id=:'id'`,
+        { id: job.id },
+      ),
+      job === deletedFirst ? 'deleted|none|t' : 'paused|returned|t',
+    )
+  }
+  const afterPause = await (await p.request('dex')).json()
+  assert.equal(afterPause.openSpecies, live.openSpecies - 1)
+  assert.equal(afterPause.collectedSpecies, 0)
+  assert.equal(afterPause.pausedSpecies, 1)
+  const confirm = { base: 2, target: 1, id: rollback.id, confirmed: true }
+  await request('rollbacks', { ...confirm, confirmed: false }, 400)
+  await request('rollbacks', { ...confirm, target: 2 }, 409)
+  await request('rollbacks', confirm, 404, other)
+  await publish({ ...rollback, selection: [first] }, 409)
+  const [restored, duplicate] = await Promise.all([
+    request('rollbacks', confirm),
+    request('rollbacks', confirm),
+  ])
+  assert.deepEqual(restored, duplicate)
+  assert.equal(restored.status, 'published')
+  assert.deepEqual(await request('operations/' + rollback.id), restored)
+  assert.equal((await request('rollbacks', { ...confirm, id: cancelled.id })).status, 'blocked')
+  const history = await request('releases')
+  assert.equal(history.history.length, 3)
+  assert.partialDeepStrictEqual(history.history[0], {
+    version: 3,
+    target: 1,
+    id: rollback.id,
+    publisher: actor,
+    count: 2,
+  })
+  assert.equal(history.availability.find((r: { id: string }) => r.id === a).paused, true)
+  assert.equal((await (await p.request('dex?section=paused')).json()).entries[0].key, hidden.key)
+  assert.deepEqual((await (await p.request('dex/' + hidden.key + '/cards')).json()).stats, content.stats)
+  assert.deepEqual(await image(), original)
+  assert.equal((await save(pending, pendingId)).status, 200)
+  const old = await (await pending.p.request('dex?section=paused')).json()
+  const oldPath = 'dex/' + old.entries[0].key + '/cards'
+  assert.deepEqual((await (await pending.p.request(oldPath)).json()).introduction, update.introduction)
+  await request('species/' + b + '/resume', change(3), 404)
+  await request(resume, change(2, 1), 409)
+  await request(resume, change(3, 1))
+  await request(pause, change(3, 0), 409)
+  await request(pause, pauseRequest)
+  assert.equal((await browse()).key, hidden.key)
+  assert.equal((await (await beforeCard.check()).json()).stage, 'paused')
+  const restore = await request('rollback-previews', { base: 3, target: 2 })
+  assert.equal(restore.manifest.find((r: { id: string }) => r.id === b).after.collecting, true)
+  assert.equal(
+    (await request('rollbacks', { id: restore.id, base: 3, target: 2, confirmed: true })).active,
+    4,
+  )
+  assert.equal((await (await pending.p.request(oldPath)).json()).rarity, 'epic')
+  assert.equal(
+    sql(
+      "select count(*) from public.catalog_availability_events where species_id=:'a' and result='applied'",
+    ),
+    '2',
   )
   sql("delete from public.admin_grants where email=:'email'")
   await request(lookup, undefined, 401)

@@ -293,6 +293,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_availability_events: {
+        Row: {
+          action: string;
+          administrator: string;
+          base_version: number;
+          finished_at: string;
+          request_id: string;
+          result: string;
+          revision: number;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          administrator: string;
+          base_version: number;
+          finished_at?: string;
+          request_id: string;
+          result: string;
+          revision: number;
+          species_id: string;
+        };
+        Update: {
+          action?: string;
+          administrator?: string;
+          base_version?: number;
+          finished_at?: string;
+          request_id?: string;
+          result?: string;
+          revision?: number;
+          species_id?: string;
+        };
+        Relationships: [];
+      };
       catalog_calls: {
         Row: {
           actual_micros: number | null;
@@ -451,6 +485,7 @@ export type Database = {
           request_id: string;
           selection: NonNullable<Json>;
           status: string;
+          target_version: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -464,6 +499,7 @@ export type Database = {
           request_id?: string;
           selection: NonNullable<Json>;
           status: string;
+          target_version?: number | null;
         };
         Update: {
           base_version?: number;
@@ -476,6 +512,7 @@ export type Database = {
           request_id?: string;
           selection?: NonNullable<Json>;
           status?: string;
+          target_version?: number | null;
         };
         Relationships: [];
       };
@@ -1971,6 +2008,10 @@ export type Database = {
           submission?: Json;
           target: string;
         };
+        Returns: Json;
+      };
+      change_availability: {
+        Args: { action_name: string; input: Json; session_hash: string };
         Returns: Json;
       };
       claim_budget_alerts: {
