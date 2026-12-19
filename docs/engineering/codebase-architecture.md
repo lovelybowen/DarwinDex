@@ -2,7 +2,7 @@
 
 [前端目录](frontend-architecture.md) · [UI 复用与 Storybook](ui-development.md) · [后端职责](backend-architecture.md) · [ADR 0016](../adr/0016-codebase-architecture.md) · [任务与验收](darwindex-1.0-acceptance.md#architecture)
 
-**适用范围**　[1.0 技术方案](darwindex-1.0-architecture.md#apps)规定运行与数据责任。这里规定代码放在哪里、由谁修改和怎样验证。规范合入后新增功能遵循下述规则。目录、自动检查及示例环境是分批迁移目标，已交付范围查[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161)。
+**适用范围**　[1.0 技术方案](darwindex-1.0-architecture.md#apps)规定运行与数据责任。这里规定代码放在哪里、由谁修改和怎样验证。目录、检查和示例分批迁移，进度查[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161)。
 
 ## 先找已有实现
 
@@ -53,6 +53,6 @@
 
 ## 实施与验收
 
-按[迁移顺序](darwindex-1.0-acceptance.md#architecture)执行，阶段号不限制独立任务。按原生直接依赖领取，遇到功能任务共用文件先核对在途 PR，再安排顺序。按 [ADR 0017](../adr/0017-small-pull-requests.md) 在同一任务会话交付一个或多个可独立验证的 PR。独立改动均基于最新主干，同一任务内存在真实代码依赖时才堆叠。优先完成规范、工程基础和主要应用迁移。
+按[架构专项](darwindex-1.0-acceptance.md#architecture)的直接依赖领取，阶段号不限制独立任务。与功能任务共用文件时先核对在途 PR。按 [ADR 0017](../adr/0017-small-pull-requests.md) 选择分支。
 
 重构保持产品行为、视觉、交互、对外契约、授权、事务与数据语义。既有缺陷另立任务，记录对当前验收的影响。每项附基准和目标提交、迁移前后证据、[分级验证](pr-verification.md#本地复验)与独立评审。涉及界面按[逐状态视觉验收](visual-verification.md)执行。收尾复验全量、Storybook、四应用独立构建和有效测试覆盖，逐票核对验收记录。线上部署、真机、模型与业务验收各自留证。

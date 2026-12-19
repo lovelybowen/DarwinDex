@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import evidence
 import inventory
+import local_scope
 import verify as selector
 
 
@@ -267,6 +268,36 @@ class PlanTests(unittest.TestCase):
                     spec.unlink()
                 plan = self.preview()
                 self.assertIn([str(spec), "application", "deleted or moved source"], plan["reasons"])
+                self.assertEqual(plan["required"], "application")
+
+    def test_document_deletion_and_move_skip_only_application_jobs(self):
+        self.write("README.md")
+        self.write("docs/figure.png")
+        self.base = os.environ["BASE_SHA"] = self.commit("documents")
+        Path("README.md").rename("docs/intro.md")
+        Path("docs/old.md").unlink()
+        Path("docs/figure.png").unlink()
+        plan = self.preview()
+        self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "baseline")
+        self.assertEqual(plan["required"], "docs")
+        self.assertEqual(plan["checks"], {})
+        self.assertEqual(selector.nightly_plan()["required"], "application")
+
+        plan = self.preview("apps/www/app/site.css")
+        self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "static")
+        self.assertEqual(plan["required"], "www")
+
+    def test_deletion_of_non_documents_still_requires_full_verification(self):
+        for path in ("DESIGN.md", "docs/DESIGN.md", "docs/helper.sh", "ci/timing.py", "docs/link.md"):
+            with self.subTest(path=path):
+                if path == "docs/link.md":
+                    Path(path).symlink_to("old.md")
+                else:
+                    self.write(path)
+                self.base = os.environ["BASE_SHA"] = self.commit("protected input")
+                Path(path).unlink()
+                plan = self.preview()
+                self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "full")
                 self.assertEqual(plan["required"], "application")
 
     def test_deletion_and_move_retain_source(self):

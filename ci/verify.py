@@ -102,7 +102,7 @@ def change_set(raw):
         path = os.fsdecode(name)
         if {old, new} - {b"100644", b"100755", b"000000"}:
             reason = "non-regular file"
-        elif status == b"D":
+        elif status == b"D" and profile_for([path]) != "docs":
             reason = "deleted or moved source"
         elif path in WRITE_ENTRYPOINTS or (path.startswith("apps/") and RISK.search(path)):
             reason = "identity, privacy or write risk"

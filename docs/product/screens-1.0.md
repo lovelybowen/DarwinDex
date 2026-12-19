@@ -2,13 +2,11 @@
 
 # 1.0 发现与收藏 · 页面清单
 
-[三版路线总览](screen-map.md) · [2.0 探索与成长](screens-2.0.md) · [3.0 社交与冒险](screens-3.0.md) · [本版规格](darwindex-1.0-prd.md#design) · [验收用例](darwindex-1.0-prd.md#acceptance)
-
-第一次走查先跟一只橘猫。手机点 Start Exploring，邮箱验证后点一次 SCAN。等学名和插画出现，再点 Save to Dex。庆祝后回取景，点 DEX 找到猫，打开个体卡后分享。让另一人扫码，从官网重新开始。
+[三版路线](screen-map.md) · [编号与继承规则](screen-map.md#编号和交付范围) · [本版规格](darwindex-1.0-prd.md#design) · [验收用例](darwindex-1.0-prd.md#acceptance)
 
 [官网](#website) · [登录与取景](#access) · [入鉴与图鉴](#save) · [资料与账号](#profile) · [后台运营](#ops) · [物种目录](#catalog)
 
-**评审稿 · 64 个编号均已出稿**　[Stitch 全部 150 张英文稿及阅读顺序](screen-map.md#v1-canvas) · [三组核心稿](screen-map.md#core)。App、Admin 和官网的桌面及自适应界面评审已通过。末列为本版 [UAT- 编号](darwindex-1.0-prd.md#acceptance)，例如 01 对应 UAT-01。点行内编号跳到本版适用说明。同一个页面可有多种状态，编号不等于画板数量。
+首次走查见[橘猫首卡](screen-map.md#first-card)。[Stitch 完整画布](screen-map.md#v1-canvas) · [三组核心稿](screen-map.md#core) · 末列 01 对应 UAT-01。
 
 <a id="website"></a>
 

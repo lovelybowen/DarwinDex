@@ -8,7 +8,7 @@ Real animals. One-of-a-kind cards.
 
 玩家用手机拍下一只动物，先知道它是谁，再得到一张能看出“这就是我拍到的那只”的像素卡。每个物种在图鉴中占一格，每张收藏卡都能回看当时的照片。
 
-本文合并十三轮产品评审、12 项补充决定及 [Admin 九项业务规则](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#admin-1-rules)。[App](screen-map.md#v1-canvas)、[Admin](screen-map.md#admin-r14) 和官网（[桌面四组](screen-map.md#web-desktop)、[自适应四组](screen-map.md#web-responsive)）均已通过 1.0 界面评审。实际行为按[第 12 节](#acceptance)验收，外部核验见[第 13 节](#open)。
+本文合并十三轮产品评审、12 项补充决定及 [Admin 九项业务规则](https://github.com/lovelybowen/DarwinDex/blob/1ef7ec839f53fd137e4e3f58d7dfe7d16e42d48d/docs/product/product-planning.md#admin-1-rules)。各端界面评审结果见[画布索引](screen-map.md#v1-canvas)，实际行为按[第 12 节](#acceptance)验收。
 
 | 阅读目的 | 入口 |
 | --- | --- |

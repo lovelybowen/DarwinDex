@@ -2,13 +2,13 @@
 
 # 2.0 探索与成长 · 页面清单
 
-[三版路线总览](screen-map.md) · [1.0 发现与收藏](screens-1.0.md) · [3.0 社交与冒险](screens-3.0.md) · [本版规格](darwindex-2.0-prd.md#design) · [验收用例](darwindex-2.0-prd.md#acceptance)
+[三版路线](screen-map.md) · [编号与继承规则](screen-map.md#编号和交付范围) · [本版规格](darwindex-2.0-prd.md#design) · [验收用例](darwindex-2.0-prd.md#acceptance)
 
 先走一遍公园找鸟。今天已有猫，套装已有 4/5，本周第一次遇到符合主题的普通鸟。小旗看目标 → Dex 找附近线索 → 入鉴 → 看一次合并反馈 → 回地图看这张卡 → 在 Profile 戴上新头像框。再删除鸟卡，比较当前进度与已获荣誉。
 
 [地区与地图](#explore) · [日周进度](#quests) · [套装与装扮](#rewards) · [后台运营](#ops) · [后台统计](#metrics)
 
-**评审稿 · 待设计**　末列为本版 [UAT2- 编号](darwindex-2.0-prd.md#acceptance)，例如 01 对应 UAT2-01。点行内编号跳到本版适用说明。「调整」和「复用」可点回前版。未列出的界面完整继承前版。
+本版待设计。末列 01 对应 UAT2-01。
 
 <a id="explore"></a>
 

@@ -4,7 +4,7 @@
 
 ## 依据
 
-[上一轮验收](../engineering/verification-rollout.md#v7)只有五张全量任务记录了首次候选时间，中位数为 887 秒。用主干 `be0d1cc` 回放 [PR #135](https://github.com/lovelybowen/DarwinDex/pull/135) 至 [#150](https://github.com/lovelybowen/DarwinDex/pull/150) 的合入差异，16 张业务票都选中本地和远端全量。评审往往在本地测试结束前完成。先消除重复回归，保留合并预览上的独立验证。
+[上一轮验收](https://github.com/lovelybowen/DarwinDex/issues/238#issuecomment-7857316318)只有五张全量任务记录了首次候选时间，中位数为 887 秒。用主干 `be0d1cc` 回放 [PR #135](https://github.com/lovelybowen/DarwinDex/pull/135) 至 [#150](https://github.com/lovelybowen/DarwinDex/pull/150) 的合入差异，16 张业务票都选中本地和远端全量。评审往往在本地测试结束前完成。先消除重复回归，保留合并预览上的独立验证。
 
 ## 决定
 

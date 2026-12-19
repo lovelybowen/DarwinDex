@@ -2,13 +2,13 @@
 
 # 3.0 社交与冒险 · 页面清单
 
-[三版路线总览](screen-map.md) · [1.0 发现与收藏](screens-1.0.md) · [2.0 探索与成长](screens-2.0.md) · [本版规格](darwindex-3.0-prd.md#design) · [验收用例](darwindex-3.0-prd.md#acceptance)
+[三版路线](screen-map.md) · [编号与继承规则](screen-map.md#编号和交付范围) · [本版规格](darwindex-3.0-prd.md#design) · [验收用例](darwindex-3.0-prd.md#acceptance)
 
 用两部手机走查。Sam 接受 Lily 的好友申请，主动开启发现展示，创建一场两小时的 Safari。Lily 确认后加入。Sam 手动入鉴一只鸟，Lily 看见剪影、送出爪印，等自己的同种卡自动入鉴后再回来看。最后一张在截止前提交、截止后入鉴，两人分别查自己的 History。
 
 [入口](#entry) · [好友](#friends) · [动态](#feed) · [排行](#rank) · [创建 Safari](#create) · [加入 Safari](#join) · [退出与结算](#history) · [反馈与治理](#admin)
 
-**评审稿 · 待设计**　末列为本版 [UAT3- 编号](darwindex-3.0-prd.md#acceptance)，例如 01 对应 UAT3-01。点行内编号跳到本版适用说明。「调整」和「复用」可点回前版。未列出的界面完整继承前版。
+本版待设计。末列 01 对应 UAT3-01。
 
 <a id="entry"></a>
 
