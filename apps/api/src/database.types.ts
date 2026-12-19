@@ -246,6 +246,34 @@ export type Database = {
           },
         ];
       };
+      catalog_drafts: {
+        Row: {
+          created_at: string;
+          scientific_name: string;
+          source: NonNullable<Json>;
+          source_id: string;
+          species_id: string;
+          synonyms: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          scientific_name: string;
+          source: NonNullable<Json>;
+          source_id?: never;
+          species_id?: string;
+          synonyms: string[];
+        };
+        Update: {
+          created_at?: string;
+          scientific_name?: string;
+          source?: NonNullable<Json>;
+          source_id?: never;
+          species_id?: string;
+          synonyms?: string[];
+        };
+        Relationships: [];
+      };
       collection_events: {
         Row: {
           card_id: string;
@@ -1293,6 +1321,16 @@ export type Database = {
         };
         Returns: Json;
       };
+      catalog_identity: {
+        Args: {
+          draft?: Json;
+          query: string;
+          save?: boolean;
+          session_hash: string;
+        };
+        Returns: Json;
+      };
+      catalog_key: { Args: { value: string }; Returns: string };
       claim_discard_cleanup: {
         Args: { target?: string };
         Returns: {

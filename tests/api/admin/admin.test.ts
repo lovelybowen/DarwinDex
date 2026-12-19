@@ -142,3 +142,173 @@ test('passive checks do not extend 30min idle, activity never extends 12h, logou
   assert.equal((await a.session(next, 'DELETE')).status, 204)
   assert.equal((await a.session(next)).status, 401)
 })
+
+test('catalog identity preserves provenance, rejects conflicts and serializes competing editors', async (t) => {
+  const editor = setup()
+  const peer = setup()
+  editor.grant()
+  peer.grant()
+  const cookie = await editor.login()
+  const other = await peer.login()
+  const app = createApp()
+  const post = (
+    query: string,
+    draft?: object,
+    credential = cookie,
+    origin = process.env.ADMIN_ORIGIN!,
+  ) =>
+    app.request('/v1/admin/catalog/identity', {
+      method: 'POST',
+      headers: { cookie: credential, origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ query, draft }),
+    })
+  const identity = async (query: string, draft?: object, credential?: string) => {
+    const response = await post(query, draft, credential)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store')
+    return response.json()
+  }
+  const source = {
+    provider: 'gbif',
+    externalId: '900053',
+    url: 'https://www.gbif.org/species/900053',
+    date: '2026-12-19',
+    version: 'fixture v1',
+    license: 'CC BY 4.0',
+    attribution: 'Fixture author',
+    processing: 'Reviewed by editor',
+  }
+  const name = 'Vulpes fixture'
+  const draft = { scientificName: name, synonyms: ['Canis fixture'], source }
+  const published = randomUUID()
+  localSql(
+    `insert into public.published_scan_species(species_id,release_id,source_ids,scientific_name,synonyms,zh,en,collecting,rarity)
+    values (:'id',gen_random_uuid(),array['inat:900051'],'Fixture first',array['Fixture alias'],'一','First',false,'rare'),
+    (:'id'||'b',gen_random_uuid(),array['inat:900052'],'Fixture second',array['Fixture alias'],'二','Second',false,'rare')`,
+    { id: published },
+  )
+  t.after(() => {
+    localSql(
+      `delete from public.catalog_drafts where source_id='gbif:900053';
+      delete from public.published_scan_species where species_id in (:'id',:'id'||'b')`,
+      { id: published },
+    )
+  })
+  assert.equal((await post(name, draft, 'player=invalid')).status, 401)
+  assert.equal((await post(name, draft, cookie, process.env.H5_ORIGIN)).status, 403)
+  assert.equal(
+    localSql(
+      "select has_table_privilege('authenticated','public.catalog_drafts','select'), has_function_privilege('anon','public.catalog_identity(text,text,jsonb,boolean)','execute')",
+    ),
+    'f|f',
+  )
+  for (const patch of [
+    { license: ' ' },
+    { date: 'invalid' },
+    { url: 'https://gbif.org.example.test' },
+    { url: 'https://www.gbif.org/species/900057' },
+    { version: '' },
+    { attribution: '' },
+    { processing: '' },
+  ]) {
+    assert.equal((await post(name, { ...draft, source: { ...source, ...patch } })).status, 400)
+  }
+  assert.equal((await identity('Fixture alias')).status, 'ambiguous')
+  assert.equal((await identity('inat:900051')).records[0].state, 'paused')
+  assert.equal(
+    (await identity('Fixture alias', { ...draft, synonyms: ['Fixture alias'] })).status,
+    'ambiguous',
+  )
+  assert.equal((await identity('Felis catus', draft)).status, 'ambiguous')
+  assert.equal((await identity(name)).status, 'missing')
+  const receipts = await Promise.all([identity(name, draft), identity('Canis fixture', draft, other)])
+  assert.deepEqual(receipts.map((r) => r.status).sort(), ['created', 'existing'])
+  const id = receipts[0].records[0].speciesId
+  assert.ok(id)
+  assert.equal(receipts[1].records[0].speciesId, id)
+  for (const [query, basis] of [
+    ['  VULPES   fixture ', 'scientificName'],
+    ['Canis fixture', 'synonym'],
+    ['GBIF:900053', 'source'],
+  ] as const) {
+    const result = await identity(query)
+    assert.equal(result.status, 'existing')
+    assert.deepEqual(result.records, [
+      { ...draft, speciesId: id, state: 'draft', sourceIds: ['gbif:900053'], matchedBy: basis },
+    ])
+  }
+  assert.equal(
+    (
+      await identity(name, {
+        ...draft,
+        source: { ...source, externalId: '900055', url: 'https://www.gbif.org/species/900055' },
+      })
+    ).status,
+    'ambiguous',
+  )
+  assert.equal(
+    (await identity('Fixture first', { ...draft, scientificName: 'Fixture first', synonyms: [] }))
+      .status,
+    'ambiguous',
+  )
+  assert.equal(
+    (await identity('')).records.filter((r: { speciesId: string }) => r.speciesId === id).length,
+    1,
+  )
+  assert.equal(
+    localSql("select count(*) from public.published_scan_species where 'gbif:900053'=any(source_ids)"),
+    '0',
+  )
+  editor.revoke()
+  assert.equal((await post(name, draft)).status, 401)
+})
+
+test('source outages and uncertain matches leave the live catalog and drafts unchanged', async (t) => {
+  const editor = setup()
+  editor.grant()
+  const cookie = await editor.login()
+  const app = createApp()
+  const original = fetch
+  const controlled = process.env.CONTROLLED_SPECIES
+  delete process.env.CONTROLLED_SPECIES
+  t.after(() => {
+    if (controlled) process.env.CONTROLLED_SPECIES = controlled
+  })
+  const usage = {
+    key: '900054',
+    canonicalName: 'Fixture candidate',
+    status: 'ACCEPTED',
+    rank: 'SPECIES',
+  }
+  let reply: Response | undefined
+  t.mock.method(globalThis, 'fetch', async (...args: Parameters<typeof fetch>) => {
+    if (String(args[0]).startsWith('https://api.gbif.org/')) {
+      if (!reply) throw new DOMException('Timed out', 'TimeoutError')
+      return reply
+    }
+    return original(...args)
+  })
+  const search = async () => {
+    const response = await app.request('/v1/admin/catalog/identity', {
+      method: 'POST',
+      headers: { origin: process.env.ADMIN_ORIGIN!, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ query: usage.canonicalName }),
+    })
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  assert.deepEqual(await search(), { status: 'missing', records: [], lookup: 'unavailable' })
+  reply = new Response(null, { status: 503 })
+  assert.equal((await search()).lookup, 'unavailable')
+  reply = Response.json({ usage, diagnostics: { matchType: 'EXACT', alternatives: [{}] } })
+  assert.equal((await search()).lookup, 'ambiguous')
+  reply = Response.json({ usage, diagnostics: { matchType: 'EXACT' } })
+  const match = await search()
+  assert.equal(match.lookup, 'matched')
+  assert.equal(match.candidate.sourceId, 'gbif:900054')
+  assert.equal(
+    localSql("select count(*) from public.published_scan_species where 'gbif:900054'=any(source_ids)"),
+    '0',
+  )
+  assert.equal(localSql("select count(*) from public.catalog_drafts where source_id='gbif:900054'"), '0')
+})

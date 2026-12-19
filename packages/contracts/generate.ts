@@ -21,7 +21,14 @@ import {
   editProfile,
   readAvatar,
 } from './scans.js'
-import { requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin } from './admin.js'
+import {
+  requestAdminCode,
+  verifyAdminCode,
+  readAdmin,
+  touchAdmin,
+  endAdmin,
+  catalogIdentity,
+} from './admin.js'
 import { requestCode, verifyCode, getSession, endSession } from './login.js'
 import { writeFile } from 'node:fs/promises'
 import { OpenAPIHono } from '@hono/zod-openapi'
@@ -77,7 +84,14 @@ admin.openAPIRegistry.registerComponent('securitySchemes', 'admin', {
   in: 'cookie',
   name: 'admin',
 })
-for (const route of [requestAdminCode, verifyAdminCode, readAdmin, touchAdmin, endAdmin])
+for (const route of [
+  requestAdminCode,
+  verifyAdminCode,
+  readAdmin,
+  touchAdmin,
+  endAdmin,
+  catalogIdentity,
+])
   admin.openAPIRegistry.registerPath(route)
 
 for (const [name, app] of [

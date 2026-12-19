@@ -5,6 +5,7 @@ import { cors } from 'hono/cors'
 import { createHmac, randomBytes } from 'node:crypto'
 import { loginMailer } from './infrastructure/mail.js'
 import {
+  catalogIdentity,
   AdminSession,
   requestAdminCode,
   verifyAdminCode,
@@ -12,6 +13,7 @@ import {
   touchAdmin,
   endAdmin,
 } from '@darwindex/contracts/api/admin'
+import { identify } from './modules/catalog/index.js'
 import { database } from './infrastructure/database.js'
 import { loginCode, verifyLoginIdentity } from './modules/auth/index.js'
 
@@ -107,6 +109,12 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     return data ? AdminSession.parse(data) : null
   }
+  app.openapi(catalogIdentity, async (c) => {
+    const token = getCookie(c, 'admin')
+    const result = token && (await identify(db, digest(token), c.req.valid('json')))
+    if (!result) return c.json({ code: 'unauthorized' } as const, 401)
+    return c.json(result, 200)
+  })
   app.openapi(readAdmin, async (c) => {
     const session = await check(getCookie(c, 'admin'), 'verify')
     if (!session) return c.json({ code: 'unauthorized' } as const, 401)

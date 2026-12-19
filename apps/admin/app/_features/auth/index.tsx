@@ -2,7 +2,7 @@ import action from '@darwindex/ui/action.module.css'
 import { useState, useEffect, useRef } from 'react'
 import { api, useAdminSession } from './session'
 
-export { useAdminSession }
+export { api, useAdminSession }
 
 const primary = `primary ${action.primary}`
 
