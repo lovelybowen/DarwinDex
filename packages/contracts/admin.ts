@@ -1043,9 +1043,9 @@ function containsCoordinates(text: string) {
   )
     return true
   const pairs =
-    /(?<![\d.])(?=([-+]?\d{1,3}(?:\.\d+)?)\s*[,;、/|\s]\s*([-+]?\d{1,3}(?:\.\d+)?)(?![\d.]))/g
+    /(?<![\d.])(?=([-+]?\d{1,3}(?:\.\d+)?)\s*[,;、/|\s]\s*([-+]?\d{1,3}(?:\.\d+)?)(?!\d|\.\d))/g
   const withoutDates = text.replace(
-    /(?<!\d)(?:\d{4}\/\d{1,2}\/\d{1,2}|\d{1,2}\/\d{1,2}\/\d{4})(?!\d)/g,
+    /(?<![\d.])(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})(?!\d|\.\d)/g,
     '#',
   )
   for (const pair of withoutDates.matchAll(pairs)) {
