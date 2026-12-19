@@ -204,7 +204,11 @@ export function Reader({ page, licenses }: { page: Page; licenses?: License[] })
       >
         <div>
           <b>{contents}</b>
-          <button onClick={() => sheet.current!.close()}>{zh ? '关闭' : 'Close'}</button>
+          <button aria-label={zh ? '关闭' : 'Close'} onClick={() => sheet.current!.close()}>
+            <svg width="14" height="14" aria-hidden fill="currentColor">
+              <path d="M0 0h2v2H0zm2 2h2v2H2zm2 2h2v2H4zm2 2h2v2H6zm2 2h2v2H8zm2 2h2v2h-2zm2 2h2v2h-2zM12 0h2v2h-2zm-2 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zm-2 2h2v2H2zm-2 2h2v2H0z" />
+            </svg>
+          </button>
         </div>
         <nav className={s.list}>{links}</nav>
       </dialog>
