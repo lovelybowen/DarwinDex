@@ -262,7 +262,8 @@
       "no camera for paused, with the correct personal balance",
       "no camera for budget, with the correct personal balance",
       "budget restriction is rechecked at UTC midnight before the next personal reset",
-      "three-digit scan totals keep their unit on a narrow screen at 125%"
+      "three-digit scan totals keep their unit on a narrow screen at 125%",
+      "a slow daily summary catches up while balance polling continues"
     ],
     "e2e/h5/camera/recovery.spec.ts": [
       "waiting from the tap includes upload time and exits only at 60 seconds without starting over",

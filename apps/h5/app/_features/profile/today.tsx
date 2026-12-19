@@ -39,15 +39,15 @@ export function Today({
   const empty = remaining === 0
   const { data, reload } = growth
   const today = data?.today
-  useEffect(() => {
-    if (!data || Date.parse(serverTime) <= Date.parse(data.serverTime)) return
-    if (
-      used !== data.today?.used ||
+  const stale =
+    data &&
+    Date.parse(serverTime) > Date.parse(data.serverTime) &&
+    (used !== today?.used ||
       dailyRemaining !== data.dailyRemaining ||
-      extraRemaining !== data.extraRemaining
-    )
-      reload()
-  }, [data, serverTime, used, dailyRemaining, extraRemaining, reload])
+      extraRemaining !== data.extraRemaining)
+  useEffect(() => {
+    if (stale) reload()
+  }, [stale, reload])
   const onlyCard = today?.thumbnails.length === 1 ? today.thumbnails[0] : undefined
   return (
     <Handheld
@@ -90,7 +90,7 @@ export function Today({
         </section>
         <div className={s.totals}>
           <div className={form.box}>
-            <strong>{used ?? today?.used ?? '—'}</strong>
+            <strong>{today?.used ?? used ?? '—'}</strong>
             {tr('已扣次数', 'Scans used')}
           </div>
           <div className={form.box}>
