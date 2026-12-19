@@ -933,10 +933,15 @@
             "type": "string",
             "nullable": true,
             "format": "uuid"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "remaining"
+          "remaining",
+          "deletedAt"
         ]
       },
       "DexPage": {
@@ -5506,6 +5511,15 @@
           },
           {
             "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "requestId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "integer"
             },
             "required": true,
@@ -5666,7 +5680,7 @@
             }
           },
           "409": {
-            "description": "Collection changed since confirmation. Reopen the card",
+            "description": "Collection changed or request ID reused. Reopen the card",
             "content": {
               "application/json": {
                 "schema": {

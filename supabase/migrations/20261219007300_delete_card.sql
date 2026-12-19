@@ -12,10 +12,18 @@ alter table public.scan_tasks drop constraint scan_tasks_stage_check,
   add constraint scan_tasks_stage_check check (stage in
     ('queued','identifying','identified','unconfirmed','outside','paused','unknown','failed','discarded','deleted'));
 
-create function public.delete_collected_card(owner_id uuid,session_hash text,target uuid,expected_copies integer)
+alter table public.card_operations drop constraint card_operations_action_check,
+  add column confirmed_copies integer,
+  add constraint card_operations_action_check check (
+    (action in ('save','discard') and confirmed_copies is null) or
+    (action='delete' and confirmed_copies is not null and confirmed_copies>0));
+
+create function public.delete_collected_card(owner_id uuid,session_hash text,target uuid,
+    operation uuid,expected_copies integer)
 returns jsonb language plpgsql set search_path='' as $$
 declare
   item public.collection_ledger;
+  prior public.card_operations;
   observation uuid;
   removed_at timestamptz;
   remaining uuid;
@@ -26,6 +34,17 @@ begin
   select * into item from public.collection_ledger where card_id=target and player_id=owner_id for update;
   if not found then return '{"code":"not_found"}'; end if;
 
+  select * into prior from public.card_operations where player_id=owner_id and request_id=operation;
+  if found then
+    if prior.action<>'delete' or prior.card_id<>target or prior.confirmed_copies<>expected_copies then
+      return '{"code":"conflict"}';
+    end if;
+  elsif exists(select from public.save_requests where player_id=owner_id and request_id=operation) then
+    return '{"code":"conflict"}';
+  else
+    insert into public.card_operations(player_id,request_id,action,card_id,confirmed_copies)
+      values(owner_id,operation,'delete',target,expected_copies);
+  end if;
   if item.deleted_at is null then
     if expected_copies is distinct from (select card_count from public.dex_entries
         where player_id=owner_id and species_id=item.species_id) then
@@ -47,7 +66,7 @@ begin
       group by player_id,species_id;
   end if;
   select cover_id into remaining from public.dex_entries where player_id=owner_id and species_id=item.species_id;
-  return jsonb_build_object('remaining',remaining);
+  return jsonb_build_object('remaining',remaining,'deletedAt',coalesce(item.deleted_at,removed_at));
 end $$;
 revoke execute on function public.delete_collected_card from public,anon,authenticated;
 grant execute on function public.delete_collected_card to service_role;

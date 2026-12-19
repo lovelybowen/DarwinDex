@@ -122,6 +122,7 @@ async function openDex(
     await page.route('**/cards/' + id + '/original', (r) =>
       r.fulfill({ contentType: 'image/jpeg', body: photo }),
     )
+    await page.route('**/cards/' + id + '/original?verify=1', (r) => r.fulfill({ status: 204 }))
     await page.route('**/cards/' + id + '/read', (r) => {
       expect(r.request().method()).toBe('POST')
       reads.push(id)
@@ -132,7 +133,7 @@ async function openDex(
   await page.goto('/')
   await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
   await expect(page.locator('article').first()).toBeVisible()
-  return { older, latest, reads, requests, pending, held }
+  return { older, latest, reads, requests, pending, held, player }
 }
 
 test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
@@ -329,8 +330,9 @@ test('card details release a held original when the owned card is removed', asyn
     r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
   )
   await page.clock.fastForward(11000)
-  await expect(panel.getByText('Original unavailable. Retry')).toBeVisible()
-  await expect(panel.locator('img')).toHaveCount(0)
+  await expect(panel).toHaveCount(0)
+  await expect(page.getByText('Short legs')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'SHARE' })).toHaveCount(0)
 })
 
 test('card details replace a corrupt original with a working retry', async ({ page }) => {
@@ -523,7 +525,11 @@ test('deleting the selected card needs a separate confirmation for each holding'
       await page.route('**/cards/' + id + '?*', async (route) => {
         expect(route.request().method()).toBe('DELETE')
         const query = new URL(route.request().url()).searchParams
-        expect(Object.fromEntries(query)).toEqual({ confirm: 'delete', copies: last ? '1' : '2' })
+        expect(Object.fromEntries(query)).toEqual({
+          confirm: 'delete',
+          copies: last ? '1' : '2',
+          requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+        })
         writes.push(id)
         await release
         held.delete(id)
@@ -540,4 +546,27 @@ test('deleting the selected card needs a separate confirmation for each holding'
   }
   await expect(page.locator('article').first()).toContainText('???')
   expect(writes).toEqual([older, latest])
+})
+
+test('a deletion in another window closes only the matching private card', async ({ page, context }) => {
+  const { player, latest, older } = await openDex(page)
+  await page.locator('article button').first().click()
+  await page.getByRole('button', { name: 'PIXEL ART' }).click()
+  const other = await context.newPage()
+  await other.goto('/')
+  const deleted = (id: string) =>
+    other.evaluate(
+      ({ playerId, id }) => {
+        const channel = new BroadcastChannel('scan.' + playerId)
+        channel.postMessage({ deleted: id })
+        channel.close()
+      },
+      { playerId: player.id, id },
+    )
+  await deleted(older)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await deleted(latest)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Short legs')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'SHARE' })).toHaveCount(0)
 })

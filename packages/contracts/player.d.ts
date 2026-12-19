@@ -2360,6 +2360,7 @@ export interface paths {
             parameters: {
                 query: {
                     confirm: "delete";
+                    requestId: string;
                     copies: number;
                 };
                 header: {
@@ -2441,7 +2442,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Collection changed since confirmation. Reopen the card */
+                /** @description Collection changed or request ID reused. Reopen the card */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3713,6 +3714,8 @@ export interface components {
         CardDeletion: {
             /** Format: uuid */
             remaining: string | null;
+            /** Format: date-time */
+            deletedAt: string;
         };
         DexPage: {
             /** Format: date-time */

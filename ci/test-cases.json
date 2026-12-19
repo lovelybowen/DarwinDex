@@ -289,7 +289,8 @@
       "Dex keeps a revoked cover unavailable without signing out or marking it read",
       "share sends only the selected illustration PNG and cancel keeps the card",
       "poster generation retries and unsupported sharing downloads all five tiers",
-      "deleting the selected card needs a separate confirmation for each holding"
+      "deleting the selected card needs a separate confirmation for each holding",
+      "a deletion in another window closes only the matching private card"
     ],
     "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",

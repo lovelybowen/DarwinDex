@@ -190,6 +190,7 @@ export type Database = {
         Row: {
           action: string;
           card_id: string;
+          confirmed_copies: number | null;
           player_id: string;
           request_id: string;
         };
@@ -197,12 +198,14 @@ export type Database = {
         Insert: {
           action: string;
           card_id: string;
+          confirmed_copies?: number | null;
           player_id: string;
           request_id: string;
         };
         Update: {
           action?: string;
           card_id?: string;
+          confirmed_copies?: number | null;
           player_id?: string;
           request_id?: string;
         };
@@ -1761,6 +1764,7 @@ export type Database = {
       delete_collected_card: {
         Args: {
           expected_copies: number;
+          operation: string;
           owner_id: string;
           session_hash: string;
           target: string;

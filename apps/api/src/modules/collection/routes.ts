@@ -26,6 +26,7 @@ export function collectionRoutes() {
       owner_id: c.get('owner'),
       session_hash: c.get('sessionHash'),
       target: c.req.valid('param').id,
+      operation: c.req.valid('query').requestId,
       expected_copies: c.req.valid('query').copies,
     })
     if ('code' in result) return failure(c, result.code)

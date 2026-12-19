@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Dialog } from '../../_ui/dialog'
 import sheet from '../../_ui/card-sheet.module.css'
@@ -7,16 +7,57 @@ import { announceProfileChange } from '../profile-data'
 import s from './card-actions.module.css'
 
 type Props = {
-  card: components['schemas']['DexCard']
+  card: Pick<components['schemas']['DexCard'], 'id' | 'identification' | 'copies' | 'foundOn'> & {
+    position?: number
+  }
   art?: string
   english: boolean
   playerId: string
   signIn: () => void
   back: () => void
-  select: (id: string) => void
+  select?: (id: string) => void
 }
 
 export function CardActions({ card, art, english, playerId, signIn, back, select }: Props) {
+  const channel = useRef<BroadcastChannel | null>(null)
+  const operation = useRef('')
+  const returnToDex = useRef(back)
+  useEffect(() => {
+    returnToDex.current = back
+  }, [back])
+  useEffect(() => {
+    const controller = new AbortController()
+    const events = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
+    channel.current = events
+    if (events)
+      events.onmessage = ({ data }) => {
+        if (data?.deleted === card.id) returnToDex.current()
+      }
+    let timer: number
+    async function verify() {
+      try {
+        const { response } = await playerApi.GET('/v1/player/cards/{id}/original', {
+          params: { header: { 'x-player-id': playerId }, path: { id: card.id }, query: { verify: '1' } },
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+          parseAs: 'blob',
+        })
+        if (controller.signal.aborted) return
+        if (response.status === 401 || response.status === 403) return signIn()
+        if (!response.ok) return returnToDex.current()
+        timer = window.setTimeout(verify, 10000)
+      } catch {
+        if (!controller.signal.aborted) returnToDex.current()
+      }
+    }
+    timer = window.setTimeout(verify, 10000)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+      events?.close()
+      channel.current = null
+    }
+  }, [playerId, card.id, signIn])
+
   const [step, setStep] = useState<'closed' | 'menu' | 'confirm' | 'deleting' | 'failed'>('closed')
   const tr = (zh: string, en: string) => (english ? en : zh)
   const title = tr('卡片操作', 'Card actions')
@@ -35,7 +76,7 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
         params: {
           header: { 'x-player-id': playerId },
           path: { id: card.id },
-          query: { confirm: 'delete', copies: card.copies },
+          query: { confirm: 'delete', copies: card.copies, requestId: operation.current },
         },
         signal: AbortSignal.timeout(20000),
       })
@@ -43,12 +84,8 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
       if (error?.code === 'not_found' || error?.code === 'conflict') return back()
       if (!data) throw error
       announceProfileChange(playerId)
-      if ('BroadcastChannel' in window) {
-        const channel = new BroadcastChannel('scan.' + playerId)
-        channel.postMessage('deleted')
-        channel.close()
-      }
-      if (data.remaining) select(data.remaining)
+      channel.current?.postMessage({ deleted: card.id })
+      if (data.remaining && select) select(data.remaining)
       else back()
     } catch {
       setStep('failed')
@@ -90,9 +127,9 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
                         timeZone: 'UTC',
                       }) +
                       ' · ' +
-                      card.position +
-                      '/' +
-                      card.copies}
+                      (card.position
+                        ? card.position + '/' + card.copies
+                        : tr(card.copies + ' 张卡', card.copies + ' CARDS'))}
                 </span>
               </div>
             </div>
@@ -101,7 +138,14 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
                 <button className={s.option} type="button" disabled>
                   {tr('反馈', 'Feedback')}
                 </button>
-                <button className={s.option} type="button" onClick={() => setStep('confirm')}>
+                <button
+                  className={s.option}
+                  type="button"
+                  onClick={() => {
+                    operation.current = crypto.randomUUID()
+                    setStep('confirm')
+                  }}
+                >
                   {label}
                 </button>
               </>

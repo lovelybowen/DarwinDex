@@ -261,6 +261,8 @@ for (const [reader, entry] of [
       commit()
       return route.fulfill({ json: result })
     })
+    const actions = page.getByRole('button', { name: 'Card actions' })
+    await expect(actions).toHaveCount(0)
     const opener = page.getByRole('button', { name: entry })
     await opener.click()
     const modal = page.getByRole('dialog')
@@ -301,6 +303,9 @@ for (const [reader, entry] of [
     }
     await expect(share).toBeEnabled()
     await expect(page.getByText('Collected 2 times')).toBeVisible()
+    await actions.click()
+    await modal.getByRole('button', { name: 'Delete card' }).click()
+    await modal.getByRole('button', { name: 'KEEP CARD' }).click()
     await expect(page.getByRole('button', { name: /SAVE TO DEX|DISCARD/ })).toHaveCount(0)
     expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(offset)
     await expect(modal).toHaveCount(0)

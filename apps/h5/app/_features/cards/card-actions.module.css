@@ -2,7 +2,8 @@ header button.more {
   display: grid;
   place-items: center;
   min-width: var(--tap-min);
-  margin-inline: calc((var(--indicator) - var(--tap-min)) / 2);
+  position: absolute;
+  right: calc(32px + env(safe-area-inset-right));
 }
 dialog.menu,
 dialog.confirm {

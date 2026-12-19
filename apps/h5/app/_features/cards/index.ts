@@ -1,3 +1,4 @@
+export { CardActions } from './card-actions'
 export { CardContent, CardIcon, type PendingSlot } from './card-details'
 export { Guide, ClueGuide, type GuideData } from './guide'
 export { rarity, rarityOptions } from './rarity'

@@ -92,7 +92,7 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean)
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
     if (channel)
       channel.onmessage = (event) => {
-        if (event.data === 'deleted') setPage(undefined)
+        if (event.data?.deleted) setPage(undefined)
         reload()
       }
     window.addEventListener('online', reload)

@@ -28,7 +28,8 @@ export function Handheld({
       <header className={s.header}>
         <span className={s.lamp} role="img" aria-label={status} data-blocked={blocked} />
         <b>{title}</b>
-        {headerAction ?? <span className={s.lamp} aria-hidden data-blocked={blocked} />}
+        {headerAction}
+        <span className={s.lamp} aria-hidden data-blocked={blocked} />
       </header>
       <div ref={contentRef} className={s.content}>
         {children}

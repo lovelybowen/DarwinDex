@@ -189,8 +189,14 @@ test('save and discard cannot reuse a request ID for a different card in either 
 test('deleting a collected card removes only that holding and preserves its avatar and historical awards', async () => {
   const first = await readyCard()
   const { p, id, observation, path } = first
-  const remove = (copies: number, actor = p, card = id) =>
-    actor.request('cards/' + card + '?confirm=delete&copies=' + copies, undefined, actor.id, 'DELETE')
+  const requestId = randomUUID()
+  const remove = (copies: number, actor = p, card = id, operation = randomUUID()) =>
+    actor.request(
+      'cards/' + card + '?confirm=delete&copies=' + copies + '&requestId=' + operation,
+      undefined,
+      actor.id,
+      'DELETE',
+    )
   assert.equal((await remove(1)).status, 404)
   localSql("insert into public.discovery_locations values(:'observation',45,-120)", { observation })
   await first.save()
@@ -214,15 +220,26 @@ test('deleting a collected card removes only that holding and preserves its avat
     observation,
   })
   const key = 'illustrations/players/' + observation
+  assert.equal((await remove(2, p, id, first.key.requestId)).status, 409)
+  let deletedAt: string
   const held = await beforeReply(
     new URL(process.env.R2_BUCKET_URL + '/' + photo).pathname,
     async () => p.request(original),
     async () => {
-      const responses = await Promise.all([remove(2), remove(2, player(p.id))])
-      for (const response of responses) assert.deepEqual(await response.json(), { remaining: other.id })
+      const responses = await Promise.all([
+        remove(2, p, id, requestId),
+        remove(2, player(p.id), id, requestId),
+      ])
+      const result = await responses[0].json()
+      assert.equal(result.remaining, other.id)
+      assert.ok(result.deletedAt)
+      deletedAt = result.deletedAt
+      assert.deepEqual(await responses[1].json(), result)
     },
   )
   assert.equal(held.status, 404)
+  assert.equal((await remove(2, p, other.id, requestId)).status, 409)
+  assert.equal((await remove(1, p, id, requestId)).status, 409)
   for (const url of [detail, art, original, original + '?verify=1'])
     assert.equal((await p.request(url)).status, 404)
   assert.equal((await first.decision()).status, 404)
@@ -240,7 +257,7 @@ test('deleting a collected card removes only that holding and preserves its avat
   assert.partialDeepStrictEqual(await growth(p), { cards: 1, species: 1, totalXp: 60, unread: true })
   assert.equal((await p.request(other.path + '/original')).status, 200)
   assert.equal((await remove(2, p, other.id)).status, 409)
-  assert.deepEqual(await (await remove(1, p, other.id)).json(), { remaining: null })
+  assert.partialDeepStrictEqual(await (await remove(1, p, other.id)).json(), { remaining: null })
   assert.partialDeepStrictEqual(await growth(p), {
     cards: 0,
     species: 0,
@@ -257,7 +274,10 @@ test('deleting a collected card removes only that holding and preserves its avat
   assert.partialDeepStrictEqual(await (await again.save()).json(), {
     receipt: { copies: 1, dailyXp: 0, firstXp: 0, totalXp: 60 },
   })
-  assert.deepEqual(await (await remove(1)).json(), { remaining: again.id })
+  assert.deepEqual(await (await remove(2, p, id, requestId)).json(), {
+    remaining: again.id,
+    deletedAt: deletedAt!,
+  })
   assert.equal(
     localSql(
       `select f.card_id,f.method,count(*) from public.first_discoveries f
@@ -286,8 +306,13 @@ test('deleting an automatic cover revokes access before the cleanup retry and re
   const prior = process.env.R2_SECRET_ACCESS_KEY
   try {
     process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
-    const removed = await p.request(path + '?confirm=delete&copies=2', undefined, p.id, 'DELETE')
-    assert.deepEqual(await removed.json(), { remaining: first.id })
+    const removed = await p.request(
+      path + '?confirm=delete&copies=2&requestId=' + randomUUID(),
+      undefined,
+      p.id,
+      'DELETE',
+    )
+    assert.partialDeepStrictEqual(await removed.json(), { remaining: first.id })
   } finally {
     process.env.R2_SECRET_ACCESS_KEY = prior
   }
