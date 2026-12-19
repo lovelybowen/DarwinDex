@@ -1,16 +1,25 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import s from './handheld.module.css'
 
 type Controls = {
   english: boolean
   title: string
   blocked?: boolean
+  contentRef?: Ref<HTMLDivElement>
   children: ReactNode
   primary: ReactNode
   secondary?: ReactNode
 }
 
-export function Handheld({ english, title, blocked = false, children, primary, secondary }: Controls) {
+export function Handheld({
+  english,
+  title,
+  blocked = false,
+  contentRef,
+  children,
+  primary,
+  secondary,
+}: Controls) {
   const status = blocked ? (english ? 'Interrupted' : '操作中断') : english ? 'Available' : '可操作'
   return (
     <main className={s.shell} lang={english ? 'en' : 'zh-CN'}>
@@ -19,7 +28,9 @@ export function Handheld({ english, title, blocked = false, children, primary, s
         <b>{title}</b>
         <span className={s.lamp} aria-hidden data-blocked={blocked} />
       </header>
-      <div className={s.content}>{children}</div>
+      <div ref={contentRef} className={s.content}>
+        {children}
+      </div>
       <footer className={s.footer} data-secondary={!!secondary}>
         {secondary}
         {primary}
