@@ -19,19 +19,25 @@ export type PendingView = {
   fetchedAt: number
 }
 
-function useCountdown(view: PendingView) {
+function remaining(view: PendingView) {
   const { expiresAt, serverTime } = view.card
-  const seconds = () =>
-    Math.max(
-      0,
-      Math.ceil(
-        (Date.parse(expiresAt) - Date.parse(serverTime) - (performance.now() - view.fetchedAt)) / 1000,
-      ),
-    )
-  const [left, setLeft] = useState(seconds)
+  return Math.max(
+    0,
+    Date.parse(expiresAt) - Date.parse(serverTime) - (performance.now() - view.fetchedAt),
+  )
+}
+
+function useCountdown(view: PendingView) {
+  const [left, setLeft] = useState(() => Math.ceil(remaining(view) / 1000))
   useEffect(() => {
-    const timer = setInterval(() => setLeft(seconds()), 500)
-    return () => clearInterval(timer)
+    let timer: number
+    function tick() {
+      const ms = remaining(view)
+      setLeft(Math.ceil(ms / 1000))
+      if (ms > 0) timer = window.setTimeout(tick, Math.ceil(ms % 1000) || 1000)
+    }
+    tick()
+    return () => clearTimeout(timer)
   }, [view])
   return left
 }
@@ -77,7 +83,7 @@ export function PendingCard({
     }
   }, [left === 0, submitting, copies, resolve, failed])
   async function submit(action: CardAction) {
-    if (blocked) return
+    if (blocked || !remaining(view)) return
     setSubmitting(true)
     setFailed(undefined)
     try {

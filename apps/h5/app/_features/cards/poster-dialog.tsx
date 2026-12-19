@@ -93,7 +93,7 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
         <Handheld
           title={title}
           english={english}
-          secondary={action.countdown}
+          secondary={<div className={s.timer}>{action.countdown}</div>}
           primary={
             <button data-key="neutral" onClick={action.close}>
               <Icon name="back" />
@@ -115,9 +115,9 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
                     onClick={() => setZoom(!zoom)}
                   />
                 </div>
-                {action.countdown && (
-                  <span>{tr('入鉴后即可分享这张卡片。', 'Save to your Dex to share this card.')}</span>
-                )}
+                <span aria-hidden={!action.countdown}>
+                  {tr('入鉴后即可分享这张卡片。', 'Save to your Dex to share this card.')}
+                </span>
               </>
             )}
           </div>

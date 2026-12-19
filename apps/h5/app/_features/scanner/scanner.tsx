@@ -259,7 +259,7 @@ export function Scanner({
               {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
             </p>
           )}
-          {success ??
+          {(live ? success : null) ??
             (details ? (
               tr(
                 '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。定位可选，仅为你保存发现地点，不用于识别。',

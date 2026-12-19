@@ -72,10 +72,23 @@ dialog button.cancel {
   display: block;
   width: 100%;
 }
-.preview footer > div {
+.layout span[aria-hidden='true'] {
+  visibility: hidden;
+}
+.timer {
+  display: grid;
+  place-items: center;
+}
+.timer:lang(zh) {
+  min-height: calc(2lh + var(--micro) + 4px);
+}
+.preview .timer > div {
   margin-top: 0;
 }
 @media (max-height: 500px) and (min-width: 540px) {
+  .timer:lang(zh) {
+    min-height: 0;
+  }
   .preview main {
     display: flex;
     flex-direction: column;

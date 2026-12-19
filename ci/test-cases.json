@@ -183,7 +183,10 @@
       "card details keep pending controls separate and replay only the stored individual guide",
       "card details can only reopen the same original after an automatic save releases the slot",
       "card details release the visible original when a foreground permission check fails",
-      "pending poster zooms without sharing and stays open through automatic collection"
+      "pending poster zooms without sharing and stays open through automatic collection",
+      "automatic collection preserves the open illustration",
+      "automatic collection preserves the open original",
+      "automatic collection preserves the open guide"
     ],
     "e2e/h5/camera/discard.spec.ts": [
       "discard hides a frozen photo in a restoring tab before the progress reply arrives",

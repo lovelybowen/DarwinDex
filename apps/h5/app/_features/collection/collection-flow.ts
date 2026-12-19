@@ -41,7 +41,7 @@ export function collectionFlow(session: CollectionSession, events: Events) {
       return
     }
     if (!events.active()) return
-    if (!receipt) {
+    if (status !== 'collected' || !receipt) {
       if (source === 'save' || source === 'discard') throw new Error('Missing collection receipt')
       return
     }
