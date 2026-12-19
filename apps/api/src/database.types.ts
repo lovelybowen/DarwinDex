@@ -439,6 +439,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_reviews: {
+        Row: {
+          approved: boolean;
+          decision: NonNullable<Json>;
+          reviewed_at: string;
+          reviewer: string;
+          revision: number;
+          species_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved: boolean;
+          decision: NonNullable<Json>;
+          reviewed_at?: string;
+          reviewer: string;
+          revision: number;
+          species_id: string;
+        };
+        Update: {
+          approved?: boolean;
+          decision?: NonNullable<Json>;
+          reviewed_at?: string;
+          reviewer?: string;
+          revision?: number;
+          species_id?: string;
+        };
+        Relationships: [];
+      };
       catalog_revisions: {
         Row: {
           content: NonNullable<Json>;
@@ -1719,6 +1747,10 @@ export type Database = {
         Returns: Json;
       };
       catalog_key: { Args: { value: string }; Returns: string };
+      catalog_review: {
+        Args: { session_hash: string; submission?: Json; target: string };
+        Returns: Json;
+      };
       claim_budget_alerts: {
         Args: Record<PropertyKey, never>;
         Returns: {

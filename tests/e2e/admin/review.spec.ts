@@ -1,0 +1,197 @@
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import sharp from 'sharp'
+import { adminCode } from '../../helpers/mail'
+
+test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
+
+test('species review requires independent samples and six bilingual previews without publishing', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  const id = randomUUID()
+  const url = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/drafts/' + id
+  const headers = { Origin: 'http://127.0.0.1:3048' }
+  const read = async () => (await page.request.get(url + '/review', { headers })).json()
+  const post = async (path: string, data: object, status = 200) => {
+    const response = await page.request.post(url + path, { headers, data })
+    expect(response.status()).toBe(status)
+    return response.json()
+  }
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const source = {
+    provider: 'gbif',
+    externalId: '900088',
+    url: 'https://www.gbif.org/species/900088',
+    version: 'v1',
+    date: '2026-12-19',
+    license: 'CC0',
+    attribution: 'Fixture',
+    processing: 'Verified',
+  }
+  const name = { en: 'Domestic Cat', zh: '家猫' }
+  const content = {
+    categoryId: 'mammals',
+    name,
+    rarity: 'common',
+    stats: [58, 62, 44, 86, 65, 70],
+    introduction: { en: 'Domestic cats are agile hunters.', zh: '家猫动作快。' },
+    trait: { en: 'Orange stripes', zh: '橙色条纹' },
+    facts: Array.from({ length: 5 }, (_, i) => ({ en: 'Fact ' + i, zh: '知识' + i })),
+    clues: Array.from({ length: 3 }, (_, i) => ({ en: 'Clue ' + i, zh: '线索' + i })),
+  }
+  const checks = {
+    identity: true,
+    translations: true,
+    scores: true,
+    artwork: true,
+    similar: true,
+    rights: true,
+    glyphs: true,
+    previews: true,
+  }
+  const samples = {
+    appearance: 'a'.repeat(64),
+    pose: 'b'.repeat(64),
+    lighting: 'c'.repeat(64),
+    similar: 'd'.repeat(64),
+  }
+  const approval = {
+    version: 1,
+    assets: 0,
+    revision: 0,
+    outcome: 'approve',
+    checks,
+    samples,
+    reference: 'Controlled test',
+  }
+  const png = (background: string) =>
+    sharp({ create: { width: 64, height: 64, channels: 3, background } })
+      .png()
+      .toBuffer()
+  const save = async (version: number, fields: object) => {
+    const response = await page.request.patch(url, { headers, data: { version, content: fields } })
+    expect(response.status()).toBe(200)
+  }
+  localSql(
+    `insert into public.admin_grants(email) values (:'email');
+ insert into public.catalog_drafts(species_id,scientific_name,synonyms,source)
+ values(:'id','Fixture review',array['Fixture alias'],:'source'::jsonb)`,
+    { email, id, source: JSON.stringify(source) },
+  )
+  try {
+    expect((await page.request.get(url + '/review', { headers })).status()).toBe(401)
+    await page.goto('/')
+    await page.getByLabel('Administrator email').fill(email)
+    await button('Send code').click()
+    await expect(page.getByLabel('Email code')).toBeVisible()
+    await page.getByLabel('Email code').fill(await adminCode(email))
+    await page.getByLabel('Email code').press('Enter')
+    await button('Species').click()
+    await save(0, { ...content, name: { zh: '家猫', en: ' ' }, trait: { zh: '�', en: 'Fixture' } })
+    expect((await post('/review', approval)).blockers).toEqual(
+      expect.arrayContaining(['glyphs', 'language', 'rights', 'artwork']),
+    )
+    expect((await read()).revision).toBe(0)
+    await save(1, content)
+    await post('/assets', {
+      version: 0,
+      action: 'upload',
+      illustration: (await png('orange')).toString('base64'),
+      silhouette: (await png('black')).toString('base64'),
+    })
+    await post('/assets', {
+      version: 1,
+      action: 'select',
+      rights: 'Original fixture',
+      original: true,
+      matches: true,
+      recognizable: true,
+    })
+    await post('/review', approval, 409)
+    const candidate = { ...approval, version: 2, assets: 2 }
+    await post('/review', { ...candidate, checks: { ...checks, glyphs: false } }, 400)
+    await post('/review', { ...candidate, samples: { ...samples, similar: samples.pose } }, 400)
+    localSql(
+      `insert into public.catalog_drafts(species_id,scientific_name,synonyms,source)
+ values(:'id'||'-peer','Fixture other',array['Fixture alias'],:'source'::jsonb)`,
+      {
+        id,
+        source: JSON.stringify({
+          ...source,
+          externalId: '900089',
+          url: 'https://www.gbif.org/species/900089',
+        }),
+      },
+    )
+    expect((await post('/review', candidate)).blockers).toContain('mapping')
+    localSql("delete from public.catalog_drafts where species_id=:'id'||'-peer'", { id })
+    expect(
+      (
+        await post('/review', {
+          ...candidate,
+          outcome: 'misissued',
+          checks: { ...checks, similar: false },
+        })
+      ).revision,
+    ).toBe(1)
+    await post('/review', candidate, 409)
+    expect((await post('/review', { ...candidate, revision: 1 })).blockers).toContain('correction')
+    await save(2, { ...content, trait: { en: 'Orange and white', zh: '橙白色' } })
+    expect((await post('/review', { ...candidate, version: 3, revision: 1 })).blockers).toContain(
+      'reused',
+    )
+    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await button('Preview').click()
+    await expect(button('Review release')).toBeDisabled()
+    await expect(page.getByText('No range map · Optional')).toBeVisible()
+    await expect(page.getByText('OVR 64')).toBeVisible()
+    await expect(page.getByText('1/6', { exact: true })).toBeVisible()
+    await button('Dex tile').click()
+    await expect(page.locator('article').nth(1)).toContainText('???')
+    await expect(page.locator('article').nth(1)).not.toContainText(name.en)
+    await expect(page.locator('article').first()).toContainText(name.en)
+    await button('Share PNG').click()
+    await expect(page.locator('canvas')).toHaveAttribute('height', '1600')
+    await button('Review translation').click()
+    await page.getByRole('dialog').getByText('Simplified Chinese').click()
+    await expect(page.locator('canvas')).toHaveAttribute('width', '1200')
+    await button('Dex tile').click()
+    await expect(page.locator('article').first()).toContainText(name.zh)
+    await button('Back to card').click()
+    await expect(page.getByText('6/6', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: name.zh })).toBeVisible()
+    for (const [i, color] of ['orange', 'black', 'blue', 'red'].entries()) {
+      await page
+        .locator('input[type=file]')
+        .nth(i)
+        .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: await png(color) })
+    }
+    await expect(button('Inspect')).toHaveCount(4)
+    for (const check of await page.getByRole('checkbox').all()) await check.check()
+    await page.getByLabel(/Test report ID/).fill('Local run 88, Fixture other, no wrong cards')
+    await button('Review release').click()
+    await expect(page.getByRole('dialog')).toContainText('No changes are live yet')
+    expect(await read()).toMatchObject({
+      current: true,
+      revision: 2,
+      retest: false,
+      decision: { outcome: 'approve', version: 3, assets: 2 },
+    })
+    expect(
+      localSql("select count(*) from public.published_scan_species where species_id=:'id'", { id }),
+    ).toBe('0')
+    await post('/assets', { version: 2, action: 'hide' })
+    expect((await read()).current).toBe(false)
+  } finally {
+    localSql(
+      `delete from public.catalog_reviews where species_id=:'id';
+ delete from public.catalog_asset_revisions where species_id=:'id';
+ delete from public.catalog_revisions where species_id=:'id';
+ delete from public.catalog_drafts where species_id in (:'id',:'id'||'-peer');
+ delete from public.admin_grants where email=:'email'`,
+      { id, email },
+    )
+  }
+})

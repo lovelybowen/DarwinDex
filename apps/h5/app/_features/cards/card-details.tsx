@@ -1,5 +1,6 @@
 import { Icon } from '../../_ui/icon'
-import { axes, overall } from './stats'
+import { CardFace, CardIcon } from '@darwindex/ui/card'
+export { CardIcon }
 import { PosterDialog, type PosterAction } from './poster-dialog'
 import { SpeciesMap } from './species-map'
 import { useEffect, useRef, useState } from 'react'
@@ -9,79 +10,11 @@ import { playerApi as api } from '../auth'
 import { Guide, type GuideData } from './guide'
 import { Handheld } from '../../_ui/handheld'
 import { ControlPanel, StatusDisplay } from '../../_ui/navigation'
-import { rarity } from './rarity'
 import s from './card-details.module.css'
 
 type Card = components['schemas']['PendingCard']
 export type PendingSlot = { id: string; instanceId: string }
 type PhotoAccess = { playerId: string; signIn: () => void; pending?: PendingSlot }
-
-function Radar({ stats }: { stats: number[] }) {
-  const ovr = overall(stats)
-  function point(i: number, r: number) {
-    const angle = (i * Math.PI) / 3
-    return [70 + Math.sin(angle) * r, 65 - Math.cos(angle) * r] as const
-  }
-  function polygon(radius: number, values?: number[]) {
-    return axes.map((_, i) => point(i, (radius * (values?.[i] ?? 100)) / 100).join(',')).join(' ')
-  }
-  return (
-    <div className={s.radar}>
-      <b>OVR {ovr}</b>
-      <svg
-        viewBox="0 0 140 130"
-        role="img"
-        aria-label={axes.map((axis, i) => axis + ' ' + stats[i]).join(', ')}
-      >
-        <g stroke="var(--field-border)" fill="none">
-          {[14, 28, 42].map((r) => (
-            <polygon key={r} points={polygon(r)} />
-          ))}
-          {axes.map((axis, i) => (
-            <line key={axis} x1="70" y1="65" x2={point(i, 42)[0]} y2={point(i, 42)[1]} />
-          ))}
-        </g>
-        <polygon
-          points={polygon(42, stats)}
-          fill="var(--function-top)"
-          fillOpacity=".45"
-          stroke="var(--info)"
-          strokeWidth="1.5"
-        />
-        {axes.map((axis, i) => {
-          const [x, y] = point(i, 57)
-          return (
-            <text key={axis} x={x} y={y + 4} textAnchor="middle">
-              {axis} {stats[i]}
-            </text>
-          )
-        })}
-      </svg>
-    </div>
-  )
-}
-
-export function CardIcon({ kind }: { kind: 'art' | 'camera' | 'save' | 'card' | 'discard' | 'bulb' }) {
-  const paths = {
-    art: 'M8 1h4v5h3v2h4v4h-4v2h-3v5H8v-5H5v-2H1V8h4V6h3z',
-    camera: 'M2 5h5V3h6v2h5v12H2zM6 8v6h8V8z',
-    save: 'M2 2h13v2h2v2h2v12H2zM6 3v5h8V3zM6 12v5h9v-5z',
-    card: 'M3 1h14v18H3zM5 3v9h10V3zM5 14v2h10v-2z',
-    discard: 'M2 2h4v3h3v3h2V5h3V2h4v4h-3v3h-2v2h2v3h3v4h-4v-3h-3v-3H9v3H6v3H2v-4h3v-3h2V9H5V6H2z',
-    bulb: 'M7 2h6v2h2v2h2v5h-2v2h-2v2H7v-2H5v-2H3V6h2V4h2zM7 17h6v2H7zM0 6h2v2H0zM18 6h2v2h-2zM9 0h2v1H9z',
-  }
-  return (
-    <svg
-      className={s.icon}
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      shapeRendering="crispEdges"
-    >
-      <path fillRule="evenodd" d={paths[kind]} />
-    </svg>
-  )
-}
 
 export function CardContent({
   card,
@@ -106,7 +39,6 @@ export function CardContent({
   const { data: credit } = useProfile({ playerId, signIn }, { initial: false })
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const tier = rarity(card.rarity, english)
   const name = identification.commonName[lang]
   const traits = identification.traits.map((label) => label[lang]).join(tr('、', ', '))
   const date = new Date(card.foundOn).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
@@ -123,6 +55,18 @@ export function CardContent({
         copies === 1 ? 'Collected once' : 'Collected ' + copies + ' times',
       )
     : ''
+  const face = {
+    english,
+    by,
+    name,
+    scientificName: identification.scientificName,
+    tier: card.rarity,
+    stats: card.stats,
+    traits,
+    fact: card.fact[lang],
+    nickname,
+    date,
+  }
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<'art' | 'photo' | 'guide' | null>(null)
   useEffect(() => {
@@ -134,77 +78,34 @@ export function CardContent({
   const source = tr('原照', 'ORIGINAL')
   return (
     <>
-      <div className={s.page} data-collected-in-place={pending && !!copies}>
-        <button className={s.art} onClick={() => setPanel('art')} aria-label={picture}>
-          <img src={art} alt={name} onLoad={onIllustrated} />
-        </button>
-        <button className={s.original} onClick={() => setPanel('photo')}>
-          <CardIcon kind="camera" />
-          {tr('查看原照', 'View original photo')}
-        </button>
-        <article className={s.details}>
-          <div className={s.names}>
-            <div>
-              <h1>{name}</h1>
-              <i>{identification.scientificName}</i>
-            </div>
-            <b className={s.badge} style={{ backgroundColor: tier.backgroundColor }}>
-              {tier.label}
-            </b>
-          </div>
-          <div className={s.columns}>
-            <div>
-              <div className={s.traits}>
-                <CardIcon kind="art" />
-                {traits}
-              </div>
-              {card.introduction[lang]}
-            </div>
-            <Radar stats={card.stats} />
-          </div>
-          <button className={s.fact} onClick={() => setPanel('guide')}>
-            <CardIcon kind="bulb" />
-            <span>
-              {card.fact[lang]}　<u>{tr('请林博士讲解', 'Ask Dr. Lin')}</u>
-            </span>
-          </button>
-          {(card.range || card.discovery) && (
-            <SpeciesMap
-              key={card.id}
-              english={english}
-              art={art}
-              name={name}
-              scientificName={identification.scientificName}
-              range={card.range}
-              discovery={card.discovery}
-              date={date}
-              credit={[by + ' ' + nickname, date, count].filter(Boolean).join(' · ')}
-            />
-          )}
-          <div className={s.credit}>
-            {by} <span>{nickname}</span>
-            <br />
-            {date}
-            {count && <span className={s.count}>{count}</span>}
-          </div>
-        </article>
-      </div>
+      <CardFace
+        data={{ ...face, art }}
+        introduction={card.introduction[lang]}
+        guide={tr('　请林博士讲解', '　Ask Dr. Lin')}
+        count={count}
+        collectedInPlace={pending && !!copies}
+        onOpen={setPanel}
+        onIllustrated={onIllustrated}
+      >
+        {(card.range || card.discovery) && (
+          <SpeciesMap
+            key={card.id}
+            english={english}
+            art={art}
+            name={name}
+            scientificName={identification.scientificName}
+            range={card.range}
+            discovery={card.discovery}
+            date={date}
+            credit={[by + ' ' + nickname, date, count].filter(Boolean).join(' · ')}
+          />
+        )}
+      </CardFace>
       {poster && art && (
         <PosterDialog
           key={poster.mode === 'preview' ? nickname : card.id}
           action={poster}
-          data={{
-            english,
-            art,
-            name,
-            scientificName: identification.scientificName,
-            tier: card.rarity,
-            stats: card.stats,
-            traits,
-            fact: card.fact[lang],
-            nickname,
-            date,
-          }}
+          data={{ ...face, art }}
         />
       )}
       <dialog

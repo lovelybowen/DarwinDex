@@ -1,6 +1,4 @@
-import type { components } from '@darwindex/contracts/player'
-
-type Tier = components['schemas']['DexCard']['rarity']
+export type Tier = keyof typeof tiers
 
 const tiers = {
   common: ['普通', 'Common', 'muted'],
@@ -8,7 +6,7 @@ const tiers = {
   rare: ['稀有', 'Rare', 'info'],
   epic: ['史诗', 'Epic', 'violet'],
   legendary: ['传说', 'Legendary', 'gold'],
-} satisfies Record<Tier, [string, string, string]>
+} satisfies Record<string, [string, string, string]>
 
 export function rarity(tier: Tier, english: boolean) {
   const [zh, en, color] = tiers[tier]

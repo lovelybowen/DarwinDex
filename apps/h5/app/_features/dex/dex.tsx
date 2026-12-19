@@ -1,3 +1,5 @@
+import { Tile, Silhouette } from '@darwindex/ui/tile'
+import tileStyles from '@darwindex/ui/tile.module.css'
 import { useEffect, useRef, useState } from 'react'
 import { useDex, type Entry } from './use-dex'
 import { Handheld } from '../../_ui/handheld'
@@ -11,35 +13,10 @@ import { Dialog } from '../../_ui/dialog'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
 
-// Category silhouettes are public hints. Unlit entries carry no identity or cover.
-const shapes = {
-  fish: 'M4 46Q26 12 67 36L92 21 87 46 93 70 67 56Q29 81 4 46ZM24 42h5v5h-5Z',
-  bird: 'M5 70L32 51 18 15Q37 22 54 43Q66 22 79 34L96 40 80 44Q77 66 54 70L21 82 32 66Z',
-  butterfly:
-    'M46 42Q26 8 6 15Q0 47 30 53Q8 62 28 82Q40 89 47 62L50 84 53 62Q60 88 77 81Q93 63 71 53Q99 49 94 15Q71 8 54 42L54 32 64 19 61 17 50 29 39 17 36 19 46 32Z',
-  quadruped:
-    'M22 57Q13 34 6 49L10 55Q20 51 16 66L9 83H23L34 64 57 66 59 83H71L74 55 94 48 90 39 80 37 67 12 53 45Z',
-  turtle:
-    'M5 62L13 59Q11 27 42 23Q71 17 80 57Q90 34 97 51L92 63H81L74 77 64 75 61 66H35L31 79H20L21 65Z',
-  animal:
-    'M9 61Q3 47 18 51L32 49Q2 3 28 4L43 34Q43 0 61 3Q72 5 57 41Q80 33 83 51Q87 66 69 67L85 81H33Q21 82 18 67Z',
-  spider:
-    'M34 43Q32 32 46 29L42 16 49 25 59 14 56 29Q71 34 66 43L90 14 95 21 72 47 96 66 93 72 68 57 82 87 77 90 58 67Q48 87 35 66L20 89 15 86 31 55 5 72 2 66 27 46 4 21 9 14Z',
-  frog: 'M8 68Q3 46 31 40L49 21Q57 18 69 29L86 27 92 35 80 42 74 66 85 81H65L61 72H40L38 81H8L20 71Z',
-}
-
-function Silhouette({ entry }: { entry: Entry }) {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden>
-      <path fillRule="evenodd" fill="currentColor" d={shapes[entry.silhouette]} />
-    </svg>
-  )
-}
-
 function Badge({ entry, english }: { entry: Entry; english: boolean }) {
   const tier = rarity(entry.rarity, english)
   return (
-    <span className={s.badge} style={{ backgroundColor: tier.backgroundColor }}>
+    <span className={tileStyles.badge} style={{ backgroundColor: tier.backgroundColor }}>
       {tier.label}
     </span>
   )
@@ -85,13 +62,13 @@ function Clue({ entry, english, close }: { entry: Entry; english: boolean; close
   const [zh, en] = hints[entry.silhouette]
   return (
     <Dialog
-      className={s.dialog + ' ' + s.clue}
+      className={s.dialog + ' ' + s.clue + ' ' + tileStyles.clue}
       onDismiss={close}
       scroll="top"
       aria-label={english ? 'Discovery clue' : '发现线索'}
     >
-      <div className={s.image}>
-        <Silhouette entry={entry} />
+      <div className={tileStyles.image}>
+        <Silhouette shape={entry.silhouette} />
       </div>
       <h2>???</h2>
       <Badge entry={entry} english={english} />
@@ -256,7 +233,7 @@ export function Dex({
                 )}
               </>
             )}
-            <div className={paused ? s.paused : s.grid}>
+            <div className={paused ? s.paused + ' ' + tileStyles.paused : tileStyles.grid}>
               {page.entries.map((entry) => {
                 const cover = entry.coverId ? (
                   <PrivateImage
@@ -266,19 +243,21 @@ export function Dex({
                     id={entry.coverId}
                   />
                 ) : (
-                  <Silhouette entry={entry} />
+                  <Silhouette shape={entry.silhouette} />
                 )
                 const open = () => (entry.coverId ? setSlot(entry.key) : setClue(entry))
                 return (
                   <article key={entry.key} id={'entry-' + entry.key}>
                     {paused && entry.coverId ? (
                       <>
-                        <div className={s.image}>
+                        <div className={tileStyles.image}>
                           {cover}
                           {entry.unread && <b>NEW</b>}
                         </div>
                         <div>
-                          <div className={s.name}>{entry.commonName?.[english ? 'en' : 'zh']}</div>
+                          <div className={tileStyles.name}>
+                            {entry.commonName?.[english ? 'en' : 'zh']}
+                          </div>
                           <span>
                             {tr(
                               entry.copies + '\u00a0张卡 · 已暂停收集',
@@ -296,19 +275,18 @@ export function Dex({
                     ) : (
                       <button
                         type="button"
-                        className={s.tile}
+                        className={tileStyles.tile}
                         onClick={open}
                         aria-haspopup={entry.coverId ? undefined : 'dialog'}
                       >
-                        <span className={s.image}>
-                          {cover}
-                          {entry.unread && <b>NEW</b>}
-                          {entry.copies > 0 && <span>×{entry.copies}</span>}
-                        </span>
-                        <span className={s.name}>
-                          {entry.commonName?.[english ? 'en' : 'zh'] ?? '???'}
-                        </span>
-                        <Badge entry={entry} english={english} />
+                        <Tile
+                          name={entry.commonName?.[english ? 'en' : 'zh']}
+                          cover={cover}
+                          english={english}
+                          tier={entry.rarity}
+                          copies={entry.copies ? '×' + entry.copies : undefined}
+                          unread={entry.unread}
+                        />
                       </button>
                     )}
                   </article>

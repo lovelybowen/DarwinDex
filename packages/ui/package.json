@@ -2,6 +2,14 @@
   "name": "@darwindex/ui",
   "private": true,
   "exports": {
-    "./action.module.css": "./action.module.css"
+    "./action.module.css": "./action.module.css",
+    "./handheld.module.css": "./handheld.module.css",
+    "./card": "./card.tsx",
+    "./tile": "./tile.tsx",
+    "./tile.module.css": "./tile.module.css",
+    "./range": "./range.tsx",
+    "./poster": "./poster.ts",
+    "./rarity": "./rarity.ts",
+    "./stats": "./stats.ts"
   }
 }

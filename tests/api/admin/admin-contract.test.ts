@@ -16,6 +16,7 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/drafts/{id}',
     '/v1/admin/drafts/{id}/assets',
     '/v1/admin/drafts/{id}/draw',
+    '/v1/admin/drafts/{id}/review',
     '/v1/admin/session',
   ])
   const stats = admin.components.schemas.DraftContent.properties.stats
