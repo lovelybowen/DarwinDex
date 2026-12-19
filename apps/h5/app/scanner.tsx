@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
-import type { Receipt } from './collection-client'
 import { ScanResult } from './scan-result'
 import { Handheld } from './_ui/handheld'
 import { PlayerNavigation, StatusDisplay } from './_ui/navigation'
@@ -26,7 +25,7 @@ export function Scanner({
   capture,
   failed,
 }: Props & {
-  saved?: Receipt
+  saved?: string
   stateInfo: ScannerState
   outcome?: ScanOutcome
   dismiss: () => void
@@ -88,8 +87,7 @@ export function Scanner({
   }
   const success = saved && (
     <span className={s.saved} role="status">
-      {tr('已保存到图鉴', 'Saved to Dex')} · {saved.commonName[english ? 'en' : 'zh']} ×{saved.copies}
-      {saved.dailyXp > 0 && ' +' + saved.dailyXp + '\u00a0XP'}
+      {saved}
     </span>
   )
   const navigation = (

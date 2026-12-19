@@ -1,4 +1,3 @@
-import { collectionClient } from './collection-client'
 import { estimate, forgetWait, rememberWait } from './scan-wait'
 import { playerApi as api } from './_features/auth'
 import type { components } from '@darwindex/contracts/player'
@@ -227,8 +226,7 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
     return data
   }
   return {
-    instanceId,
-    collection: collectionClient(header, instanceId, scope, signal),
+    session: { header, instanceId, scope, signal, lifetime },
     current,
     waitKey,
     outcome,
@@ -244,22 +242,4 @@ export async function scanClient(playerId: string, instanceId: string, lifetime:
       return pending ? (JSON.parse(pending) as Submission).submissionId : undefined
     },
   }
-}
-
-// A single read/write transaction serializes once-only feedback across tabs.
-// The marker contains no guide, image, credential or other player content.
-export function firstPresentation(id: string) {
-  return new Promise<boolean>((resolve) => {
-    const open = indexedDB.open('darwindex.guides', 1)
-    open.onupgradeneeded = () => open.result.createObjectStore('shown')
-    open.onerror = () => resolve(false)
-    open.onsuccess = () => {
-      const db = open.result
-      const transaction = db.transaction('shown', 'readwrite')
-      transaction.objectStore('shown').add(true, id)
-      transaction.oncomplete = () => resolve(true)
-      transaction.onabort = () => resolve(false)
-      db.close()
-    }
-  })
 }
