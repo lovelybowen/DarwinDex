@@ -5,7 +5,7 @@ import { api } from '../auth'
 import type { Translate, Species } from './identity'
 
 export type Category = components['schemas']['Category']
-export type Fields = components['schemas']['CategoryFields']
+export type Fields = Omit<Category, 'version' | 'id' | 'species'>
 export type Revision = components['schemas']['DraftResult']
 export type Content = Revision['content']
 export const axes = ['HP', 'PWR', 'DEF', 'MOB', 'INT', 'STL']

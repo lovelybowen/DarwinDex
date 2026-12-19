@@ -567,7 +567,13 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CategoryFields"] & {
+                    "application/json": {
+                        en: string;
+                        zh: string;
+                        /** @enum {string} */
+                        icon: "paw" | "fish" | "bird" | "turtle";
+                        position: number;
+                        enabled: boolean;
                         /** Format: uuid */
                         requestId: string;
                     };
@@ -672,7 +678,13 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CategoryFields"] & {
+                    "application/json": {
+                        en: string;
+                        zh: string;
+                        /** @enum {string} */
+                        icon: "paw" | "fish" | "bird" | "turtle";
+                        position: number;
+                        enabled: boolean;
                         version: number;
                     };
                 };
@@ -1003,18 +1015,16 @@ export interface components {
             selected: string | null;
             categories: components["schemas"]["Category"][];
         };
-        Category: components["schemas"]["CategoryFields"] & {
-            version: number;
-            id: string;
-            species: string[];
-        };
-        CategoryFields: {
+        Category: {
             en: string;
             zh: string;
             /** @enum {string} */
             icon: "paw" | "fish" | "bird" | "turtle";
             position: number;
             enabled: boolean;
+            version: number;
+            id: string;
+            species: string[];
         };
         DraftResult: {
             version: number;

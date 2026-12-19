@@ -155,15 +155,13 @@ export const catalogIdentity = createRoute({
   },
 })
 
-const categoryFields = z
-  .strictObject({
-    en: z.string().trim().min(1).max(80),
-    zh: z.string().trim().min(1).max(80),
-    icon: z.enum(['paw', 'fish', 'bird', 'turtle']),
-    position: z.number().int().min(1).max(9999),
-    enabled: z.boolean(),
-  })
-  .openapi('CategoryFields')
+const categoryFields = z.strictObject({
+  en: z.string().trim().min(1).max(80),
+  zh: z.string().trim().min(1).max(80),
+  icon: z.enum(['paw', 'fish', 'bird', 'turtle']),
+  position: z.number().int().min(1).max(9999),
+  enabled: z.boolean(),
+})
 const categoryEdit = categoryFields.extend({ version: z.number().int().positive() })
 export const CategoryResult = z
   .strictObject({

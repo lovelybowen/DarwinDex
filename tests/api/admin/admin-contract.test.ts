@@ -15,6 +15,19 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/drafts/{id}',
     '/v1/admin/session',
   ])
+  const fields = ['en', 'zh', 'icon', 'position', 'enabled']
+  const create = admin.paths['/v1/admin/categories'].post.requestBody.content['application/json'].schema
+  const update =
+    admin.paths['/v1/admin/categories/{id}'].patch.requestBody.content['application/json'].schema
+  for (const [schema, additional] of [
+    [create, ['requestId']],
+    [update, ['version']],
+    [admin.components.schemas.Category, ['id', 'version', 'species']],
+  ]) {
+    assert.equal(schema.additionalProperties, false)
+    assert.deepEqual(Object.keys(schema.properties).sort(), [...fields, ...additional].sort())
+    assert.deepEqual([...schema.required].sort(), [...fields, ...additional].sort())
+  }
   assert.deepEqual(admin.components.securitySchemes, {
     admin: { type: 'apiKey', in: 'cookie', name: 'admin' },
   })

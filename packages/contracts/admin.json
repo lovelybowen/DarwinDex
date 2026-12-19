@@ -272,38 +272,6 @@
         "additionalProperties": false
       },
       "Category": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CategoryFields"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "version": {
-                "type": "integer",
-                "minimum": 0,
-                "exclusiveMinimum": true
-              },
-              "id": {
-                "type": "string"
-              },
-              "species": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "version",
-              "id",
-              "species"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
-      "CategoryFields": {
         "type": "object",
         "properties": {
           "en": {
@@ -332,6 +300,20 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -339,7 +321,10 @@
           "zh",
           "icon",
           "position",
-          "enabled"
+          "enabled",
+          "version",
+          "id",
+          "species"
         ],
         "additionalProperties": false
       },
@@ -1292,24 +1277,49 @@
           "content": {
             "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/CategoryFields"
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "requestId": {
-                        "type": "string",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "requestId"
-                    ],
-                    "additionalProperties": false
+                  "zh": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "paw",
+                      "fish",
+                      "bird",
+                      "turtle"
+                    ]
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
-                ]
+                },
+                "required": [
+                  "en",
+                  "zh",
+                  "icon",
+                  "position",
+                  "enabled",
+                  "requestId"
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1450,25 +1460,50 @@
           "content": {
             "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/CategoryFields"
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "version": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "exclusiveMinimum": true
-                      }
-                    },
-                    "required": [
-                      "version"
-                    ],
-                    "additionalProperties": false
+                  "zh": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "paw",
+                      "fish",
+                      "bird",
+                      "turtle"
+                    ]
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
                   }
-                ]
+                },
+                "required": [
+                  "en",
+                  "zh",
+                  "icon",
+                  "position",
+                  "enabled",
+                  "version"
+                ],
+                "additionalProperties": false
               }
             }
           }
