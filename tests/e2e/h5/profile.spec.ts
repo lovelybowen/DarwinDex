@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { components } from '@darwindex/contracts/player'
 import { defaultProfile, summary } from '../../fixtures/growth'
 
-async function profile(page: Page, hasCards = true) {
+async function profile(page: Page, rareCount = 1) {
   const player = {
     id: randomUUID(),
     nickname: 'Scout',
@@ -11,21 +11,24 @@ async function profile(page: Page, hasCards = true) {
     avatar: 'fox',
     timeZone: 'UTC',
   }
-  const speciesId = randomUUID(),
-    id = randomUUID(),
-    newest = randomUUID()
+  const speciesId = randomUUID()
   const commonName = { en: 'Domestic Cat', zh: '家猫' }
-  const card = { id, speciesId, commonName, rarity: 'epic' as const, collectedOn: '2026-12-11' }
+  const rare = Array.from({ length: rareCount }, () => ({
+    id: randomUUID(),
+    speciesId,
+    commonName,
+    rarity: 'epic',
+    collectedOn: '2026-12-11',
+  }))
   let info = defaultProfile
   const requests: object[] = []
   const opened: string[] = []
+  const reads: string[] = []
   await page.route('**/v1/player/session', (r) => r.fulfill({ json: { player } }))
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({ json: { allowance: 5, remaining: 4, restriction: null, active: null } }),
   )
-  await page.route('**/v1/player/growth', (r) =>
-    r.fulfill({ json: { ...summary, rare: hasCards ? 1 : 0 } }),
-  )
+  await page.route('**/v1/player/growth', (r) => r.fulfill({ json: { ...summary, rare: rareCount } }))
   await page.route('**/v1/player/profile*', (r) => {
     const url = new URL(r.request().url())
     expect(r.request().headers()['x-player-id']).toBe(player.id)
@@ -34,13 +37,17 @@ async function profile(page: Page, hasCards = true) {
       requests.push(body)
       info = { ...info, ...body }
     }
-    const cards = url.searchParams.has('section') && hasCards ? [card] : []
+    const cards = url.searchParams.has('section') ? rare : []
     return r.fulfill({ json: { ...info, total: cards.length, cards } })
   })
   await page.route('**/cards/*/illustration', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
-  await page.route('**/cards/*/read', (r) => r.fulfill({ json: { unread: false } }))
+  await page.route('**/cards/*/read', (r) => {
+    reads.push(new URL(r.request().url()).pathname.split('/').at(-2)!)
+    return r.fulfill({ json: { unread: reads.length < rareCount } })
+  })
   await page.route('**/dex/' + speciesId + '/cards*', (r) => {
     const query = new URL(r.request().url()).searchParams.get('cardId')!
+    const index = rare.findIndex((card) => card.id === query)
     opened.push(query)
     return r.fulfill({
       json: {
@@ -57,29 +64,52 @@ async function profile(page: Page, hasCards = true) {
           traits: [{ zh: '白胸毛', en: 'White bib' }],
           guide: commonName,
         },
-        position: 2,
-        copies: 2,
-        previous: newest,
-        next: newest,
+        position: index + 1,
+        copies: rare.length,
+        previous: rare[index - 1]?.id ?? null,
+        next: rare[index + 1]?.id ?? null,
       } satisfies components['schemas']['DexCard'],
     })
   })
   await page.goto('/')
   await page.getByRole('button', { name: /^(PROFILE|个人资料)$/ }).click()
   await expect(page.getByText(player.email)).toBeVisible()
-  return { id, requests, opened }
+  return { id: rare[0]?.id, requests, opened, reads, rare }
 }
 
 test('profile rare opens the selected older card and returns to its list', async ({ page }) => {
-  const { id, opened } = await profile(page)
-  await page.getByRole('button', { name: /1 Rare/ }).click()
-  await page.getByRole('button', { name: /Domestic Cat.*EPIC/ }).click()
-  await expect(page.getByText('2/2', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 884 })
+  const { rare, opened, reads } = await profile(page, 20)
+  await page.getByRole('button', { name: /20 Rare/ }).click()
+  const cards = page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ })
+  await expect(cards).toHaveCount(20)
+  const expected = rare.slice(14, 16).map((card) => card.id)
+  const target = cards.nth(14)
+  await target.evaluate((button) => button.scrollIntoView({ block: 'start' }))
+  await expect(target).toBeInViewport({ ratio: 1 })
+  const top = (index: number) =>
+    cards.nth(index).evaluate((button) => button.getBoundingClientRect().top)
+  const before = await top(14)
+  await target.click()
+  await expect(page.getByText('15/20', { exact: true })).toBeVisible()
   await expect(page.getByText('EPIC', { exact: true })).toBeVisible()
-  expect(opened).toEqual([id])
+  expect(opened).toEqual(expected.slice(0, 1))
+  await expect.poll(() => reads).toEqual(expected.slice(0, 1))
   await expect(page.getByRole('button', { name: 'DEX', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Back to rare cards' }).click()
-  await expect(page.getByRole('button', { name: /Open card/ })).toBeVisible()
+  const back = page.getByRole('button', { name: 'Back to rare cards' })
+  await back.click()
+  expect(await top(14)).toBe(before)
+  await expect(target).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(cards.nth(15)).toBeFocused()
+  const nextTop = await top(15)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('16/20', { exact: true })).toBeVisible()
+  expect(opened).toEqual(expected)
+  await expect.poll(() => reads).toEqual(expected)
+  await back.press('Enter')
+  expect(await top(15)).toBe(nextTop)
+  await expect(cards.nth(15)).toBeFocused()
   await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
   await expect(page.getByText('sam@example.test')).toBeVisible()
 })
@@ -87,7 +117,7 @@ test('profile rare opens the selected older card and returns to its list', async
 test('profile account preserves the draft on failure and offers official choices without a collection', async ({
   page,
 }) => {
-  const { requests } = await profile(page, false)
+  const { requests } = await profile(page, 0)
   await page.getByRole('button', { name: /0 Rare/ }).click()
   await expect(page.getByText('No rare cards yet')).toBeVisible()
   await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
