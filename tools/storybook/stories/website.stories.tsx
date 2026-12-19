@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import fieldPixel from '@darwindex/design/fonts/www.css?inline'
-import { Demo } from '../../../apps/www/app/demo'
+import { Demo } from '../../../apps/www/app/_features/demo'
 import home from '../../../apps/www/app/home.module.css'
 import appCss from '../../../apps/www/app/global.css?inline'
 
