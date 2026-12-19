@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { AuthNotice } from './auth-notice'
 import { authApi } from './client'
@@ -17,11 +17,19 @@ export function PlayerAuth({
   tabs,
   english,
   onExpire,
+  scope: Scope,
   children,
 }: {
   tabs: ReturnType<typeof usePlayerTabs>
   english: boolean
   onExpire: () => void
+  scope: ComponentType<{
+    children: ReactNode
+    english: boolean
+    session?: components['schemas']['PlayerSession']
+    checking: boolean
+    signIn: () => void
+  }>
   children: (access: PlayerAccess) => ReactNode
 }) {
   const { session, checking, unavailable, expire } = usePlayerSession()
@@ -57,14 +65,19 @@ export function PlayerAuth({
     }
   }
 
-  if (!session)
-    return <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
-
-  return children({
-    player: session.player,
-    signIn,
-    busy,
-    notice: <AuthNotice english={english} busy={busy} notice={error} />,
-    logout,
-  })
+  return (
+    <Scope english={english} session={session} checking={checking} signIn={signIn}>
+      {!session ? (
+        <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
+      ) : (
+        children({
+          player: session.player,
+          signIn,
+          busy,
+          notice: <AuthNotice english={english} busy={busy} notice={error} />,
+          logout,
+        })
+      )}
+    </Scope>
+  )
 }

@@ -3,6 +3,7 @@
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useState, useCallback } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
+import { FeedbackScope } from './_features/feedback'
 import { Guide } from './_features/cards'
 import { Dex } from './_features/dex'
 import { Profile } from './_features/profile'
@@ -27,7 +28,7 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
   }, [])
 
   return (
-    <PlayerAuth tabs={tabs} english={english} onExpire={resetNavigation}>
+    <PlayerAuth scope={FeedbackScope} tabs={tabs} english={english} onExpire={resetNavigation}>
       {({ player, signIn, busy, notice, logout }) => {
         if (screen === 'scanner')
           return (

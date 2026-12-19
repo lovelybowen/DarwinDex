@@ -330,7 +330,9 @@
       "nickname stays open while saving and accepts Escape after a failure",
       "open profile lists release deleted cards and invalidate a pending avatar selection",
       "profile feedback counts characters and submits only text without a card",
-      "card feedback keeps chosen images through preview, replacement, removal and offline retry"
+      "card feedback keeps chosen images through preview, replacement, removal and offline retry",
+      "gallery and failed feedback survive a foreground check only for the same session",
+      "a deleted card cannot reopen its draft after a gallery switch"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",

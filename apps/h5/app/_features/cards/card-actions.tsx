@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { Dialog } from '../../_ui/dialog'
 import sheet from '../../_ui/card-sheet.module.css'
-import { Feedback } from '../feedback'
+import { useFeedback } from '../feedback'
 import { playerApi } from '../auth'
 import { announceProfileChange } from '../profile-data'
 import { useCollectedAccess } from './illustration'
@@ -21,18 +21,17 @@ type Props = {
 }
 
 export function CardActions({ card, art, english, playerId, signIn, back, select }: Props) {
-  const [offline, setOffline] = useState(false)
+  const feedback = useFeedback()
   const operation = useRef('')
-
-  const [step, setStep] = useState<'closed' | 'feedback' | 'menu' | 'confirm' | 'deleting' | 'failed'>(
-    'closed',
-  )
+  const [step, setStep] = useState<'closed' | 'menu' | 'confirm' | 'deleting' | 'failed'>('closed')
   const notifyDeletion = useCollectedAccess(
     playerId,
     card.id,
-    back,
+    (offline) => {
+      feedback.revoke(card.id, offline)
+      back()
+    },
     signIn,
-    step === 'feedback' ? setOffline : undefined,
   )
   const tr = (zh: string, en: string) => (english ? en : zh)
   const title = tr('卡片操作', 'Card actions')
@@ -41,7 +40,7 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
   const menu = step === 'menu'
   const busy = step === 'deleting'
   const name = card.identification.commonName[english ? 'en' : 'zh']
-  const close = () => (step === 'failed' || offline ? back() : setStep('closed'))
+  const close = () => (step === 'failed' ? back() : setStep('closed'))
 
   async function remove() {
     if (busy) return
@@ -80,22 +79,7 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
           <path fill="currentColor" d="M0 0h4v4H0zM8 0h4v4H8zM16 0h4v4H16z" />
         </svg>
       </button>
-      {step === 'feedback' && (
-        <Feedback
-          english={english}
-          playerId={playerId}
-          signIn={signIn}
-          back={close}
-          card={{
-            id: card.id,
-            name,
-            art: offline ? undefined : art,
-            foundOn: card.foundOn,
-            revoked: back,
-          }}
-        />
-      )}
-      {step !== 'closed' && step !== 'feedback' && (
+      {step !== 'closed' && (
         <Dialog
           key={menu ? 'menu' : 'confirm'}
           className={sheet.sheet + ' ' + (menu ? s.menu : s.confirm)}
@@ -125,7 +109,14 @@ export function CardActions({ card, art, english, playerId, signIn, back, select
             </div>
             {menu ? (
               <>
-                <button className={s.option} type="button" onClick={() => setStep('feedback')}>
+                <button
+                  className={s.option}
+                  type="button"
+                  onClick={() => {
+                    close()
+                    feedback.open({ id: card.id, name, art, foundOn: card.foundOn, revoked: back })
+                  }}
+                >
                   {tr('反馈', 'Feedback')}
                 </button>
                 <button

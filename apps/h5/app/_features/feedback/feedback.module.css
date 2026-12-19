@@ -1,3 +1,6 @@
+.host.host {
+  display: contents;
+}
 dialog.form {
   --top: calc(18px + env(safe-area-inset-top));
   --bottom: calc(18px + env(safe-area-inset-bottom));

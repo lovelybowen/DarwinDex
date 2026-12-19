@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Feedback } from '../feedback'
+import { useFeedback } from '../feedback'
 import { Handheld } from '../../_ui/handheld'
 import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
 import { useGrowth, Level, Streak, days, calendar } from './growth'
@@ -37,12 +37,13 @@ export function Profile({
   changeLanguage,
   notice,
 }: Props) {
+  const feedback = useFeedback()
   const next = <span>›</span>
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { data, failed, reload } = useGrowth(player.id, signIn)
   const [history, setHistory] = useState(false)
   const [account, setAccount] = useState(false)
-  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'feedback'>()
+  const [editing, edit] = useState<'name' | 'avatar' | 'rare'>()
   const identity = { playerId: player.id, signIn }
   const info = useProfile(identity)
   const profile = info.data
@@ -224,7 +225,7 @@ export function Profile({
             {tr('语言', 'Language')}
             <span lang={english ? 'zh-CN' : 'en'}>{tr('English', '简体中文')}</span>›
           </button>
-          <button type="button" className={s.row} disabled={busy} onClick={() => edit('feedback')}>
+          <button type="button" className={s.row} disabled={busy} onClick={() => feedback.open()}>
             {tr('反馈', 'Feedback')}
             {next}
           </button>
@@ -247,7 +248,6 @@ export function Profile({
           {notice}
         </div>
       </section>
-      {editing === 'feedback' && <Feedback {...identity} english={english} back={editor.back} />}
     </Handheld>
   )
 }
