@@ -2,6 +2,9 @@ import { authorizedTick, recoveryTick, type Recovery } from './recovery.js'
 import { adminLogin } from './admin.js'
 import { loginError } from '@darwindex/contracts/api/login'
 import { playerLogin } from './login.js'
+import { cardRoutes } from './modules/cards/index.js'
+import { dexRoutes } from './modules/dex/index.js'
+import { growthRoutes } from './modules/growth/index.js'
 import { collectionRoutes } from './modules/collection/index.js'
 import { profileRoutes } from './modules/profile/index.js'
 import { playerScans } from './scans.js'
@@ -42,6 +45,9 @@ export function createApp(
   app.route('/', playerLogin(env.H5_ORIGIN, now))
   app.route('/', profileRoutes())
   app.route('/', collectionRoutes())
+  app.route('/', growthRoutes(now))
+  app.route('/', dexRoutes())
+  app.route('/', cardRoutes(now))
   app.route('/', playerScans(now, startScan))
   app.route('/', guestRoutes(startTask))
   return app
