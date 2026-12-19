@@ -532,3 +532,20 @@
     text-align: left;
   }
 }
+.account button.deleteAccount {
+  color: var(--danger);
+  margin-block: var(--micro) var(--gap);
+}
+.deleteAccount > span {
+  margin-left: var(--section);
+}
+.account .identity span:lang(en) {
+  margin-top: var(--gap);
+  font: var(--body-en);
+}
+.account .panel .row {
+  min-height: 50px;
+}
+.account button.deleteAccount + small {
+  margin-bottom: var(--gap);
+}

@@ -88,10 +88,16 @@
       "player challenges reject a different purpose or challenge and report retryability",
       "delivery time counts toward the resend and expiry limits",
       "two logins share one profile, but a late sign-out cannot revoke the new login",
-      "player inactivity slides at 30 days and never extends the 180-day limit"
+      "player inactivity slides at 30 days and never extends the 180-day limit",
+      "player sign-in, admin sign-in and deletion codes stay separate for the same mailbox"
     ],
     "tests/api/profile/admin-feedback.test.ts": [
       "admin feedback enforces ownership, card deletion and separate image, text and account lifetimes"
+    ],
+    "tests/api/profile/deletion.test.ts": [
+      "deletion requires a fresh session-bound code and a separate one-use decision",
+      "an in-flight illustration after account deletion can settle fees but cannot create a card",
+      "deletion stops queued work and automatic collection without refunding or awarding a card"
     ],
     "tests/api/profile/feedback.test.ts": [
       "feedback validates text and live owned cards, retries once and never changes growth or scan balance",
@@ -338,7 +344,8 @@
       "profile feedback counts characters and submits only text without a card",
       "card feedback keeps chosen images through preview, replacement, removal and offline retry",
       "gallery and failed feedback survive a foreground check only for the same session",
-      "a deleted card cannot reopen its draft after a gallery switch"
+      "a deleted card cannot reopen its draft after a gallery switch",
+      "deletion keeps the verify target safe and requires a separate final click"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",

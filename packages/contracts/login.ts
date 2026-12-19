@@ -91,3 +91,64 @@ export const endSession = createRoute({
     204: { description: 'Signed out on this device' },
   },
 })
+
+const deletionHeaders = z.object({ 'x-player-id': z.uuid() })
+const deletionErrors = {
+  ...errors,
+  401: failure('Sign in again', 'unauthorized'),
+  403: failure('Wrong origin or player', 'forbidden'),
+}
+export const requestDeletion = createRoute({
+  method: 'post',
+  path: '/v1/player/account/deletion-challenges',
+  security,
+  request: { headers: deletionHeaders, ...body(z.strictObject({ language: z.enum(['en', 'zh']) })) },
+  responses: {
+    ...deletionErrors,
+    200: {
+      description: 'Code sent to the current player',
+      content: json(z.object({ challengeId: z.uuid(), resendAfter: z.number() })),
+    },
+    429: failure('Wait before requesting another code', 'rate_limited'),
+  },
+})
+const confirmation = z.string().regex(/^[a-f0-9]{64}$/)
+export const verifyDeletion = createRoute({
+  method: 'post',
+  path: '/v1/player/account/deletion-verifications',
+  security,
+  request: {
+    headers: deletionHeaders,
+    ...body(z.strictObject({ challengeId: z.uuid(), code: z.string().regex(/^\d{6}$/) })),
+  },
+  responses: {
+    ...deletionErrors,
+    200: {
+      description: 'Review the impact before deciding in this session',
+      content: json(
+        z.object({
+          confirmation,
+          revoke: z.literal('all_player_sessions'),
+          remove: z.literal('account_and_private_assets'),
+          cleanupHours: z.literal(24),
+          backupDays: z.literal(7),
+        }),
+      ),
+    },
+    422: failure('Correct the code or request another one', 'wrong_code', 'expired_code'),
+  },
+})
+export const decideDeletion = createRoute({
+  method: 'post',
+  path: '/v1/player/account/deletions',
+  security,
+  request: {
+    headers: deletionHeaders,
+    ...body(z.strictObject({ confirmation, decision: z.enum(['keep', 'delete']) })),
+  },
+  responses: {
+    ...deletionErrors,
+    204: { description: 'Decision applied and confirmation consumed' },
+    422: failure('Verify again before deciding', 'expired_code'),
+  },
+})

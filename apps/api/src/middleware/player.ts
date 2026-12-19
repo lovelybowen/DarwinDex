@@ -6,7 +6,7 @@ import { createHmac } from 'node:crypto'
 import type { DatabaseClient } from '../infrastructure/database.js'
 
 export type PlayerEnv = {
-  Variables: { owner: string; zone: string; sessionHash: string; submissionId?: string }
+  Variables: { owner: string; email: string; zone: string; sessionHash: string; submissionId?: string }
 }
 type SessionPolicy = 'verify' | 'renew'
 
@@ -35,6 +35,7 @@ export function playerAccess(db: DatabaseClient) {
       if (player.id !== c.req.header('x-player-id')?.toLowerCase())
         return c.json(scanError('forbidden'), 403)
       c.set('owner', player.id)
+      c.set('email', player.email)
       c.set('zone', player.timeZone)
       c.set('sessionHash', hash)
       await next()

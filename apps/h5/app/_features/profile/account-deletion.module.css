@@ -1,0 +1,55 @@
+.content > div:first-child {
+  padding: 15px 0 0;
+}
+.content > div:first-child svg {
+  width: 59px;
+  height: 59px;
+}
+.content > div:first-child h1 {
+  margin: 12px 0 6px;
+}
+.content h2 {
+  font: var(--action-zh);
+  margin: 0 0 12px;
+}
+.content h2:lang(en) {
+  font: var(--section-en);
+}
+.content p.sub {
+  color: var(--muted);
+}
+.info,
+.warning {
+  border: 1px solid var(--field-border);
+  background: color-mix(in srgb, var(--info) 7%, var(--canvas));
+  color: var(--body-copy);
+  padding: 12px;
+  border-radius: var(--key);
+}
+.warning {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger-key) 10%, var(--canvas));
+}
+.content :is(.sub, .info, .warning):lang(en) {
+  font-size: 1.1875rem;
+  line-height: 1.15;
+}
+.content button.resend {
+  color: var(--info);
+  text-decoration: underline;
+}
+main:has(.content) footer button.danger {
+  color: var(--danger);
+}
+main:has(.content) footer button:disabled:not([data-key]) {
+  color: var(--muted);
+}
+main:has(.content) footer button:not([data-key]) {
+  min-width: var(--tap-min);
+}
+@media (min-height: 550px) {
+  main:has(.content) footer {
+    min-height: calc(var(--console-footer-secondary) + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+}

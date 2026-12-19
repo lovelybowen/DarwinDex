@@ -6,7 +6,7 @@ import { PlayerAuth, usePlayerTabs } from './_features/auth'
 import { FeedbackScope, useFeedback } from './_features/feedback'
 import { Guide } from './_features/cards'
 import { Dex, DexReader } from './_features/dex'
-import { Profile } from './_features/profile'
+import { Profile, type DeletionChallenge } from './_features/profile'
 import { ScanFlow } from './_features/scanner'
 
 export default function PlayerEntry() {
@@ -17,6 +17,7 @@ export default function PlayerEntry() {
 function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
   const [english, setEnglish] = useState(false)
   const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile' | 'collected'>('scanner')
+  const [challenge, setChallenge] = useState<DeletionChallenge>()
   const [returning, setReturning] = useState(false)
   useEffect(() => {
     setEnglish(!prefersChinese())
@@ -29,7 +30,7 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
 
   return (
     <PlayerAuth scope={FeedbackScope} tabs={tabs} english={english} onExpire={resetNavigation}>
-      {({ player, signIn, busy, notice, logout }) => {
+      {({ player, sessionTag, signIn, busy, notice, logout }) => {
         const source = (children: ReactNode) => (
           <CardReturn
             playerId={player.id}
@@ -68,6 +69,12 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
           )
         return source(
           <Profile
+            deleted={tabs.sessionChanged}
+            challenge={
+              challenge?.owner === player.id && challenge.tag === sessionTag ? challenge : undefined
+            }
+            setChallenge={setChallenge}
+            sessionTag={sessionTag}
             player={player}
             english={english}
             signIn={signIn}

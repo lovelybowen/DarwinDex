@@ -649,6 +649,48 @@ export type Database = {
           },
         ];
       };
+      deletion_challenges: {
+        Row: {
+          challenge_id: string;
+          confirmation: string | null;
+          failures: number;
+          issued_at: string;
+          player_id: string;
+          proof: string | null;
+          session_key: string;
+          source_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id?: string;
+          confirmation?: string | null;
+          failures?: number;
+          issued_at: string;
+          player_id: string;
+          proof?: string | null;
+          session_key: string;
+          source_key: string;
+        };
+        Update: {
+          challenge_id?: string;
+          confirmation?: string | null;
+          failures?: number;
+          issued_at?: string;
+          player_id?: string;
+          proof?: string | null;
+          session_key?: string;
+          source_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deletion_challenges_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: true;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       dex_entries: {
         Row: {
           card_count: number;
@@ -1095,6 +1137,39 @@ export type Database = {
           source_key?: string;
         };
         Relationships: [];
+      };
+      player_deletions: {
+        Row: {
+          backup_due: string;
+          cleanup_due: string;
+          player_id: string;
+          requested_at: string;
+          retain_admin_identity: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          backup_due: string;
+          cleanup_due: string;
+          player_id: string;
+          requested_at: string;
+          retain_admin_identity: boolean;
+        };
+        Update: {
+          backup_due?: string;
+          cleanup_due?: string;
+          player_id?: string;
+          requested_at?: string;
+          retain_admin_identity?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_deletions_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: true;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       player_feedback: {
         Row: {
@@ -1940,6 +2015,15 @@ export type Database = {
         Args: { category: string; day_key: string };
         Returns: Json;
       };
+      decide_player_deletion: {
+        Args: {
+          owner_id: string;
+          remove_account: boolean;
+          session_hash: string;
+          ticket: string;
+        };
+        Returns: string;
+      };
       delete_collected_card: {
         Args: {
           expected_copies: number;
@@ -2151,6 +2235,15 @@ export type Database = {
         Args: { candidate?: Json; outcome: string; ref: string; task: string };
         Returns: number;
       };
+      request_deletion_code: {
+        Args: {
+          answer: string;
+          origin_key: string;
+          owner_id: string;
+          session_hash: string;
+        };
+        Returns: string;
+      };
       reserve_admin_code: {
         Args: { at_time: string; mailbox: string; origin_key: string };
         Returns: string;
@@ -2204,6 +2297,16 @@ export type Database = {
         Returns: string;
       };
       valid_card_profile: { Args: { profile: Json }; Returns: boolean };
+      verify_deletion_code: {
+        Args: {
+          answer: string;
+          challenge: string;
+          owner_id: string;
+          session_hash: string;
+          ticket: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;
