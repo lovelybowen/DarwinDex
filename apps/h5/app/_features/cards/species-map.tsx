@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Handheld } from './_ui/handheld'
-import cardStyles from './pending-card.module.css'
+import { Handheld } from '../../_ui/handheld'
+import cardStyles from './card-details.module.css'
 import s from './species-map.module.css'
 
 type Layers = Pick<components['schemas']['PendingCard'], 'range' | 'discovery'>

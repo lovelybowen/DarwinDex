@@ -46,24 +46,46 @@ export function Guide({
         if (event.key === 'Escape') switchGuide()
       }}
     >
-      <img src="/lin.webp" alt="" />
-      <div className={s.bubble}>
-        <b>{english ? 'DR. LIN' : '林博士'}</b>
-        <Speech
-          english={english}
-          data={introduction ? guide.identification : { guide: guide.identification.guide }}
-          close={
-            <button type="button" ref={button} onClick={switchGuide}>
-              {english ? 'Close' : '关闭'}
-            </button>
-          }
-        />
-      </div>
+      <Speech
+        english={english}
+        data={introduction ? guide.identification : { guide: guide.identification.guide }}
+        close={
+          <button type="button" ref={button} onClick={switchGuide}>
+            {english ? 'Close' : '关闭'}
+          </button>
+        }
+      />
     </section>
   )
 }
 
-export function Speech({
+export function ClueGuide({
+  className,
+  english,
+  guide,
+  close,
+}: {
+  className?: string
+  english: boolean
+  guide: GuideData['identification']['guide']
+  close: () => void
+}) {
+  return (
+    <div className={[className, s.guide].join(' ')}>
+      <Speech
+        english={english}
+        data={{ guide }}
+        close={
+          <button type="button" onClick={close}>
+            {english ? 'Close' : '关闭'}
+          </button>
+        }
+      />
+    </div>
+  )
+}
+
+function Speech({
   english,
   data,
   close,
@@ -122,26 +144,30 @@ export function Speech({
   const length = expanded || english !== initialEnglish ? text.length : count
   return (
     <>
-      <button
-        type="button"
-        className={s.copy}
-        onClick={all}
-        lang={language}
-        aria-label={name + (data.scientificName ?? '') + end + text}
-      >
-        {name}
-        {data.scientificName && <span>{data.scientificName}</span>}
-        {end}
-        {text.slice(0, length)}
-        <span aria-hidden className={s.rest}>
-          {text.slice(length)}
-        </span>
-      </button>
-      <div className={s.actions}>
-        <button type="button" onClick={all}>
-          {english ? 'Show all' : '显示全文'}
+      <img src="/lin.webp" alt="" />
+      <div className={s.bubble}>
+        <b>{english ? 'DR. LIN' : '林博士'}</b>
+        <button
+          type="button"
+          className={s.copy}
+          onClick={all}
+          lang={language}
+          aria-label={name + (data.scientificName ?? '') + end + text}
+        >
+          {name}
+          {data.scientificName && <span>{data.scientificName}</span>}
+          {end}
+          {text.slice(0, length)}
+          <span aria-hidden className={s.rest}>
+            {text.slice(length)}
+          </span>
         </button>
-        {close}
+        <div className={s.actions}>
+          <button type="button" onClick={all}>
+            {english ? 'Show all' : '显示全文'}
+          </button>
+          {close}
+        </div>
       </div>
     </>
   )

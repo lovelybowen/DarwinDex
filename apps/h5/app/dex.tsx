@@ -3,11 +3,10 @@ import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from './_features/auth'
 import { Handheld } from './_ui/handheld'
 import { PlayerNavigation, ScanKey, StatusDisplay } from './_ui/navigation'
-import { tiers } from './card-details'
+import { ClueGuide, rarity, readIllustration } from './_features/cards'
+import { PrivateImage } from './_ui/private-image'
 import { DexReader } from './dex-reader'
 import { DexFilters, type Filters, orderNames } from './dex-filters'
-import { Speech } from './guide'
-import g from './guide.module.css'
 import { Icon } from './_ui/icon'
 import s from './dex.module.css'
 
@@ -41,10 +40,10 @@ function Silhouette({ entry }: { entry: Entry }) {
 }
 
 function Badge({ entry, english }: { entry: Entry; english: boolean }) {
-  const tier = tiers[entry.rarity]
+  const tier = rarity(entry.rarity, english)
   return (
-    <span className={s.badge} style={{ backgroundColor: 'var(--' + tier[2] + ')' }}>
-      {tier[english ? 1 : 0]}
+    <span className={s.badge} style={{ backgroundColor: tier.backgroundColor }}>
+      {tier.label}
     </span>
   )
 }
@@ -113,51 +112,9 @@ function Clue({ entry, english, close }: { entry: Entry; english: boolean; close
       </div>
       <h2>???</h2>
       <Badge entry={entry} english={english} />
-      <div className={s.hint + ' ' + g.guide}>
-        <img src="/lin.webp" alt="" />
-        <div className={g.bubble}>
-          <b>{english ? 'DR. LIN' : '林博士'}</b>
-          <Speech
-            english={english}
-            data={{ guide: entry.clue ?? { zh, en } }}
-            close={
-              <button type="button" onClick={dismiss}>
-                {english ? 'Close' : '关闭'}
-              </button>
-            }
-          />
-        </div>
-      </div>
+      <ClueGuide className={s.hint} english={english} guide={entry.clue ?? { zh, en }} close={dismiss} />
     </dialog>
   )
-}
-
-function Cover({ id, playerId }: { id: string; playerId: string }) {
-  const [src, setSrc] = useState<string>()
-  useEffect(() => {
-    const controller = new AbortController()
-    let url: string | undefined
-    async function read() {
-      const { data } = await api.GET('/v1/player/cards/{id}/illustration', {
-        params: { header: { 'x-player-id': playerId }, path: { id } },
-        signal: controller.signal,
-        parseAs: 'blob',
-      })
-      if (data && !controller.signal.aborted) {
-        url = URL.createObjectURL(data)
-        setSrc(url)
-      }
-    }
-    void read().catch(() => {
-      // Keep the private cover unavailable if the request failed.
-      if (!controller.signal.aborted) setSrc(undefined)
-    })
-    return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [id, playerId])
-  return src ? <img src={src} alt="" /> : <Icon name="paw" />
 }
 
 export function Dex({
@@ -416,13 +373,23 @@ export function Dex({
             )}
             <div className={paused ? s.paused : s.grid}>
               {page.entries.map((entry) => {
+                const cover = entry.coverId ? (
+                  <PrivateImage
+                    key={playerId + ':' + entry.coverId}
+                    read={readIllustration}
+                    playerId={playerId}
+                    id={entry.coverId}
+                  />
+                ) : (
+                  <Silhouette entry={entry} />
+                )
                 const open = () => (entry.coverId ? setSlot(entry.key) : setClue(entry))
                 return (
                   <article key={entry.key} id={'entry-' + entry.key}>
                     {paused && entry.coverId ? (
                       <>
                         <div className={s.image}>
-                          <Cover key={entry.coverId} id={entry.coverId} playerId={playerId} />
+                          {cover}
                           {entry.unread && <b>NEW</b>}
                         </div>
                         <div>
@@ -449,11 +416,7 @@ export function Dex({
                         aria-haspopup={entry.coverId ? undefined : 'dialog'}
                       >
                         <span className={s.image}>
-                          {entry.coverId ? (
-                            <Cover key={entry.coverId} playerId={playerId} id={entry.coverId} />
-                          ) : (
-                            <Silhouette entry={entry} />
-                          )}
+                          {cover}
                           {entry.unread && <b>NEW</b>}
                           {entry.copies > 0 && <span>×{entry.copies}</span>}
                         </span>

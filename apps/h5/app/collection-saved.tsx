@@ -1,6 +1,6 @@
 import type { Receipt } from './collection-client'
 import { Handheld } from './_ui/handheld'
-import { tiers, useAsset } from './card-details'
+import { rarity, useAsset } from './_features/cards'
 import { Icon } from './_ui/icon'
 import { StatusDisplay } from './_ui/navigation'
 import s from './collection-saved.module.css'
@@ -17,10 +17,10 @@ export function CollectionSaved({
   done: () => void
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { dailyXp, firstXp, level, levelUp, progress, rarity, openSpecies, collectedSpecies } = receipt
+  const { dailyXp, firstXp, level, levelUp, progress, openSpecies, collectedSpecies } = receipt
   const first = firstXp > 0
   const name = receipt.commonName[english ? 'en' : 'zh']
-  const tier = tiers[rarity]
+  const tier = rarity(receipt.rarity, english)
   const src = useAsset(art)
   const target = receipt.nextLevelXp
   const next = tr('升至 ' + level + '\u00a0级！', 'LEVEL ' + level + '!')
@@ -62,8 +62,8 @@ export function CollectionSaved({
           ))}
         </div>
         <h2>{name}</h2>
-        <span className={s.tier} style={{ backgroundColor: 'var(--' + tier[2] + ')' }}>
-          {tier[english ? 1 : 0]}
+        <span className={s.tier} style={{ backgroundColor: tier.backgroundColor }}>
+          {tier.label}
         </span>
         <div className={s.reward}>+{dailyXp + firstXp} XP</div>
         <p>

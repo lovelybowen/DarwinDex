@@ -1,8 +1,13 @@
 import type { CardAction } from './collection-client'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { type PendingSlot, CardContent, CardIcon as Icon, useAsset } from './card-details'
-import type { GuideData } from './guide'
+import {
+  type PendingSlot,
+  CardContent,
+  CardIcon as Icon,
+  useAsset,
+  type GuideData,
+} from './_features/cards'
 import { DiscardDialog } from './discard-dialog'
 import { Handheld } from './_ui/handheld'
 import { CardNavigation, ControlPanel, ScanKey, StatusDisplay } from './_ui/navigation'

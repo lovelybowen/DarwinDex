@@ -163,9 +163,11 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   const { older, latest, reads } = await openDex(page)
   const dex = page.getByRole('button', { name: 'DEX', exact: true })
   await expect(dex).toHaveAccessibleDescription('New collection')
+  await expect(page.getByText('RARE', { exact: true })).toBeVisible()
   await expect(page.locator('article img')).toHaveJSProperty('naturalWidth', 129)
   expect(reads).toEqual([])
   await page.locator('article button').first().click()
+  await expect(page.getByText('COMMON', { exact: true })).toBeVisible()
   await expect(page.getByText('1/2', { exact: true })).toBeVisible()
   await expect(page.getByText('Short legs')).toBeVisible()
   await expect(page.getByText('OVR 65')).toBeVisible()
@@ -371,3 +373,18 @@ for (const distribution of [true, false]) {
     }
   })
 }
+
+test('Dex keeps a revoked cover unavailable without signing out or marking it read', async ({
+  page,
+}) => {
+  const { latest, reads } = await openDex(page, true)
+  const path = '**/cards/' + latest + '/illustration'
+  await page.route(path, (route) => route.fulfill({ status: 403, json: { code: 'forbidden' } }))
+  const response = page.waitForResponse(path)
+  await page.getByRole('button', { name: /Paused species/ }).click()
+  expect((await response).status()).toBe(403)
+  await expect(page.locator('article img')).toHaveCount(0)
+  await page.getByRole('button', { name: /View cards/ }).click()
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  expect(reads).toEqual([])
+})
