@@ -14,6 +14,7 @@ export function List({
   edit,
   release,
   categories,
+  batches,
   view,
   busy,
 }: {
@@ -23,6 +24,7 @@ export function List({
   setFilter: (term: string) => void
   edit: (record: Species) => void
   release: (history: boolean) => void
+  batches: () => void
   categories: () => void
   search: (term: string) => void
   view: (species: Species) => void
@@ -40,6 +42,9 @@ export function List({
         <b>{t('Catalog', '图鉴')}</b>
         <button onClick={categories} disabled={busy}>
           {t('Categories', '分类')}
+        </button>
+        <button disabled={busy} onClick={() => batches()}>
+          {t('Batches', '批次')}
         </button>
         <button disabled={busy} onClick={() => release(true)}>
           {t('Versions', '版本')}

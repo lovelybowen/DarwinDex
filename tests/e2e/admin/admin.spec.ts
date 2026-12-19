@@ -486,3 +486,77 @@ test('A115 compares one language at a time and recovers a lost generation respon
     update public.catalog_policy set daily_limit_micros=:'prior'`)
   }
 })
+
+test('A114 restores an interrupted batch from history and retries just its failed clues', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  const prior = localSql('select daily_limit_micros from public.catalog_policy')
+  const sql = (query: string) => localSql(query, { email, prior })
+  sql(`insert into public.admin_grants(email) values(:'email');
+    update public.catalog_policy set daily_limit_micros=10000000`)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    await page.goto('/')
+    await page.getByLabel('Administrator email').fill(email)
+    await button('Send code').click()
+    await expect(page.getByLabel('Email code')).toBeVisible()
+    await page.getByLabel('Email code').fill(await adminCode(email))
+    await page.getByLabel('Email code').press('Enter')
+    await button('Species').click()
+    await button('Batch drafts').click()
+    await expect(page.getByText('No batches yet')).toBeVisible()
+    await page
+      .getByLabel('Scientific names')
+      .fill('Erithacus rubecula\nErithacus rubecula\nMissing species')
+    await page.route('**/v1/admin/batches', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await route.fetch()
+      await route.abort()
+    })
+    await button('Start batch').click()
+    await expect(button('Check again')).toBeVisible()
+    await page.reload()
+    await button('Species').click()
+    await button('Batches').click()
+    await button('History').click()
+    await button('Inspect all names').click()
+    await expect(button('Retry · Clues')).toBeVisible()
+    await expect(button('Retry · Facts')).toHaveCount(0)
+    await button('Check match').click()
+    await expect(page.getByText('gbif:990875', { exact: false }).first()).toBeVisible()
+    await button('Back').click()
+    await button('Inspect').click()
+    await expect(page.getByLabel('Scientific name', { exact: true })).toHaveValue('Missing species')
+    await button('Back').click()
+    await page.route(
+      '**/batches/*/retry',
+      async (route) => {
+        await route.fetch()
+        await route.abort()
+      },
+      { times: 1 },
+    )
+    await button('Retry · Clues').click()
+    await button('Check again').click()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
+    await page.getByText('Costs', { exact: true }).click()
+    await expect(page.getByText(/Reserved 1000/)).toHaveCount(2)
+    await button('Review').click()
+    await expect(page.getByRole('heading', { name: 'Erithacus rubecula' })).toBeVisible()
+    expect(
+      sql(`select count(*),sum(actual_micros) from public.catalog_calls c join public.catalog_generations g on g.id=c.task
+      join public.admin_grants a on a.id=g.editor where a.email=:'email'`),
+    ).toBe('2|2000')
+  } finally {
+    sql(`create temporary table touched as select species_id from public.catalog_generations g join public.admin_grants a on a.id=g.editor where a.email=:'email';
+      delete from public.catalog_calls where task in (select id from public.catalog_generations join touched using(species_id));
+      delete from public.catalog_generations where species_id in (select species_id from touched);
+      delete from public.catalog_revisions where species_id in (select species_id from touched);
+      delete from public.catalog_drafts where species_id in (select species_id from touched);
+      delete from public.catalog_batches where editor in (select id from public.admin_grants where email=:'email');
+      delete from public.admin_grants where email=:'email';
+      update public.catalog_policy set daily_limit_micros=:'prior'`)
+  }
+})

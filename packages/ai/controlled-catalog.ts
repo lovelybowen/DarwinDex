@@ -39,6 +39,40 @@ export const catalogFixture = {
         ovr: Math.round(stats.reduce((a, b) => a + b, 0) / 6),
       },
     }
+    if (source.version === 'fixture-v1' && source.externalId === '990875' && part === 'all')
+      delete output.clues
     return { charge: 1000, output: part === 'all' ? output : { [part]: output[part] }, source }
   },
+}
+
+const checked = new Map([
+  ['Erinaceus europaeus', '990871'],
+  ['Buteo buteo', '990872'],
+  ['Lutra lutra', '990873'],
+  ['Anas platyrhynchos', '990874'],
+  ['Erithacus rubecula', '990875'],
+  ['Lynx lynx', '990871'],
+])
+
+export function controlledSource(name: string) {
+  const scientificName = name
+    .toLowerCase()
+    .replace(/ +/g, ' ')
+    .replace(/^./, (letter) => letter.toUpperCase())
+  const externalId = checked.get(scientificName)
+  if (!externalId) return
+  return {
+    scientificName,
+    synonyms: [],
+    source: {
+      provider: 'gbif',
+      externalId,
+      url: 'https://www.gbif.org/species/' + externalId,
+      version: 'fixture-v1',
+      date: '2026-12-19',
+      license: 'CC0',
+      attribution: 'Local fixture',
+      processing: 'Synthetic match',
+    },
+  }
 }

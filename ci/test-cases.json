@@ -146,7 +146,8 @@
     ],
     "tests/api/scans/catalog.test.ts": [
       "catalog selection survives replay, stale review, failed drawing and missing distribution",
-      "source-backed bilingual suggestions isolate revisions, retries and unsettled production costs"
+      "source-backed bilingual suggestions isolate revisions, retries and unsettled production costs",
+      "mixed draft batches recover original receipts and retry only the failed module"
     ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"
@@ -391,7 +392,8 @@
       "two editors compare a partial bilingual draft before reapplying local changes",
       "budget changes require confirmation, survive failure and recover a lost receipt",
       "artwork review preserves manual edits and only explicit drawing spends catalog budget",
-      "A115 compares one language at a time and recovers a lost generation response"
+      "A115 compares one language at a time and recovers a lost generation response",
+      "A114 restores an interrupted batch from history and retries just its failed clues"
     ]
   },
   "nightly": {

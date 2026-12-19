@@ -1,3 +1,4 @@
+import { registerBatches } from './batches.js'
 import { registerSuggestions } from './suggestions.js'
 import { registerReleases } from './releases.js'
 import { registerReview } from './review.js'
@@ -25,6 +26,7 @@ export function registerEditing(
   const session = (c: Context) => digest(getCookie(c, 'admin') ?? '')
   registerAssets(app, db, session)
   registerSuggestions(app, db, session)
+  registerBatches(app, db, session)
   registerReview(app, db, session)
   registerReleases(app, db, session)
   const unauthorized = (c: Context) => c.json({ code: 'unauthorized' } as const, 401)

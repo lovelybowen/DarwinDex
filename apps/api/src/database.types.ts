@@ -330,6 +330,64 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_batch_rows: {
+        Row: {
+          batch: string;
+          line: number;
+          receipts: string[];
+          species: Json | null;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch: string;
+          line: number;
+          receipts?: string[];
+          species?: Json | null;
+          state?: string;
+        };
+        Update: {
+          batch?: string;
+          line?: number;
+          receipts?: string[];
+          species?: Json | null;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_batch_rows_batch_fkey";
+            columns: ["batch"];
+            isOneToOne: false;
+            referencedRelation: "catalog_batches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      catalog_batches: {
+        Row: {
+          editor: string;
+          id: string;
+          names: string[];
+          number: number;
+          submitted: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          editor: string;
+          id: string;
+          names: string[];
+          number?: never;
+          submitted?: string;
+        };
+        Update: {
+          editor?: string;
+          id?: string;
+          names?: string[];
+          number?: never;
+          submitted?: string;
+        };
+        Relationships: [];
+      };
       catalog_calls: {
         Row: {
           actual_micros: number | null;
@@ -2098,6 +2156,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      advance_catalog_batch: {
+        Args: {
+          position_in_batch: number;
+          proposal?: Json;
+          retry?: Json;
+          session_hash: string;
+          settings: Json;
+          target: string;
+        };
+        Returns: Json;
+      };
       advance_illustration: {
         Args: { action: string; asset_key?: string; task: string };
         Returns: Json;
@@ -2359,6 +2428,10 @@ export type Database = {
       };
       read_admin_session: {
         Args: { session_hash: string; touch: boolean };
+        Returns: Json;
+      };
+      read_catalog_batches: {
+        Args: { entries?: string[]; session_hash: string; target?: string };
         Returns: Json;
       };
       read_player_session: { Args: { session_hash: string }; Returns: Json };
