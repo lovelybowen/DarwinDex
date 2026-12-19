@@ -32,6 +32,7 @@ if [[ -n ${DARWINDEX_ISSUE:-} ]]; then
   started=$(python3 ci/local_event.py local_start) || echo "Could not record local start" >&2
 fi
 trap finish_local EXIT
+trap 'exit 143' TERM
 if "$full" || [[ -n ${EVIDENCE_DIR:-} ]]; then
   tier=full
 else

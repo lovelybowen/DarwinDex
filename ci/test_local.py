@@ -3,6 +3,7 @@ import fcntl
 import hashlib
 import os
 import json
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -462,6 +463,27 @@ PYTHON
                 self.assertNotEqual(run.returncode, 0, error)
                 self.assertNotIn("Application profile", output)
                 self.assertEqual(self.cache.read_text(), "newer report")
+
+    def test_sigterm_during_full_check_records_interruption_and_releases_lock(self):
+        scratch = self.root.parent / "scratch"
+        scratch.mkdir()
+        self.local("--full", TMPDIR=scratch)
+        self.assertTrue(self.cache.exists())
+        env = dict(self.env, DARWINDEX_ISSUE="281", PAUSE="1", TMPDIR=scratch)
+        with subprocess.Popen([*self.command, "--full"], cwd=self.root, env=env, start_new_session=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as run:
+            self.assertTrue(any("full application" in line for line in run.stdout))
+            os.killpg(run.pid, signal.SIGTERM)
+            self.assertIn(run.wait(timeout=10), (-signal.SIGTERM, 143))
+            with self.assertRaises(ProcessLookupError):
+                os.killpg(run.pid, 0)
+        with (self.root / ".git/darwindex-application.lock").open() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.assertFalse(self.cache.exists())
+        self.assertEqual(list(scratch.iterdir()), [])
+        events = self.root / ".git/darwindex-281.jsonl"
+        start, end = [json.loads(line) for line in events.read_text().splitlines()]
+        self.assertEqual((start["event"], end["event"], end["result"]), ("local_start", "local_end", 143))
 
     def test_running_candidate_cannot_publish_after_commit_changes(self):
         with subprocess.Popen([*self.command, "--full"], cwd=self.root, env={**self.env, "PAUSE": "1"},
