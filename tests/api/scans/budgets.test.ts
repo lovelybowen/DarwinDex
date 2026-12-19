@@ -1,3 +1,4 @@
+import { activity } from '../../helpers/activity.js'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import { cleanPrivateAssets } from '../../../apps/api/src/modules/retention/index.js'
 import assert from 'node:assert/strict'
@@ -248,7 +249,7 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
 })
 
 test('settings serialize edits and separate intake, local reset, card rewards and level progression', async (t) => {
-  const { email, request } = operator('settings')
+  const { email, request, token } = operator('settings')
   const other = operator('settings')
   const read = async () => SettingsSummary.parse(await (await request()).json())
   const start = await read()
@@ -316,6 +317,25 @@ test('settings serialize edits and separate intake, local reset, card rewards an
   ])
   assert.deepEqual((await (await retry(winner)).json()).receipt, saved.receipt)
   assert.equal((await retry({ ...winner, settings: start.settings })).status, 409)
+  const actor = localSql("select id from public.admin_grants where email=:'email'", {
+    email: a.ok ? email : other.email,
+  })
+  const changes = await activity('admin=' + token, { action: 'settings', object: 'scan', actor })
+  assert.partialDeepStrictEqual(changes.items, [
+    {
+      success: false,
+      outcome: 'conflict',
+      savedRevision: null,
+      requested: { settings: start.settings },
+    },
+    {
+      success: true,
+      revision,
+      savedRevision: saved.scan.revision,
+      before: { settings: start.settings, limitMicros, thresholds },
+      requested: { settings },
+    },
+  ])
   assert.equal(saved.catalog.revision, start.catalog.revision)
   assert.equal(
     localSql(

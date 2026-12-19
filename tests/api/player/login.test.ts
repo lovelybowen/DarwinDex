@@ -1,3 +1,4 @@
+import { activity } from '../../helpers/activity.js'
 import { controlledScans } from '@darwindex/ai/controlled-scans'
 import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import { identifyScan, illustrateScan } from '../../../apps/api/src/modules/scans/index.js'
@@ -512,6 +513,10 @@ test('disabling a player revokes every device but keeps the admin, invoices and 
   assert.equal(updated.xp, account.xp)
   for (const card of updated.items)
     assert.equal((await read(fresh, 'cards/' + card.cardId + '/illustration')).status, 200)
+  for (const action of ['disable', 'restore']) {
+    const events = await activity(operator, { object: id, action })
+    assert.deepEqual(new Set(events.items.map((row) => row.success)), new Set([true, false]))
+  }
   localSql("delete from public.admin_grants where email=:'email'", { email })
   assert.equal((await change('disable', accessVersion)).status, 401)
   assert.equal((await read(fresh, 'dex')).status, 200)

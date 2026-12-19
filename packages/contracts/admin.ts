@@ -1438,3 +1438,125 @@ export const readDashboard = createRoute({
     },
   },
 })
+
+const activityAction = z.enum([
+  'original',
+  'grant',
+  'disable',
+  'restore',
+  'settings',
+  'publish',
+  'rollback',
+  'pause',
+  'resume',
+])
+const activityPolicy = z
+  .object({
+    limitMicros: micros,
+    thresholds,
+    settings: gameSettings.optional(),
+  })
+  .openapi('ActivityPolicy')
+const eventFields = {
+  at: instant,
+  actor: z.uuid().nullable(),
+  object: z.string().nullable(),
+  id: z.string(),
+  success: z.boolean(),
+  outcome: z.enum([
+    'viewed',
+    'applied',
+    'published',
+    'saved',
+    'denied',
+    'unauthorized',
+    'missing',
+    'unavailable',
+    'not_found',
+    'conflict',
+    'blocked',
+    'failed',
+  ]),
+}
+const activityItem = z
+  .discriminatedUnion('action', [
+    z.object({ ...eventFields, action: z.enum(['original', 'disable', 'restore']) }),
+    z.object({
+      ...eventFields,
+      action: z.literal('grant'),
+      before: z.int().nullable(),
+      after: z.int().nullable(),
+      quantity: z.int().nullable(),
+      resetAt: instant.nullable(),
+      reason: z
+        .string()
+        .nullable()
+        .transform((value) =>
+          value &&
+          safeGrantReason(value) &&
+          !/@|\d{6}|(?:password|secret|token|api[_ -]?key|验证码|密钥|凭据)/i.test(
+            value.normalize('NFKC'),
+          )
+            ? value
+            : null,
+        ),
+    }),
+    z.object({
+      ...eventFields,
+      action: z.literal('settings'),
+      revision: z.uuid(),
+      savedRevision: z.uuid().nullable(),
+      before: activityPolicy,
+      requested: activityPolicy,
+      emailChanged: z.boolean(),
+    }),
+    z.object({
+      ...eventFields,
+      action: z.enum(['publish', 'rollback']),
+      base: z.int(),
+      target: z.int().nullable(),
+      count: z.int(),
+    }),
+    z.object({ ...eventFields, action: z.enum(['pause', 'resume']), base: z.int(), revision: z.int() }),
+  ])
+  .openapi('ActivityItem')
+export const ActivityPage = z
+  .object({
+    asOf: instant,
+    total: z.int().nonnegative(),
+    items: z.array(activityItem).max(8),
+  })
+  .openapi('ActivityPage')
+export const readActivity = createRoute({
+  method: 'get',
+  path: '/v1/admin/activity',
+  security: protectedSession.security,
+  request: {
+    query: z
+      .strictObject({
+        actor: z
+          .string()
+          .trim()
+          .regex(/^[a-fA-F0-9-]{1,36}$/)
+          .optional(),
+        object: z
+          .string()
+          .trim()
+          .regex(/^[a-zA-Z0-9_-]{1,80}$/)
+          .optional(),
+        action: activityAction.optional(),
+        result: z.enum(['success', 'failure']).optional(),
+        from: instant,
+        until: instant,
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+      })
+      .refine(({ from, until }) => Date.parse(from) < Date.parse(until)),
+  },
+  responses: {
+    ...protectedSession.responses,
+    200: {
+      description: 'Administrator activity within 365 days, from inclusive until exclusive',
+      content: json(ActivityPage),
+    },
+  },
+})

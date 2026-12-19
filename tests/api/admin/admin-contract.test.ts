@@ -7,6 +7,7 @@ test('only the dedicated admin contract describes management paths and credentia
   assert.doesNotMatch(player, /admin/i)
   const admin = JSON.parse(readFileSync('packages/contracts/admin.json', 'utf8'))
   assert.deepEqual(Object.keys(admin.paths).sort(), [
+    '/v1/admin/activity',
     '/v1/admin/auth/challenges',
     '/v1/admin/auth/sessions',
     '/v1/admin/batches',

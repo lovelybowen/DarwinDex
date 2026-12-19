@@ -1,3 +1,4 @@
+import { ActivityLink, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { Batches } from './batches'
 import { PublishCatalog } from './publication'
 import { useEffect, useState } from 'react'
@@ -32,7 +33,9 @@ export function Catalog({
   back,
   recheck,
   retry,
+  navigate,
 }: {
+  navigate: WorkspaceProps['navigate']
   t: Translate
   lang: string
   language: React.ReactNode
@@ -223,6 +226,9 @@ export function Catalog({
           </svg>
           {species}
         </button>
+        {page.kind === 'release' && (
+          <ActivityLink t={t} open={() => navigate('activity')} disabled={busy} />
+        )}
         <footer>
           {email}
           <small>{t('Administrator', '管理员')}</small>

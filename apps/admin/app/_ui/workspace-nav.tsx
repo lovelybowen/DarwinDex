@@ -6,7 +6,9 @@ export type WorkspaceProps = {
   email?: string
   back: () => void
   logout: () => void
-  navigate: (page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players' | 'settings') => void
+  navigate: (
+    page: 'catalog' | 'budgets' | 'feedback' | 'scans' | 'players' | 'settings' | 'activity',
+  ) => void
   recheck: () => void
   retry?: () => void
 }
@@ -17,6 +19,7 @@ export function WorkspaceNav({
   navigate,
   reset,
   dashboard,
+  activity,
   users,
   scans,
   administration,
@@ -24,12 +27,13 @@ export function WorkspaceNav({
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'navigate'> & {
   reset: () => void
   dashboard?: boolean
+  activity?: boolean
   users?: boolean
   scans?: boolean
   administration?: React.ReactNode
   busy?: boolean
 }) {
-  const feedback = !users && !scans && !administration && !dashboard
+  const feedback = !users && !scans && !administration && !dashboard && !activity
   return (
     <aside inert={busy}>
       <div className="brand" role="img" aria-label="DarwinDex" />
@@ -42,7 +46,7 @@ export function WorkspaceNav({
         <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
           <path d="M2 2H7V7H2ZM10 2H15V7H10ZM2 10H7V15H2ZM10 10H15V15H10Z" />
         </svg>
-        {dashboard ? t('Dashboard', '运营概览') : t('Admin workspace', '管理首页')}
+        {dashboard || activity ? t('Dashboard', '运营概览') : t('Admin workspace', '管理首页')}
       </button>
       {!feedback && (
         <button
@@ -93,7 +97,7 @@ export function WorkspaceNav({
           {t('Usage & Budget', '用量与预算')}
         </button>
       )}
-      {dashboard && (
+      {(dashboard || activity) && (
         <button className={ui.inactive} onClick={() => navigate('settings')}>
           <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
             <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
@@ -101,10 +105,37 @@ export function WorkspaceNav({
           {t('Settings', '设置')}
         </button>
       )}
+      <ActivityLink t={t} open={activity ? reset : () => navigate('activity')} active={activity} />
       <footer>
         {email}
         <small>{t('Administrator', '管理员')}</small>
       </footer>
     </aside>
+  )
+}
+
+export function ActivityLink({
+  t,
+  open,
+  active,
+  disabled,
+}: {
+  t: WorkspaceProps['t']
+  open: () => void
+  active?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <button
+      aria-current={active ? 'page' : undefined}
+      className={active ? undefined : ui.inactive}
+      disabled={disabled}
+      onClick={open}
+    >
+      <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
+        <path d="M4 2H14V16H4ZM6 5H12M6 8H12M6 11H10" />
+      </svg>
+      {t('Activity Logs', '操作日志')}
+    </button>
   )
 }

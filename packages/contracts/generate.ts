@@ -27,6 +27,7 @@ import {
   readAvatar,
 } from './scans.js'
 import {
+  readActivity,
   listPlayers,
   readPlayer,
   readPlayerDex,
@@ -152,6 +153,7 @@ admin.openAPIRegistry.registerComponent('securitySchemes', 'admin', {
   name: 'admin',
 })
 for (const route of [
+  readActivity,
   listPlayers,
   readPlayer,
   readPlayerDex,

@@ -1,3 +1,4 @@
+import { activity, activityRequest } from '../../helpers/activity.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID, createHmac } from 'node:crypto'
@@ -268,6 +269,45 @@ test('daily grants replay only for the same administrator and preview, expire an
     }),
     '5',
   )
+  const cookie = 'admin=' + token
+  const filters = { object: p.id, action: 'grant', result: 'success' }
+  const grants = await activity(cookie, filters)
+  assert.equal(grants.total, 2)
+  assert.partialDeepStrictEqual(grants.items, [
+    { id: two.receipt.auditId, reason: second.reason, before: 6, after: 8, resetAt },
+    { id: one.receipt.auditId, reason: first.reason, before: 4, after: 6, resetAt },
+  ])
+  const actorId = grants.items[0]!.actor!
+  assert.ok(actorId)
+  assert.equal((await activity(cookie, { ...filters, actor: actorId, result: 'failure' })).total, 3)
+  assert.equal((await activity(cookie, { ...filters, actor: randomUUID() })).total, 0)
+  const from = grants.items[0]!.at
+  assert.equal((await activity(cookie, { ...filters, from })).total, 1)
+  assert.equal((await activity(cookie, { ...filters, until: from })).total, 1)
+  assert.equal((await activityRequest(cookie, { from, until: from })).status, 400)
+  assert.equal((await activityRequest('player=' + token, filters)).status, 401)
+  assert.equal((await activityRequest(cookie, filters, process.env.H5_ORIGIN)).status, 403)
+  const hidden = randomUUID()
+  localSql(
+    `insert into public.scan_grant_events(id,administrator,result,reason,player_id)
+      values(:'id',:'actor','conflict','OTP 542816',:'player')`,
+    { id: hidden, actor: actorId, player: actor.id },
+  )
+  assert.partialDeepStrictEqual((await activity(cookie, { object: hidden })).items, [{ reason: null }])
+  assert.equal(
+    localSql(
+      `begin;
+    update public.players set deleted_at=now() where id=:'player';
+    select public.admin_activity(:'hash',jsonb_build_object('object',:'audit','page',1,
+      'from','2000-01-01Z','until','2100-01-01Z'))#>'{items,0,reason}';
+    update public.scan_grant_events set occurred_at=statement_timestamp()-interval '365 days' where id=:'id';
+    select public.admin_activity(:'hash',jsonb_build_object('object',:'id','page',1,
+      'from','2000-01-01Z','until','2100-01-01Z'))->>'total';
+    rollback;`,
+      { hash, id: hidden, player: p.id, audit: one.receipt.auditId },
+    ),
+    'null\n0',
+  )
   const limit = localSql('select daily_limit_micros from public.scan_policy')
   t.after(() => {
     localSql("update public.scan_policy set daily_limit_micros=:'limit'", { limit })
@@ -284,6 +324,7 @@ test('daily grants replay only for the same administrator and preview, expire an
     allowance: 5,
   })
   localSql("delete from public.admin_grants where email=:'operator'", { operator })
+  assert.equal((await activityRequest(cookie, filters)).status, 401)
   assert.equal((await check(first.requestId)).status, 401)
   assert.equal((await send(first)).status, 401)
   assert.equal((await send({ ...first, requestId: randomUUID(), before: 8 })).status, 401)

@@ -1,4 +1,6 @@
 {
+  "apps/admin/app/_features/activity/index.tsx": {"FieldPixel": {"象":2,"　":1,"询":1,"均":1,"功":2,"因":1,"—":2,"–":1}},
+  "apps/admin/app/_features/activity/details.tsx": {"FieldPixel": {"禁":1,"目":3,"滚":1,"校":1,"冲":1,"突":1,"订":1,"申":3,"值":2}},
   "apps/admin/app/_features/dashboard/chart.tsx": {"FieldPixel": {"—": 1}},
   "apps/admin/app/_features/dashboard/index.tsx": {"FieldPixel": {"—": 2, "运": 3, "营": 3, "概": 4, "　": 2, "秒": 1, "趋": 3, "势": 3, "热": 3, "门": 3, "截": 2, "跃": 4, "十": 2, "增": 2, "功": 6, "模": 1, "型": 1, "均": 2, "耗": 2, "→": 2, "警": 3, "异": 1, "目": 1, "–": 1, "美": 1, "元": 1, "去": 1, "率": 1}, "VT323": {"→": 2}},
   "apps/admin/app/_ui/workspace-nav.tsx": {"FieldPixel": {"运": 1, "营": 1, "概": 1}},

@@ -1,86 +1,22 @@
-section.list {
-  padding: 0;
-  gap: 0;
+.list {
+  composes: list from '../../_ui/log-table.module.css';
 }
-.list > p {
-  padding: 20px;
+.filters {
+  composes: filters from '../../_ui/log-table.module.css';
 }
-.filters,
 .paging {
-  padding: 16px 20px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  composes: paging from '../../_ui/log-table.module.css';
 }
-.filters input {
-  min-width: 0;
-  flex: 1 1 240px;
-  margin: 0;
-  font: var(--caption-en);
+.scroll {
+  composes: scroll from '../../_ui/log-table.module.css';
 }
-.filters input::placeholder {
-  color: var(--muted);
-}
-.filters input:lang(zh),
-.scroll table:lang(zh) {
-  font: var(--body-zh);
-}
-.filters select,
-.paging button,
 .split select {
   font: var(--caption-en);
   color-scheme: dark;
   max-width: 100%;
 }
-.filters option,
 .split option {
   background: var(--canvas);
-}
-.scroll {
-  overflow: auto;
-  max-height: 75dvh;
-}
-.scroll table {
-  width: 100%;
-  text-align: left;
-  font: var(--caption-en);
-  border-spacing: 0;
-  white-space: nowrap;
-}
-.scroll th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  font-weight: 400;
-  background: var(--raised);
-  padding: 10px 14px;
-}
-.scroll td {
-  border-bottom: 1px solid var(--raised);
-  padding: 0 14px;
-  height: 44px;
-}
-.scroll button {
-  min-height: var(--tap-min);
-}
-.scroll button:focus-visible {
-  outline-offset: -2px;
-}
-.scroll :is(th, td):first-child {
-  position: sticky;
-  left: 0;
-}
-.scroll td:first-child {
-  max-width: 300px;
-}
-.scroll th:first-child {
-  z-index: 2;
-}
-.scroll td:first-child {
-  background: var(--surface);
-  white-space: normal;
-  min-width: 130px;
-  overflow-wrap: anywhere;
 }
 .scroll .selected td {
   background: var(--canvas);

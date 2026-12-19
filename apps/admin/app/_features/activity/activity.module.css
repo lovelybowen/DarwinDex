@@ -1,0 +1,112 @@
+.activity aside button {
+  margin-bottom: 5px;
+}
+.activity header button {
+  margin-left: 14px;
+  margin-right: 0;
+}
+.activity header button:first-child {
+  margin-left: 0;
+  margin-right: 14px;
+}
+.activity section {
+  font: var(--caption-en);
+}
+.activity section:lang(zh) {
+  font: var(--body-zh);
+}
+.search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 300px;
+  position: relative;
+  min-width: 0;
+}
+.search svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+}
+.search input:first-of-type {
+  padding-left: 40px;
+  border-radius: var(--key) 0 0 var(--key);
+}
+.search input:last-of-type {
+  border-radius: 0 var(--key) var(--key) 0;
+}
+.search input:focus {
+  z-index: 1;
+}
+.activity select {
+  field-sizing: content;
+  padding: 8px 14px;
+}
+.activity section table {
+  table-layout: fixed;
+  min-width: 990px;
+  white-space: normal;
+}
+.activity section td {
+  height: 49px;
+  padding-block: 9px;
+}
+.activity section :is(th, td):first-child {
+  width: 10.5%;
+  padding-left: 20px;
+  min-width: 0;
+}
+.activity th:nth-child(2) {
+  width: 12.5%;
+}
+.activity th:nth-child(3) {
+  width: 17%;
+}
+.activity th:nth-child(4) {
+  width: 11.8%;
+}
+.activity th:last-child {
+  width: 9.7%;
+}
+.activity summary {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  align-content: center;
+  margin-block: -8px;
+  list-style: none;
+  text-decoration: underline dotted var(--field-border);
+  text-underline-offset: 4px;
+}
+.activity summary:hover {
+  color: var(--info);
+}
+.activity details[open] summary {
+  color: var(--info);
+  margin-bottom: 0;
+}
+.success,
+.failed {
+  display: inline-block;
+  font-size: 1.125rem;
+  color: var(--primary-top);
+  background: var(--canvas);
+  border-radius: 5px;
+  padding: 5px 9px;
+}
+.failed {
+  color: var(--danger);
+}
+.activity h1 {
+  margin-bottom: 4px;
+}
+.activity section > div:first-child {
+  padding-block: 18px;
+}
+.activity section > div:last-child {
+  padding-block: 13px;
+}
+.activity section button:disabled {
+  border-color: transparent;
+}
+.activity input[type='date'] {
+  color-scheme: dark;
+}
