@@ -1,13 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
+import type { components } from '@darwindex/contracts/player'
 import { prefersChinese } from '@darwindex/design/language'
-import { Handheld } from './_ui/handheld'
-import { StatusDisplay } from './_ui/navigation'
-import { Guide } from './_features/cards'
+import { Handheld } from '../../_ui/handheld'
+import { StatusDisplay } from '../../_ui/navigation'
 import { objectPosition } from './camera'
 import type { Props } from './scanner'
-import type { Waiting } from './scan-flow'
 import s from './scanner.module.css'
 import w from './waiting.module.css'
+
+type GuideData = {
+  id: string
+  closed: boolean
+  identification: NonNullable<components['schemas']['Identification']>
+}
+
+export type ScanGuide = ComponentType<{ english: boolean; guide: GuideData; toggle: () => void }>
+
+export type Waiting = {
+  startedAt: number
+  accepted: boolean
+  unresolved?: boolean
+  kind: 'waiting'
+  photo?: Blob
+  checking: boolean
+  verifyingArt?: boolean
+  progress?: string
+  guide?: GuideData
+  toggle?: () => void
+}
 
 const milestones = [15000, 30000, 60000]
 function useWaitStage(startedAt: number) {
@@ -23,6 +43,7 @@ function useWaitStage(startedAt: number) {
 }
 
 export function Analyzing({
+  Guide,
   english: initialEnglish,
   photo,
   startedAt,
@@ -34,7 +55,7 @@ export function Analyzing({
   guide,
   toggle,
   progress,
-}: Waiting & Pick<Props, 'english' | 'navigate'>) {
+}: Waiting & Pick<Props, 'english' | 'navigate'> & { Guide: ScanGuide }) {
   const elapsed = useWaitStage(startedAt)
   const canLeave = elapsed >= 60000
   const [mode, setMode] = useState<'auto' | 'continue' | 'options'>('auto')

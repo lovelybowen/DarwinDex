@@ -1,4 +1,6 @@
-import type { ScannerState } from '../../apps/h5/app/scan-client'
+import type { components } from '@darwindex/contracts/player'
+
+type ScannerState = components['schemas']['ScannerState']
 
 export const mock = { tag: '@mock' }
 export const player = {

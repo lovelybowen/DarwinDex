@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import type { ScannerState, ScanOutcome } from './scan-client'
 import { ScanResult } from './scan-result'
-import { Handheld } from './_ui/handheld'
-import { PlayerNavigation, StatusDisplay } from './_ui/navigation'
-import { Icon } from './_ui/icon'
+import { Handheld } from '../../_ui/handheld'
+import { PlayerNavigation, StatusDisplay } from '../../_ui/navigation'
+import { Icon } from '../../_ui/icon'
 import { objectPosition, useCamera } from './camera'
-import form from './_ui/form.module.css'
+import form from '../../_ui/form.module.css'
 import s from './scanner.module.css'
 
 export type Props = {
@@ -60,7 +60,7 @@ export function Scanner({
 
   async function copyLink() {
     setLink('')
-    const url = new URL('/', window.location.origin).href
+    const url = new URL(window.location.origin).href
     try {
       await navigator.clipboard.writeText(url)
       setLink(tr('链接已复制。', 'Link copied.'))
