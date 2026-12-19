@@ -1,6 +1,6 @@
 import { Manifest } from './manifest'
 import type { Translate } from './identity'
-import type { Publication, usePublication } from './use-publication'
+import type { Publication, Releases, usePublication } from './use-publication'
 import css from './catalog.module.css'
 import s from './publication.module.css'
 
@@ -133,6 +133,7 @@ export function utc(at: string | null) {
 }
 
 export function Blocked({
+  drafts,
   t,
   record,
   retry,
@@ -140,6 +141,7 @@ export function Blocked({
   repair,
 }: {
   t: Translate
+  drafts: Releases['drafts']
   repair: (term: string) => void
   record: Publication
   retry: React.ReactNode
@@ -209,19 +211,25 @@ export function Blocked({
             <tbody>
               {record.blockers.map(({ id, reason }) => {
                 const item = record.manifest?.find((row) => row.id === id)?.after
+                const draft = drafts.find((row) => row.id === id)
+                const scientific = item?.scientific_name ?? draft?.scientific
                 return (
                   <tr key={id + reason}>
                     <td>
-                      {item ? t(item.en, item.zh) : id || t('Catalog', '图鉴')}
-                      <small>{item?.scientific_name}</small>
+                      {item
+                        ? t(item.en, item.zh)
+                        : draft
+                          ? t(draft.name.en, draft.name.zh)
+                          : id || t('Catalog', '图鉴')}
+                      <small>{scientific}</small>
                     </td>
                     <td>
                       <span className={s.reason}>{reason}</span>
                     </td>
                     <td>{reasons[reason]}</td>
                     <td>
-                      {id && (
-                        <button onClick={() => repair(item?.scientific_name ?? id)}>
+                      {scientific && (
+                        <button onClick={() => repair(scientific)}>
                           {t('Review draft', '核对草稿')}
                         </button>
                       )}

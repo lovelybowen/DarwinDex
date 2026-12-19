@@ -2,7 +2,7 @@ import { rarityOptions } from '@darwindex/ui/rarity'
 import { Versions, Blocked, utc } from './versions'
 import { Modal, primary } from './editing'
 import { Manifest } from './manifest'
-import { usePublication, type Publication } from './use-publication'
+import { usePublication } from './use-publication'
 import type { Translate } from './identity'
 import css from './catalog.module.css'
 import s from './publication.module.css'
@@ -53,7 +53,9 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
   const tiers = rarityOptions(t('en', 'zh') === 'en')
   const record = 'record' in screen ? screen.record : undefined
   if (record?.status === 'blocked')
-    return <Blocked t={t} record={record} repair={repair} retry={list} feedback={feedback} />
+    return (
+      <Blocked drafts={drafts} t={t} record={record} repair={repair} retry={list} feedback={feedback} />
+    )
   const unknown = screen.kind === 'unknown'
   const confirm = screen.kind === 'confirm'
   const success = record?.status === 'published'

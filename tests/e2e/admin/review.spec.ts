@@ -215,6 +215,11 @@ test('species review requires independent samples and six bilingual previews bef
       }),
     }
     await post('/assets', attach)
+    await button('Review selection').click()
+    await expect(page.getByRole('heading', { name: 'Publication Blocked' })).toBeVisible()
+    await button('Review draft').click()
+    await expect(page.getByLabel('Search catalog')).toHaveValue('Fixture review')
+    await expect(page.getByRole('row').filter({ hasText: id })).toBeVisible()
     const next = { ...confirmed, revision: 2, assets: 3, requestId: randomUUID() }
     expect((await post('/review', next)).blockers).toContain('glyphs')
     expect(await post('/review', confirmed)).toMatchObject({
