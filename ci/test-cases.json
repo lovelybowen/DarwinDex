@@ -106,7 +106,9 @@
       "two players contest the last shared reservation",
       "two sessions spend two remaining scans and restore only their own photo and task",
       "free scans precede extra credits, which expire at the registered midnight",
-      "the next game day begins at the first local midnight, including DST changes"
+      "the next game day begins at the first local midnight, including DST changes",
+      "private storage failure leaves the submission uncharged and retryable",
+      "dispatch sees committed reservations and replay retries only a missing workflow"
     ],
     "tests/api/scans/identification.test.ts": [
       "identification requires one clear subject, evidence, one or two distinct aligned labels and both guides"

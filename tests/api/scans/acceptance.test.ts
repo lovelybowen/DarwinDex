@@ -327,3 +327,51 @@ test('the next game day begins at the first local midnight, including DST change
     assert.equal(Date.parse(reset), Date.parse(expected))
   }
 })
+
+test('private storage failure leaves the submission uncharged and retryable', async (t) => {
+  const p = player()
+  const body = await p.put((await sample()).photo)
+  const original = globalThis.fetch
+  const storage = t.mock.method(globalThis, 'fetch', async (...args: Parameters<typeof fetch>) => {
+    const [input] = args
+    if (input instanceof Request && input.method === 'PUT' && input.url.includes('/photos/players/'))
+      return new Response(null, { status: 403 })
+    return original(...args)
+  })
+  const failed = await p.request('observations', body)
+  storage.mock.restore()
+  assert.equal(failed.status, 503)
+  assert.deepEqual(await failed.json(), {
+    code: 'unavailable',
+    retryable: true,
+    submissionId: body.submissionId,
+  })
+  assert.equal((await p.request('submissions/' + body.submissionId)).status, 404)
+  assert.partialDeepStrictEqual(await p.scanner(), { remaining: 5, active: null })
+  assert.equal((await p.request('observations', body)).status, 200)
+})
+
+test('dispatch sees committed reservations and replay retries only a missing workflow', async () => {
+  const attempts: string[] = []
+  const api = createApp(undefined, Date.now, async (id) => {
+    const committed = localSql(
+      `select observation_id from public.scan_tasks join public.scan_reservations using(observation_id)
+       where observation_id=:'id'`,
+      { id },
+    )
+    attempts.push(committed)
+    if (attempts.length === 1) throw new Error('Interrupted dispatch')
+    localSql("update public.scan_tasks set workflow_id='started' where observation_id=:'id'", { id })
+  })
+  const p = player(undefined, api)
+  const body = await p.put((await sample()).photo)
+  const send = () => p.request('observations', body)
+  const accepted = await send()
+  assert.equal(accepted.status, 200)
+  const receipt = await accepted.json()
+  assert.deepEqual(attempts, [receipt.id])
+  assert.deepEqual(await (await send()).json(), receipt)
+  assert.deepEqual(await (await send()).json(), receipt)
+  assert.deepEqual(attempts, [receipt.id, receipt.id])
+  assert.equal((await p.scanner()).remaining, 4)
+})
