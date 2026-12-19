@@ -131,6 +131,7 @@ export type Database = {
           previous: NonNullable<Json>;
           requested: NonNullable<Json>;
           result: string;
+          saved_revision: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -141,6 +142,7 @@ export type Database = {
           previous: NonNullable<Json>;
           requested: NonNullable<Json>;
           result: string;
+          saved_revision?: string | null;
         };
         Update: {
           actor?: string;
@@ -150,6 +152,7 @@ export type Database = {
           previous?: NonNullable<Json>;
           requested?: NonNullable<Json>;
           result?: string;
+          saved_revision?: string | null;
         };
         Relationships: [];
       };
@@ -1429,7 +1432,7 @@ export type Database = {
     };
     Functions: {
       admin_budgets: {
-        Args: { change?: Json; session_hash: string };
+        Args: { change?: Json; lookup?: string; session_hash: string };
         Returns: Json;
       };
       advance_illustration: {

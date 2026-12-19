@@ -65,6 +65,27 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
     ),
     'saved,conflict',
   )
+  const first = (await read()).catalog
+  const second = {
+    ...change,
+    revision: first.revision,
+    requestId: randomUUID(),
+    thresholds: [70, 90, 100],
+  }
+  assert.equal((await request(second)).status, 200)
+  const replay = Budgets.parse(await (await request(change)).json())
+  assert.equal(replay.day, new Date(replay.asOf).toISOString().slice(0, 10))
+  assert.equal(replay.receipt?.revision, first.revision)
+  assert.deepEqual(replay.receipt?.change, change)
+  assert.deepEqual(replay.catalog.thresholds, [70, 90, 100])
+  assert.equal(
+    (await request({ ...change, revision: replay.catalog.revision, limitMicros: 0 })).status,
+    409,
+  )
+  assert.equal(
+    (await request({ ...change, revision: replay.catalog.revision, requestId: randomUUID() })).status,
+    200,
+  )
   const job = randomUUID()
   const reserve = async (step: string, amount: number, number = 1) =>
     (await admin.rpc('reserve_catalog_call', { job, number, step, amount }).throwOnError()).data
@@ -154,7 +175,7 @@ test('UTC budgets isolate intake, settle once against the original day and mail 
   })
   assert.equal(
     localSql(
-      "select has_function_privilege('anon','public.admin_budgets(text,jsonb)','execute'),has_table_privilege('authenticated','public.budget_alerts','select')",
+      "select has_function_privilege('anon','public.admin_budgets(text,jsonb,uuid)','execute'),has_table_privilege('authenticated','public.budget_alerts','select')",
     ),
     'f|f',
   )

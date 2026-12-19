@@ -130,7 +130,7 @@ export function Usage({
           </section>
         ))}
       </div>
-      <Alerts budget={b} t={t} />
+      {(scan || b.alerts.length > 0) && <Alerts budget={b} t={t} />}
       {scan ? (
         <div className={css.allocation}>
           <section>
@@ -172,6 +172,7 @@ export function Usage({
         </div>
       ) : (
         <div className={b.limited ? 'note warn' : 'note'}>
+          {b.thresholds.join('% / ')}% ·{' '}
           {b.limited
             ? t(
                 'New paid production tasks paused. Increase the limit, settle pending charges or wait for the UTC reset. Scans continue independently.',
@@ -189,7 +190,7 @@ export function Usage({
           <small>{t('Includes retries and failed calls', '含失败和重试调用')}</small>
         </div>
         <div className={css.scroll}>
-          <table>
+          <table className={!scan ? css.production : undefined}>
             <thead>
               <tr>
                 {[
@@ -198,6 +199,7 @@ export function Usage({
                   t('Retries', '重试'),
                   labels[0],
                   t('Unknown calls', '待核对调用'),
+                  ...(!scan ? [t('Status', '状态')] : []),
                 ].map((label) => (
                   <th key={label}>{label}</th>
                 ))}
@@ -211,6 +213,17 @@ export function Usage({
                   <td>{row.retries}</td>
                   <td>{money(row.settled)}</td>
                   <td>{row.unknown}</td>
+                  {!scan && (
+                    <td>
+                      <span className={row.unknown ? css.pending : css.settled}>
+                        {row.unknown
+                          ? t('Checking', '待核对')
+                          : row.settled === null
+                            ? t('Reserved', '预留')
+                            : t('Settled', '已用')}
+                      </span>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

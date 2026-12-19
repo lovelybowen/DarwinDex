@@ -491,7 +491,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    requestId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -706,8 +708,23 @@ export interface components {
         Budgets: {
             /** Format: date */
             day: string;
+            /** Format: date-time */
+            asOf: string;
             scan: components["schemas"]["DailyBudget"];
             catalog: components["schemas"]["DailyBudget"];
+            receipt: {
+                /** Format: uuid */
+                revision: string;
+                change: components["schemas"]["BudgetChange"];
+                /** @enum {string} */
+                effective: "immediate";
+                previous: {
+                    limitMicros: number;
+                    thresholds: number[];
+                    /** Format: email */
+                    email: string | null;
+                };
+            } | null;
         };
         DailyBudget: {
             /** Format: uuid */

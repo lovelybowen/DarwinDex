@@ -249,17 +249,79 @@
             "type": "string",
             "format": "date"
           },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
           "scan": {
             "$ref": "#/components/schemas/DailyBudget"
           },
           "catalog": {
             "$ref": "#/components/schemas/DailyBudget"
+          },
+          "receipt": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "revision": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "change": {
+                "$ref": "#/components/schemas/BudgetChange"
+              },
+              "effective": {
+                "type": "string",
+                "enum": [
+                  "immediate"
+                ]
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "limitMicros": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "limitMicros",
+                  "thresholds",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "revision",
+              "change",
+              "effective",
+              "previous"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "day",
+          "asOf",
           "scan",
-          "catalog"
+          "catalog",
+          "receipt"
         ],
         "additionalProperties": false
       },
@@ -1178,6 +1240,17 @@
         "security": [
           {
             "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "requestId",
+            "in": "query"
           }
         ],
         "responses": {

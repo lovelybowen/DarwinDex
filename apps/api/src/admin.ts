@@ -114,7 +114,8 @@ export function adminLogin(origin: string, now: () => number) {
   }
   app.openapi(readBudgets, async (c) => {
     const token = getCookie(c, 'admin')
-    const result = token && (await adminBudgets(db, digest(token)))
+    const result =
+      token && (await adminBudgets(db, digest(token), undefined, c.req.valid('query').requestId))
     if (!result || result === 'conflict') return c.json({ code: 'unauthorized' } as const, 401)
     return c.json(result, 200)
   })

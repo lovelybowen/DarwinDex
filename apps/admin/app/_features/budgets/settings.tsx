@@ -122,19 +122,22 @@ export function Settings({
   }
   function saved(s: Summary) {
     update({ ...summary, [kind]: s[kind] })
-    setModal('saved')
+    setModal(s.receipt && s.receipt.revision !== s[kind].revision ? 'conflict' : 'saved')
   }
-  async function check() {
+  async function check(definiteFailure = false) {
     setBusy(true)
     try {
-      const { data, response } = await api.GET(path, { signal: AbortSignal.timeout(10000) })
+      const { data, response } = await api.GET(path, {
+        params: { query: { requestId: request?.requestId } },
+        signal: AbortSignal.timeout(10000),
+      })
       if (response.status === 401 || response.status === 403) return recheck()
       if (!data) {
         setModal('unknown')
         return
       }
-      if (data[kind].revision === request?.requestId) return saved(data)
-      if (data[kind].revision === current.revision) setModal('failed')
+      if (data.receipt?.change.requestId === request?.requestId && data.receipt) return saved(data)
+      if (data[kind].revision === current.revision) setModal(definiteFailure ? 'failed' : 'unknown')
       else {
         update({ ...summary, [kind]: data[kind] })
         setModal('conflict')
@@ -160,7 +163,7 @@ export function Settings({
         setModal(undefined)
         return
       }
-      await check()
+      await check(true)
     } catch {
       await check()
     } finally {
@@ -324,6 +327,7 @@ export function Settings({
             </>
           ) : (
             <>
+              {!differences.some(([field]) => field === name) && <b>{name}</b>}
               {modal !== 'confirm' && (
                 <div role="alert" className={css.error}>
                   {modal === 'conflict'
@@ -354,12 +358,21 @@ export function Settings({
                 <button disabled={busy} className={ui.secondary} onClick={dismiss}>
                   {modal === 'confirm' ? cancel : t('Back to edits', '返回编辑')}
                 </button>
+                {modal === 'unknown' && (
+                  <button className={ui.secondary} disabled={busy} onClick={() => setModal('confirm')}>
+                    {t('Try again', '重试')}
+                  </button>
+                )}
                 {modal !== 'conflict' && (
                   <button
                     className={primary}
                     disabled={busy}
                     onClick={
-                      modal === 'unknown' ? check : modal === 'failed' ? () => setModal('confirm') : save
+                      modal === 'unknown'
+                        ? () => check()
+                        : modal === 'failed'
+                          ? () => setModal('confirm')
+                          : save
                     }
                   >
                     {busy

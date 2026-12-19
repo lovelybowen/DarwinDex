@@ -131,7 +131,8 @@ export function Budgets({
               / <b>{editing ? settings : usage}</b>
             </div>
             <div>
-              {summary?.day} UTC {language}
+              {summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'}{' '}
+              {language}
               <button disabled={busy} onClick={logout}>
                 {t('Sign out', '退出登录')}
               </button>

@@ -160,3 +160,22 @@ section.ledger {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+
+.scroll :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+.scroll table.production :is(th, td):last-child {
+  text-align: left;
+}
+.pending,
+.settled {
+  display: inline-block;
+  padding: 5px 9px;
+  background: var(--canvas);
+  color: var(--gold);
+  border-radius: var(--micro);
+}
+.settled {
+  color: var(--primary-top);
+}

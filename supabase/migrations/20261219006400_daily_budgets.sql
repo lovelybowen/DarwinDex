@@ -41,8 +41,11 @@ create table public.budget_changes (
   kind text not null check (kind in ('scan','catalog')),
   previous jsonb not null,
   requested jsonb not null,
+  saved_revision uuid,
   result text not null check (result in ('saved','conflict','failed'))
 );
+
+create unique index on public.budget_changes(actor,(requested->>'requestId')) where result='saved';
 
 alter table public.catalog_policy enable row level security;
 alter table public.catalog_calls enable row level security;
@@ -168,7 +171,7 @@ language sql stable set search_path='' as $$
   from public.budget_policies cross join totals where kind=category;
 $$;
 
-create function public.admin_budgets(session_hash text, change jsonb default null)
+create function public.admin_budgets(session_hash text, change jsonb default null, lookup uuid default null)
 returns jsonb language plpgsql set search_path='' as $$
 declare
   category text:=change->>'kind';
@@ -176,12 +179,20 @@ declare
   previous_policy public.budget_policies;
   cap bigint:=(change->>'limitMicros')::bigint;
   levels integer[]:=array(select jsonb_array_elements_text(change->'thresholds')::integer);
-  stamp uuid:=(change->>'requestId')::uuid;
+  operation uuid:=coalesce((change->>'requestId')::uuid,lookup);
+  stamp uuid:=gen_random_uuid();
+  receipt public.budget_changes;
+  cutoff timestamptz;
   outcome text;
   today date;
 begin
   if public.read_admin_session(session_hash,false) is null then return null; end if;
   select grant_id into strict owner_id from public.admin_sessions where token_hash=session_hash;
+  if operation is not null then
+    perform pg_advisory_xact_lock(hashtextextended(owner_id::text || operation::text,0));
+    select * into receipt from public.budget_changes
+      where actor=owner_id and requested->>'requestId'=operation::text and result='saved';
+  end if;
   if change is not null then
     if category='scan' then
       perform from public.scan_policy for update;
@@ -189,12 +200,8 @@ begin
       perform from public.catalog_policy for update;
     end if;
     select * into strict previous_policy from public.budget_policies where kind=category;
-    if previous_policy.revision=stamp and exists (
-      select from public.budget_changes where actor=owner_id and requested=change and result='saved'
-    ) then
-      outcome:='saved';
-    else
-      if previous_policy.revision<>(change->>'revision')::uuid then
+    if receipt.id is null or receipt.requested<>change then
+      if receipt.id is not null or previous_policy.revision<>(change->>'revision')::uuid then
         outcome:='conflict';
       else
         begin
@@ -210,13 +217,20 @@ begin
         exception when others then outcome:='failed';
         end;
       end if;
-      insert into public.budget_changes(actor,kind,previous,requested,result)
-        values(owner_id,category,to_jsonb(previous_policy),change,outcome);
+      insert into public.budget_changes(actor,kind,previous,requested,result,saved_revision)
+        values(owner_id,category,to_jsonb(previous_policy),change,outcome,case when outcome='saved' then stamp end)
+        returning * into receipt;
     end if;
   end if;
   if outcome in ('conflict','failed') then return jsonb_build_object('error',outcome); end if;
-  today:=(clock_timestamp() at time zone 'UTC')::date;
-  return jsonb_build_object('day',today,'scan',public.daily_budget('scan',today),
+  cutoff:=clock_timestamp();
+  today:=(cutoff at time zone 'UTC')::date;
+  return jsonb_build_object('day',today,'asOf',cutoff,
+    'receipt',case when receipt.id is not null then jsonb_build_object(
+      'revision',receipt.saved_revision,'change',receipt.requested,'effective','immediate',
+      'previous',jsonb_build_object('limitMicros',receipt.previous->'daily_limit_micros',
+        'thresholds',receipt.previous->'thresholds','email',receipt.previous->'notify_email')) end,
+    'scan',public.daily_budget('scan',today),
     'catalog',public.daily_budget('catalog',today));
 end $$;
 

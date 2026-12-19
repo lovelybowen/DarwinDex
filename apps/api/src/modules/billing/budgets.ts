@@ -7,8 +7,11 @@ export async function adminBudgets(
   db: DatabaseClient,
   sessionHash: string,
   change?: z.infer<typeof BudgetChange>,
+  lookup?: string,
 ) {
-  const { data } = await db.rpc('admin_budgets', { session_hash: sessionHash, change }).throwOnError()
+  const { data } = await db
+    .rpc('admin_budgets', { session_hash: sessionHash, change, lookup })
+    .throwOnError()
   if (!data) return null
   if (typeof data === 'object' && 'error' in data && data.error === 'conflict') return 'conflict'
   return Budgets.parse(data)

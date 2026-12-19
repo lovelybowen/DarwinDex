@@ -203,7 +203,20 @@ const budget = z
   })
   .openapi('DailyBudget')
 export const Budgets = z
-  .strictObject({ day: z.iso.date(), scan: budget, catalog: budget })
+  .strictObject({
+    day: z.iso.date(),
+    asOf: z.iso.datetime({ offset: true }),
+    scan: budget,
+    catalog: budget,
+    receipt: z
+      .strictObject({
+        revision: z.uuid(),
+        change: BudgetChange,
+        effective: z.literal('immediate'),
+        previous: z.strictObject({ limitMicros: micros, thresholds, email: z.email().nullable() }),
+      })
+      .nullable(),
+  })
   .openapi('Budgets')
 
 const budgets = {
@@ -215,7 +228,11 @@ const budgets = {
     200: { description: 'UTC budgets in millionths of a US dollar', content: json(Budgets) },
   },
 }
-export const readBudgets = createRoute({ ...budgets, method: 'get' })
+export const readBudgets = createRoute({
+  ...budgets,
+  method: 'get',
+  request: { query: z.strictObject({ requestId: z.uuid().optional() }) },
+})
 export const changeBudget = createRoute({
   ...budgets,
   method: 'post',
