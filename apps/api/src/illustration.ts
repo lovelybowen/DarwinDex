@@ -1,9 +1,9 @@
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { illustrationPrompt, type Illustrate } from '../../../packages/jobs/illustration.js'
 import { runScanCall } from './scan-calls.js'
-import { privatePhotos } from './photos.js'
+import { privatePhotos } from './infrastructure/photos.js'
 
 const claim = z.object({
   key: z.string(),

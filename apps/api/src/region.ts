@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { candidate } from '../../../packages/jobs/identification.js'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 
 // Only a trusted service may supply this, never the H5 submission. No such
 // approval is configured on the live path pending external verification.

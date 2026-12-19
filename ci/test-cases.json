@@ -87,7 +87,10 @@
     "tests/api/profile/profile.test.ts": [
       "profile editing allows duplicate names and updates only the current owner and card credits",
       "profile avatar is a private independent copy of an owned collection, never a supplied image",
-      "profile rare list uses the acquired tier of each individual even for a paused or reclassified species"
+      "profile rare list uses the acquired tier of each individual even for a paused or reclassified species",
+      "avatar reads reject a session that changed players during storage access",
+      "avatar replacement invalidates an in-flight read and retries failed cleanup offline",
+      "only profile lists collect expired cards before reading"
     ],
     "tests/api/scans/acceptance.test.ts": [
       "temporary player upload leaves the game-day balance and browser slot untouched",

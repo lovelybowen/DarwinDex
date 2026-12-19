@@ -12,7 +12,7 @@ import {
   getSession,
   endSession,
 } from '@darwindex/contracts/api/login'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 
 function gameZone(zone?: string) {
   if (!zone || zone.startsWith('+') || zone.startsWith('-')) return 'UTC'

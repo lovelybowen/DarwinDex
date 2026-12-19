@@ -4,7 +4,7 @@ import { createApp } from '../../../apps/api/src/app.js'
 import { admin, submit, visitor } from '../../fixtures/services.js'
 import { jobs } from '../../../apps/api/src/jobs.js'
 import { controlledModels } from '../../../packages/ai/controlled.js'
-import { privatePhotos } from '../../../apps/api/src/photos.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import { readFileSync } from 'node:fs'
 
 test('a saved observation has one private progress record and its old receipt stays readable', async () => {
