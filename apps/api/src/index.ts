@@ -5,6 +5,7 @@ import { getRun, start } from 'workflow/api'
 import { HookConflictError } from 'workflow/errors'
 import { discover } from '../workflows/discovery.js'
 import { createApp } from './app.js'
+import { recordScanWorkflow } from './modules/scans/index.js'
 import { database } from './infrastructure/database.js'
 
 async function dispatch(id: string) {
@@ -19,11 +20,7 @@ async function dispatch(id: string) {
     if (!HookConflictError.is(error) || !error.conflictingRunId) throw error
     runId = error.conflictingRunId
   }
-  await database()
-    .from('scan_tasks')
-    .update({ workflow_id: runId })
-    .eq('observation_id', id)
-    .throwOnError()
+  await recordScanWorkflow(database(), id, runId)
 }
 
 export default createApp(
