@@ -47,6 +47,9 @@ case "$tier" in
     node ci/design.mjs
     npm run lint
     npm run typecheck
+    if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- ci/test-cases.json; then
+      python3 ci/inventory.py --list
+    fi
     echo "Record feature-specific checks and review. The PR runs the selected integration suite."
     ;;
   *)

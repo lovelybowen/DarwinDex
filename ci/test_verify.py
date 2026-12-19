@@ -359,6 +359,93 @@ class PlanTests(unittest.TestCase):
     def test_unknown_test(self):
         self.assertEqual(self.preview("tests/new.spec.ts")["suggested"], "application")
 
+    def test_asset_risk_word_is_only_relaxed_in_shadow(self):
+        for path in ("apps/h5/app/scan-result.module.css", "apps/h5/public/login.png",
+                     "apps/h5/app/permission.ttf"):
+            with self.subTest(path=path):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview(path)
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", "h5"))
+                self.assertEqual(plan["suggested_jobs"], ["browser", "build", "camera"])
+                self.assertIn("ADR 0018", selector.summary(plan))
+                with patch.object(selector, "STOP", frozenset({"h5"})):
+                    self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
+                self.assertEqual(self.preview("apps/h5/app/scan-client.ts")["suggested"], "application")
+
+    def test_style_shadow_omits_only_backend_jobs_and_only_for_pure_assets(self):
+        for app, part in (("h5", ["camera"]), ("admin", [])):
+            with self.subTest(app=app):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview(f"apps/{app}/app/nav.css", "docs/a.md")
+                self.assertEqual(plan["suggested_jobs"], ["browser", "build", *part])
+                self.assertEqual(set(plan["checks"]), {"browser", "build", "data", "node", *part})
+                self.assertIn("ADR 0018", selector.summary(plan))
+        for extra in ("apps/h5/app/nav.tsx", "ci/timing.py", "tests/camera.spec.ts"):
+            with self.subTest(extra=extra):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                plan = self.preview("apps/h5/app/nav.css", extra)
+                self.assertEqual(plan["suggested_jobs"], ["browser", "build", "camera", "data", "node"])
+
+    def test_full_scope_reasons_survive_large_document_changes(self):
+        plan = self.preview(*(f"docs/{i}.md" for i in range(85)), "tests/not-registered.spec.ts")
+        summary = selector.summary(plan)
+        self.assertIn("Full verification", summary)
+        self.assertIn("tests/not-registered.spec.ts", summary)
+        self.assertIn("unregistered", summary)
+        self.assertIn("further paths", summary)
+        self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+        plan = self.preview("apps/www/app/nav.css", "apps/h5/app/nav.css")
+        self.assertIn("multiple frontends", selector.summary(plan))
+
+    def test_browser_append_uses_static_locally_but_keeps_all_remote_jobs(self):
+        for app, file in (("www", "website.spec.ts"), ("h5", "camera.spec.ts"), ("admin", "admin.spec.ts")):
+            with self.subTest(app=app):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                cases = deepcopy(inventory.CASES)
+                cases[app][file].append("additional scenario")
+                self.write("ci/test-cases.json", json.dumps(cases))
+                plan = self.preview(f"tests/{file}", f"apps/{app}/app/nav.css", "docs/notes.md")
+                self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "static")
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", app))
+                self.assertEqual(plan["checks"], evidence.checks("application", cases))
+                self.assertIn("append", selector.summary(plan))
+                with patch.object(selector, "STOP", frozenset({app})):
+                    self.assertEqual(selector.plan(evidence.candidate())["suggested"], "application")
+                    self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "full")
+
+    def test_browser_append_rejects_unrelated_or_ambiguous_changes(self):
+        spec = "tests/website.spec.ts"
+        name = "website.spec.ts"
+        cases = deepcopy(inventory.CASES)
+        titles = cases["www"][name]
+        titles.append("additional scenario")
+        for choice, paths, override in [
+            ("no spec", [], {}),
+            ("wrong spec", ["tests/camera.spec.ts"], {}),
+            ("other end", [spec, "apps/h5/app/navigation.css"], {}),
+            ("unknown", [spec, "tests/new.spec.ts"], {}),
+            ("offline", [spec, "ci/timing.py"], {}),
+            ("risk", [spec, "apps/www/app/login.ts"], {}),
+            ("escalated", [spec], {}),
+            ("other section", [spec], {"migration": [*cases["migration"], "extra migration"]}),
+            ("reordered", [spec], {"www": {name: titles[::-1]}}),
+            ("empty title", [spec], {"www": {name: [*titles, " "]}}),
+            ("duplicate title", [spec], {"www": {name: [*titles, titles[0]]}}),
+            ("new file", [spec, "tests/new.spec.ts"], {"www": {name: titles, "new.spec.ts": ["new test"]}}),
+            ("duplicate owner", [spec], {"h5": {**cases["h5"], name: ["duplicate"]}}),
+            ("duplicate key", [spec], {}),
+        ]:
+            with self.subTest(choice=choice):
+                self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
+                raw = json.dumps(cases | override)
+                if choice == "duplicate key":
+                    raw = '{"www": {}, ' + raw[1:]
+                self.write("ci/test-cases.json", raw)
+                message = "Verification-Risk: full" if choice == "escalated" else "candidate"
+                plan = self.preview(*paths, message=message)
+                self.assertEqual(local_scope.local_scope(self.base, "HEAD"), "full")
+                self.assertEqual((plan["required"], plan["suggested"]), ("application", "application"))
+
     def test_inventory_removal_with_unchanged_total_blocks_plan(self):
         cases = json.loads(Path("ci/test-cases.json").read_text())
         tests = cases["www"]["website.spec.ts"]

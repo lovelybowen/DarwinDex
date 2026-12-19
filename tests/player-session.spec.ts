@@ -1,7 +1,6 @@
 import { defaultProfile, summary } from './growth'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { localSql } from './fixtures'
 import { playerCode } from './mail'
 
 const session = '**/v1/player/session'
@@ -116,6 +115,7 @@ test('without BroadcastChannel, signing out and changing account clears both tab
     Reflect.deleteProperty(window, 'BroadcastChannel')
   })
   const other = await context.newPage()
+  const { localSql } = await import('./fixtures')
   async function login() {
     const email = randomUUID() + '@example.test'
     localSql("insert into public.player_admissions(email) values (:'email')", { email })

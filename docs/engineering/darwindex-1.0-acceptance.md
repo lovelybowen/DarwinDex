@@ -101,6 +101,8 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 
 ## 工程效率专项
 
+[验证粒度 #261](https://github.com/lovelybowen/DarwinDex/issues/261) 对应故事 55 和 #42 第 5 节。核对[必跑范围与对照建议](pr-verification.md#按差异选取应用检查)、相机两组逐例合计、服务隔离和失败回退。远端扩大选测仍按 ADR 0018 验收。
+
 [单票交付 #257](https://github.com/lovelybowen/DarwinDex/issues/257) 对应故事 55 和 #42 第 5 节。按 [ADR 0019](../adr/0019-parallel-review.md) 核对本地分级、待审阻塞、用例删减与实际交付耗时。
 
 [专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 对应 #42 第 5 节。核对 [UAT-01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) 的工程证据和完整回归清单。各任务记录运行编号、基准、评审提交与实测结果，业务与生产验收仍由原任务承接。
