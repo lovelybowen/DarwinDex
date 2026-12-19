@@ -30,7 +30,7 @@ export function Versions({
   rollback,
 }: HistoryProps) {
   const version = t('Version ', '版本 ')
-  const table = css.list + ' ' + s.panel + ' ' + s.versions
+  const table = css.list + ' ' + s.panel
   const rollBackButton = (target: number) =>
     target > 0 && (
       <button className={s.danger} disabled={busy} onClick={(e) => rollback(target, e.currentTarget)}>
@@ -58,7 +58,7 @@ export function Versions({
         {feedback}
         <section className={table}>
           <div className={css.scroll}>
-            <table>
+            <table className={css.versions}>
               <thead>
                 <tr>
                   <th>{t('Version', '版本')}</th>

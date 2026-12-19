@@ -221,3 +221,158 @@ begin
       'id',key,'before',ticket.previous->key,'after',value) order by (value is distinct from ticket.previous->key) desc,key)
       from jsonb_each(ticket.manifest)));
 end $$;
+
+create function public.scan_interrupted(task uuid, species text)
+returns boolean language sql stable set search_path='' as $$
+  select exists(select from public.scan_pauses where species_id=species)
+    or exists(
+      select from public.scan_calls c
+      where c.observation_id=task and c.step='identification' and c.attempt=1
+        and (exists(select from public.scan_catalog_history h where h.species_id=species
+              and not h.available and h.effective_at>=c.created_at)
+          or (select not h.available from public.scan_catalog_history h where h.species_id=species
+              and h.effective_at<c.created_at order by h.effective_at desc,h.revision desc limit 1))
+    )
+$$;
+revoke execute on function public.scan_interrupted from public,anon,authenticated;
+grant execute on function public.scan_interrupted to service_role;
+
+create or replace function public.record_identification(task uuid, candidate jsonb)
+returns void language plpgsql set search_path = '' as $$
+declare
+  matched public.published_scan_species;
+  matches integer := 0;
+  item public.published_scan_species;
+  result text;
+  details jsonb;
+  reason text;
+  names jsonb;
+begin
+  perform from public.player_scans where id = task and released_at is null for update;
+  if not found then return; end if;
+  if candidate is null or candidate = 'null'::jsonb then
+    result := 'unknown';
+  elsif candidate->>'clear' is distinct from 'true' then
+    result := 'unconfirmed';
+    reason := case when candidate->>'reason' = 'no_animal' then 'no_animal' else 'unclear' end;
+  else
+    for item in select * from public.published_scan_species
+        where candidate->>'sourceId' = any(source_ids)
+           or scientific_name = candidate->>'scientificName'
+           or candidate->>'scientificName' = any(synonyms) for share
+    loop
+      matches := matches + 1;
+      if candidate->>'sourceId' = any(item.source_ids)
+         and (item.scientific_name = candidate->>'scientificName'
+              or candidate->>'scientificName' = any(item.synonyms)) then
+        matched := item;
+      end if;
+    end loop;
+    if matches = 0 and (candidate->>'scientificName' !~ '^[A-Z][a-z]+ [a-z][a-z-]+( [a-z][a-z-]+)?$'
+        or candidate->>'scientificName' ~* '^(unknown|unidentified) | (sp|spp|unknown)$') then
+      result := 'unconfirmed';
+      reason := 'unclear';
+    elsif matches = 0 then
+      result := 'outside';
+      names := jsonb_strip_nulls(jsonb_build_object('scientificName',candidate->>'scientificName',
+        'commonName',candidate->'commonName'));
+    elsif matches <> 1 or matched.species_id is null then
+      matched := null;
+      result := 'unconfirmed';
+      reason := 'ambiguous';
+    elsif not matched.collecting or public.scan_interrupted(task,matched.species_id) then result := 'paused';
+    else
+      result := 'identified';
+      details := jsonb_build_object('scientificName',matched.scientific_name,
+        'commonName',jsonb_build_object('zh',matched.zh,'en',matched.en),
+        'traits',candidate->'traits','guide',candidate->'guide');
+    end if;
+  end if;
+  update public.scan_tasks set stage = result, identification = details,
+      result_reason = reason, result_species = names,
+      species_id = matched.species_id, release_id = matched.release_id
+    where observation_id = task and stage = 'identifying';
+end $$;
+
+create or replace function public.advance_illustration(task uuid, action text, asset_key text default null)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  scan public.player_scans;
+  job public.scan_tasks;
+  species public.published_scan_species;
+  reward text;
+  issued timestamptz;
+begin
+  select * into scan from public.player_scans where id = task and released_at is null for update;
+  if not found then return null; end if;
+  select * into job from public.scan_tasks where observation_id = task and stage = 'identified' for update;
+  if not found then return null; end if;
+  if action = 'claim' then
+    if job.drawing is not null then return null; end if;
+  elsif action in ('ready','unknown') then
+    if job.drawing is distinct from 'drawing' then return null; end if;
+    if action = 'unknown' then
+      update public.scan_tasks set drawing = 'unknown' where observation_id = task;
+      return null;
+    end if;
+  else
+    raise exception 'Invalid illustration transition';
+  end if;
+
+  lock table public.scan_pauses in share mode;
+  select * into species from public.published_scan_species
+    where species_id = job.species_id and collecting for share;
+  if not found or public.scan_interrupted(task,job.species_id) then
+    update public.scan_tasks set stage = 'paused', identification = null, drawing = null
+      where observation_id = task;
+    return null;
+  end if;
+  if public.valid_card_profile(species.card_profile) is not true or species.rarity is null
+      or species.scientific_name <> job.identification->>'scientificName' then
+    update public.scan_tasks set drawing = 'unknown' where observation_id = task;
+    return null;
+  end if;
+  if action = 'claim' then
+    update public.scan_tasks set drawing = 'drawing' where observation_id = task;
+    return jsonb_build_object('key',scan.photo_key,'scientificName',species.scientific_name,
+                              'model',job.drawing_model,'prompt',job.drawing_prompt);
+  end if;
+
+  select reward_version into strict reward from public.scan_policy for share;
+  issued := clock_timestamp();
+  insert into public.player_cards(observation_id,species_id,release_id,illustration_key,
+    created_at,expires_at,rarity,reward_version)
+  values(task,species.species_id,species.release_id,asset_key,issued,
+    issued + interval '30 minutes',species.rarity,reward);
+  update public.scan_tasks set drawing = 'ready' where observation_id = task;
+  return null;
+end $$;
+
+create or replace function public.review_drawing(task uuid) returns boolean
+language plpgsql set search_path = '' as $$
+declare
+  job public.scan_tasks;
+  species public.published_scan_species;
+begin
+  perform from public.player_scans where id=task and released_at is null for update;
+  if not found then return false; end if;
+  select * into job from public.scan_tasks where observation_id=task and stage='identified'
+    and drawing is distinct from 'ready' for update;
+  if not found then return false; end if;
+  lock table public.scan_pauses in share mode;
+  select * into species from public.published_scan_species
+    where species_id=job.species_id and collecting for share;
+  if not found or public.scan_interrupted(task,job.species_id) then
+    update public.scan_calls set status='not_sent',actual_micros=0,reported_at=clock_timestamp()
+      where observation_id=task and step='illustration' and status='prepared';
+    update public.scan_tasks set stage='paused',identification=null,drawing=null where observation_id=task;
+    perform public.reconcile_scan_budget(task);
+    return false;
+  end if;
+  if public.valid_card_profile(species.card_profile) is not true or species.rarity is null
+      or species.scientific_name <> job.identification->>'scientificName' then
+    update public.scan_tasks set drawing='unknown' where observation_id=task;
+    return false;
+  end if;
+  return true;
+end $$;

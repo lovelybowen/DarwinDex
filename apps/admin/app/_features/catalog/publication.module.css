@@ -10,9 +10,6 @@
 .panel table th:last-child {
   width: 18%;
 }
-.versions table th:last-child {
-  width: 22%;
-}
 .panel table td {
   padding-block: 6px;
 }
@@ -106,6 +103,7 @@ div.head {
   border-radius: var(--key);
   color: var(--info);
 }
+.panel table td button.danger:lang(zh),
 .danger:lang(zh),
 .cancel:lang(zh) {
   font: var(--body-zh);
@@ -124,4 +122,9 @@ div > div.availability {
 }
 dialog[open]:has(.cancel) {
   width: min(564px, 94vw);
+}
+
+button.confirmDanger {
+  min-height: var(--action-min);
+  background: linear-gradient(var(--danger), var(--danger-key) 41%, var(--danger-key-bottom) 93%);
 }

@@ -277,6 +277,8 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
     assert.equal((await job.p.request('account/deletions', decision)).status, 204)
   }
   await remove(deletedFirst)
+  const delayed = await scan()
+  const withdrawn = await scan(b)
   const beforeCard = await scan()
   const auto = await scan()
   await illustrateScan(auto.id, controlledIllustration(privatePhotos().read))
@@ -397,11 +399,29 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
     4,
   )
   assert.equal((await (await pending.p.request(oldPath)).json()).rarity, 'epic')
+  for (const job of [delayed, withdrawn]) {
+    await deliver(job)
+    await deliver(job)
+    assert.equal((await (await job.check()).json()).stage, 'paused')
+    assert.partialDeepStrictEqual(await job.p.scanner(), { remaining: 5, used: 0, active: null })
+  }
+  const drawing = await scan()
+  await illustrateScan(drawing.id, async (input) => {
+    const image = await controlledIllustration(privatePhotos().read)(input)
+    await request(pause, change(4, 2))
+    await request(resume, change(4, 3))
+    return image
+  })
+  assert.equal((await (await drawing.check()).json()).stage, 'paused')
+  assert.partialDeepStrictEqual(await drawing.p.scanner(), { remaining: 5, used: 0 })
+  const fresh = await scan()
+  await deliver(fresh)
+  assert.ok(await cardFor(fresh))
   assert.equal(
     sql(
       "select count(*) from public.catalog_availability_events where species_id=:'a' and result='applied'",
     ),
-    '2',
+    '4',
   )
   sql("delete from public.admin_grants where email=:'email'")
   await request(lookup, undefined, 401)

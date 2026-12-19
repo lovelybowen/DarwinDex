@@ -28,7 +28,11 @@ export function CatalogConfirmation({
         <button data-cancel className={s.cancel} disabled={busy} onClick={dismiss}>
           {t('Cancel', '取消')}
         </button>
-        <button className={resume ? primary : css.replace} disabled={busy} onClick={submit}>
+        <button
+          className={resume ? primary : css.replace + ' ' + s.confirmDanger}
+          disabled={busy}
+          onClick={submit}
+        >
           {label}
         </button>
       </div>

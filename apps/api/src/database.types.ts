@@ -2306,6 +2306,10 @@ export type Database = {
         Args: { decision: string; owner_id: string; zone: string };
         Returns: Json;
       };
+      scan_interrupted: {
+        Args: { species: string; task: string };
+        Returns: boolean;
+      };
       scanner_state: {
         Args: {
           browser_id: string;
