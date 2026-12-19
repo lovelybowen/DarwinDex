@@ -1,6 +1,6 @@
 import { controlledModels } from '../../../packages/ai/controlled.js'
-import { database } from '../src/database.js'
-import { privatePhotos } from '../src/photos.js'
+import { database } from '../src/infrastructure/database.js'
+import { privatePhotos } from '../src/infrastructure/photos.js'
 import { jobs } from '../src/jobs.js'
 
 function task() {

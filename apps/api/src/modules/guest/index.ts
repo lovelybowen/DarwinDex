@@ -1,5 +1,5 @@
 import { apiRouter } from '../../middleware/router.js'
-import { database } from '../../database.js'
+import { database } from '../../infrastructure/database.js'
 import {
   authorize,
   journal,
@@ -13,7 +13,7 @@ import {
   Observation,
   Ticket,
 } from '@darwindex/contracts/api/observations'
-import { privatePhotos } from '../../photos.js'
+import { privatePhotos } from '../../infrastructure/photos.js'
 import type { Database } from '../../database.types.js'
 
 type Row = Database['public']['Tables']['observations']['Row']

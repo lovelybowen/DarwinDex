@@ -12,7 +12,7 @@ import {
   touchAdmin,
   endAdmin,
 } from '@darwindex/contracts/api/admin'
-import { database } from './database.js'
+import { database } from './infrastructure/database.js'
 
 const path = '/v1/admin'
 

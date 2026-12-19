@@ -1,6 +1,6 @@
 import { beforeReply } from '../../helpers/concurrency.js'
 import { collectedCard } from '../../fixtures/collection.js'
-import { privatePhotos } from '../../../apps/api/src/photos.js'
+import { privatePhotos } from '../../../apps/api/src/infrastructure/photos.js'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

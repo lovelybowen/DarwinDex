@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { bucket, localSql, sample, storage } from '../fixtures/services.js'
-import { privatePhotos } from '../../apps/api/src/photos.js'
+import { privatePhotos } from '../../apps/api/src/infrastructure/photos.js'
 
 const owner = randomUUID()
 const ready = randomUUID()

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import type { Database } from './database.types.js'
+import type { Database } from '../database.types.js'
 
 export function database() {
   return createClient<Database>(
@@ -11,3 +11,5 @@ export function database() {
     },
   )
 }
+
+export type DatabaseClient = ReturnType<typeof database>
