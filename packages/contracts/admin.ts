@@ -911,15 +911,21 @@ export const readPlayer = createRoute({
   },
 })
 function safeGrantReason(value: string) {
-  const text = value.normalize('NFKC')
-  const location =
-    /(?:经度|纬度|坐标|\b(?:lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|[-+]?\d{1,2}\.\d+\s*[,;\s]\s*[-+]?\d{1,3}\.\d+/i
+  const text = value
+    .normalize('NFKC')
+    .replace(/[\p{Cf}"'`]/gu, '')
+    .trim()
+  const basic = text.match(/\bbasic\s+([a-z0-9+/]{4,}={0,2})/i)?.[1]
+  if (basic && /[A-Z0-9+/=]/.test(basic)) return false
+  const coordinate =
+    /(?:经度|纬度|坐标|北纬|南纬|东经|西经|\b(?:gps|lat(?:itude)?|lng|lon(?:gitude)?)\b)\s*[:=]?\s*[-+]?\d|\d\s*°|\d\.\d+\s*(?:[ns]\b|[,;\s]\s*[-+]?\d+\.\d+)/i
   const credential =
-    /\bbearer\s+\S+|(?:authorization|cookie|token|password|secret|api[_-]?key|密码|口令|验证码|密钥|令牌)\s*[:=]\s*\S/i
+    /\bbearer\s+\S|(?:authorization|cookie|token|password|secret|api[_ -]?key|otp|密码|口令|验证码|密钥|令牌)\s*(?:[:=]|是|为)\s*\S|(?:验证码|密码|口令|密钥|令牌|\b(?:otp|verification code))\s*[a-z0-9]|\beyJ[\w-]+\.[\w-]+\.[\w-]+/i
   return (
+    text.length > 0 &&
     !text.includes('\0') &&
     !/https?:\/\/|data:image/i.test(text) &&
-    !location.test(text) &&
+    !coordinate.test(text) &&
     !credential.test(text)
   )
 }
