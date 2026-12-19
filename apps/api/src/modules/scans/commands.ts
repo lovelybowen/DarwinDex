@@ -10,7 +10,12 @@ import { findSubmission, receipt } from './queries.js'
 
 type Submission = z.infer<(typeof submitScan.request.body.content)['application/json']['schema']>
 
-const sqlState = /^[0-9A-Z]{5}$/
+const postgresError = z.object({
+  code: z.string().regex(/^[0-9A-Z]{5}$/),
+  message: z.string(),
+  details: z.string().nullable(),
+  hint: z.string().nullable(),
+})
 
 const intakeResult = z.union([
   z.object({ code: z.enum(['unauthorized', 'conflict', 'occupied', 'paused', 'budget', 'exhausted']) }),
@@ -58,7 +63,7 @@ export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
       size_bytes: upload.bytes,
       asset_key: key,
     }
-    const { data, error } = discovery
+    const { data, error, status } = discovery
       ? await db.rpc('receive_located_scan', {
           ...intake,
           lat: discovery.latitude,
@@ -66,8 +71,9 @@ export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
         })
       : await db.rpc('receive_scan', intake)
     if (error) {
-      if (sqlState.test(error.code)) await photos.discard(key)
-      throw error
+      if (status >= 400 && status <= 500 && postgresError.safeParse(error).success)
+        await photos.discard(key)
+      throw new Error('Scan intake unavailable')
     }
 
     const result = intakeResult.parse(data)
