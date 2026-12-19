@@ -3,7 +3,7 @@
 import action from '@darwindex/ui/action.module.css'
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { useEffect, useRef, useState } from 'react'
-import { Demo } from './demo'
+import { Demo } from './_features/demo'
 import s from './home.module.css'
 
 type Menu = 'language' | 'sections'

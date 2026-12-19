@@ -75,9 +75,9 @@ test('reusing a missing character in the same file needs review', (t) => {
 
 test('removing a repeated symbol leaves a stale occurrence', (t) => {
   const fixture = project(t)
-  const path = 'apps/www/app/demo.tsx'
+  const path = 'apps/www/app/_features/demo/index.tsx'
   fixture.write(path, readFileSync(path, 'utf8').replace('Recent ↓', 'Recent'))
-  fixture.rejects(/demo.tsx.*VT323-Regular.ttf.*expected.*"↓":2/)
+  fixture.rejects(/apps\/www\/app\/_features\/demo\/index\.tsx: VT323-Regular\.ttf.*expected.*"↓":2/)
 })
 
 test('cannot import both Chinese subsets in one app', (t) => {
