@@ -171,6 +171,13 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
   const concurrent = await preview(0, second)
   const receipt = await publish(single)
   assert.equal(receipt.status, 'published')
+  const reread = await request('catalog/identity', { query: 'Mus testus' })
+  assert.equal(reread.records[0].state, 'published')
+  assert.deepEqual(
+    reread.records[0].source,
+    single.manifest.find((row: { id: string }) => row.id === a).after.card_profile.source,
+  )
+  assert.equal(reread.records[0].source.license, 'CC0')
   assert.equal((await publish(concurrent)).status, 'blocked')
   const lookup = 'operations/' + single.id
   assert.deepEqual(await request(lookup), receipt)

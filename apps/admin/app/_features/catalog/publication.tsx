@@ -172,7 +172,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
         </section>
       </div>
       {(record || unknown) && (
-        <Modal title={title} close={unknown ? back : close}>
+        <Modal key={screen.kind} title={title} close={unknown ? back : close}>
           {unknown ? (
             <div className="note warn">
               {t(

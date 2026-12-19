@@ -21,6 +21,11 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+.history,
+.manifest summary {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+}
 .manifest summary {
   cursor: pointer;
   color: var(--info);

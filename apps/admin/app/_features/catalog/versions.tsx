@@ -108,7 +108,7 @@ export function Versions({
             <div className={css.lines}>
               {catalog.history.map((row) => (
                 <div key={row.id}>
-                  <button disabled={busy} onClick={() => detail(row.id)}>
+                  <button className={s.history} disabled={busy} onClick={() => detail(row.id)}>
                     {version}
                     {row.version}
                   </button>
