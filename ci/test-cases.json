@@ -178,7 +178,8 @@
       "card details recheck pending photo access for every visit and drop a revoked viewer",
       "card details keep pending controls separate and replay only the stored individual guide",
       "card details can only reopen the same original after an automatic save releases the slot",
-      "card details release the visible original when a foreground permission check fails"
+      "card details release the visible original when a foreground permission check fails",
+      "pending poster zooms without sharing and stays open through automatic collection"
     ],
     "e2e/h5/camera/discard.spec.ts": [
       "discard hides a frozen photo in a restoring tab before the progress reply arrives",
@@ -273,7 +274,9 @@
       "profile nickname updates an already open card without reissuing or remarking it",
       "individual map follows the selected card, published range=true",
       "individual map follows the selected card, published range=false",
-      "Dex keeps a revoked cover unavailable without signing out or marking it read"
+      "Dex keeps a revoked cover unavailable without signing out or marking it read",
+      "share sends only the selected illustration PNG and cancel keeps the card",
+      "poster generation retries and unsupported sharing downloads all five tiers"
     ],
     "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",

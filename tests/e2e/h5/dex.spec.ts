@@ -7,7 +7,11 @@ import sharp from 'sharp'
 
 type Grid = components['schemas']['DexPage']
 type Card = components['schemas']['DexCard']
-async function openDex(page: Page, paused = false, layers?: (newest: boolean) => Layers) {
+async function openDex(
+  page: Page,
+  paused = false,
+  layers?: (newest: boolean) => Layers & { rarity?: Card['rarity'] },
+) {
   const player = {
     id: randomUUID(),
     nickname: 'Scout',
@@ -396,4 +400,76 @@ test('Dex keeps a revoked cover unavailable without signing out or marking it re
   await page.getByRole('button', { name: /View cards/ }).click()
   await expect(page.getByLabel('Email address')).toBeEnabled()
   expect(reads).toEqual([])
+})
+
+test('share sends only the selected illustration PNG and cancel keeps the card', async ({ page }) => {
+  const { older, latest, reads } = await openDex(page)
+  const art = await sharp({ create: { width: 128, height: 128, channels: 3, background: '#ef2482' } })
+    .png()
+    .toBuffer()
+  await page.route('**/cards/' + older + '/illustration', (r) =>
+    r.fulfill({ contentType: 'image/png', body: art }),
+  )
+  await page.locator('article button').first().click()
+  await expect.poll(() => reads).toEqual([latest])
+  await page.getByRole('button', { name: 'Next card' }).click()
+  await page.getByText('View original photo').click()
+  await expect(page.getByRole('dialog').locator('img')).toHaveJSProperty('naturalWidth', 70)
+  await page.getByText('BACK TO CARD').click()
+  await page.evaluate(() => {
+    navigator.canShare = () => true
+    navigator.share = async (data) => {
+      const file = data!.files![0]!
+      const image = await createImageBitmap(file)
+      const sample = document.createElement('canvas').getContext('2d')!
+      sample.drawImage(image, 400, 750, 1, 1, 0, 0, 1, 1)
+      document.body.dataset.sent = JSON.stringify([
+        Object.keys(data!),
+        data!.files!.length,
+        file.name,
+        file.type,
+        image.width,
+        image.height,
+        ...sample.getImageData(0, 0, 1, 1).data,
+      ])
+      throw new DOMException('Cancelled', 'AbortError')
+    }
+  })
+  await page.getByRole('button', { name: 'SHARE' }).click()
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-sent',
+    JSON.stringify([['files'], 1, 'DarwinDex.png', 'image/png', 1200, 1600, 239, 36, 130, 255]),
+  )
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Golden coat')).toBeVisible()
+  expect(reads).toEqual([latest, older])
+})
+
+test('poster generation retries and unsupported sharing downloads all five tiers', async ({ page }) => {
+  const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
+  let rarity: Card['rarity'] = 'common'
+  await openDex(page, false, () => ({ rarity }))
+  await page.locator('article button').first().click()
+  await page.route('**/homepage.png', (r) => r.abort(), { times: 1 })
+  for (const [index, tier] of tiers.entries()) {
+    rarity = tier
+    if (index) await page.getByRole('button', { name: 'Next card' }).click()
+    await page.getByRole('button', { name: 'SHARE' }).click()
+    if (!index) await page.getByRole('button', { name: 'TRY AGAIN' }).click()
+    const download = page.waitForEvent('download')
+    await page.getByText('SAVE IMAGE').click()
+    const image = sharp(await (await download).path())
+    expect(await image.metadata()).toMatchObject({ format: 'png', width: 1200, height: 1600 })
+    const gray = await image.resize(220).greyscale().raw().toBuffer()
+    const stars = gray.subarray(12 * 220 + 54, 12 * 220 + 166)
+    expect(stars.filter((v, i) => v > 120 && (stars[i - 1] ?? 0) <= 120)).toHaveLength(index + 1)
+    const pixel = (x: number, y: number) => gray[y * 220 + x]!
+    for (let x = 3; x <= 216; x++) {
+      if (pixel(x, 3) < 110 || pixel(x, 289) < 110) throw new Error('Open horizontal frame at ' + x)
+    }
+    for (let y = 3; y <= 289; y++) {
+      if (pixel(3, y) < 110 || pixel(216, y) < 110) throw new Error('Open vertical frame at ' + y)
+    }
+  }
+  await expect(page.getByText('Short legs')).toBeVisible()
 })

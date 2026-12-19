@@ -48,3 +48,17 @@ nav button.discard:disabled {
   background: var(--raised);
   border-radius: var(--key);
 }
+
+.previewClock {
+  width: 174px;
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  div.previewClock {
+    width: auto;
+    min-height: var(--tap-min);
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--gap);
+    padding-inline: var(--gap);
+  }
+}

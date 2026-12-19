@@ -230,7 +230,7 @@ for (const late of [false, true])
       await expect(page.getByText('2 CARDS')).toBeVisible()
       await expect(page.getByText('MY CARD')).toBeVisible()
       await expect(page.getByText('SAVE TO DEX')).toHaveCount(0)
-      await expect(page.getByText('SHARE')).toBeDisabled()
+      await expect(page.getByText('SHARE')).toBeEnabled()
       await expect(page.getByText('NEW SPECIES!')).toHaveCount(0)
       expect(writes).toHaveLength(late ? 1 : 0)
     },
