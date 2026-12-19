@@ -1,0 +1,159 @@
+import { expect, test } from '@playwright/test'
+import type { Decision } from '../../../../apps/h5/app/collection-client'
+import { mock } from '../../../fixtures/camera'
+import { pendingCard } from '../../../helpers/camera'
+
+for (const first of [true, false]) {
+  test(
+    'growth shows a single manual upgrade ' +
+      (first ? 'with first discovery' : 'for a repeat collection'),
+    mock,
+    async ({ page }) => {
+      const { cardId, commit, writes } = await pendingCard(page)
+      await page.route('**/cards/' + cardId + '/save', (r) => {
+        commit()
+        return r.fulfill({
+          json: {
+            id: cardId,
+            status: 'collected',
+            original: true,
+            expiresAt: '2026-12-15T12:30:00Z',
+            receipt: {
+              method: 'manual',
+              collectedAt: '2026-12-15T12:29:10Z',
+              gameDay: '2026-12-15',
+              commonName: { zh: '家猫', en: 'Domestic Cat' },
+              rarity: 'common',
+              dailyXp: 10,
+              firstXp: first ? 50 : 0,
+              level: 2,
+              levelUp: true,
+              progress: first ? 20 : 0,
+              nextLevelXp: 200,
+              totalXp: first ? 120 : 100,
+              copies: first ? 1 : 2,
+              collectedSpecies: 2,
+              openSpecies: 36,
+            },
+          } satisfies Decision,
+        })
+      })
+      await page.getByRole('button', { name: 'SAVE TO DEX' }).click()
+      await expect(page.locator('header')).toHaveText(first ? 'FIRST DISCOVERY' : 'LEVEL UP')
+      await expect(page.getByText('LEVEL 2!')).toBeVisible()
+      await expect(page.getByText(first ? '+60 XP' : '+10 XP')).toBeVisible()
+      await expect(page.getByText(first ? '20 / 200 XP' : '0 / 200 XP')).toBeVisible()
+      await expect(page.getByText('2/36')).toBeVisible()
+      await page.getByRole('button', { name: 'CONTINUE' }).click()
+      await expect(page.locator('video')).toBeVisible()
+      await page.reload()
+      await expect(page.locator('video')).toBeVisible()
+      expect(writes).toHaveLength(1)
+    },
+  )
+}
+
+test('card details recheck pending photo access for every visit and drop a revoked viewer', mock, async ({
+  page,
+}) => {
+  const { id, writes } = await pendingCard(page)
+  const opener = page.getByText('View original photo')
+  const panel = page.getByRole('dialog')
+  await expect(opener).toBeVisible()
+  let opens = 0
+  await page.route('**/observations/' + id + '/photo?*', (route) => {
+    opens++
+    return opens === 1
+      ? route.fulfill({ path: 'tests/fixtures/01D.png' })
+      : route.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } })
+  })
+  await opener.click()
+  await expect(panel.locator('img')).toBeVisible()
+  expect(opens).toBe(1)
+  await panel.getByRole('button', { name: 'PIXEL ART' }).click()
+  await expect(panel.getByText('1/2')).toBeVisible()
+  await panel.getByRole('button', { name: 'ORIGINAL' }).click()
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(panel).toHaveCount(0)
+  expect(opens).toBe(2)
+  expect(writes).toEqual([])
+})
+
+test('card details keep pending controls separate and replay only the stored individual guide', mock, async ({
+  page,
+}) => {
+  const { writes } = await pendingCard(page)
+  await expect(page.getByText('OVR 64')).toBeVisible()
+  const radar = page.getByRole('img', { name: 'HP 58, PWR 62, DEF 44, MOB 86, INT 65, STL 70' })
+  await expect(radar).toBeVisible()
+  await expect(radar.locator('line')).toHaveCount(6)
+  await expect(radar.locator('polygon')).toHaveCount(4)
+  await expect(page.getByRole('button', { name: /Previous card|Next card|SHARE|More/ })).toHaveCount(0)
+  await expect(page.getByText(/Collected once|Collected .* times/)).toHaveCount(0)
+  const fact = page.getByRole('button', { name: /Whiskers.*Ask Dr. Lin/ })
+  const panel = page.getByRole('dialog')
+  for (let i = 0; i < 2; i++) {
+    await fact.click({ position: { x: 8, y: 12 } })
+    await panel.getByText('Show all', { exact: true }).click()
+    await expect(panel.getByRole('button', { name: 'White bib', exact: true })).toBeVisible()
+    await panel.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(fact).toBeFocused()
+  }
+  expect(writes).toEqual([])
+})
+
+test('card details can only reopen the same original after an automatic save releases the slot', mock, async ({
+  page,
+}) => {
+  const { id, cardId, writes } = await pendingCard(page)
+  const original = page.getByText('View original photo')
+  await expect(original).toBeVisible()
+  await page.route('**/observations/' + id + '/photo?*', (r) =>
+    r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
+  )
+  const attempts: string[] = []
+  await page.route('**/cards/*/original', (r) => {
+    attempts.push(new URL(r.request().url()).pathname)
+    if (attempts.length === 1) return r.abort()
+    return r.fulfill({ path: 'tests/fixtures/01D.png' })
+  })
+  await original.click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.locator('img')).toHaveCount(0)
+  await viewer.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+  await expect(viewer.locator('img')).toBeVisible()
+  expect(attempts).toEqual(Array(2).fill('/v1/player/cards/' + cardId + '/original'))
+  expect(writes).toEqual([])
+})
+
+test('card details release the visible original when a foreground permission check fails', mock, async ({
+  page,
+}) => {
+  const { id } = await pendingCard(page)
+  const original = page.getByText('View original photo')
+  await expect(original).toBeVisible()
+  await original.click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.locator('img')).toBeVisible()
+  const old = await viewer.locator('img').getAttribute('src')
+  expect(old).toMatch(/^blob:/)
+  await page.route('**/observations/' + id + '/photo?*', (r) => {
+    expect(new URL(r.request().url()).searchParams.get('verify')).toBe('1')
+    return r.fulfill({ status: 401, json: { code: 'unauthorized', retryable: false } })
+  })
+  await page.clock.fastForward(11000)
+  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(viewer).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (url) =>
+          fetch(url).then(
+            () => true,
+            () => false,
+          ),
+        old!,
+      ),
+    )
+    .toBe(false)
+})

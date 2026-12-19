@@ -26,7 +26,7 @@ def browser_owner(file):
     if len(owners) != 1 or not CASES[owners[0]][name]:
         return None
     app = owners[0]
-    if "/" in name and not name.startswith(f"e2e/{app}/"):
+    if not name.startswith(f"e2e/{app}/"):
         return None
     return app
 

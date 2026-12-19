@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { defaultProfile, summary } from './fixtures/growth'
+import { defaultProfile, summary } from '../../fixtures/growth'
 
 async function openProfile(page: Page) {
   const player = {

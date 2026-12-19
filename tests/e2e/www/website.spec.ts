@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkEntry } from './entry'
+import { checkEntry } from '../../helpers/entry'
 
 const website = 'http://127.0.0.1:3043/'
 const player = 'https://app.darwindex.app/'

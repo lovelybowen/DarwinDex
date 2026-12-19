@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { adminCode } from './helpers/mail'
+import { adminCode } from '../../helpers/mail'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 test('only preauthorized admins can sign in with player registration closed, revocation clears the open page', async ({
   page,
 }) => {
-  const { localSql } = await import('./fixtures/services')
+  const { localSql } = await import('../../fixtures/services')
   const email = randomUUID() + '@example.test'
   const changed = localSql(
     'update public.player_registration set enabled=false where enabled returning singleton',
@@ -43,7 +43,7 @@ test('only preauthorized admins can sign in with player registration closed, rev
 })
 
 test('admin language, change email and sign-out are available on a short screen', async ({ page }) => {
-  const { localSql } = await import('./fixtures/services')
+  const { localSql } = await import('../../fixtures/services')
   const email = randomUUID() + '@example.test'
   localSql("insert into public.admin_grants(email) values (:'email')", { email })
   await page.setViewportSize({ width: 800, height: 420 })

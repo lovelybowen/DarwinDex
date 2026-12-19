@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 // Reuse the three production builds. Entry requests are intercepted in the tests.
 export default defineConfig({
   testDir: '../../tests',
-  testMatch: 'nightly.ts',
+  testMatch: '**/e2e/nightly.ts',
   forbidOnly: true,
   workers: 1,
   reporter: process.env.DARWINDEX_NIGHTLY_REPORT

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { appendFileSync, readFileSync } from 'node:fs'
-import { checkEntry } from './entry'
+import { checkEntry } from '../helpers/entry'
 
 const urls = {
   W101: 'http://127.0.0.1:3043/',

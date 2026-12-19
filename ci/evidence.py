@@ -11,11 +11,11 @@ import zlib
 import inventory
 
 SCREENS = {
-    "W101": ("website.spec.ts", "e2e/www/website.spec.ts"),
-    "H101": ("sign-in-layout.spec.ts", "e2e/h5/sign-in-layout.spec.ts"),
-    "A101": ("admin-session.spec.ts", "e2e/admin/admin-session.spec.ts"),
+    "W101": "e2e/www/website.spec.ts",
+    "H101": "e2e/h5/sign-in-layout.spec.ts",
+    "A101": "e2e/admin/admin-session.spec.ts",
 }
-CAPTURE = ("capture.spec.ts", "e2e/h5/capture.spec.ts")
+CAPTURE = "e2e/h5/capture.spec.ts"
 PROFILES = {"www": ["W101"], "h5": ["W101", "H101"], "admin": ["A101"], "application": list(SCREENS)}
 GUEST = {"card-en", "card-zh", "capture-en", "capture-zh"}
 
@@ -66,11 +66,11 @@ def image(attachment, source, allowed, output):
     if attachment["contentType"] != "image/png":
         return
     size = None
-    if name in allowed and source in allowed[name] and "body" in attachment:
+    if name in allowed and source == allowed[name] and "body" in attachment:
         data = base64.b64decode(attachment["body"], validate=True)
         size = tuple(map(int, name.split("-")[2].split("x")))
         name += ".png"
-    elif source in CAPTURE and re.fullmatch(
+    elif source == CAPTURE and re.fullmatch(
             r"(card|capture)-(en|zh)-(actual|expected|diff)\.png", name):
         path = Path(attachment["path"]).resolve(strict=True)
         if name.endswith("-expected.png"):
@@ -102,7 +102,7 @@ def browser_results(raw, profile, output):
                     # Never serialize error text, DOM, request URLs, titles, stdout or traces.
                     filename = source if source in locations else "unknown"
                     failures.append(f"{filename}:{int(spec['line'])}")
-                if source in CAPTURE:
+                if source == CAPTURE:
                     for mark in result["annotations"]:
                         if mark["type"] == "guest-snapshot" and mark.get("description") in GUEST:
                             if mark["description"] in comparisons:

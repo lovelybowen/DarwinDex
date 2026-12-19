@@ -161,7 +161,7 @@ docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.ad
 
 使用合成 JPEG。新浏览器首次确认时创建匿名身份，提示需要邀请资格。只在隔离测试库中，将该游客在本地 Auth 的 UUID 写入 `public.eligible_guests(owner_id)` 后重试。确认后看学名和预设家猫卡，刷新后在私有日志核对同一编号与接收时间。自动化用例自行准备资格。
 
-[浏览器用例](../../tests/capture.spec.ts)和[接口用例](../../tests/api/guest/discoveries.test.ts)使用受控模型。它们覆盖现有流程，真实服务、手机相机和新版入鉴另按[验收追踪表](darwindex-1.0-acceptance.md)验证。改造旧数据前查[兼容升级 #44](https://github.com/lovelybowen/DarwinDex/issues/44)。
+[浏览器用例](../../tests/e2e/h5/capture.spec.ts)和[接口用例](../../tests/api/guest/discoveries.test.ts)使用受控模型。它们覆盖现有流程，真实服务、手机相机和新版入鉴另按[验收追踪表](darwindex-1.0-acceptance.md)验证。改造旧数据前查[兼容升级 #44](https://github.com/lovelybowen/DarwinDex/issues/44)。
 
 ## 修改与复验
 

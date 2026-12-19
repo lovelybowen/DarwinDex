@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkEntry } from './entry'
+import { checkEntry } from '../../helpers/entry'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 const email = 'admin@example.test'

@@ -35,8 +35,8 @@ class EvidenceTests(unittest.TestCase):
         self.phases.write_text("Storybook build\t1\t0\nStorybook examples\t1\t0\nBrowser tests\t4\t0\n")
         self.result = dict(status="passed", stdout=["session=private"], annotations=[],
                            attachments=[dict(name="trace", contentType="application/zip", body="private")])
-        self.enterContext(patch.dict(inventory.CASES, www={"website.spec.ts": ["group › private"]}))
-        self.spec = dict(file="website.spec.ts", line=23, title="private",
+        self.enterContext(patch.dict(inventory.CASES, www={"e2e/www/website.spec.ts": ["group › private"]}))
+        self.spec = dict(file="e2e/www/website.spec.ts", line=23, title="private",
                          tests=[dict(projectName="", expectedStatus="passed", results=[self.result])])
         self.raw = dict(stats=dict(expected=1, unexpected=0, flaky=0, skipped=0),
                         suites=[dict(suites=[dict(title="group", specs=[self.spec])])])
@@ -58,7 +58,7 @@ class EvidenceTests(unittest.TestCase):
         return json.loads(text)
 
     def test_missing_case_with_all_screenshots_and_green_stats_blocks_report(self):
-        inventory.CASES["www"]["website.spec.ts"].append("missing case")
+        inventory.CASES["www"]["e2e/www/website.spec.ts"].append("missing case")
         self.assertIn("browser inventory", self.collect(False)["missing"])
 
     def test_website_only_exports_expected_images(self):
@@ -88,15 +88,15 @@ class EvidenceTests(unittest.TestCase):
     def test_failed_guest_test_preserves_first_successful_comparison(self):
         self.result.update(status="failed", attachments=[], annotations=[
             {"type": "guest-snapshot", "description": "capture-zh"}])
-        self.spec["file"] = "capture.spec.ts"
+        self.spec["file"] = "e2e/h5/capture.spec.ts"
         report = evidence.browser_results(self.raw, "application", self.out)
         self.assertEqual(report["guest_matches"], ["capture-zh"])
-        self.assertEqual(report["failures"], ["capture.spec.ts:23"])
+        self.assertEqual(report["failures"], ["e2e/h5/capture.spec.ts:23"])
 
     def test_duplicate_attachment_and_guest_marker_fail(self):
         self.result["attachments"].append(self.result["attachments"][-1])
         self.assertIn("duplicate screenshot", self.collect(False)["browser"]["failures"])
-        self.spec["file"] = "capture.spec.ts"
+        self.spec["file"] = "e2e/h5/capture.spec.ts"
         self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")] * 2)
         self.assertIn("duplicate guest snapshot", evidence.browser_results(self.raw, "h5", self.out)["failures"])
 
@@ -118,10 +118,10 @@ class EvidenceTests(unittest.TestCase):
         self.phases.write_text("Browser tests\t2\t17\n")
         report = self.collect(False, 17)
         self.assertEqual(report["exit_code"], 17)
-        self.assertEqual(report["browser"]["failures"], ["website.spec.ts:23"])
+        self.assertEqual(report["browser"]["failures"], ["e2e/www/website.spec.ts:23"])
 
     def test_partial_camera_reports_retain_safe_failures_but_cannot_pass(self):
-        self.spec.update(file="camera.spec.ts")
+        self.spec.update(file="e2e/h5/camera/scan.spec.ts")
 
         def write(path, mocked, passed):
             self.spec.update(tags=["mock"] if mocked else [])
@@ -147,7 +147,7 @@ class EvidenceTests(unittest.TestCase):
                 report = json.loads(text)
                 self.assertIn("browser inventory", report["missing"])
                 self.assertEqual(report["browser"]["unexpected"], 1)
-                self.assertEqual(report["browser"]["failures"], ["camera.spec.ts:23"])
+                self.assertEqual(report["browser"]["failures"], ["e2e/h5/camera/scan.spec.ts:23"])
 
     def test_skipped_tests_block_success(self):
         self.raw["stats"]["skipped"] = 1
@@ -167,7 +167,7 @@ class EvidenceTests(unittest.TestCase):
         private.write_bytes(b"private")
         with self.assertRaises(ValueError):
             evidence.image(dict(name=private.name, path=str(private), contentType="image/png"),
-                           "capture.spec.ts", {}, self.out)
+                           "e2e/h5/capture.spec.ts", {}, self.out)
 
     def test_omissions_in_upgrade_checks_and_guest_snapshots_block_full_run(self):
         phases = [dict(name=name, exit_code=0) for name in
@@ -191,12 +191,13 @@ class EvidenceTests(unittest.TestCase):
     def test_nested_evidence_requires_the_exact_owner_path(self):
         self.out.mkdir()
         item = self.result["attachments"][-1]
-        for other in ("e2e/admin/website.spec.ts", "e2e/www/other/website.spec.ts", "../website.spec.ts"):
+        for other in ("website.spec.ts", "e2e/admin/website.spec.ts", "e2e/www/other/website.spec.ts", "../website.spec.ts"):
             self.assertIsNone(evidence.image(item, other, evidence.entries("www"), self.out))
         self.assertEqual(evidence.image(item, "e2e/www/website.spec.ts", evidence.entries("www"), self.out),
                          item["name"] + ".png")
         self.result.update(attachments=[], annotations=[dict(type="guest-snapshot", description="card-en")])
-        for source, expected in [("e2e/admin/capture.spec.ts", []), ("e2e/h5/capture.spec.ts", ["card-en"])]:
+        for source, expected in [("capture.spec.ts", []), ("e2e/admin/capture.spec.ts", []),
+                                 ("e2e/h5/capture.spec.ts", ["card-en"])]:
             self.spec["file"] = source
             self.assertEqual(evidence.browser_results(self.raw, "h5", self.out)["guest_matches"], expected)
 

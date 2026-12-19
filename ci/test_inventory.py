@@ -1,32 +1,10 @@
 """Check omissions against the reviewed, pre-migration inventory."""
-import json
 import unittest
-from collections import Counter
 
 import inventory
 
 
 class InventoryTests(unittest.TestCase):
-    def test_browser_migration_preserves_every_job_and_rejects_wrong_paths(self):
-        cases = inventory.CASES | inventory.migrated_browser()
-        self.assertEqual(inventory.reviewed_cases(json.dumps(cases)), cases)
-        for suite in ("www", "admin", "h5", "application", "player", "camera", "nightly"):
-            def titles(source):
-                return Counter(title for _, title in inventory.expected(suite, source).elements())
-
-            self.assertEqual(titles(cases), titles(inventory.CASES))
-        for group in ("www", "admin", "h5", "nightly"):
-            files = cases[group]
-            name = "e2e/h5/camera/scan.spec.ts" if group == "h5" else next(iter(files))
-            original = files[name]
-            for changed in (original[:-1], original + original[:1], original[1:2] + original[1:]):
-                with self.assertRaises(ValueError):
-                    inventory.reviewed_cases(json.dumps(cases | {group: files | {name: changed}}))
-            renamed = files.copy()
-            renamed["wrong.ts"] = renamed.pop(name)
-            with self.assertRaises(ValueError):
-                inventory.reviewed_cases(json.dumps(cases | {group: renamed}))
-
     def test_node_same_total_cannot_hide_a_missing_case(self):
         cases = [dict(file=file, title=title, passed=True)
                  for file, titles in inventory.CASES["node"].items() for title in titles]
@@ -73,5 +51,5 @@ class InventoryTests(unittest.TestCase):
 
     @staticmethod
     def spec(project, title):
-        return dict(file="nightly.ts", title=title, tests=[
+        return dict(file="e2e/nightly.ts", title=title, tests=[
             dict(projectName=project, expectedStatus="passed", results=[dict(status="passed")])])

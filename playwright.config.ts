@@ -1,16 +1,11 @@
 import { defineConfig } from '@playwright/test'
 
 const profile = process.env.DARWINDEX_E2E ?? 'application'
-// Match legacy names only at the root. Nested suites belong to their directory.
-const root = import.meta.dirname + '/tests/'
-const cameraSpec = root + 'camera.spec.ts'
+const root = import.meta.dirname + '/tests/e2e/'
+const cameraSpecs = root + 'h5/camera/**/*.spec.ts'
 const mockTag = /(?:^|\s)@mock(?:\s|$)/
-const wwwSpecs = [root + 'website.spec.ts', root + 'e2e/www/**/*.spec.ts']
-const adminSpecs = [
-  root + 'admin.spec.ts',
-  root + 'admin-session.spec.ts',
-  root + 'e2e/admin/**/*.spec.ts',
-]
+const wwwSpecs = root + 'www/**/*.spec.ts'
+const adminSpecs = root + 'admin/**/*.spec.ts'
 const servers = {
   www: { command: 'npm run start -w @darwindex/www -- --hostname 127.0.0.1 --port 3043', port: 3043 },
   api: { command: 'npm run start -w @darwindex/api', port: 56324, env: { CONTROLLED_DRAW_MS: '2200' } },
@@ -24,13 +19,13 @@ const servers = {
 // Keep broad discovery for the complement so new files cannot disappear between jobs.
 type Suite = { testMatch?: string[]; testIgnore?: string[]; grep?: RegExp; grepInvert?: RegExp }
 const suites: Record<string, Suite> = {
-  www: { testMatch: wwwSpecs },
-  admin: { testMatch: adminSpecs },
-  camera: { testMatch: [cameraSpec] },
-  'camera-mock': { testMatch: [cameraSpec], grep: mockTag },
-  'camera-live': { testMatch: [cameraSpec], grepInvert: mockTag },
-  player: { testIgnore: [...adminSpecs, cameraSpec] },
-  h5: { testIgnore: adminSpecs },
+  www: { testMatch: [wwwSpecs] },
+  admin: { testMatch: [adminSpecs] },
+  camera: { testMatch: [cameraSpecs] },
+  'camera-mock': { testMatch: [cameraSpecs], grep: mockTag },
+  'camera-live': { testMatch: [cameraSpecs], grepInvert: mockTag },
+  player: { testIgnore: [adminSpecs, cameraSpecs] },
+  h5: { testIgnore: [adminSpecs] },
 }
 
 export default defineConfig({
