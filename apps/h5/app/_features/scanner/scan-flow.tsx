@@ -18,6 +18,7 @@ import {
   useSavedNotice,
 } from '../collection'
 import { Handheld } from '../../_ui/handheld'
+import { useScanBalance } from '../scan-balance'
 import { Scanner, type Props } from './scanner'
 import s from './scanner.module.css'
 
@@ -35,6 +36,7 @@ export function ScanFlow({
 }: Props & { playerId: string; signIn: () => void; Guide: ScanGuide }) {
   const { english } = props
   const [view, setView] = useState<View>({ kind: 'loading' })
+  const balance = useScanBalance(playerId, view.kind === 'ready' ? view.state : undefined, signIn)
   const [saved, setSaved] = useSavedNotice(view.kind === 'ready', english)
   const [revision, retry] = useState(0)
   const capture = useRef<(video: HTMLVideoElement) => void>(() => {})
@@ -448,7 +450,7 @@ export function ScanFlow({
     return (
       <Scanner
         {...props}
-        stateInfo={view.state}
+        stateInfo={balance ? { ...view.state, ...balance } : view.state}
         saved={saved}
         outcome={view.outcome}
         dismiss={view.dismiss}

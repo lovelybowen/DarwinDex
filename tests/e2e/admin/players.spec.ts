@@ -149,3 +149,68 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
     await expect(row.getByRole('cell').nth(5)).toHaveText(String(step.unknown))
   }
 })
+
+test('A105 confirms a daily grant, recovers a lost receipt and requires a fresh reason', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const { collectedCard } = await import('../../fixtures/collection')
+  const { player } = await import('../../fixtures/player')
+  const p = player()
+  const email = randomUUID() + '@example.test'
+  localSql(
+    "insert into public.admin_grants(email) values(:'email');update public.players set nickname='Sam',time_zone='Asia/Singapore' where id=:'id'",
+    { email, id: p.id },
+  )
+  collectedCard(p)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('/')
+  await page.getByLabel('Administrator email').fill(email)
+  await button('Send code').click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
+  await page.getByLabel('Email code').fill(await adminCode(email))
+  await button('Verify and sign in').click()
+  await button('Users').click()
+  await page.getByRole('searchbox').fill(p.id)
+  await page
+    .getByRole('row')
+    .filter({ hasText: p.id + '@example.test' })
+    .getByRole('button')
+    .click()
+  const dialog = page.getByRole('dialog')
+  const grant = button('Grant scans')
+  await grant.click()
+  await expect(button('Cancel')).toBeFocused()
+  await expect(dialog).toContainText(p.id + '@example.test')
+  await expect(dialog).toContainText(email)
+  await expect(dialog).toContainText('16:00 UTC')
+  await expect(page.getByLabel('New balance')).toHaveValue('6 scans')
+  await button('Grant 2 scans').click()
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a reason for this grant.')
+  await expect(button('Grant 2 scans')).toBeDisabled()
+  const reason = page.getByLabel(/Reason · required/)
+  await reason.fill('Service interruption confirmed during the field session.')
+  const ids: string[] = []
+  await page.route('**/players/' + p.id + '/grants', async (route) => {
+    ids.push(route.request().postDataJSON().requestId)
+    if (ids.length !== 1) return route.continue()
+    const res = await route.fetch()
+    expect(res.ok()).toBeTruthy()
+    await route.abort()
+  })
+  await button('Grant 2 scans').click()
+  await button('Check grant').click()
+  await expect(page.getByRole('status')).toContainText('6 available')
+  expect(ids).toEqual([ids[0], ids[0]])
+  await button('Close').click()
+  await grant.click()
+  await expect(dialog).toContainText('6 scans')
+  await expect(dialog).toContainText('8 scans')
+  await expect(reason).toHaveValue('')
+  await reason.fill('A second interruption')
+  await button('Grant 2 scans').click()
+  await expect(dialog).toContainText('6 to 8 scans')
+  expect(ids[2]).not.toBe(ids[0])
+  await button('Close').click()
+  await expect(page.getByText('4 daily + 4 extra')).toBeVisible()
+})

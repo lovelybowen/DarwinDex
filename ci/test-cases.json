@@ -92,6 +92,7 @@
       "player sign-in, admin sign-in and deletion codes stay separate for the same mailbox"
     ],
     "tests/api/profile/admin-players.test.ts": [
+      "daily grants replay only for the same administrator and preview, expire and cannot buy budget",
       "admin lookup separates namesakes and reads only live cards with their original tier and source"
     ],
     "tests/api/profile/admin-feedback.test.ts": [
@@ -247,6 +248,7 @@
       "pending map returns focus to the visible card map after rotation"
     ],
     "e2e/h5/camera/quota.spec.ts": [
+      "an open camera and profile pick up daily grants without restarting the stream",
       "extra balance shows the total until the registered reset even while framing a shot",
       "clearing the browser identity does not take over an active scan",
       "no camera for exhausted, with the correct personal balance",
@@ -382,6 +384,7 @@
       "a previous budget session cannot displace a hidden catalog draft after signing in again"
     ],
     "e2e/admin/players.spec.ts": [
+      "A105 confirms a daily grant, recovers a lost receipt and requires a fresh reason",
       "A103 and A104 preserve namesake filters through the read-only Dex and source scan",
       "A106 keeps filters and A107 audits original reads and rejects the discarded image"
     ],

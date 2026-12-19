@@ -910,6 +910,49 @@ export const readPlayer = createRoute({
     404: missing,
   },
 })
+export const ScanGrant = z
+  .strictObject({
+    requestId,
+    operator: email,
+    before: z.int().min(0).max(2147483647),
+    quantity: z.int().positive().max(2147483647),
+    reason: field.refine(
+      (value) =>
+        !value.includes('\0') &&
+        !/https?:\/\/|data:image|bearer\s+|(?:token|password|secret|api[_-]?key)\s*[:=]|-?\d{1,2}\.\d+\s*[,，]\s*-?\d{1,3}\.\d+/i.test(
+          value,
+        ),
+    ),
+    resetAt: instant,
+  })
+  .openapi('ScanGrant')
+export const GrantResult = z
+  .object({
+    receipt: ScanGrant.omit({ operator: true }).extend({ auditId: z.uuid(), after: z.number() }),
+    balance: AdminPlayer.shape.balance,
+    grants: z.number(),
+  })
+  .openapi('GrantResult')
+const grants = {
+  path: '/v1/admin/players/{id}/grants',
+  security: protectedSession.security,
+  responses: {
+    ...protectedSession.responses,
+    200: { description: 'Original grant receipt and current balance', content: json(GrantResult) },
+    404: missing,
+    409: failure('Request or preview changed', 'conflict'),
+  },
+}
+export const grantScans = createRoute({
+  ...grants,
+  method: 'post',
+  request: { params: playerParams, ...body(ScanGrant) },
+})
+export const readScanGrant = createRoute({
+  ...grants,
+  method: 'get',
+  request: { params: playerParams, query: z.strictObject({ requestId }) },
+})
 export const readPlayerDex = createRoute({
   method: 'get',
   path: '/v1/admin/players/{id}/dex',

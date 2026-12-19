@@ -28,6 +28,7 @@ test('only the dedicated admin contract describes management paths and credentia
     '/v1/admin/players',
     '/v1/admin/players/{id}',
     '/v1/admin/players/{id}/dex',
+    '/v1/admin/players/{id}/grants',
     '/v1/admin/release-previews',
     '/v1/admin/releases',
     '/v1/admin/releases/{id}',

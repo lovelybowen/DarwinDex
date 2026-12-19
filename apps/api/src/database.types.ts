@@ -1881,6 +1881,49 @@ export type Database = {
           },
         ];
       };
+      scan_grant_events: {
+        Row: {
+          administrator: string | null;
+          after_balance: number | null;
+          before_balance: number | null;
+          id: string;
+          occurred_at: string;
+          player_id: string | null;
+          quantity: number | null;
+          reason: string | null;
+          request_id: string | null;
+          reset_at: string | null;
+          result: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          administrator?: string | null;
+          after_balance?: number | null;
+          before_balance?: number | null;
+          id?: string;
+          occurred_at?: string;
+          player_id?: string | null;
+          quantity?: number | null;
+          reason?: string | null;
+          request_id?: string | null;
+          reset_at?: string | null;
+          result: string;
+        };
+        Update: {
+          administrator?: string | null;
+          after_balance?: number | null;
+          before_balance?: number | null;
+          id?: string;
+          occurred_at?: string;
+          player_id?: string | null;
+          quantity?: number | null;
+          reason?: string | null;
+          request_id?: string | null;
+          reset_at?: string | null;
+          result?: string;
+        };
+        Relationships: [];
+      };
       scan_pauses: {
         Row: {
           paused_at: string;
@@ -2364,6 +2407,15 @@ export type Database = {
           target: string;
         };
         Returns: string;
+      };
+      admin_scan_grant: {
+        Args: {
+          command?: Json;
+          operation: string;
+          owner_id: string;
+          session_hash: string;
+        };
+        Returns: Json;
       };
       admin_scans: {
         Args: {

@@ -2,6 +2,8 @@ import {
   playerUpload,
   scanError,
   scanner,
+  scanBalance,
+  ScanBalance,
   scanOutcome,
   scanProgress,
   submission,
@@ -17,9 +19,16 @@ import { findSubmission, outcome, progress, receipt, scannerState } from './quer
 export function scanRoutes(now: () => number, startScan?: StartScan) {
   const db = database()
   const app = apiRouter<PlayerEnv>((code, c) => scanError(code, c.get('submissionId')))
-  const { renew } = playerAccess(db)
+  const { renew, verify } = playerAccess(db)
   const { signUpload, receive } = scanIntake(db, startScan)
 
+  app.openapi({ ...scanBalance, middleware: verify }, async (c) => {
+    const serverTime = new Date(now()).toISOString()
+    const { data } = await db
+      .rpc('scan_availability', { owner_id: c.get('owner'), zone: c.get('zone'), decision: serverTime })
+      .throwOnError()
+    return c.json(ScanBalance.parse({ ...(typeof data === 'object' ? data : {}), serverTime }), 200)
+  })
   app.openapi({ ...scanner, middleware: renew }, async (c) => {
     const { instanceId } = c.req.valid('query')
     return c.json(await scannerState(db, c.get('owner'), instanceId, c.get('zone'), now), 200)

@@ -1,3 +1,5 @@
+import type { Context } from 'hono'
+import type { z } from 'zod'
 import { getCookie } from 'hono/cookie'
 import {
   AdminPlayers,
@@ -6,6 +8,10 @@ import {
   listPlayers,
   readPlayer,
   readPlayerDex,
+  GrantResult,
+  type ScanGrant,
+  grantScans,
+  readScanGrant,
   readCardArt,
 } from '@darwindex/contracts/api/admin'
 import type { DatabaseClient } from '../../infrastructure/database.js'
@@ -49,6 +55,30 @@ export function registerPlayers(
     if (data === 'not_found') return c.json({ code: 'not_found' } as const, 404)
     return c.json(AdminPlayer.parse(data), 200)
   })
+  async function grant(
+    c: Context,
+    owner_id: string,
+    operation: string,
+    command?: z.infer<typeof ScanGrant>,
+  ) {
+    const { data } = await db
+      .rpc('admin_scan_grant', {
+        session_hash: digest(getCookie(c, 'admin') ?? ''),
+        owner_id,
+        operation,
+        command,
+      })
+      .throwOnError()
+    if (data === 'unauthorized') return c.json({ code: data } as const, 401)
+    if (data === 'not_found') return c.json({ code: data } as const, 404)
+    if (data === 'conflict') return c.json({ code: data } as const, 409)
+    return c.json(GrantResult.parse(data), 200)
+  }
+  app.openapi(grantScans, (c) => {
+    const body = c.req.valid('json')
+    return grant(c, c.req.valid('param').id, body.requestId, body)
+  })
+  app.openapi(readScanGrant, (c) => grant(c, c.req.valid('param').id, c.req.valid('query').requestId))
   app.openapi(readPlayerDex, async (c) => {
     const { species, after } = c.req.valid('query')
     const { data } = await db
