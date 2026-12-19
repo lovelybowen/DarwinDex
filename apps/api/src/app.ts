@@ -7,7 +7,10 @@ import { dexRoutes } from './modules/dex/index.js'
 import { growthRoutes } from './modules/growth/index.js'
 import { collectionRoutes } from './modules/collection/index.js'
 import { profileRoutes } from './modules/profile/index.js'
-import { playerScans } from './scans.js'
+import { scanRoutes, type StartScan } from './modules/scans/index.js'
+import { scanError } from '@darwindex/contracts/api/scans'
+import { database } from './infrastructure/database.js'
+import { playerAccess, type PlayerEnv } from './middleware/player.js'
 import { guestRoutes } from './modules/guest/index.js'
 import { apiRouter } from './middleware/router.js'
 import { z } from 'zod'
@@ -21,7 +24,7 @@ const settings = z.object({
 export function createApp(
   startTask?: (id: string) => Promise<void>,
   now = Date.now,
-  startScan?: (id: string) => Promise<void>,
+  startScan?: StartScan,
   recovery?: Recovery,
 ) {
   const env = settings.parse(process.env)
@@ -48,7 +51,10 @@ export function createApp(
   app.route('/', growthRoutes(now))
   app.route('/', dexRoutes())
   app.route('/', cardRoutes(now))
-  app.route('/', playerScans(now, startScan))
+  app.route('/', scanRoutes(now, startScan))
+  const playerFallback = apiRouter<PlayerEnv>((code) => scanError(code))
+  playerFallback.use('/v1/player/*', playerAccess(database()).renew)
+  app.route('/', playerFallback)
   app.route('/', guestRoutes(startTask))
   return app
 }
