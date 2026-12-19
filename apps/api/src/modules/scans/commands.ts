@@ -65,7 +65,7 @@ export function scanIntake(db: DatabaseClient, startScan?: StartScan) {
     }
 
     await collectDue(db, owner)
-    const key = 'photos/players/' + owner + '/' + randomUUID()
+    const key = 'photos/players/' + owner + '/v1/' + randomUUID()
     if (!(await stage(owner, key, false))) return { code: 'unauthorized' } as const
     if (!(await photos.accept('players/' + owner, upload, key)))
       return { code: 'invalid_upload' } as const

@@ -10,7 +10,7 @@ create table public.private_cleanup (
   attempts integer not null default 0,
   cleaned_at timestamptz
 );
-create index private_due on public.private_cleanup(due_at) where cleaned_at is null;
+create index private_due on public.private_cleanup(coalesce(retry_at,due_at),id) where cleaned_at is null;
 create index private_owner on public.private_cleanup(player_id) where cleaned_at is null;
 create unique index staged_object on public.private_cleanup((objects[1]))
   where kind in ('upload','staged') and cleaned_at is null;
@@ -49,10 +49,16 @@ end $$;
 
 create function public.adopt_scan_photo() returns trigger language plpgsql set search_path='' as $$
 begin
-  delete from public.private_cleanup where kind='staged' and objects[1]=new.photo_key
-    and player_id=new.player_id and cleaned_at is null and retry_at is null;
-  if not found and starts_with(new.photo_key,'photos/players/')
-    then raise exception 'Upload expired'; end if;
+  if starts_with(new.photo_key,'photos/players/'||new.player_id||'/v1/') then
+    delete from public.private_cleanup where kind='staged' and objects[1]=new.photo_key
+      and player_id=new.player_id and cleaned_at is null and retry_at is null;
+    if not found then raise exception 'Upload expired'; end if;
+  elsif starts_with(new.photo_key,'photos/players/') then
+    insert into public.private_cleanup(kind,player_id,objects,due_at)
+      values('upload',new.player_id,
+        array['incoming/players/'||new.player_id||'/'||new.submission_id||'/'||new.upload_sha256],
+        new.received_at+interval '24 hours') on conflict do nothing;
+  end if;
   return null;
 end $$;
 create trigger adopt_scan_photo after insert on public.player_scans
@@ -84,8 +90,12 @@ begin
 
   update public.private_cleanup set due_at=least(due_at,cutoff)
     where player_id=owner_id and cleaned_at is null;
+  update public.card_discards d set cleanup_at='infinity'
+    from public.player_cards c join public.player_scans s on s.id=c.observation_id
+    where s.player_id=owner_id and d.card_id=c.id and d.cleaned_at is null;
   insert into public.private_cleanup(kind,player_id,objects,observation_id,due_at)
-    select 'account',owner_id,array[s.photo_key,coalesce(c.illustration_key,'illustrations/players/'||s.id)],
+    select 'account',owner_id,array[s.photo_key,coalesce(c.illustration_key,'illustrations/players/'||s.id),
+      'incoming/players/'||owner_id||'/'||s.submission_id||'/'||s.upload_sha256],
       s.id,cutoff from public.player_scans s left join public.player_cards c on c.observation_id=s.id
     where s.player_id=owner_id;
 
@@ -173,8 +183,8 @@ begin
   delete from public.player_deletions where cleaned_at<=cutoff-interval '365 days';
 
   return query with due as (
-    select id from public.private_cleanup where cleaned_at is null and due_at<=cutoff
-      and (retry_at is null or retry_at<=cutoff) order by due_at limit 50 for update skip locked
+    select id from public.private_cleanup where cleaned_at is null and coalesce(retry_at,due_at)<=cutoff
+      order by coalesce(retry_at,due_at),id limit 50 for update skip locked
   )
   update public.private_cleanup q set retry_at=cutoff+interval '1 minute', attempts=attempts+1
     from due where q.id=due.id returning q.*;
@@ -186,7 +196,8 @@ begin
   update public.card_discards d set cleaned_at=finished
     from public.player_cards c join public.private_cleanup q using(observation_id)
     where q.kind='account' and q.id=any(completed) and d.card_id=c.id and d.cleaned_at is null;
-  update public.private_cleanup set cleaned_at=finished,objects='{}',player_id=null,retry_at=null where id=any(completed) and cleaned_at is null;
+  update public.private_cleanup set cleaned_at=finished,objects='{}',player_id=null,retry_at=null
+    where id=any(completed) and cleaned_at is null;
   update public.player_deletions d set cleaned_at=finished where scrubbed_at is not null and cleaned_at is null
     and not exists(select from public.private_cleanup q where q.player_id=d.player_id);
 end $$;

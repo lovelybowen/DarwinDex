@@ -55,6 +55,17 @@ test('deletion requires a fresh session-bound code and a separate one-use decisi
     owner,
   )
   assert.equal((await p.request(decide, stale)).status, 422)
+  const discarded = await readyCard(p)
+  const discardedPhoto = localSql("select photo_key from public.player_scans where id=:'observation'", {
+    observation: discarded.observation,
+  })
+  const prior = process.env.R2_SECRET_ACCESS_KEY
+  try {
+    process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
+    assert.equal((await discarded.discard()).status, 200)
+  } finally {
+    process.env.R2_SECRET_ACCESS_KEY = prior
+  }
   const decision = await deletionReview(p)
   const replies = await Promise.all([p.request(decide, decision), p.request(decide, decision)])
   assert.deepEqual(replies.map((r) => r.status).sort(), [204, 401])
@@ -74,10 +85,10 @@ test('deletion requires a fresh session-bound code and a separate one-use decisi
   localSql(
     `update public.player_deletions set requested_at='2021-01-01Z',cleanup_due='2021-01-02Z'
     where player_id=:'id';
+    update public.card_discards set cleanup_at=now() where card_id=:'discard';
     insert into public.discovery_locations values(:'observation',1,2)`,
-    { ...owner, observation },
+    { ...owner, observation, discard: discarded.id },
   )
-  const prior = process.env.R2_SECRET_ACCESS_KEY
   try {
     process.env.R2_SECRET_ACCESS_KEY = 'invalid-fixture-key'
     assert.ok((await cleanPrivateAssets(admin, '2021-01-01T23:59:00Z')) > 0)
@@ -97,9 +108,20 @@ test('deletion requires a fresh session-bound code and a separate one-use decisi
   )
   assert.equal((await other.request(original)).status, 401)
   assert.ok(await privatePhotos().find(keys[0]!))
+  assert.ok(await privatePhotos().find(discardedPhoto))
+  assert.equal(
+    localSql("select count(*) from public.claim_discard_cleanup(:'id')", { id: discarded.id }),
+    '0',
+  )
   const retry = () => cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
   assert.deepEqual(await Promise.all([retry(), retry()]), [0, 0])
-  for (const key of keys) assert.equal(await privatePhotos().find(key), null)
+  for (const key of [...keys, discardedPhoto]) assert.equal(await privatePhotos().find(key), null)
+  assert.equal(
+    localSql("select cleaned_at is not null from public.card_discards where card_id=:'id'", {
+      id: discarded.id,
+    }),
+    't',
+  )
   assert.equal(
     localSql(`select cleaned_at=cleanup_due from public.player_deletions where player_id=:'id'`, owner),
     't',

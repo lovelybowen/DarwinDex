@@ -18,6 +18,17 @@ test('temporary player upload leaves the game-day balance and browser slot untou
     "update public.private_cleanup set due_at='2021-01-01Z'::timestamptz+interval '24 hours' where player_id=:'owner'",
     { owner: p.id },
   )
+  assert.equal(
+    localSql(
+      `begin;
+    insert into public.private_cleanup(kind,objects,due_at,retry_at,attempts)
+      select 'staged',array['synthetic/'||i], '2020-01-01Z','2021-01-03Z',1 from generate_series(1,50) i;
+    select count(*) from public.claim_private_cleanup('2021-01-03Z') where player_id=:'owner';
+    rollback;`,
+      { owner: p.id },
+    ),
+    '1',
+  )
   await cleanPrivateAssets(admin, '2021-01-01T23:59:59.999Z')
   assert.ok(await privatePhotos().find(key))
   await cleanPrivateAssets(admin, '2021-01-02T00:00:00Z')
@@ -32,6 +43,24 @@ test('temporary player upload leaves the game-day balance and browser slot untou
 test('concurrent submissions return one immutable receipt, charge and task', async () => {
   const p = player()
   const body = await p.put((await sample()).photo)
+  const legacy = 'photos/players/' + p.id + '/' + randomUUID()
+  assert.equal(
+    localSql(
+      `begin;
+    select public.receive_scan(player_id,token_hash,:'browser',:'submission',:'sha',:'size',:'key')->>'photoKey'
+      from public.player_sessions where player_id=:'owner';
+    rollback;`,
+      {
+        owner: p.id,
+        browser: p.instanceId,
+        submission: body.submissionId,
+        sha: body.sha256,
+        size: String(body.bytes),
+        key: legacy,
+      },
+    ),
+    legacy,
+  )
   const send = () => p.request('observations', body)
   const responses = await Promise.all([send(), send()])
   const original = await responses[0]!.json()
