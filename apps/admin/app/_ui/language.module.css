@@ -1,0 +1,55 @@
+.floating {
+  position: relative;
+}
+.floating > button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--key);
+}
+.floating > button:is(:hover, [aria-expanded='true']) {
+  background: var(--raised);
+}
+.floating .choices {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: calc(100% + var(--micro));
+  min-width: 9rem;
+  padding: var(--micro);
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  border-radius: var(--key);
+  box-shadow: 0 var(--micro) var(--edge);
+}
+.inline > button,
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--inset);
+  color: var(--ink);
+}
+.choices button:lang(zh) {
+  font: var(--body-zh);
+}
+.choices button:lang(en) {
+  font: var(--body-en);
+}
+.choices button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+}
+.choices button[aria-pressed='true'] {
+  color: var(--primary-top);
+}
+.choices button[aria-pressed='true']::before {
+  background: currentColor;
+}
+.choices button:hover {
+  background: var(--raised);
+}

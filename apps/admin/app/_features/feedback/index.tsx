@@ -20,7 +20,8 @@ export function Feedback(props: Props) {
   return <Inbox {...props} key={email} />
 }
 
-function Inbox({ t, lang, language, email, back, logout, navigate, recheck }: Props) {
+function Inbox(props: Props) {
+  const { t, lang, recheck } = props
   const [player, setPlayer] = useState('')
   const [range, setRange] = useState('7')
   const [start, setStart] = useState(() => date(Date.now() - 6 * day))
@@ -91,18 +92,12 @@ function Inbox({ t, lang, language, email, back, logout, navigate, recheck }: Pr
   const received = t('Received · UTC', '收到时间 · UTC')
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav t={t} email={email} back={back} navigate={navigate} reset={() => reset()} />
-      <div>
-        <header className="row">
-          <div>
-            <button onClick={back}>{t('Admin', '管理')}</button> / <b>{title}</b>
-          </div>
-          <div>
-            {data && stamp(data.asOf, true) + ' UTC '}
-            {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+      <WorkspaceNav
+        {...props}
+        section="feedback"
+        reset={() => reset(page)}
+        timestamp={data && stamp(data.asOf, true) + ' UTC'}
+      >
         <div className={ui.content}>
           {expired ? (
             <Expired item={item} t={t} back={() => setShowExpired(false)} />
@@ -266,7 +261,7 @@ function Inbox({ t, lang, language, email, back, logout, navigate, recheck }: Pr
             </>
           )}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

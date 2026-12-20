@@ -16,7 +16,10 @@ export async function checkEntry(
     )
   }
   await page.goto(website ? 'http://127.0.0.1:3043/' : '/')
-  if (admin && zh) await page.getByRole('button', { name: 'Switch to Chinese' }).click()
+  if (admin && zh) {
+    await page.getByRole('button', { name: 'Language' }).click()
+    await page.getByRole('button', { name: '简体中文' }).click()
+  }
   await expect(page.locator(website ? 'html' : 'main')).toHaveAttribute('lang', language)
   const heading = page.getByRole('heading', { level: 1 })
   const action = website
@@ -32,8 +35,8 @@ export async function checkEntry(
     await expect(heading).toHaveText(
       admin ? (zh ? '管理员登录' : 'Admin sign-in') : zh ? '开始探索' : 'Start exploring',
     )
-    const email = admin ? (zh ? '管理员邮箱' : 'Administrator email') : zh ? '邮箱地址' : 'Email address'
-    await expect(page.getByLabel(email)).toHaveValue('')
+    const email = admin ? (zh ? '邮箱' : 'Email') : zh ? '邮箱地址' : 'Email address'
+    await expect(page.getByLabel(email, { exact: true })).toHaveValue('')
     await expect(action).toBeDisabled()
     if (!admin) await expect(page.getByRole('checkbox')).not.toBeChecked()
   }

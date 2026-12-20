@@ -8,25 +8,14 @@ import type { Summary } from './model'
 import css from './budgets.module.css'
 
 type View = 'scan' | 'limit' | 'catalog' | 'settings'
-export function Budgets({
-  t,
-  lang,
-  language,
-  email,
-  back,
-  logout,
-  recheck,
-  retry,
-  navigate,
-  settingsOpen,
-}: WorkspaceProps & { settingsOpen?: boolean }) {
+export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
+  const { t, lang, email, recheck, retry, navigate, settingsOpen } = props
   const [view, setView] = useState<View>(settingsOpen ? 'settings' : 'scan')
   const [summary, setSummary] = useState<Summary>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const usage = t('Usage & Budget', '用量与预算')
-  const settings = t('Settings', '设置')
   const editing = view === 'settings'
   const active = !!email
   useEffect(() => {
@@ -71,65 +60,20 @@ export function Budgets({
   const catalog = () => go('catalog')
   return (
     <main className={active ? ui.workspace : undefined} lang={lang}>
-      {active && (
-        <WorkspaceNav
-          {...{ t, back, navigate, email }}
-          reset={() => go('scan')}
-          busy={busy}
-          administration={
-            <>
-              <button className={editing ? css.inactive : ''} disabled={busy} onClick={() => go('scan')}>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M2 3H16V15H2ZM2 7H16M5 10H9" />
-                </svg>
-                {usage}
-              </button>
-              <button
-                className={!editing ? css.inactive : ''}
-                disabled={busy || failed || !summary}
-                onClick={() => go('settings')}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M2 5H16M2 13H16M5 2V8M13 10V16" />
-                </svg>
-                {settings}
-              </button>
-            </>
-          }
-        />
-      )}
-      <div>
-        {active && (
-          <header className="row">
-            <div>
-              <button disabled={busy} onClick={back}>
-                {t('Admin', '管理')}
-              </button>{' '}
-              / <b>{editing ? settings : usage}</b>
-            </div>
-            <div>
-              {summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'}{' '}
-              {language}
-              <button disabled={busy} onClick={logout}>
-                {t('Sign out', '退出登录')}
-              </button>
-            </div>
-          </header>
-        )}
+      <WorkspaceNav
+        {...props}
+        section={editing ? 'settings' : 'budgets'}
+        busy={busy}
+        reset={() => go(editing ? 'settings' : 'scan')}
+        navigate={(section) => {
+          if (section === 'settings') go('settings')
+          else if (section === 'budgets') go('scan')
+          else navigate(section)
+        }}
+        timestamp={
+          summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+        }
+      >
         <div className={ui.content}>
           {!active &&
             (retry ? (
@@ -195,7 +139,7 @@ export function Budgets({
             </>
           )}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

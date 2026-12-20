@@ -1,12 +1,13 @@
-import { ActivityLink, type WorkspaceProps } from '../../_ui/workspace-nav'
+import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { Batches } from './batches'
+import type { OpenSection } from './sections'
 import { PublishCatalog } from './publication'
 import { useEffect, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import { Find, List, Match } from './checks'
 import { SourceForm, Sources } from './source'
-import { startForm, type Draft, type Result, type Species, type Translate, type Form } from './identity'
+import { startForm, type Draft, type Result, type Species, type Form } from './identity'
 import { Categories } from './categories'
 import { Editor } from './editor'
 import { useEditing, type Review } from './editing'
@@ -24,27 +25,8 @@ type Page =
 
 const primary = `primary ${action.primary}`
 
-export function Catalog({
-  t,
-  lang,
-  language,
-  email,
-  logout,
-  back,
-  recheck,
-  retry,
-  navigate,
-}: {
-  navigate: WorkspaceProps['navigate']
-  t: Translate
-  lang: string
-  language: React.ReactNode
-  email?: string
-  logout: () => void
-  back: () => void
-  recheck: () => void
-  retry?: () => void
-}) {
+export function Catalog(props: WorkspaceProps) {
+  const { t, lang, email, back, recheck, retry } = props
   const [page, setPage] = useState<Page>({ kind: 'list' })
   const [filter, setFilter] = useState('')
   const [list, setList] = useState<Result>()
@@ -137,7 +119,23 @@ export function Catalog({
   }
   function catalogList(term = filter) {
     go({ kind: 'list' })
-    if (page.kind === 'release' || page.kind === 'batches') search(term)
+    search(term)
+  }
+  const openSection: OpenSection = (section) => {
+    switch (section) {
+      case 'list':
+        return catalogList()
+      case 'categories':
+        if (page.kind !== 'categories') editing.open(undefined, () => go({ kind: 'categories' }))
+        return
+      case 'batches':
+        return batches()
+      case 'history':
+      case 'select':
+        return go({ kind: 'release', history: section === 'history' })
+      case 'rarity':
+        return go({ kind: 'rarity' })
+    }
   }
   function previous() {
     switch (page.kind) {
@@ -210,44 +208,13 @@ export function Catalog({
   }
   return (
     <main className={css.workspace} lang={lang}>
-      <aside>
-        <div className="brand" role="img" aria-label="DarwinDex" />
-        <h3>{t('Workspace', '管理区')}</h3>
-        <button disabled={busy} onClick={() => catalogList()}>
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            fill="none"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M1 3H7V4H11V3H17V15H11V16H7V15H1ZM9 4V16" />
-          </svg>
-          {species}
-        </button>
-        {page.kind === 'release' && (
-          <ActivityLink t={t} open={() => navigate('activity')} disabled={busy} />
-        )}
-        <footer>
-          {email}
-          <small>{t('Administrator', '管理员')}</small>
-        </footer>
-      </aside>
-      <div>
-        <header className="row">
-          <div>
-            <button onClick={back} disabled={busy}>
-              {t('Admin', '管理')}
-            </button>{' '}
-            / <b>{species}</b>
-            {page.kind !== 'list' && ' / ' + title}
-          </div>
-          <div>
-            {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+      <WorkspaceNav
+        {...props}
+        section="catalog"
+        busy={busy}
+        reset={() => catalogList()}
+        detail={page.kind === 'list' ? undefined : title}
+      >
         <div className={css.content}>
           {page.kind === 'batches' ? (
             <Batches
@@ -256,6 +223,7 @@ export function Catalog({
               history={page.history}
               id={page.id}
               navigate={batches}
+              openSection={openSection}
               edit={(record, id) =>
                 editing.open(record, () => go({ kind: 'editor', record, previous: { ...page, id } }))
               }
@@ -272,17 +240,11 @@ export function Catalog({
               recheck={recheck}
               back={() => catalogList()}
               repair={catalogList}
+              openSection={openSection}
+              editing={editing}
             />
           ) : page.kind === 'categories' ? (
-            <Categories
-              t={t}
-              editing={editing}
-              back={previous}
-              review={(term) => {
-                go({ kind: 'list' })
-                search(term)
-              }}
-            />
+            <Categories t={t} editing={editing} openSection={openSection} review={catalogList} />
           ) : page.kind === 'editor' ? (
             <Editor
               initial={page.preview}
@@ -358,7 +320,7 @@ export function Catalog({
               {(page.kind === 'list' || page.kind === 'rarity') && (
                 <List
                   reviewing={page.kind === 'rarity'}
-                  toggle={() => go({ kind: page.kind === 'list' ? 'rarity' : 'list' })}
+                  openSection={openSection}
                   editing={editing}
                   preview={(record) =>
                     editing.open(
@@ -374,10 +336,7 @@ export function Catalog({
                   result={list}
                   search={search}
                   view={open}
-                  batches={batches}
                   edit={edit}
-                  release={(history) => go({ kind: 'release', history })}
-                  categories={() => editing.open(undefined, () => go({ kind: 'categories' }))}
                 />
               )}
               {page.kind === 'find' && (
@@ -420,7 +379,7 @@ export function Catalog({
             </>
           )}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

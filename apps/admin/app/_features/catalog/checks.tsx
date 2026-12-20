@@ -2,6 +2,7 @@ import { RarityReview, Finders, useRarity } from './rarity-review'
 import type { Editing } from './editing'
 import { conflicting, reason, type Result, type Species, type Translate } from './identity'
 import { RecordDetails, Status } from './source'
+import { Sections, type OpenSection } from './sections'
 import css from './catalog.module.css'
 import action from '@darwindex/ui/action.module.css'
 
@@ -9,7 +10,7 @@ const primary = `primary ${action.primary}`
 
 export function List({
   reviewing,
-  toggle,
+  openSection,
   editing,
   preview,
   t,
@@ -18,14 +19,11 @@ export function List({
   setFilter,
   search,
   edit,
-  release,
-  categories,
-  batches,
   view,
   busy,
 }: {
   reviewing: boolean
-  toggle: () => void
+  openSection: OpenSection
   editing: Editing
   preview: (record: Species) => void
   t: Translate
@@ -33,14 +31,12 @@ export function List({
   filter: string
   setFilter: (term: string) => void
   edit: (record: Species) => void
-  release: (history: boolean) => void
-  batches: () => void
-  categories: () => void
   search: (term: string) => void
   view: (species: Species) => void
   busy: boolean
 }) {
   const { rows, refresh } = useRarity(editing, reviewing)
+  const current = reviewing ? 'rarity' : 'list'
   const clear = (
     <button className={css.secondary} disabled={busy} onClick={() => search('')}>
       {t('Clear filters', '清除筛选')}
@@ -49,26 +45,12 @@ export function List({
   const ambiguous = result && conflicting(result)
   return (
     <>
-      <div className={css.path}>
-        <button aria-pressed={!reviewing} disabled={busy} onClick={reviewing ? toggle : refresh}>
-          {t('Catalog', '图鉴')}
-        </button>
-        <button onClick={categories} disabled={busy}>
-          {t('Categories', '分类')}
-        </button>
-        <button disabled={busy} onClick={() => batches()}>
-          {t('Batches', '批次')}
-        </button>
-        <button disabled={busy} onClick={() => release(true)}>
-          {t('Versions', '版本')}
-        </button>
-        <button disabled={busy} aria-pressed={reviewing} onClick={reviewing ? refresh : toggle}>
-          {t('Rarity review', '调档复核')}
-        </button>
-        <button disabled={busy} onClick={() => release(false)}>
-          {t('Select drafts', '选择草稿')}
-        </button>
-      </div>
+      <Sections
+        t={t}
+        current={current}
+        busy={busy}
+        open={(section) => (section === current ? refresh() : openSection(section))}
+      />
       {reviewing ? (
         <RarityReview t={t} rows={rows} refresh={refresh} editing={editing} preview={preview} />
       ) : (

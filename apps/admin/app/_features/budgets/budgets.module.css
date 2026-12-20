@@ -1,8 +1,3 @@
-aside button.inactive {
-  box-shadow: none;
-  background: none;
-  color: var(--muted);
-}
 .actions {
   display: flex;
   gap: 12px;

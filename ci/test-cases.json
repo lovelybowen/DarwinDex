@@ -393,7 +393,8 @@
       "A101 zh-CN › public entry translation and layout",
       "retry checks access after an outage and ends an unconfirmed sign-out",
       "a previous budget session cannot displace a hidden catalog draft after signing in again",
-      "A102 switches UTC periods, separates saves, and shows missing costs and empty rates"
+      "A102 switches UTC periods, separates saves, and shows missing costs and empty rates",
+      "workspace navigation survives section changes, user refresh and category navigation"
     ],
     "e2e/admin/players.spec.ts": [
       "A105 confirms a daily grant, recovers a lost receipt and requires a fresh reason",

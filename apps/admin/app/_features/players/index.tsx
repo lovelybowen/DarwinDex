@@ -41,7 +41,7 @@ export function Players(props: WorkspaceProps) {
 }
 
 function Directory(props: WorkspaceProps) {
-  const { t, lang, email, language, back, navigate, logout, recheck } = props
+  const { t, lang, email, navigate, recheck } = props
   const [source, setSource] = useState<string>()
 
   const [directory, remember] = useState({
@@ -102,7 +102,7 @@ function Directory(props: WorkspaceProps) {
       clearTimeout(timer)
     }
   }, [request])
-  const users = () => go(directory)
+  const users = () => go({ ...directory })
   const title = t('Users', '用户')
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
@@ -132,21 +132,14 @@ function Directory(props: WorkspaceProps) {
     )
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav t={t} back={back} navigate={navigate} email={email} users reset={users} />
-      <div>
-        <header className="row">
-          <div>
-            <button onClick={back}>{t('Admin', '管理')}</button> /{' '}
-            <button onClick={users}>
-              <b>{title}</b>
-            </button>
-            {typeof result === 'object' && result.kind === 'account' && ' / ' + result.data.nickname}
-          </div>
-          <div>
-            {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+      <WorkspaceNav
+        {...props}
+        section="players"
+        reset={users}
+        detail={
+          typeof result === 'object' && result.kind === 'account' ? result.data.nickname : undefined
+        }
+      >
         <div className={ui.content}>
           {request.kind === 'users' && (
             <>
@@ -290,7 +283,7 @@ function Directory(props: WorkspaceProps) {
             />
           ) : null}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

@@ -32,7 +32,7 @@ export function Activity(props: WorkspaceProps) {
 }
 
 function Log(props: WorkspaceProps) {
-  const { t, lang, language, logout, recheck, back } = props
+  const { t, lang, recheck } = props
   const [filter, set] = useState(today)
   const [result, show] = useState<components['schemas']['ActivityPage'] | 'failed'>()
   function change(update: Partial<Filter>) {
@@ -99,23 +99,13 @@ function Log(props: WorkspaceProps) {
     <main lang={lang} className={ui.workspace + ' ' + css.activity}>
       <WorkspaceNav
         {...props}
-        activity
+        section="activity"
         reset={() => {
           show(undefined)
-          set(today())
+          set({ ...filter })
         }}
-      />
-      <div>
-        <header className="row">
-          <div>
-            <button onClick={back}>{t('Admin', '管理')}</button> /　<b>{title}</b>
-          </div>
-          <div>
-            {data && stamp(data.asOf, true) + ' UTC '}
-            {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+        timestamp={data && stamp(data.asOf, true) + ' UTC'}
+      >
         <div className={ui.content}>
           <div>
             <h1>{title}</h1>
@@ -314,7 +304,7 @@ function Log(props: WorkspaceProps) {
             )}
           </section>
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

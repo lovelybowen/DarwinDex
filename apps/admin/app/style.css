@@ -66,9 +66,6 @@ button {
 button:disabled {
   cursor: default;
 }
-button.language {
-  color: inherit;
-}
 .row button::after {
   content: '';
   position: absolute;
@@ -96,9 +93,6 @@ input {
   min-height: var(--tap-min);
   font: var(--body-en);
   line-height: 1.15;
-}
-.code {
-  letter-spacing: 10px;
 }
 small {
   font-size: 1.125rem;

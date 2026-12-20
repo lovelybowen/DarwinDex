@@ -7,6 +7,7 @@ import { Match } from './checks'
 import { BatchDialog, type Notice } from './batch-dialog'
 import { SourceForm } from './source'
 import { BatchHistory, BatchRows } from './batch-progress'
+import { Sections, type OpenSection } from './sections'
 import css from './catalog.module.css'
 import s from './batches.module.css'
 
@@ -20,6 +21,7 @@ export function Batches({
   id,
   history,
   navigate,
+  openSection,
   create,
   edit,
   view,
@@ -31,6 +33,7 @@ export function Batches({
   id?: string
   history: boolean
   navigate: (history: boolean, id?: string) => void
+  openSection: OpenSection
   create: () => void
   edit: (record: Species, id: string) => void
   view: (record: Species, id: string) => void
@@ -290,6 +293,12 @@ export function Batches({
           )}
         </div>
       </div>
+      <Sections
+        t={t}
+        current="batches"
+        busy={busy || !!submission}
+        open={(section) => (section === 'batches' && !history ? check() : openSection(section))}
+      />
       {feedback}
       {notice && batch && (
         <BatchDialog
