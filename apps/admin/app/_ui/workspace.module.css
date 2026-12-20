@@ -73,6 +73,7 @@
   color: var(--ink);
 }
 .accountButton {
+  padding-inline: var(--micro);
   justify-content: space-between;
 }
 .accountButton > span {
@@ -81,6 +82,7 @@
 .accountButton span span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  text-wrap: balance;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -104,7 +106,7 @@
 .signOut {
   border-top: 1px solid var(--raised);
 }
-.workspace aside nav button:hover,
+.workspace aside nav button:not([aria-current]):hover,
 .accountButton:hover,
 .signOut:hover {
   background: var(--raised);

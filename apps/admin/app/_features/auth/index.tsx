@@ -46,8 +46,11 @@ export function Login({
     expired && !['forbidden', 'rate_limited', 'unavailable'].includes(message)
       ? errors.expired_code
       : errors[message]
-  function changeCode(value: string) {
-    setCode(value.replace(/\D/g, ''))
+  function changeCode(input: HTMLInputElement) {
+    const value = input.value.replace(/\D/g, '')
+    const position = Math.min(input.selectionStart ?? value.length, value.length)
+    setCode(value)
+    setSelection([position, position])
     if (message !== 'sent') setMessage('')
   }
   useEffect(() => {
@@ -145,13 +148,13 @@ export function Login({
               readOnly={busy}
               aria-invalid={!!expired || message === 'wrong_code'}
               aria-describedby={error ? 'code-error' : undefined}
-              onChange={(e) => changeCode(e.target.value)}
+              onChange={(e) => changeCode(e.currentTarget)}
               onPaste={(e) => {
                 const pasted = e.clipboardData.getData('text').replace(/\D/g, '')
                 if (busy || pasted.length !== 6) return
                 e.preventDefault()
                 e.currentTarget.setRangeText(pasted, 0, code.length, 'end')
-                changeCode(pasted)
+                changeCode(e.currentTarget)
               }}
               onSelect={({ currentTarget }) =>
                 setSelection([currentTarget.selectionStart ?? 0, currentTarget.selectionEnd ?? 0])

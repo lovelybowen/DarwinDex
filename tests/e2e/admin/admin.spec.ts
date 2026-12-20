@@ -50,6 +50,9 @@ test('only preauthorized admins can sign in with player registration closed, rev
     await expect(digits).toHaveValue('123456')
     const cells = digits.locator('..').locator('span')
     await expect(cells).toHaveText(['1', '2', '3', '4', '5', '6'])
+    await expect(cells.last()).toHaveCSS('outline-style', 'solid')
+    await digits.press('Backspace')
+    await expect(digits).toHaveValue('12345')
     for (const cell of await cells.all()) {
       const box = await cell.boundingBox()
       expect(box?.width).toBeGreaterThan(0)
