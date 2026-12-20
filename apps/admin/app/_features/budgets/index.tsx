@@ -19,7 +19,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
   const editing = view === 'settings'
   const active = !!email
   useEffect(() => {
-    if (!active || (editing && summary)) return
+    if (!active || (editing && summary && !failed)) return
     let stopped = false
     async function load() {
       try {

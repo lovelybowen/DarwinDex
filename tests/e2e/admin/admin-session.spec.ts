@@ -362,8 +362,25 @@ test('workspace navigation survives section changes, user refresh and category n
     await expect(tabs.locator('[aria-pressed=true]')).toHaveText(name)
     await check('Species')
   }
-  for (const name of ['Scans', 'Usage & Budget', 'Settings', 'Activity Logs', 'Dashboard'])
-    await select(name)
+  await select('Scans')
+  await select('Usage & Budget')
+  await expect(page.getByRole('button', { name: 'Budget settings' })).toBeVisible()
+  await page.route(
+    '**/v1/admin/settings',
+    (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+    { times: 2 },
+  )
+  await page.locator('header').getByRole('button', { name: 'Usage & Budget' }).click()
+  await expect(page.getByRole('alert')).toContainText('Unable to load budgets')
+  const failed = page.waitForResponse(
+    (r) => r.url().endsWith('/v1/admin/settings') && r.status() === 503,
+  )
+  await select('Settings')
+  await failed
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await select('Activity Logs')
+  await select('Dashboard')
   const user = page.getByRole('button', { name: new RegExp(account) })
   await user.click()
   const language = page.getByRole('button', { name: 'Language' })

@@ -25,7 +25,7 @@ export function Sections({
   open: OpenSection
 }) {
   return (
-    <nav className={css.path} aria-label={t('Species navigation', '物种导航')}>
+    <nav className={css.path} aria-label={t('Species navigation', '物种')}>
       {sections.map(([section, en, zh]) => (
         <button
           key={section}
