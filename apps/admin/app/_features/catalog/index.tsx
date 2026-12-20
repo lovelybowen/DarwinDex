@@ -171,7 +171,7 @@ export function Catalog(props: WorkspaceProps) {
       page.kind === 'batches' && page.history
         ? t('Batch history', '批次历史')
         : t('Batch drafts', '批量建稿'),
-    release: undefined,
+    release: '',
     categories: t('Categories', '分类'),
     editor: page.kind === 'editor' ? page.record.scientificName : '',
     list: species,
