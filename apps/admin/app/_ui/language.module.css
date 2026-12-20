@@ -1,5 +1,6 @@
 .floating {
   position: relative;
+  margin-inline-start: auto;
 }
 .floating > button {
   display: grid;
