@@ -27,7 +27,7 @@
 | 选择模块，查复用和迁移规则 | [代码架构](engineering/codebase-architecture.md) · [前端目录](engineering/frontend-architecture.md) · [后端与数据一致性](engineering/backend-architecture.md) · [架构专项](engineering/darwindex-1.0-acceptance.md#architecture) |
 | 实现界面，核对设计稿 | [UI 复用与 Storybook](engineering/ui-development.md) · [Stitch 原稿与视觉验收](engineering/visual-verification.md) |
 | 验证识别、绘图和费用 | [首发模型与样本](engineering/player-models.md) · [用量与成本](engineering/player-models.md#cost) · [外部待核验项](product/darwindex-1.0-prd.md#open) |
-| 按场景查承接任务和验收要求 | [UAT 追踪表](engineering/darwindex-1.0-acceptance.md) · [设备和测量目标](engineering/darwindex-1.0-acceptance.md#verification) · [开放条件](engineering/darwindex-1.0-architecture.md#release) |
+| 按场景查承接任务和验收要求 | [UAT 追踪表](engineering/darwindex-1.0-acceptance.md) · [设备和测量目标](engineering/darwindex-1.0-acceptance.md#verification) · [外部条件核验](engineering/external-conditions.md) · [开放条件](engineering/darwindex-1.0-architecture.md#release) |
 
 ## 任务与交付
 
