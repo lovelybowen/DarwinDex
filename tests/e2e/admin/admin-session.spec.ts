@@ -371,7 +371,7 @@ test('workspace navigation survives section changes, user refresh and category n
     { times: 2 },
   )
   await page.locator('header').getByRole('button', { name: 'Usage & Budget' }).click()
-  await expect(page.getByRole('alert')).toContainText('Unable to load budgets')
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Unable to load budgets')
   const failed = page.waitForResponse(
     (r) => r.url().endsWith('/v1/admin/settings') && r.status() === 503,
   )
