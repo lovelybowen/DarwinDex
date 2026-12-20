@@ -2,10 +2,11 @@ import { CatalogConfirmation } from './catalog-confirmation'
 import { useRef } from 'react'
 import { rarityOptions } from '@darwindex/ui/rarity'
 import { Versions, Blocked, utc } from './versions'
-import { Modal, primary } from './editing'
+import { Modal, primary, type Editing } from './editing'
 import { Manifest } from './manifest'
 import { usePublication } from './use-publication'
 import type { Translate } from './identity'
+import { Sections, type OpenSection } from './sections'
 import css from './catalog.module.css'
 import s from './publication.module.css'
 
@@ -16,8 +17,19 @@ type Props = {
   recheck: () => void
   back: () => void
   repair: (term: string) => void
+  openSection: OpenSection
+  editing: Editing
 }
-export function PublishCatalog({ t, history, initial, recheck, back, repair }: Props) {
+export function PublishCatalog({
+  t,
+  history,
+  initial,
+  recheck,
+  back,
+  repair,
+  openSection,
+  editing,
+}: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const {
     confirmation,
@@ -27,7 +39,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
     change,
     cancel,
     screen,
-    busy,
+    busy: pending,
     error,
     load,
     catalog,
@@ -38,15 +50,30 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
     publish,
     check,
   } = usePublication(history, initial, recheck)
+  const busy = pending || editing.busy
   const drafts = catalog?.drafts ?? []
   const feedback = error ? (
     <p role="alert">{t('Unable to verify. Please retry.', '无法核对，请重试。')}</p>
   ) : busy ? (
     <p role="status">{t('Please wait…', '请稍候…')}</p>
   ) : null
+  const sections = (
+    <>
+      <Sections
+        t={t}
+        current={screen.kind === 'history' ? 'history' : 'select'}
+        busy={busy}
+        open={(section) =>
+          section === 'history' || section === 'select' ? load(section) : openSection(section)
+        }
+      />
+      {editing.message}
+    </>
+  )
   if (!catalog)
     return (
       <section>
+        {sections}
         {feedback}
         <button
           className={css.secondary}
@@ -78,9 +105,8 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
             catalog,
             busy,
             detail,
-            back,
             load,
-            list,
+            sections,
             feedback: confirmation ? null : feedback,
             availability,
             rollback,
@@ -133,6 +159,7 @@ export function PublishCatalog({ t, history, initial, recheck, back, repair }: P
           </button>
         </div>
       </div>
+      {sections}
       {screen.kind === 'select' && feedback}
       <section className={table}>
         <h2>{t('Ready for release', '可发布草稿')}</h2>

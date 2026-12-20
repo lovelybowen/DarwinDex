@@ -62,15 +62,15 @@ test('reject symbols missing from a Latin face even when the website subset has 
 
 test('a new admin label cannot inherit the sign-in fallback', (t) => {
   const fixture = project(t)
-  fixture.write('apps/admin/app/_ui/link.tsx', 'export const link = <a>切换</a>')
-  fixture.rejects(/link.tsx.*FieldPixel.otf.*切/)
+  fixture.write('apps/admin/app/_ui/link.tsx', 'export const link = <a>工作区</a>')
+  fixture.rejects(/link.tsx.*FieldPixel.otf.*工/)
 })
 
 test('reusing a missing character in the same file needs review', (t) => {
   const fixture = project(t)
   const path = 'apps/admin/app/page.tsx'
-  fixture.write(path, readFileSync(path, 'utf8') + '\nexport const hint = "切换"')
-  fixture.rejects(/page.tsx.*FieldPixel.otf.*"切":2/)
+  fixture.write(path, readFileSync(path, 'utf8') + '\nexport const hint = "工作区"')
+  fixture.rejects(/page.tsx.*FieldPixel.otf.*"工":2/)
 })
 
 test('removing a repeated symbol leaves a stale occurrence', (t) => {

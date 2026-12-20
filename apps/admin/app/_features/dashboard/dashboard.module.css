@@ -1,9 +1,6 @@
 .dashboard {
   align-items: start;
 }
-.dashboard aside button {
-  margin-bottom: 5px;
-}
 .dashboard section {
   padding: 16px 18px;
   gap: 12px;
@@ -34,10 +31,6 @@
 }
 .dashboard section > div:not(.large, .ranks) > div {
   padding-block: 9px;
-}
-.dashboard header button {
-  margin-left: 14px;
-  margin-right: 0;
 }
 .metrics,
 .triple,
@@ -191,20 +184,6 @@ div:nth-child(5) > .legend::before {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 760px) {
-  .dashboard aside {
-    display: flex;
-    height: auto;
-    position: static;
-  }
-  .dashboard aside > div {
-    margin-bottom: 0;
-  }
-  .dashboard aside button {
-    min-height: var(--tap-min);
-  }
-}
-
 .dashboard .detail {
   gap: 12px;
 }

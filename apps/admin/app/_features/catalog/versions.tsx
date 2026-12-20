@@ -10,8 +10,7 @@ type HistoryProps = Pick<
 > & {
   t: Translate
   catalog: NonNullable<ReturnType<typeof usePublication>['catalog']>
-  back: () => void
-  list: React.ReactNode
+  sections: React.ReactNode
   feedback: React.ReactNode
 }
 export function Versions({
@@ -20,9 +19,8 @@ export function Versions({
   catalog,
   busy,
   detail,
-  back,
   load,
-  list,
+  sections,
   feedback,
   availability,
   rollback,
@@ -47,12 +45,8 @@ export function Versions({
               '管理已发布版本与单个物种的收集状态。',
             )}
           </div>
-          {list}
         </div>
-        <div className={css.path}>
-          <button onClick={back}>{t('Catalog', '图鉴')}</button>
-          <b>{t('Versions', '版本')}</b>
-        </div>
+        {sections}
         {feedback}
         <section className={table}>
           <div className={css.scroll}>

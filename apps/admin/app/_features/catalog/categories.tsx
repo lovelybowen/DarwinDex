@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Translate } from './identity'
 import { Modal, primary, type Category, type Fields, type Editing } from './editing'
+import { Sections, type OpenSection } from './sections'
 import css from './catalog.module.css'
 
 const icons = {
@@ -23,12 +24,12 @@ function fields({ en, zh, icon, enabled, position }: Fields) {
 export function Categories({
   t,
   editing,
-  back,
+  openSection,
   review,
 }: {
   t: Translate
   editing: Editing
-  back: () => void
+  openSection: OpenSection
   review: (term: string) => void
 }) {
   const { categories, busy, message, saveCategory, clear } = editing
@@ -211,12 +212,7 @@ export function Categories({
           {t('New category', '新建分类')}
         </button>
       </div>
-      <div className={css.path}>
-        <button disabled={busy} onClick={back}>
-          {t('Catalog', '图鉴')}
-        </button>
-        <b>{t('Categories', '分类')}</b>
-      </div>
+      <Sections t={t} current="categories" busy={busy} open={openSection} />
       <div className={css.split}>
         <section className={css.list}>
           <div className={css.scroll}>

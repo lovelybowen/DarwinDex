@@ -16,7 +16,7 @@ const pct = (value: number, total: number) =>
 const clock = (time: string) => new Date(time).toISOString().slice(11, 16)
 
 export function Dashboard(props: Props) {
-  const { t, lang, language, logout, recheck } = props
+  const { t, lang, recheck } = props
   const [days, period] = useState<Days>('7')
   const [detail, expand] = useState(false)
   const [result, show] = useState<Report | 'failed'>()
@@ -46,32 +46,20 @@ export function Dashboard(props: Props) {
     window.scrollTo(0, 0)
   }
   function refresh() {
+    go(false)
     show(undefined)
     reload((n) => n + 1)
   }
-  const title = t('Dashboard', '运营概览')
   const report = result === 'failed' ? undefined : result
   return (
     <main lang={lang} className={ui.workspace + ' ' + css.dashboard}>
       <WorkspaceNav
         {...props}
-        dashboard
-        back={() => {
-          go(false)
-          refresh()
-        }}
+        section="dashboard"
+        back={refresh}
         reset={refresh}
-      />
-      <div>
-        <header className="row">
-          <div>
-            {t('Admin', '管理')}　/　<b>{title}</b>
-          </div>
-          <div>
-            {report && stamp(report.asOf, true) + ' UTC '} {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+        timestamp={report ? stamp(report.asOf, true) + ' UTC' : undefined}
+      >
         <div className={detail ? ui.content + ' ' + css.detail : ui.content}>
           {result === 'failed' ? (
             <div role="alert">
@@ -96,7 +84,7 @@ export function Dashboard(props: Props) {
             />
           )}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

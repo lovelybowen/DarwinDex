@@ -37,7 +37,7 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   await submit('feedback', { requestId: randomUUID(), message: 'Five images', attachments })
   await page.goto('/')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await page.getByLabel('Administrator email').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))

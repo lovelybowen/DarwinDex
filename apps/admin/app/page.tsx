@@ -4,6 +4,7 @@ import action from '@darwindex/ui/action.module.css'
 import { useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
+import { Language } from './_ui/language'
 import type { WorkspaceProps } from './_ui/workspace-nav'
 import { Budgets } from './_features/budgets'
 import { Players, Scans } from './_features/players'
@@ -23,20 +24,11 @@ export default function Admin() {
   const account = session && session.email + '/' + session.absoluteExpiresAt
   const [zh, setZh] = useState(false)
   const t = (en: string, cn: string) => (zh ? cn : en)
-  const language = (
-    <button
-      type="button"
-      className="language"
-      aria-label={t('Switch to Chinese', '切换到英语')}
-      onClick={() => setZh(!zh)}
-    >
-      {t('English', '简体中文')} ▾
-    </button>
-  )
+  const language = (close?: () => void) => <Language zh={zh} choose={setZh} closeAccount={close} />
   const heading = (title: string) => (
     <div className="row">
       <h1>{title}</h1>
-      {language}
+      {language()}
     </div>
   )
   const lang = zh ? 'zh-CN' : 'en'
@@ -111,7 +103,7 @@ export default function Admin() {
                   <small>
                     {t('Only authorized email accounts can sign in.', '仅限已授权邮箱登录。')}
                   </small>
-                  <small>{language}</small>
+                  {language()}
                 </div>
               </>
             ) : view === 'offline' || view === 'logoutFailed' ? (

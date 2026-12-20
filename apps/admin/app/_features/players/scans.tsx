@@ -28,18 +28,8 @@ export function Scans(props: Props) {
     )
   return <Records key={props.email} {...props} />
 }
-function Records({
-  t,
-  lang,
-  language,
-  logout,
-  back,
-  navigate,
-  recheck,
-  email,
-  source,
-  returnToPlayer,
-}: Props) {
+function Records(props: Props) {
+  const { t, lang, recheck, source, returnToPlayer } = props
   const [query, set] = useState<Query>({
     filters: { q: '', day: '', outcome: '', species: '' },
     history: [],
@@ -86,21 +76,7 @@ function Records({
   const scan = typeof result === 'object' && 'calls' in result ? result : undefined
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav {...{ t, back, navigate, email }} scans reset={list} />
-      <div>
-        <header className="row">
-          <div>
-            <button onClick={back}>{t('Admin', '管理')}</button> /{' '}
-            <button onClick={list}>
-              <b>{title}</b>
-            </button>
-            {id && ' / ' + id.slice(0, 8)}
-          </div>
-          <div>
-            {language}
-            <button onClick={logout}>{t('Sign out', '退出登录')}</button>
-          </div>
-        </header>
+      <WorkspaceNav {...props} section="scans" reset={list} detail={id?.slice(0, 8)}>
         <div className={ui.content}>
           {id ? (
             <div className="row">
@@ -285,7 +261,7 @@ function Records({
             scan && <ScanDetail scan={scan} t={t} />
           )}
         </div>
-      </div>
+      </WorkspaceNav>
     </main>
   )
 }

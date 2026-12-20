@@ -43,7 +43,7 @@ test('a late sign-in while hidden cannot expose the workspace before a fresh che
     await route.fulfill({ json: { email, expiresAt: new Date(Date.now() + 60000).toISOString() } })
   })
   await page.goto('/')
-  await page.getByLabel('Administrator email').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Email code').fill('123456')
   await page.getByRole('button', { name: 'Verify and sign in' }).click()
@@ -75,7 +75,7 @@ test('failed resend after expiry shows the latest reason until a new code is sen
     route.fulfill({ json: { ...challenge, expiresIn: 0 } }),
   )
   await page.goto('/')
-  await page.getByLabel('Administrator email').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()
   const alert = page.getByRole('main').getByRole('alert')
   await expect(alert).toContainText('expired')
@@ -113,7 +113,7 @@ test('a session past its stated deadline returns to sign-in without claiming rev
   await mockDashboardOutage(page)
   await page.goto('/')
   await expect(page.getByText(email)).toBeVisible()
-  await expect(page.getByLabel('Administrator email')).toBeVisible()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
   await expect(page.getByText(email)).toHaveCount(0)
 })
 
@@ -166,11 +166,15 @@ test('retry checks access after an outage and ends an unconfirmed sign-out', asy
   const retry = page.getByRole('button', { name: 'Retry' })
   await expect(error).toContainText('Unable to check access')
   await retry.press('Enter')
+  await page
+    .locator('aside footer')
+    .getByRole('button', { name: /@example.test/ })
+    .click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(error).toContainText('Sign-out was not confirmed')
   await expect(page.getByText(email)).toHaveCount(0)
   await retry.press('Enter')
-  await expect(page.getByLabel('Administrator email')).toHaveValue('')
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('')
   expect(attempts).toBe(2)
 })
 
@@ -182,7 +186,7 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   async function signIn() {
     const email = randomUUID() + '@example.test'
     localSql("insert into public.admin_grants(email) values (:'email')", { email })
-    await page.getByLabel('Administrator email').fill(email)
+    await page.getByLabel('Email', { exact: true }).fill(email)
     await button('Send code').click()
     const digits = page.getByLabel('Email code')
     await expect(digits).toBeVisible()
@@ -193,9 +197,13 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   await signIn()
   await button('Usage & Budget').click()
   await expect(button('Budget settings')).toBeVisible()
+  await page
+    .locator('aside footer')
+    .getByRole('button', { name: /@example.test/ })
+    .click()
   await button('Sign out').click()
   await signIn()
-  await button('Species').click()
+  await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
   await page.getByLabel('Search catalog').fill('Felis catus')
   await button('Search').click()
   await page
@@ -285,10 +293,104 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByText('42', { exact: true })).toBeVisible()
   await page.setViewportSize({ width: 800, height: 420 })
   await page.addStyleTag({ content: 'html{font-size:125%}' })
-  await page.getByLabel('Switch to Chinese').click()
+  await page
+    .locator('aside footer')
+    .getByRole('button', { name: /@example.test/ })
+    .click()
+  await page.getByRole('button', { name: 'Language', exact: true }).click()
+  await page.getByRole('button', { name: '简体中文', exact: true }).click()
   await button('返回概览').click()
   await expect(page.getByText('现持有').locator('b')).toHaveText('85')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800)
   await visibility(page, true)
   await expect(page.getByText('现持有')).toHaveCount(0)
+})
+
+test('workspace navigation survives section changes, user refresh and category navigation', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const account = randomUUID() + '@example.test'
+  localSql("insert into public.admin_grants(email) values (:'email')", { email: account })
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill(account)
+  await page.getByRole('button', { name: 'Send code' }).click()
+  const input = page.getByLabel('Email code')
+  await expect(input).toBeFocused()
+  await input.fill(await adminCode(account))
+  await input.press('Enter')
+
+  const nav = page.getByRole('navigation', { name: 'Workspace', exact: true })
+  const primary = [
+    'Dashboard',
+    'Users',
+    'Scans',
+    'Species',
+    'Feedback',
+    'Usage & Budget',
+    'Settings',
+    'Activity Logs',
+  ]
+  const check = async (active: string) => {
+    await expect(nav.getByRole('button')).toHaveText(primary)
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(active)
+  }
+  await check('Dashboard')
+  const select = async (name: string) => {
+    await nav.getByRole('button', { name, exact: true }).click()
+    await check(name)
+  }
+  await select('Users')
+  const search = page.getByRole('searchbox')
+  await search.fill('missing-' + account)
+  const empty = page.getByText(/No users found/)
+  await expect(empty).toBeVisible()
+  const reload = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/v1/admin/players' && r.request().method() === 'GET',
+  )
+  await page.locator('header').getByRole('button', { name: 'Users' }).click()
+  expect((await reload).status()).toBe(200)
+  await expect(search).toHaveValue('missing-' + account)
+  await expect(empty).toBeVisible()
+  await select('Feedback')
+  await select('Species')
+  const tabs = page.getByRole('navigation', { name: 'Species navigation' })
+  const labels = ['Catalog', 'Categories', 'Batches', 'Versions', 'Rarity review', 'Select drafts']
+  for (const name of [...labels.slice(1), 'Catalog']) {
+    await tabs.getByRole('button', { name, exact: true }).click()
+    await expect(tabs.getByRole('button')).toHaveText(labels)
+    await expect(tabs.locator('[aria-pressed=true]')).toHaveText(name)
+    await check('Species')
+  }
+  await select('Scans')
+  await select('Usage & Budget')
+  await expect(page.getByRole('button', { name: 'Budget settings' })).toBeVisible()
+  await page.route(
+    '**/v1/admin/settings',
+    (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+    { times: 2 },
+  )
+  await page.locator('header').getByRole('button', { name: 'Usage & Budget' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Unable to load budgets')
+  const failed = page.waitForResponse(
+    (r) => r.url().endsWith('/v1/admin/settings') && r.status() === 503,
+  )
+  await select('Settings')
+  await failed
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await select('Activity Logs')
+  await select('Dashboard')
+  const user = page.getByRole('button', { name: new RegExp(account) })
+  await user.click()
+  const language = page.getByRole('button', { name: 'Language' })
+  await language.click()
+  await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(language).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(user).toBeFocused()
+  await user.click()
+  await page.locator('header').click()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
 })

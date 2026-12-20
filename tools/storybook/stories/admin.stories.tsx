@@ -14,7 +14,8 @@ type Story = StoryObj<typeof meta>
 export const SignedOut: Story = {}
 export const Unavailable: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Switch to Chinese' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Language' }))
+    await userEvent.click(canvas.getByRole('button', { name: '简体中文' }))
     await userEvent.type(canvas.getByRole('textbox'), 'admin@example.test')
     await userEvent.click(canvas.getByRole('button', { name: '发送验证码' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('服务暂不可用，请重试。')

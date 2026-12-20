@@ -1,6 +1,7 @@
 import action from '@darwindex/ui/action.module.css'
 import { useState, useEffect, useRef } from 'react'
 import { api, useAdminSession } from './session'
+import css from './code.module.css'
 
 export { api, useAdminSession }
 
@@ -21,6 +22,7 @@ export function Login({
 }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+  const [[start, end], setSelection] = useState<[number, number]>([0, 0])
   const [challenge, setChallenge] = useState<{ id: string; resend: number; expires: number }>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -44,6 +46,13 @@ export function Login({
     expired && !['forbidden', 'rate_limited', 'unavailable'].includes(message)
       ? errors.expired_code
       : errors[message]
+  function changeCode(input: HTMLInputElement) {
+    const value = input.value.replace(/\D/g, '')
+    const position = Math.min(input.selectionStart ?? value.length, value.length)
+    setCode(value)
+    setSelection([position, position])
+    if (message !== 'sent') setMessage('')
+  }
   useEffect(() => {
     if (!challenge) return
     digits.current?.focus()
@@ -70,6 +79,7 @@ export function Login({
         expires: start + data.expiresIn * 1000,
       })
       setCode('')
+      setSelection([0, 0])
       setMessage(challenge ? 'sent' : '')
     } catch {
       setMessage('unavailable')
@@ -106,9 +116,8 @@ export function Login({
       }}
     >
       {heading}
-      <p>{t('Only designated administrators can sign in.', '仅限指定管理员登录。')}</p>
       <label>
-        {t('Administrator email', '管理员邮箱')}
+        {t('Email', '邮箱')}
         <input
           ref={address}
           type="email"
@@ -126,28 +135,51 @@ export function Login({
       {challenge && (
         <label>
           {t('Email code', '邮箱验证码')}
-          <input
-            ref={digits}
-            className="code"
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            required
-            maxLength={6}
-            pattern="[0-9]{6}"
-            value={code}
-            readOnly={busy}
-            onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, ''))
-              if (message !== 'sent') setMessage('')
-            }}
-          />
+          <span className={css.digits}>
+            <input
+              ref={digits}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              maxLength={6}
+              pattern="[0-9]{6}"
+              value={code}
+              readOnly={busy}
+              aria-invalid={!!expired || message === 'wrong_code'}
+              aria-describedby={error ? 'code-error' : undefined}
+              onChange={(e) => changeCode(e.currentTarget)}
+              onPaste={(e) => {
+                const pasted = e.clipboardData.getData('text').replace(/\D/g, '')
+                if (busy || pasted.length !== 6) return
+                e.preventDefault()
+                e.currentTarget.setRangeText(pasted, 0, code.length, 'end')
+                changeCode(e.currentTarget)
+              }}
+              onSelect={({ currentTarget }) =>
+                setSelection([currentTarget.selectionStart ?? 0, currentTarget.selectionEnd ?? 0])
+              }
+            />
+            {Array.from({ length: 6 }, (_, i) => (
+              <span
+                key={i}
+                aria-hidden
+                data-active={
+                  start === end ? i === Math.min(start, code.length, 5) : i >= start && i < end
+                }
+              >
+                {code[i]}
+              </span>
+            ))}
+          </span>
         </label>
       )}
       {(challenge || error) && (
         <small>
           {error ? (
-            <span role="alert">{error}</span>
+            <span role="alert" id="code-error">
+              {error}
+            </span>
           ) : message === 'sent' ? (
             t('A new code was sent. Use the latest email.', '验证码已重新发送，请查看最新邮件。')
           ) : remaining ? (
@@ -164,9 +196,6 @@ export function Login({
             ? t('Verify and sign in', '验证并登录')
             : t('Send code', '发送验证码')}
       </button>
-      <div className="note">
-        {t('Only authorized accounts can sign in.', '仅已授权的账号可以登录。')}
-      </div>
       {challenge && (
         <div className="row">
           <button type="button" disabled={busy || remaining > 0} onClick={send}>

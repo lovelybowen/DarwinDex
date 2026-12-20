@@ -1,14 +1,3 @@
-.activity aside button {
-  margin-bottom: 5px;
-}
-.activity header button {
-  margin-left: 14px;
-  margin-right: 0;
-}
-.activity header button:first-child {
-  margin-left: 0;
-  margin-right: 14px;
-}
 .activity section {
   font: var(--caption-en);
 }
