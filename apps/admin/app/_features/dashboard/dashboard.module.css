@@ -460,6 +460,9 @@ button.kpi:hover {
     grid-template-columns: minmax(0, 1fr);
   }
   .content:has(.summaries) {
+    --spacing: clamp(var(--gap), 4dvh - 21px, var(--inset));
+    --space: min(14px, var(--spacing));
+    --pad: var(--spacing) var(--inset);
     display: flex;
     flex-direction: column;
   }
@@ -472,7 +475,7 @@ button.kpi:hover {
   .pair figure {
     contain: size;
     height: auto;
-    min-height: max(7em, var(--chart-height, 138px));
+    min-height: 7em;
   }
   .summaries .ring {
     width: clamp(88px, 12dvh, min(132px, 40%));
@@ -485,18 +488,12 @@ button.kpi:hover {
     row-gap: clamp(var(--gap), calc(3dvh - 14px), var(--inset));
   }
 }
-@media (min-width: 1221px) and (760px < height <= 820px) {
-  .content:has(.summaries):has(.alerts) {
-    --space: 10px;
-    --pad: var(--gap) var(--inset);
-  }
-}
 @media (min-width: 1221px) and (max-height: 760px) {
   .content {
     --space: 10px;
     --pad: 11px var(--inset);
   }
-  .content:has(.alerts) {
+  .content:has(.alerts):not(:has(.summaries)) {
     --space: var(--gap);
     --pad: 8px 12px;
     --chart-height: 118px;

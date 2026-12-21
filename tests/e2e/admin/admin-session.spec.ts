@@ -321,15 +321,18 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByRole('button', { name: /Saved today/ })).toContainText('—')
   await expect(page.locator('section').filter({ hasText: 'Next-day return' })).toContainText('—')
   await page.evaluate(() => document.fonts.ready)
-  const plotHeight = () =>
+  const plotHeights = () =>
     page
       .locator('figure svg')
-      .first()
-      .evaluate((plot) => plot.getBoundingClientRect().height)
-  const compact = await plotHeight()
+      .evaluateAll((plots) => plots.map((plot) => plot.getBoundingClientRect().height))
+  const compact = await plotHeights()
+  expect(compact).toHaveLength(2)
+  let previous = compact
   for (const [width, height] of [
     [1280, 720],
-    [1366, 768],
+    [1280, 761],
+    [1280, 800],
+    [1280, 821],
     [1920, 1080],
   ] as const) {
     await page.setViewportSize({ width, height })
@@ -338,8 +341,15 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
       .getByRole('button', { name: /Feedback today/ })
       .evaluate((b) => b.getBoundingClientRect().bottom)
     expect(height - bottom).toBeLessThanOrEqual(24)
+    const current = await plotHeights()
+    expect(current).toHaveLength(2)
+    for (const [i, value] of current.entries()) {
+      expect(value).toBeGreaterThanOrEqual(previous[i]!)
+      if (height === 1080) expect(value).toBeGreaterThan(compact[i]! + 150)
+    }
+    previous = current
   }
-  expect(await plotHeight()).toBeGreaterThan(compact + 150)
+  await page.setViewportSize({ width: 1280, height: 720 })
   await button('Full reports').press('Enter')
   const trend = page.getByRole('combobox')
   await trend.selectOption('retention')
