@@ -26,7 +26,10 @@ type Result =
   | 'missing'
   | 'failed'
 const initial: Filters = { q: '', access: 'all', days: '0' }
-export function Players(props: WorkspaceProps) {
+type Props = WorkspaceProps & { playerId?: string }
+type ListRequest = Extract<Request, { kind: 'users' }>
+
+export function Players(props: Props) {
   if (!props.email)
     return (
       <main lang={props.lang}>
@@ -40,17 +43,18 @@ export function Players(props: WorkspaceProps) {
   return <Directory key={props.email} {...props} />
 }
 
-function Directory(props: WorkspaceProps) {
-  const { t, lang, email, navigate, recheck } = props
-  const [source, setSource] = useState<string>()
+function Directory(props: Props) {
+  const [directory, remember] = useState<ListRequest>({ kind: 'users', filters: initial, history: [] })
+  return <Records key={props.playerId} {...props} directory={directory} remember={remember} />
+}
 
-  const [directory, remember] = useState({
-    kind: 'users' as const,
-    filters: initial,
-    history: [] as string[],
-  })
+function Records(props: Props & { directory: ListRequest; remember: (list: ListRequest) => void }) {
+  const { t, lang, email, navigate, recheck, playerId, directory, remember } = props
+  const [source, setSource] = useState<string>()
   const { filters } = directory
-  const [request, setRequest] = useState<Request>(directory)
+  const [request, setRequest] = useState<Request>(
+    playerId ? { kind: 'account', id: playerId, history: [] } : directory,
+  )
   const [result, show] = useState<Result>()
   function go(next: Request) {
     show(undefined)
@@ -102,7 +106,11 @@ function Directory(props: WorkspaceProps) {
       clearTimeout(timer)
     }
   }, [request])
-  const users = () => go({ ...directory })
+  const users = () => (playerId ? navigate('players') : go({ ...directory }))
+  function viewPlayer(id: string) {
+    window.history.pushState(null, '', '/users/' + encodeURIComponent(id))
+    window.scrollTo(0, 0)
+  }
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
   const paging = typeof result === 'object' &&
@@ -120,8 +128,7 @@ function Directory(props: WorkspaceProps) {
         source={source}
         navigate={(page) => {
           if (page !== 'players') return navigate(page)
-          setSource(undefined)
-          go({ ...directory })
+          users()
         }}
         returnToPlayer={() => {
           setSource(undefined)
@@ -209,9 +216,7 @@ function Directory(props: WorkspaceProps) {
                                 </span>
                               </td>
                               <td>
-                                <button onClick={() => go({ kind: 'account', id: p.id, history: [] })}>
-                                  {t('View', '查看')}
-                                </button>
+                                <button onClick={() => viewPlayer(p.id)}>{t('View', '查看')}</button>
                               </td>
                             </tr>
                           ))}

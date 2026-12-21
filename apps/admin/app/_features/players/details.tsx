@@ -43,10 +43,15 @@ export function Account({
     <>
       <div className="row">
         <div className={css.identity}>
-          <h1>{p.nickname}</h1>
+          <div className={css.name}>
+            <h1>{p.nickname}</h1>
+            <span className={p.disabled ? css.disabled : css.active}>
+              {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
+            </span>
+          </div>
           {p.id} · {p.email}
         </div>
-        <div className="row">
+        <div className={css.actions}>
           {!p.disabled && <Access {...actions} />}
           <button className={ui.secondary} onClick={dex}>
             {t('View Dex', '查看图鉴')}
@@ -72,7 +77,7 @@ export function Account({
           </small>
         </section>
         <section>
-          {t('Current streak', '连续探索')}
+          {t('Streak', '连续探索')}
           <strong>
             {p.streak}
             {t(p.streak === 1 ? ' day' : ' days', ' 天')}
@@ -94,63 +99,54 @@ export function Account({
           </small>
         </section>
       </div>
-      <div className={css.split}>
+      <div className={css.summary}>
         <section>
           <h2>{t('Account', '账号')}</h2>
-          <Person player={p} />
-          <div className={ui.lines}>
+          <dl>
             <div>
-              {t('Access', '账号状态')}
-              <b>
-                <span className={p.disabled ? css.disabled : css.active}>
-                  {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
-                </span>
-              </b>
+              <dt>{t('Registered', '注册时间')}</dt>
+              <dd>{stamp(p.joinedAt, true)} UTC</dd>
             </div>
             <div>
-              {t('Registered', '注册时间')}
-              <b>{stamp(p.joinedAt, true)} UTC</b>
+              <dt>{t('Last sign-in', '最近登录')}</dt>
+              <dd>{p.lastLoginAt ? stamp(p.lastLoginAt, true) + ' UTC' : '-'}</dd>
             </div>
             <div>
-              {t('Last sign-in', '最近登录')}
-              <b>{p.lastLoginAt ? stamp(p.lastLoginAt, true) + ' UTC' : '-'}</b>
+              <dt>{t('Game day', '游戏日时区')}</dt>
+              <dd>{p.timeZone}</dd>
             </div>
             <div>
-              {t('Game day', '游戏日时区')}
-              <b>{p.timeZone}</b>
+              <dt>{t('Daily reset', '每日重置')}</dt>
+              <dd>{new Date(b.resetAt).toISOString().slice(11, 16)} UTC</dd>
             </div>
-            <div>
-              {t('Daily reset', '每日重置')}
-              <b>{new Date(b.resetAt).toISOString().slice(11, 16)} UTC</b>
-            </div>
-          </div>
+          </dl>
         </section>
         <section>
           <h2>{t("Today's balance", '今日余额')}</h2>
-          <div className={ui.lines}>
+          <dl className={css.balance}>
             <div>
-              {t('Daily allowance', '每日额度')}
-              <b>{b.allowance}</b>
+              <dt>{t('Daily allowance', '每日额度')}</dt>
+              <dd>{b.allowance}</dd>
             </div>
             <div>
-              {t('Scans used', '已使用')}
-              <b>{b.used}</b>
+              <dt>{t('Scans used', '已使用')}</dt>
+              <dd>{b.used}</dd>
             </div>
             <div>
-              {t('Returned', '已返还')}
-              <b>{p.returned}</b>
+              <dt>{t('Returned', '已返还')}</dt>
+              <dd>{p.returned}</dd>
             </div>
             <div>
-              {t('Admin grants', '管理补发')}
-              <b>{p.grants}</b>
+              <dt>{t('Admin grants', '管理补发')}</dt>
+              <dd>{p.grants}</dd>
             </div>
-          </div>
-          <div className="note">
+          </dl>
+          <small>
             {t(
               "Temporary grants expire at the player's next daily reset.",
               '补发次数在玩家下次每日重置时失效。',
             )}
-          </div>
+          </small>
         </section>
       </div>
       <section className={css.list}>

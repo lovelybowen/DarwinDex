@@ -19,7 +19,10 @@ export default function Admin() {
   const { view, account, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const session = typeof view === 'object' ? view : undefined
   const pathname = usePathname()
-  const page = sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard'
+  const playerId = pathname.startsWith('/users/') ? pathname.slice('/users/'.length) : undefined
+  const page = playerId
+    ? 'players'
+    : (sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard')
   function navigate(section: Section) {
     const { slug } = sections.find(({ key }) => key === section)!
     window.history.pushState(null, '', '/' + slug)
@@ -59,6 +62,7 @@ export default function Admin() {
         t={t}
         lang={lang}
         language={language}
+        playerId={playerId}
         settingsOpen={page === 'settings'}
         email={session?.email}
         navigate={navigate}

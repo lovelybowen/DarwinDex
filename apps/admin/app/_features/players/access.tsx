@@ -50,7 +50,10 @@ export function Access({
   const name = p.nickname
   return (
     <div className={css.source + ' ' + css.grant + ' ' + css.access}>
-      <button className={restore ? primary : css.disable} onClick={() => set('review')}>
+      <button
+        className={restore ? primary : ui.secondary + ' ' + css.disable}
+        onClick={() => set('review')}
+      >
         {label}
       </button>
       {phase === 'unknown' ? (
