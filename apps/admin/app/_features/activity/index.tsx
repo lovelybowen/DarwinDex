@@ -89,7 +89,6 @@ function Log(props: WorkspaceProps) {
       clearTimeout(timer)
     }
   }, [filter, invalid])
-  const title = t('Activity Logs', '操作日志')
   const data = result === 'failed' ? undefined : result
   const labels = actions(t)
   const first = (page - 1) * 8
@@ -107,15 +106,6 @@ function Log(props: WorkspaceProps) {
         timestamp={data && stamp(data.asOf, true) + ' UTC'}
       >
         <div className={ui.content}>
-          <div>
-            <h1>{title}</h1>
-            <p>
-              {t(
-                'Audit trail for sensitive operations. Times are shown in UTC.',
-                '查询敏感操作记录。时间均为 UTC。',
-              )}
-            </p>
-          </div>
           <section className={table.list}>
             <div className={table.filters}>
               <div className={css.search}>

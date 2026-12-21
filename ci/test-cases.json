@@ -385,6 +385,7 @@
   },
   "admin": {
     "e2e/admin/admin-session.spec.ts": [
+      "Enter retries a completed code after a temporary failure",
       "a late sign-in while hidden cannot expose the workspace before a fresh check",
       "failed resend after expiry shows the latest reason until a new code is sent",
       "a session past its stated deadline returns to sign-in without claiming revocation",

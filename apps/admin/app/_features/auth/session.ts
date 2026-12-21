@@ -14,6 +14,7 @@ const path = '/v1/admin/session'
 
 export function useAdminSession() {
   const [view, setView] = useState<View>('checking')
+  const [account, setAccount] = useState<string>()
   const channel = useRef<BroadcastChannel | null>(null)
   const active = typeof view === 'object'
   const expires = useRef(0)
@@ -80,8 +81,10 @@ export function useAdminSession() {
         if (stale()) return
         if (data) {
           expires.current = Date.parse(data.expiresAt)
+          setAccount(data.email + '/' + data.absoluteExpiresAt)
           setView(data)
         } else if (response.status === 401 || response.status === 403) {
+          setAccount(undefined)
           setView(expires.current > Date.now() ? 'revoked' : 'login')
           expires.current = 0
         } else setView('offline')
@@ -119,6 +122,7 @@ export function useAdminSession() {
   }
   async function logout() {
     invalidate()
+    setAccount(undefined)
     setView('leaving')
     expires.current = 0
     try {
@@ -132,6 +136,7 @@ export function useAdminSession() {
   }
   return {
     view,
+    account,
     entered,
     recheck: () => {
       if (revision === generation.current) recheck()

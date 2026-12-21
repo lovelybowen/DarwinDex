@@ -52,6 +52,7 @@ export function Login({
     setCode(value)
     setSelection([position, position])
     if (message !== 'sent') setMessage('')
+    void verify(value)
   }
   useEffect(() => {
     if (!challenge) return
@@ -87,12 +88,12 @@ export function Login({
       setBusy(false)
     }
   }
-  async function verify() {
-    if (!challenge || busy) return
+  async function verify(nextCode: string) {
+    if (!challenge || busy || nextCode.length !== 6) return
     setBusy(true)
     try {
       const { data, error } = await api.POST('/v1/admin/auth/sessions', {
-        body: { email, code, challengeId: challenge.id },
+        body: { email, code: nextCode, challengeId: challenge.id },
         signal: AbortSignal.timeout(15000),
       })
       if (!data) {
@@ -112,7 +113,7 @@ export function Login({
       className="panel"
       onSubmit={(event) => {
         event.preventDefault()
-        void (challenge ? verify() : send())
+        void (challenge ? verify(code) : send())
       }}
     >
       {heading}
@@ -189,13 +190,15 @@ export function Login({
           )}
         </small>
       )}
-      <button className={primary} disabled={busy || (challenge ? code.length !== 6 : !email.trim())}>
-        {busy
-          ? t('Please wait…', '请稍候…')
-          : challenge
-            ? t('Verify and sign in', '验证并登录')
-            : t('Send code', '发送验证码')}
-      </button>
+      {(!challenge || busy || (code.length === 6 && message === 'unavailable')) && (
+        <button className={primary} disabled={busy || !email.trim()}>
+          {busy
+            ? t('Please wait…', '请稍候…')
+            : challenge
+              ? t('Retry', '重试')
+              : t('Send code', '发送验证码')}
+        </button>
+      )}
       {challenge && (
         <div className="row">
           <button type="button" disabled={busy || remaining > 0} onClick={send}>

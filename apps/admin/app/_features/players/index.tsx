@@ -103,7 +103,6 @@ function Directory(props: WorkspaceProps) {
     }
   }, [request])
   const users = () => go({ ...directory })
-  const title = t('Users', '用户')
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
   const paging = typeof result === 'object' &&
@@ -143,15 +142,6 @@ function Directory(props: WorkspaceProps) {
         <div className={ui.content}>
           {request.kind === 'users' && (
             <>
-              <div>
-                <h1>{title}</h1>
-                <p>
-                  {t(
-                    'Find a player by account ID, email or nickname.',
-                    '按账号 ID、邮箱或昵称查找玩家。',
-                  )}
-                </p>
-              </div>
               <section className={css.list}>
                 <div className={css.filters}>
                   <input

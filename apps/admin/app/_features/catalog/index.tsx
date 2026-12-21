@@ -165,7 +165,6 @@ export function Catalog(props: WorkspaceProps) {
   function edit(record: Species) {
     editing.open(record, () => go({ kind: 'editor', record, previous: page }))
   }
-  const species = t('Species', '物种')
   const title = {
     batches:
       page.kind === 'batches' && page.history
@@ -174,7 +173,7 @@ export function Catalog(props: WorkspaceProps) {
     release: '',
     categories: t('Categories', '分类'),
     editor: page.kind === 'editor' ? page.record.scientificName : '',
-    list: species,
+    list: '',
     rarity: t('Rarity Review', '调档复核'),
     find: t('New species', '新建物种'),
     check:
@@ -193,7 +192,7 @@ export function Catalog(props: WorkspaceProps) {
       'One lifetime first save per account. Deleting and collecting again adds no finder.',
       '每个账号仅统计首次有效入鉴。删卡重收仍只算一人。',
     ),
-    list: t('Search all species or browse the latest 50 records.', '搜索全部物种或查看最近 50 条记录。'),
+    list: null,
     find: t('Enter a scientific name to prepare a draft for review.', '输入学名，准备创建草稿。'),
     check: t('Confirm the identity before creating a draft.', '创建草稿前请确认物种身份。'),
     source: t('Check the scientific name before attaching a record.', '补录前请核对学名。'),
@@ -257,21 +256,12 @@ export function Catalog(props: WorkspaceProps) {
           ) : (
             <>
               {editing.message}
-              <div className="row">
-                <div>
-                  <h1>{title}</h1>
-                  <p>{subtitle}</p>
-                </div>
-                {page.kind === 'list' ? (
-                  <div className="row">
-                    <button className={css.secondary} disabled={busy} onClick={() => batches()}>
-                      {t('Batch drafts', '批量建稿')}
-                    </button>
-                    <button className={primary} disabled={busy} onClick={newSpecies}>
-                      {t('New species', '新建物种')}
-                    </button>
+              {page.kind !== 'list' && (
+                <div className="row">
+                  <div>
+                    <h1>{title}</h1>
+                    <p>{subtitle}</p>
                   </div>
-                ) : (
                   <div className="row">
                     <button className={css.secondary} onClick={previous} disabled={busy}>
                       {page.kind === 'find' ? t('Cancel', '取消') : t('Back', '返回')}
@@ -282,8 +272,8 @@ export function Catalog(props: WorkspaceProps) {
                       </button>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
               {(page.kind === 'find' || page.kind === 'check') && (
                 <div className={css.path}>
                   <span>01</span>
@@ -332,6 +322,7 @@ export function Catalog(props: WorkspaceProps) {
                   t={t}
                   filter={filter}
                   setFilter={setFilter}
+                  create={newSpecies}
                   busy={busy}
                   result={list}
                   search={search}

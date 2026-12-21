@@ -28,6 +28,30 @@ async function visibility(page: Page, hidden: boolean) {
   }, hidden)
 }
 
+test('Enter retries a completed code after a temporary failure', async ({ page }) => {
+  await page.route('**/v1/admin/session', (route) =>
+    route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
+  )
+  await page.route('**/auth/challenges', (route) => route.fulfill({ json: challenge }))
+  const attempts: string[] = []
+  await page.route('**/auth/sessions', (route) => {
+    attempts.push(route.request().postDataJSON().code)
+    return attempts.length === 1
+      ? route.fulfill({ status: 503, json: { code: 'unavailable' } })
+      : route.fulfill({ status: 401, json: { code: 'wrong_code' } })
+  })
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('button', { name: 'Send code' }).click()
+  const digits = page.getByLabel('Email code')
+  await digits.fill('012345')
+  const error = page.getByRole('main').getByRole('alert')
+  await expect(error).toContainText('Service unavailable')
+  await digits.press('Enter')
+  await expect(error).toContainText('Incorrect code')
+  expect(attempts).toEqual(['012345', '012345'])
+})
+
 test('a late sign-in while hidden cannot expose the workspace before a fresh check', async ({
   page,
 }) => {
@@ -46,7 +70,6 @@ test('a late sign-in while hidden cannot expose the workspace before a fresh che
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Email code').fill('123456')
-  await page.getByRole('button', { name: 'Verify and sign in' }).click()
   await page.route('**/v1/admin/session', async (route) => {
     started.release()
     await check.pending
@@ -191,7 +214,6 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
     const digits = page.getByLabel('Email code')
     await expect(digits).toBeVisible()
     await digits.fill(await adminCode(email))
-    await digits.press('Enter')
   }
   await page.goto('/')
   await signIn()
@@ -281,7 +303,8 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByText('65 manual · 21 automatic')).toBeVisible()
   await expect(page.getByText('Next-day return').locator('b')).toHaveText('—')
   await expect(page.getByText('Cost per card').locator('b')).toHaveText('Unsettled')
-  await button('Trends & top 10').press('Enter')
+  await expect(button('Trends & top 10')).toHaveCount(0)
+  await button('View top 10 →').press('Enter')
   await expect(page.getByText('Identified · 111 / 118')).toContainText('94.1%')
   await expect(page.getByText('Cards generated · 100 / 118')).toContainText('84.7%')
   await expect(page.getByText('Illustrations · 100 / 102')).toContainText('98%')
@@ -318,7 +341,6 @@ test('workspace navigation survives section changes, user refresh and category n
   const input = page.getByLabel('Email code')
   await expect(input).toBeFocused()
   await input.fill(await adminCode(account))
-  await input.press('Enter')
 
   const nav = page.getByRole('navigation', { name: 'Workspace', exact: true })
   const primary = [
@@ -331,7 +353,9 @@ test('workspace navigation survives section changes, user refresh and category n
     'Settings',
     'Activity Logs',
   ]
+  const paths = ['/', '/users', '/scans', '/species', '/feedback', '/budgets', '/settings', '/activity']
   const check = async (active: string) => {
+    await expect(page).toHaveURL(paths[primary.indexOf(active)]!)
     await expect(nav.getByRole('button')).toHaveText(primary)
     await expect(nav.locator('[aria-current="page"]')).toHaveText(active)
   }
@@ -352,10 +376,29 @@ test('workspace navigation survives section changes, user refresh and category n
   expect((await reload).status()).toBe(200)
   await expect(search).toHaveValue('missing-' + account)
   await expect(empty).toBeVisible()
+  const collapse = page.getByRole('button', { name: 'Collapse sidebar' })
+  const expand = page.getByRole('button', { name: 'Expand sidebar' })
+  const contentWidth = () => page.locator('header').evaluate((header) => header.clientWidth)
+  const initialWidth = await contentWidth()
+  await collapse.press('Enter')
+  await expect(expand).toHaveAttribute('aria-expanded', 'false')
+  expect(await contentWidth()).toBeGreaterThan(initialWidth)
+  await expect(search).toHaveValue('missing-' + account)
   await select('Feedback')
+  await expect(expand).toBeVisible()
+  await page.goBack()
+  await check('Users')
+  await page.goForward()
+  await check('Feedback')
+  await page.reload()
+  await check('Feedback')
+  await expect(expand).toBeVisible()
+  await expand.click()
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true')
+  expect(await contentWidth()).toBe(initialWidth)
   await select('Species')
   const tabs = page.getByRole('navigation', { name: 'Species navigation' })
-  const labels = ['Catalog', 'Categories', 'Batches', 'Versions', 'Rarity review', 'Select drafts']
+  const labels = ['Catalog', 'Categories', 'Batch drafts', 'Versions', 'Rarity review', 'Select drafts']
   for (const name of [...labels.slice(1), 'Catalog']) {
     await tabs.getByRole('button', { name, exact: true }).click()
     await expect(tabs.getByRole('button')).toHaveText(labels)
@@ -378,7 +421,7 @@ test('workspace navigation survives section changes, user refresh and category n
   await select('Settings')
   await failed
   await page.getByRole('button', { name: 'Retry' }).click()
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Player scan budget', exact: true })).toBeVisible()
   await select('Activity Logs')
   await select('Dashboard')
   const user = page.getByRole('button', { name: new RegExp(account) })

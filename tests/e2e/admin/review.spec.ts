@@ -98,7 +98,6 @@ test('species review requires independent samples and six bilingual previews wit
     await button('Send code').click()
     await expect(page.getByLabel('Email code')).toBeVisible()
     await page.getByLabel('Email code').fill(await adminCode(email))
-    await page.getByLabel('Email code').press('Enter')
     await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
     await save(0, { ...content, name: { zh: '家猫', en: ' ' }, trait: { zh: '�', en: 'Fixture' } })
     expect((await post('/review', approval)).blockers).toEqual(
