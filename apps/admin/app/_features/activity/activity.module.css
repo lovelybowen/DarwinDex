@@ -4,8 +4,36 @@
 .activity section:lang(zh) {
   font: var(--body-zh);
 }
+.activity .filters {
+  align-items: center;
+}
+.filters select {
+  min-height: var(--tap-min);
+}
+.filters select:first-of-type {
+  width: 8.5rem;
+}
+.dates {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.dates label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.dates input[type='date'] {
+  flex: 1 1 auto;
+  width: 170px;
+}
 .search {
   display: flex;
+  gap: 12px;
   align-items: center;
   flex: 1 1 28rem;
   position: relative;
@@ -14,14 +42,12 @@
 .search svg {
   position: absolute;
   left: 14px;
+  pointer-events: none;
+  z-index: 2;
   color: var(--muted);
 }
 .search input:first-of-type {
   padding-left: 40px;
-  border-radius: var(--key) 0 0 var(--key);
-}
-.search input:last-of-type {
-  border-radius: 0 var(--key) var(--key) 0;
 }
 .search input:focus {
   z-index: 1;
@@ -40,7 +66,7 @@
   padding-block: 9px;
 }
 .activity section :is(th, td):first-child {
-  width: 10.5%;
+  width: 150px;
   padding-left: 20px;
   min-width: 0;
 }
@@ -142,8 +168,5 @@
   }
   .search svg {
     top: 14px;
-  }
-  .activity .search input {
-    border-radius: var(--key);
   }
 }

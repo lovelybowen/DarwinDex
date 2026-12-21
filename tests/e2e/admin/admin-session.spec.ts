@@ -218,7 +218,8 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   await page.goto('/')
   await signIn()
   await button('Usage & Budget').click()
-  await expect(button('Budget settings')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today’s ledger' })).toBeVisible()
+  await expect(button('Budget settings')).toHaveCount(0)
   await page
     .locator('aside footer')
     .getByRole('button', { name: /@example.test/ })
@@ -488,7 +489,8 @@ test('workspace navigation survives section changes, user refresh and category n
   }
   await select('Scans')
   await select('Usage & Budget')
-  await expect(page.getByRole('button', { name: 'Budget settings' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today’s ledger' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Budget settings' })).toHaveCount(0)
   await page.route(
     '**/v1/admin/settings',
     (route) => route.fulfill({ status: 503, json: { code: 'unavailable' } }),

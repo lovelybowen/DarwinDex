@@ -18,6 +18,10 @@ export function outcome(t: Translate, kind: Scan['outcome']) {
     no_card: t('No card', '未成卡'),
   }[kind]
 }
+export function scanTime(at: string) {
+  return stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
+}
+
 export function Timeline({
   t,
   item,
@@ -29,7 +33,6 @@ export function Timeline({
   close: () => void
   inspect: (id: string) => void
 }) {
-  const time = (at: string) => stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
   return (
     <Modal title={t('Source scan', '关联扫描')} close={close}>
       <p>{item.scanId}</p>
@@ -38,18 +41,18 @@ export function Timeline({
         <div className={ui.lines}>
           <div>
             {t('Received', '已接收')}
-            <b>{time(item.receivedAt)}</b>
+            <b>{scanTime(item.receivedAt)}</b>
           </div>
           {item.readyAt && (
             <div>
               {t('Card ready', '成卡')}
-              <b>{time(item.readyAt)}</b>
+              <b>{scanTime(item.readyAt)}</b>
             </div>
           )}
           {item.savedAt && (
             <div>
               {t('Saved', '入鉴')}
-              <b>{time(item.savedAt)}</b>
+              <b>{scanTime(item.savedAt)}</b>
             </div>
           )}
         </div>
