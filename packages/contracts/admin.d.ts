@@ -4852,6 +4852,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/dashboard/growth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    days: "7" | "30";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dashboard with UTC growth counts aligned to trend dates. Previous counts end at the same UTC time yesterday. Missing coverage yields null. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GrowthDashboard"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/budgets": {
         parameters: {
             query?: never;
@@ -6081,6 +6166,83 @@ export interface components {
                 sentAt: string | null;
                 claimed: boolean;
             }[];
+        };
+        GrowthDashboard: {
+            /** Format: date-time */
+            asOf: string;
+            /** Format: date */
+            firstDay: string;
+            /** Format: date */
+            day: string;
+            registered: number;
+            yesterday: number;
+            activity: {
+                dau: number;
+                mau: number;
+                returned: number;
+            };
+            processing: {
+                received: number;
+                finished: number;
+                identified: number;
+                generated: number;
+                illustrations: number;
+                illustrated: number;
+                seconds: number | null;
+                exceptions: number;
+            };
+            cohort: {
+                made: number;
+                manual: number;
+                automatic: number;
+                discarded: number;
+                pending: number;
+                cancelled: number;
+            };
+            saves: {
+                total: number;
+                held: number;
+                manual: number;
+                automatic: number;
+                todayManual: number;
+                todayAutomatic: number;
+            };
+            trend: {
+                /** Format: date */
+                day: string;
+                players: number;
+                scans: number;
+                settled: number | null;
+                unknown: number;
+                reserved: number;
+            }[];
+            top: {
+                id: string;
+                en: string | null;
+                zh: string | null;
+                players: number;
+            }[];
+            feedback: number;
+            /** Format: date-time */
+            latestFeedback: string | null;
+            scan: components["schemas"]["DailyBudget"];
+            catalog: components["schemas"]["DailyBudget"];
+            growth: {
+                previous: {
+                    players: number | null;
+                    active: number | null;
+                    scans: number | null;
+                    saves: number | null;
+                };
+                days: {
+                    /** Format: date */
+                    day: string;
+                    active: number | null;
+                    firstCards: number | null;
+                    returned7: number | null;
+                    registered7: number | null;
+                }[];
+            };
         };
         Budgets: {
             /** Format: date */

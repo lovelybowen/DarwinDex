@@ -1471,6 +1471,44 @@ export const readDashboard = createRoute({
   },
 })
 
+export const GrowthDashboard = z
+  .strictObject({
+    ...Dashboard.shape,
+    growth: z.strictObject({
+      previous: z.strictObject({
+        players: count.nullable(),
+        active: count.nullable(),
+        scans: count.nullable(),
+        saves: count.nullable(),
+      }),
+      days: z.array(
+        z.strictObject({
+          day: z.iso.date(),
+          active: count.nullable(),
+          firstCards: count.nullable(),
+          returned7: count.nullable(),
+          registered7: count.nullable(),
+        }),
+      ),
+    }),
+  })
+  .openapi('GrowthDashboard')
+
+export const readGrowthDashboard = createRoute({
+  method: 'get',
+  path: '/v1/admin/dashboard/growth',
+  security: readDashboard.security,
+  request: readDashboard.request,
+  responses: {
+    ...readDashboard.responses,
+    200: {
+      description:
+        'Dashboard with UTC growth counts aligned to trend dates. Previous counts end at the same UTC time yesterday. Missing coverage yields null.',
+      content: json(GrowthDashboard),
+    },
+  },
+})
+
 const activityAction = z.enum([
   'original',
   'grant',

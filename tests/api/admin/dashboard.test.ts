@@ -3,7 +3,7 @@ import { randomUUID, createHmac } from 'node:crypto'
 import { test } from 'node:test'
 import { app, player } from '../../fixtures/player.js'
 import { localSql } from '../../fixtures/services.js'
-import { Dashboard } from '../../../packages/contracts/admin.js'
+import { Dashboard, GrowthDashboard } from '../../../packages/contracts/admin.js'
 
 test('only foreground entries count as visits and dashboard access follows the live admin grant', async () => {
   const actor = player()
@@ -20,7 +20,7 @@ insert into public.player_sessions(token_hash,player_id) values(:'player',:'id')
     { id: actor.id, admin: hash('admin'), player: hash('player') },
   )
   const read = (days: string, cookie = 'admin=' + token, origin = process.env.ADMIN_ORIGIN!) =>
-    app.request('/v1/admin/dashboard?days=' + days, { headers: { cookie, origin } })
+    app.request('/v1/admin/dashboard/growth?days=' + days, { headers: { cookie, origin } })
   assert.equal((await read('7', 'player=' + token)).status, 401)
   assert.equal((await read('7', 'admin=' + token, process.env.H5_ORIGIN)).status, 403)
   assert.equal((await read('8')).status, 400)
@@ -38,13 +38,32 @@ insert into public.player_sessions(token_hash,player_id) values(:'player',:'id')
   for (const response of await Promise.all([entry(true), entry(true)]))
     assert.equal(response.status, 200)
   assert.equal(visited(), 't')
+  const legacy = await app.request('/v1/admin/dashboard?days=7', {
+    headers: { cookie: 'admin=' + token, origin: process.env.ADMIN_ORIGIN! },
+  })
+  assert.equal(legacy.status, 200)
+  Dashboard.parse(await legacy.json())
   const report = await read('7')
   assert.equal(report.status, 200)
   assert.match(report.headers.get('cache-control')!, /no-store/)
-  const data = Dashboard.parse(await report.json())
+  const data = GrowthDashboard.parse(await report.json())
   assert.equal(data.trend.length, 7)
   assert.ok(data.activity.dau >= 1)
   assert.equal(data.day, data.trend.at(-1)?.day)
+  assert.deepEqual(
+    data.growth.days.map((d) => d.day),
+    data.trend.map((d) => d.day),
+  )
+  assert.equal(data.growth.days.at(-1)?.active, data.activity.dau)
+
+  assert.equal(
+    localSql(`
+    select has_function_privilege('anon','public.admin_dashboard_growth(text,integer)','execute')
+      or has_function_privilege('authenticated','public.admin_dashboard_growth(text,integer)','execute')
+      or has_function_privilege('service_role','public.dashboard_growth(timestamptz,integer)','execute')
+  `),
+    'f',
+  )
   localSql("delete from public.admin_grants where email=:'email'", { email: actor.id + '@example.test' })
   assert.equal((await read('30')).status, 401)
 })
@@ -53,6 +72,11 @@ test('UTC dashboard separates receipt, creation, collection, holdings and billin
   const reports = localSql(`
 begin;
 set local time zone 'Asia/Tokyo';
+update public.dashboard_coverage set first_day='2001-01-01';
+create function pg_temp.report(days integer) returns jsonb language sql as $$
+  select public.dashboard_report('2001-02-15 23:00Z',days)
+    || jsonb_build_object('growth', public.dashboard_growth('2001-02-15 23:00Z',days))
+$$;
 create temp table users84 as select n,gen_random_uuid() id from generate_series(1,4) n;
 insert into auth.users(id,email,email_confirmed_at) select id,id||'@example.test',now() from users84;
 insert into public.players(id,identity_id,nickname,time_zone,joined_at,last_visit_day)
@@ -98,10 +122,10 @@ insert into public.catalog_calls(task,work,attempt,budget_day,reserved_micros,st
   values(gen_random_uuid(),'text',1,'2001-02-15',8000,'settled',8000);
 insert into public.player_feedback(player_id,request_id,message,attachments,created_at)
   select id,gen_random_uuid(),'mock','{}','2001-02-15 09:00Z' from users84 where n=1;
-select public.dashboard_report('2001-02-15 23:00Z',7);
+select pg_temp.report(7);
 update public.collection_ledger set deleted_at='2001-02-15 22:00Z' where card_id=(select id from batch where i=1);
 update public.scan_calls set actual_micros=null where observation_id=(select id from batch where i=101) and attempt=2;
-select public.dashboard_report('2001-02-15 23:00Z',30);
+select pg_temp.report(30);
 insert into public.card_discards(card_id,discarded_at)
   select id,'2001-02-15 22:00Z' from batch where i=1;
 update public.scan_tasks set stage='deleted',identification=null where observation_id=(select id from batch where i=100);
@@ -110,17 +134,17 @@ update public.scan_tasks set settled_at='2001-02-15 16:00:10Z' where observation
 insert into public.scan_calls(observation_id,step,attempt,model,call_id,channel,config_version,status,actual_micros)
   select id,'illustration',1,'mock',id||'/art','mock','v1',case when i=119 then 'saved' else 'sent' end,null
   from batch where i in (119,120);
-select public.dashboard_report('2001-02-15 23:00Z',7);
+select pg_temp.report(7);
 update public.scan_calls set status='not_sent',actual_micros=0 where observation_id=(select id from batch where i=120);
-select public.dashboard_report('2001-02-15 23:00Z',7);
+select pg_temp.report(7);
 update public.players set deleted_at=now() where id=(select id from users84 where n=1);
 update public.player_scans set released_at=now() where player_id=(select id from users84 where n=1);
 do $$ begin perform public.scrub_deleted_player(id,now()) from users84 where n=1; end $$;
-select public.dashboard_report('2001-02-15 23:00Z',7);
+select pg_temp.report(7);
 rollback;
 `)
     .split('\n')
-    .map((line) => Dashboard.parse(JSON.parse(line)))
+    .map((line) => GrowthDashboard.parse(JSON.parse(line)))
   const week = reports[0]!,
     month = reports[1]!
   assert.deepEqual(week.processing, {
@@ -157,6 +181,12 @@ rollback;
   }
   assert.deepEqual(month.cohort, week.cohort)
   assert.deepEqual(month.saves, { ...week.saves, held: 86 })
+  assert.equal(week.growth.previous.players, 4)
+  assert.equal(week.growth.previous.scans, 0)
+  assert.equal(week.growth.previous.saves, 0)
+  assert.equal(week.growth.days.at(-2)?.firstCards, 1)
+  assert.equal(week.growth.days.at(-1)?.firstCards, 0)
+  assert.equal(week.growth.days.at(-1)?.active, 1)
   assert.equal(week.yesterday, 4)
   assert.deepEqual(week.activity, { dau: 1, mau: 2, returned: 1 })
   const scrubbed = reports.at(-1)!
@@ -164,6 +194,8 @@ rollback;
   assert.equal(scrubbed.yesterday, week.yesterday)
   assert.deepEqual(scrubbed.activity, week.activity)
   assert.deepEqual(scrubbed.top, week.top)
+  assert.deepEqual(scrubbed.growth.days, week.growth.days)
+  assert.equal(scrubbed.growth.previous.players, null)
   assert.equal(scrubbed.feedback, 0)
   assert.equal(week.feedback, 1)
   assert.equal(week.trend.length, 7)
@@ -184,6 +216,31 @@ rollback;
   assert.equal(week.scan.cards, 100)
   assert.equal(week.scan.manual, 65)
   assert.equal(week.scan.ledger.find((l) => l.step === 'illustration')?.retries, 1)
+  const growth = JSON.parse(
+    localSql(`
+    begin;
+    update public.dashboard_coverage set first_day='2002-02-10';
+    create temp table cohort as select gen_random_uuid() id, n from generate_series(1,2) n;
+    insert into auth.users(id,email,email_confirmed_at) select id,id||'@example.test',now() from cohort;
+    insert into public.players(id,identity_id,nickname,time_zone,joined_at)
+      select id,id,'Scout','Asia/Tokyo','2002-02-08 22:00Z' from cohort;
+    update public.players set last_visit_day='2002-02-14' where id in (select id from cohort);
+    update public.players set last_visit_day='2002-02-15' where id in (select id from cohort where n=1);
+    update public.players set last_visit_day='2002-02-15' where id in (select id from cohort where n=1);
+    select public.dashboard_growth('2002-02-15 23:59:59.999999Z',7);
+    rollback;
+  `),
+  ) as typeof week.growth
+  assert.equal(growth.days[0]?.active, null)
+  assert.equal(growth.days[1]?.active, 0)
+  assert.equal(growth.previous.active, 2)
+  assert.deepEqual(growth.days.at(-1), {
+    day: '2002-02-15',
+    active: 1,
+    firstCards: 0,
+    returned7: 1,
+    registered7: 2,
+  })
   assert.equal(month.scan.settled, 5218000)
   assert.equal(month.scan.unknownCalls, 1)
   assert.equal(month.trend.at(-1)?.unknown, 1)
