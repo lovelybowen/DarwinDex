@@ -58,3 +58,16 @@ export const sections = [
 ] as const
 
 export type Section = (typeof sections)[number]['key']
+
+export const speciesMenus = [
+  { slug: 'categories', en: 'Categories', zh: '分类管理' },
+  { slug: 'catalog', en: 'Species catalog', zh: '物种图鉴' },
+  { slug: 'batches', en: 'Batch drafts', zh: '批量建稿' },
+] as const
+export type SpeciesMenu = (typeof speciesMenus)[number]['slug']
+
+export function navigateSpecies(slug: SpeciesMenu) {
+  const path = '/species/' + slug
+  if (window.location.pathname !== path) window.history.pushState(null, '', path)
+  window.scrollTo(0, 0)
+}

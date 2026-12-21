@@ -136,111 +136,111 @@ export function SurfaceView({
       {unreadable && (
         <p role="alert">{t('Missing glyph. Fix the text before approval.', '请修正缺字后再审核。')}</p>
       )}
-      <div className={shell.shell} lang={language} data-preview>
-        <div className={shell.header}>
-          <span className={shell.lamp} data-blocked="false" />
-          <b>{dex ? tr('MY DEX', '我的图鉴') : tr('MY CARD', '我的卡片')}</b>
-          <span className={shell.lamp} />
-        </div>
-        <div className={shell.content} tabIndex={0}>
-          {dex ? (
-            <div className={css.dex}>
-              <div className={css.tools}>
-                <span>{tr('All species', '全部物种')}</span>
-                <span>{tr('Recent', '最新')}</span>
-              </div>
-              <div className={grid.grid}>
-                <article>
-                  <div className={grid.tile}>
-                    <Tile
-                      cover={<img src={art} alt={data.name} />}
-                      tier={data.tier}
-                      english={english}
-                      copies="×1"
-                      name={data.name}
-                      unread
-                    />
-                  </div>
-                </article>
-                <article>
-                  <div className={grid.tile}>
-                    <Tile
-                      cover={<img src={silhouette} alt={tr('Silhouette', '剪影')} />}
-                      tier={data.tier}
-                      english={english}
-                    />
-                  </div>
-                </article>
-                {(
-                  [
-                    'butterfly',
-                    'bird',
-                    'quadruped',
-                    'turtle',
-                    'animal',
-                    'spider',
-                    'frog',
-                    'fish',
-                    'bird',
-                    'animal',
-                  ] as const
-                ).map((shape, i) => (
-                  <article key={i}>
+      <div className={css.device}>
+        <div className={shell.shell} lang={language} data-preview>
+          <div className={shell.header}>
+            <span className={shell.lamp} data-blocked="false" />
+            <b>{dex ? tr('MY DEX', '我的图鉴') : tr('MY CARD', '我的卡片')}</b>
+            <span className={shell.lamp} />
+          </div>
+          <div className={shell.content} tabIndex={0}>
+            {dex ? (
+              <div className={css.dex}>
+                <div className={css.tools}>
+                  <span>{tr('All species', '全部物种')}</span>
+                  <span>{tr('Recent', '最新')}</span>
+                </div>
+                <div className={grid.grid}>
+                  <article>
                     <div className={grid.tile}>
                       <Tile
-                        cover={<Silhouette shape={shape} />}
-                        tier={i % 3 === 0 ? 'uncommon' : i === 6 ? 'rare' : 'common'}
+                        cover={<img src={art} alt={data.name} />}
+                        tier={data.tier}
+                        english={english}
+                        copies="×1"
+                        name={data.name}
+                        unread
+                      />
+                    </div>
+                  </article>
+                  <article>
+                    <div className={grid.tile}>
+                      <Tile
+                        cover={<img src={silhouette} alt={tr('Silhouette', '剪影')} />}
+                        tier={data.tier}
                         english={english}
                       />
                     </div>
                   </article>
-                ))}
+                  {(
+                    [
+                      'butterfly',
+                      'bird',
+                      'quadruped',
+                      'turtle',
+                      'animal',
+                      'spider',
+                      'frog',
+                      'fish',
+                      'bird',
+                      'animal',
+                    ] as const
+                  ).map((shape, i) => (
+                    <article key={i}>
+                      <div className={grid.tile}>
+                        <Tile
+                          cover={<Silhouette shape={shape} />}
+                          tier={i % 3 === 0 ? 'uncommon' : i === 6 ? 'rare' : 'common'}
+                          english={english}
+                        />
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <CardFace
-              guide={
-                <>
-                  　<u>{tr('Ask Dr. Lin', '请林博士讲解')}</u>
-                </>
-              }
-              data={data}
-              introduction={content.introduction[language]}
-            >
-              {geo && (
-                <>
-                  <RangeLayer range={geo} />
-                  <small>
-                    {geo.properties.source[language]} · {geo.properties.precision[language]}
-                  </small>
-                </>
-              )}
-            </CardFace>
-          )}
-        </div>
-        <div className={shell.footer} data-secondary="true" inert>
-          <div className={css.panel}>
-            <button data-key="side" aria-current={dex ? 'page' : undefined}>
-              <Icon name="grid" /> {tr('DEX', '图鉴')}
-            </button>
-            <span>
-              {dex ? tr('SPECIES', '物种') : data.name}
-              <br />
-              {dex ? '1/12' : '1/1'}
-            </span>
-            <button data-key="side">
-              <Icon name={dex ? 'profile' : 'share'} />
-              {dex ? tr('PROFILE', '我的') : tr('SHARE', '分享')}
-            </button>
+            ) : (
+              <CardFace
+                guide={
+                  <>
+                    　<u>{tr('Ask Dr. Lin', '请林博士讲解')}</u>
+                  </>
+                }
+                data={data}
+                introduction={content.introduction[language]}
+              >
+                {geo && (
+                  <>
+                    <RangeLayer range={geo} />
+                    <small>
+                      {geo.properties.source[language]} · {geo.properties.precision[language]}
+                    </small>
+                  </>
+                )}
+              </CardFace>
+            )}
           </div>
-          <button data-key="main">
-            <Icon name="camera" />
-            {dex ? tr('SCAN', '扫描') : tr('SCAN AGAIN', '再次扫描')}
-          </button>
-          <span className={shell.vents} />
+          <div className={shell.footer} data-secondary="true" inert>
+            <div className={css.panel}>
+              <button data-key="side" aria-current={dex ? 'page' : undefined}>
+                <Icon name="grid" /> {tr('DEX', '图鉴')}
+              </button>
+              <span>
+                <b>{dex ? tr('SPECIES', '物种') : data.name}</b>
+                {dex ? '1/12' : '1/1'}
+              </span>
+              <button data-key="side">
+                <Icon name={dex ? 'profile' : 'share'} />
+                {dex ? tr('PROFILE', '我的') : tr('SHARE', '分享')}
+              </button>
+            </div>
+            <button data-key="main">
+              <Icon name="camera" />
+              {dex ? tr('SCAN', '扫描') : tr('SCAN AGAIN', '再次扫描')}
+            </button>
+            <span className={shell.vents} />
+          </div>
         </div>
       </div>
-      <small>{t('Player view · Sample data', '玩家视图 · 示例资料')}</small>
     </div>
   )
 }

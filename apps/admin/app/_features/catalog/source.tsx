@@ -1,6 +1,9 @@
+import { ActionBar } from '../../_ui/action-bar'
 import type { Draft, Form, Species, Translate } from './identity'
 import { providers, reason } from './identity'
 import css from './catalog.module.css'
+import ui from './species.module.css'
+import { primary } from './editing'
 
 export function labels(t: Translate) {
   return {
@@ -15,6 +18,7 @@ export function labels(t: Translate) {
 }
 
 export function SourceForm({
+  back,
   t,
   query,
   form,
@@ -27,6 +31,7 @@ export function SourceForm({
   query: string
   form: Form
   change: (value: Form) => void
+  back?: () => void
   save: (draft: Draft) => void
   busy: boolean
   candidate: boolean
@@ -37,6 +42,10 @@ export function SourceForm({
     source.provider
   ]
   const byId = query.includes(':')
+  const missing = [
+    [t('Scientific name', '学名'), scientificName],
+    ...Object.entries(fields).map(([key, label]) => [label, source[key as keyof typeof fields]]),
+  ].filter(([, value]) => !value?.trim())
   function field(key: keyof typeof fields) {
     const type = key === 'date' ? 'date' : key === 'url' ? 'url' : 'text'
     const id = key === 'externalId'
@@ -66,10 +75,11 @@ export function SourceForm({
   }
   return (
     <form
-      className={css.columns}
+      className={css.stack}
       id="source"
       onSubmit={(e) => {
         e.preventDefault()
+        if (back && missing.length) return
         save({
           scientificName,
           source,
@@ -80,67 +90,91 @@ export function SourceForm({
         })
       }}
     >
-      <section>
-        <h2>{t('Identity', '物种身份')}</h2>
-        <strong>{query}</strong>
-        <label>
-          {t('Scientific name', '学名')}
-          <input
-            required
-            readOnly={!byId || candidate}
-            value={scientificName}
-            maxLength={160}
-            disabled={busy}
-            onChange={(event) => change({ ...form, scientificName: event.target.value })}
-          />
-        </label>
-        <label>
-          {t('Synonyms', '其他学名')}
-          <input
-            value={synonyms}
-            disabled={busy}
-            onChange={(event) => change({ ...form, synonyms: event.target.value })}
-          />
-        </label>
-        <small>{t('Separate synonyms with commas.', '多个学名用 , 分开。')}</small>
-        <label>
-          {t('Provider', '资料提供方')}
-          <select
-            value={source.provider}
-            disabled={busy || byId || candidate}
-            onChange={(event) => {
-              const provider = event.target.value as Draft['source']['provider']
-              change({ ...form, source: { ...source, provider } })
-            }}
-          >
-            {Object.entries(providers).map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {field('url')}
-        <small>
-          {t('Use an HTTPS link from ', '请使用以下网站的 HTTPS 链接 ')}
-          {domain}
-        </small>
-        {field('externalId')}
-        {field('version')}
-      </section>
-      <section>
-        <h2>{t('Attribution', '作者信息')}</h2>
-        {field('date')}
-        {field('license')}
-        {field('attribution')}
-        {field('processing')}
-        <div className="note warn">
-          {t(
-            'Verify the match and license before saving. This draft stays out of the live catalog.',
-            '保存前请核对学名和许可。草稿不会发布。',
-          )}
-        </div>
-      </section>
+      <div className={css.columns}>
+        <section>
+          <h2>{t('Identity', '物种身份')}</h2>
+          <label>
+            {t('Scientific name', '学名')}
+            <input
+              required
+              readOnly={!byId || candidate}
+              value={scientificName}
+              maxLength={160}
+              disabled={busy}
+              onChange={(event) => change({ ...form, scientificName: event.target.value })}
+            />
+          </label>
+          <label>
+            {t('Synonyms', '其他学名')}
+            <input
+              value={synonyms}
+              disabled={busy}
+              onChange={(event) => change({ ...form, synonyms: event.target.value })}
+            />
+          </label>
+          <small>{t('Optional. Separate synonyms with commas.', '选填，多个学名用逗号分开。')}</small>
+          <label>
+            {t('Provider', '资料提供方')}
+            <select
+              value={source.provider}
+              disabled={busy || byId || candidate}
+              onChange={(event) => {
+                const provider = event.target.value as Draft['source']['provider']
+                change({ ...form, source: { ...source, provider } })
+              }}
+            >
+              {Object.entries(providers).map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {field('url')}
+          <small>
+            {t('Use an HTTPS link from ', '请使用以下网站的 HTTPS 链接 ')}
+            {domain}
+          </small>
+          {field('externalId')}
+        </section>
+        <section>
+          <h2>{t('Source & licensing', '出处与许可')}</h2>
+          {field('version')}
+          {field('date')}
+          {field('license')}
+          {field('attribution')}
+          {field('processing')}
+          <small>
+            {t(
+              'Verify the match and license before saving. This draft stays out of the live catalog.',
+              '保存前请核对学名和许可。草稿不会发布。',
+            )}
+          </small>
+        </section>
+      </div>
+      {back && (
+        <ActionBar className={ui.footer}>
+          <small aria-live="polite">
+            {missing.length
+              ? t(
+                  `${missing.length} required fields left. Next: ${missing[0]![0]}`,
+                  `还需填写 ${missing.length} 项，请先填写「${missing[0]![0]}」。`,
+                )
+              : t(
+                  'Next, complete the field guide and game attributes.',
+                  '创建后将进入编辑页，继续填写图鉴资料和游戏属性。',
+                )}
+          </small>
+          <div className={ui.buttons}>
+            <button type="button" className={css.secondary} disabled={busy} onClick={back}>
+              {t('Back', '返回')}
+            </button>
+            <button className={primary} disabled={busy || missing.length > 0}>
+              {t('Create and edit draft', '创建并编辑草稿')}
+            </button>
+          </div>
+        </ActionBar>
+      )}
     </form>
   )
 }

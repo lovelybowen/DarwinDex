@@ -1,124 +1,135 @@
+import { ContentLanguage } from '../../_ui/content-language'
 import { rarity } from '@darwindex/ui/rarity'
 import { useState } from 'react'
 import type { Translate } from './identity'
-import { axes, Modal, type Content, type Editing, type Generation } from './editing'
+import { axes, type Content, type Editing, type Generation } from './editing'
 import css from './catalog.module.css'
+import ui from './species.module.css'
+import styles from './suggestions.module.css'
 
-type Item = { label: string; current: string; proposed: string; apply: (content: Content) => void }
+type Module = Exclude<NonNullable<Generation['job']>['module'], 'all'>
 
 export function CompareSuggestions({
   editing,
   t,
   job,
-  retry,
-  openSources,
-  openArtwork,
+  active,
+  modules,
+  select,
 }: {
   editing: Editing
   t: Translate
   job: NonNullable<Generation['job']>
-  openArtwork: () => void
-  openSources: () => void
-  retry: (key: keyof typeof job.suggestions) => React.ReactNode
+  active: Module
+  modules: Record<Module, string>
+  select: (key: Module) => void
 }) {
-  const [item, compare] = useState<Item>()
+  const [undo, setUndo] = useState<{ before: Content; after: Content; label: string }>()
   const { language, setLanguage, change } = editing
   const { content } = editing.draft!
   const { guide, facts, clues, scores } = job.suggestions
   const tier = (value: Content['rarity']) =>
     value ? t(rarity(value, true).label, rarity(value, false).label) : '-'
-  const close = () => compare(undefined)
-  function field(label: string, current: unknown, proposed: unknown, apply: Item['apply']) {
-    const value = String(current ?? '')
-    const suggestion = String(proposed)
+  function field(label: string, current: unknown, proposed: unknown, apply: (content: Content) => void) {
+    const same = current === proposed
+    const reversible = undo?.after === content && undo.label === label + language
     return (
-      <div className="row" key={label}>
-        <span>{label}</span>
-        <button
-          type="button"
-          aria-label={t('Compare', '对比') + ' · ' + label}
-          onClick={() => compare({ label, current: value, proposed: suggestion, apply })}
-        >
-          {value === suggestion ? t('Matches draft', '与草稿相同') : t('Compare with AI', '对比建议')}
-        </button>
+      <div key={label} className={styles.comparison}>
+        <b>{label}</b>
+        <div>
+          <small>{t('Current draft', '当前草稿')}</small>
+          <span>{String(current ?? '') || '—'}</span>
+        </div>
+        <div className={styles.proposal}>
+          <small>{t('AI suggestion', 'AI 建议')}</small>
+          <span>{String(proposed)}</span>
+        </div>
+        {reversible ? (
+          <button
+            className={css.secondary}
+            aria-label={t('Undo', '撤销') + ' · ' + label}
+            onClick={() => {
+              change(undo.before)
+              setUndo(undefined)
+            }}
+          >
+            {t('Undo', '撤销')}
+          </button>
+        ) : same ? (
+          <small>{t('Unchanged', '已一致')}</small>
+        ) : (
+          <button
+            className={css.secondary}
+            aria-label={t('Apply', '采纳') + ' · ' + label}
+            onClick={() => {
+              const next = structuredClone(content)
+              apply(next)
+              setUndo({ before: content, after: next, label: label + language })
+              change(next)
+            }}
+          >
+            {t('Apply', '采纳')}
+          </button>
+        )}
       </div>
     )
   }
   function list(key: 'facts' | 'clues', rows: Content['facts'] | undefined) {
-    const title = key === 'facts' ? t('Facts', '小知识') : t('Discovery clues', '发现线索')
+    const title = modules[key]
     return (
-      <section>
-        <h2>
-          {title} {rows?.length}
-        </h2>
+      <>
         {rows?.map((row, i) =>
-          field(
-            title + ' ' + (i + 1) + ' · ' + language,
-            content[key][i]?.[language],
-            row[language],
-            (next) => {
-              while (next[key].length <= i) next[key].push({ en: '', zh: '' })
-              next[key][i]![language] = row[language]
-            },
-          ),
+          field(title + ' ' + (i + 1), content[key][i]?.[language], row[language], (next) => {
+            while (next[key].length <= i) next[key].push({ en: '', zh: '' })
+            next[key][i]![language] = row[language]
+          }),
         )}
-        {retry(key)}
-      </section>
+      </>
     )
   }
   return (
-    <div className={css.split}>
-      <div className={css.stack}>
-        <section>
-          <h2>{t('Field guide', '图鉴资料')}</h2>
-          <div className={css.path}>
-            <button aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
-              English
+    <section className={styles.review}>
+      <div className={ui.bar}>
+        <nav className={css.path} aria-label={t('Suggestion groups', '建议分类')}>
+          {(Object.keys(modules) as Module[]).map((key) => (
+            <button key={key} aria-pressed={active === key} onClick={() => select(key)}>
+              {modules[key]}
+              {job.failed.includes(key) ? t(' · Failed', ' · 失败') : ''}
             </button>
-            <button aria-pressed={language === 'zh'} onClick={() => setLanguage('zh')}>
-              {t('Simplified Chinese', '简体中文')}
-            </button>
-          </div>
-          {guide && (
+          ))}
+        </nav>
+        {active !== 'scores' && <ContentLanguage t={t} value={language} onChange={setLanguage} />}
+      </div>
+      {job.failed.includes(active) || !job.suggestions[active] ? (
+        <p role="alert">
+          {t('No valid suggestions for this group. Retry it below.', '本组没有有效建议，请在下方重试。')}
+        </p>
+      ) : (
+        <>
+          {active === 'guide' && guide && (
             <>
-              <div className={css.highlight}>
-                <small>{t('Your draft', '当前草稿')}</small>
-                {content.introduction[language] || '-'}
-                {field(
-                  t('Introduction', '物种说明') + ' · ' + language,
-                  content.introduction[language],
-                  guide.introduction[language],
-                  (next) => {
-                    next.introduction[language] = guide.introduction[language]
-                  },
-                )}
-              </div>
               {field(
-                t('Trait', '性状') + ' · ' + language,
-                content.trait[language],
-                guide.trait[language],
+                t('Introduction', '物种说明'),
+                content.introduction[language],
+                guide.introduction[language],
                 (next) => {
-                  next.trait[language] = guide.trait[language]
+                  next.introduction[language] = guide.introduction[language]
                 },
               )}
+              {field(t('Trait', '物种性状'), content.trait[language], guide.trait[language], (next) => {
+                next.trait[language] = guide.trait[language]
+              })}
             </>
           )}
-          {retry('guide')}
-        </section>
-        <section>
-          <h2>{t('Suggested scores', '建议评分')}</h2>
-          {scores && (
+          {active === 'facts' && list('facts', facts)}
+          {active === 'clues' && list('clues', clues)}
+          {active === 'scores' && scores && (
             <>
-              <div className={css.plate}>
-                <b>
-                  {tier(scores.rarity)} · OVR {scores.ovr} / 100
-                </b>
-                {axes.map((axis, i) => axis + ' ' + scores.stats[i]).join(' · ')}
-                <small>
-                  {t('Encounter, range, photography, season, alertness', '遇见、范围、拍摄、季节、警觉')}{' '}
-                  · {scores.difficulty.join(' / ')} · {scores.weighted} / 5
-                </small>
-              </div>
+              <small>
+                {t('Suggested OVR', '建议 OVR')} {scores.ovr} / 100 ·{' '}
+                {t('Encounter, range, photography, season, alertness', '遇见、范围、拍摄、季节、警觉')}{' '}
+                {scores.difficulty.join(' / ')} · {scores.weighted} / 5
+              </small>
               {field(t('Tier', '稀有度'), tier(content.rarity), tier(scores.rarity), (next) => {
                 next.rarity = scores.rarity
               })}
@@ -129,78 +140,8 @@ export function CompareSuggestions({
               )}
             </>
           )}
-          {retry('scores')}
-        </section>
-      </div>
-      <div className={css.stack}>
-        {list('clues', clues)}
-        <section>
-          <h2>{t('Artwork · Separate step', '独立备图')}</h2>
-          <small>
-            {editing.assets?.selected
-              ? t('Selection preserved', '已保留当前素材')
-              : t('No artwork selected', '尚未选择素材')}
-          </small>
-          <button className={css.choice} onClick={openArtwork}>
-            {t('Manage artwork', '管理素材')}
-          </button>
-        </section>
-        <section>
-          <h2>{t('Release checks', '发布检查')}</h2>
-          <div className={css.lines}>
-            <div>
-              {t('Sources', '资料出处')}
-              <button onClick={openSources}>{t('Check sources', '核对出处')}</button>
-            </div>
-            <div>
-              {t('English + Chinese', '英文与中文')}
-              <b>{t('Review required', '需审核')}</b>
-            </div>
-          </div>
-        </section>
-        {list('facts', facts)}
-        <div className="note">
-          {t(
-            'Check both languages before saving. Artwork and publication are separate steps.',
-            '请核对两种语言后保存。图片制作和发布需另行操作。',
-          )}
-        </div>
-      </div>
-      {item && (
-        <Modal title={t('Replace this field?', '替换这一项？')} close={close}>
-          <small>{item.label}</small>
-          <div className={css.plate}>
-            <b>{t('YOUR EDIT', '当前内容')}</b>
-            {item.current || '-'}
-          </div>
-          <div className={css.plate}>
-            <b>{t('NEW AI SUGGESTION', 'AI 建议')}</b>
-            {item.proposed}
-          </div>
-          <div className="note warn">
-            {t(
-              'Only this field will change. Check the translation again.',
-              '只更改当前项，请再次核对翻译。',
-            )}
-          </div>
-          <div className={css.actions}>
-            <button data-cancel className={css.secondary} onClick={close}>
-              {t('Keep my edit', '保留原值')}
-            </button>
-            <button
-              className={css.replace}
-              onClick={() => {
-                const next = structuredClone(content)
-                item.apply(next)
-                change(next)
-                close()
-              }}
-            >
-              {t('Replace value', '替换当前值')}
-            </button>
-          </div>
-        </Modal>
+        </>
       )}
-    </div>
+    </section>
   )
 }

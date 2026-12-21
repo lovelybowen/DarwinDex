@@ -7,7 +7,6 @@ import s from './batches.module.css'
 
 type Retry = Extract<components['schemas']['BatchAction'], { receipt: string }>
 export type Notice =
-  | { kind: 'queued' }
   | { kind: 'task'; line: number }
   | { kind: 'retry'; action: Retry }
   | { kind: 'retried'; module: Retry['module'] }
@@ -52,9 +51,7 @@ export function BatchDialog({
     )
   }
   const task = notice.kind === 'task' ? batch.rows[notice.line - 1] : undefined
-  const title =
-    task?.name ??
-    (notice.kind === 'queued' ? t('Batch queued', '批次已排队') : t('Retry submitted', '已提交重试'))
+  const title = task?.name ?? t('Retry submitted', '已提交重试')
   return (
     <Modal title={title} close={close}>
       {task ? (
@@ -64,25 +61,16 @@ export function BatchDialog({
             ? t('Checking original result. Return later to review.', '正在核对原结果，请稍后查看。')
             : t('Result available. Check this row.', '已有结果，请查看本行。')}
         </div>
-      ) : notice.kind === 'retried' ? (
-        <div className={`note ${s.success}`}>
-          {label} · {modules[notice.module]} · {t('All other results retained.', '已保留其他结果。')}
-        </div>
       ) : (
-        <div className="note">
-          {t(
-            'Each name will be checked separately. No species will be published automatically.',
-            '逐行核对学名。不会自动发布物种。',
-          )}
-        </div>
+        notice.kind === 'retried' && (
+          <div className={`note ${s.success}`}>
+            {label} · {modules[notice.module]} · {t('All other results retained.', '已保留其他结果。')}
+          </div>
+        )
       )}
       <div className={css.actions}>
         <button data-cancel className={css.secondary} onClick={close}>
-          {task
-            ? t('Back', '返回')
-            : notice.kind === 'queued'
-              ? t('Back to batches', '返回批次')
-              : t('Close', '关闭')}
+          {task ? t('Back', '返回') : t('Close', '关闭')}
         </button>
       </div>
     </Modal>

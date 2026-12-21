@@ -285,15 +285,6 @@ div:has(> .game) {
   padding-block: 16px;
   gap: 14px;
 }
-div:has(> .game) > .actions button {
-  height: 46px;
-  padding-block: 0;
-  font: var(--admin-action-en);
-}
-div:has(> .game) > .actions button:lang(zh) {
-  font: var(--body-zh);
-  font-weight: bold;
-}
 .game,
 .xp {
   display: grid;

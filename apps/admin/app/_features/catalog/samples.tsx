@@ -5,9 +5,20 @@ import css from './preview.module.css'
 
 type Slot = keyof Decision['samples']
 
-function Sample({ label, t, change }: { label: string; t: Translate; change: (hash?: string) => void }) {
+function Sample({
+  label,
+  t,
+  change,
+  file,
+  select,
+}: {
+  file?: File
+  select: (file?: File) => void
+  label: string
+  t: Translate
+  change: (hash?: string) => void
+}) {
   const [open, setOpen] = useState(false)
-  const [file, setFile] = useState<File>()
   const [preview, setPreview] = useState<string>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -45,7 +56,7 @@ function Sample({ label, t, change }: { label: string; t: Translate; change: (ha
             setFailed(false)
             setPreview(undefined)
             change()
-            setFile(e.target.files?.[0])
+            select(e.target.files?.[0])
           }}
         />
       </label>
@@ -63,7 +74,17 @@ function Sample({ label, t, change }: { label: string; t: Translate; change: (ha
   )
 }
 
-export function Samples({ t, change }: { t: Translate; change: (slot: Slot, hash?: string) => void }) {
+export function Samples({
+  t,
+  change,
+  files,
+  select,
+}: {
+  files: Partial<Record<Slot, File>>
+  select: (slot: Slot, file?: File) => void
+  t: Translate
+  change: (slot: Slot, hash?: string) => void
+}) {
   const slots: Record<Slot, string> = {
     appearance: t('Appearance', '外观'),
     pose: t('Pose', '姿态'),
@@ -75,7 +96,14 @@ export function Samples({ t, change }: { t: Translate; change: (slot: Slot, hash
       <h2>{t('Test samples', '测试样本')}</h2>
       <div className={css.samples}>
         {(Object.keys(slots) as Slot[]).map((slot) => (
-          <Sample key={slot} label={slots[slot]} t={t} change={(hash) => change(slot, hash)} />
+          <Sample
+            key={slot}
+            file={files[slot]}
+            select={(file) => select(slot, file)}
+            label={slots[slot]}
+            t={t}
+            change={(hash) => change(slot, hash)}
+          />
         ))}
         <div>
           {t('Review different poses, coats and lighting', '核对不同姿态、外观和光线')}

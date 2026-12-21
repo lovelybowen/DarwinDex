@@ -23,12 +23,12 @@ export { Modal } from '../../_ui/modal'
 export function useEditing(t: Translate, recheck: () => void) {
   const [categories, setCategories] = useState<Category[]>([])
   const [language, setLanguage] = useState<'en' | 'zh'>('en')
-  const [more, setMore] = useState(false)
   const [categoryForm, setCategoryForm] = useState<{ selected: Category; fields: Fields }>()
   const [creation, setCreation] = useState<Fields & { requestId: string }>()
   const [assets, setAssets] = useState<Assets>()
-  const [dirty, setDirty] = useState(false)
+  const [saved, setSaved] = useState<Content>()
   const [draft, setDraft] = useState<Revision>()
+  const dirty = !!draft && JSON.stringify(draft.content) !== JSON.stringify(saved)
   const [latest, setLatest] = useState<Revision>()
   const [notice, setNotice] = useState<'stale' | 'saved' | 'error' | 'disabled' | 'invalid'>()
   const [busy, setBusy] = useState(false)
@@ -56,8 +56,7 @@ export function useEditing(t: Translate, recheck: () => void) {
       setCategoryForm(undefined)
       setCreation(undefined)
       if (record) {
-        setMore(false)
-        setLanguage('en')
+        setLanguage(t('en', 'zh') === 'zh' ? 'zh' : 'en')
         const result = await api.GET('/v1/admin/drafts/{id}', {
           params: { path: { id: record.speciesId } },
           signal,
@@ -80,7 +79,7 @@ export function useEditing(t: Translate, recheck: () => void) {
             return setNotice('stale')
         }
         setAssets(files.data)
-        setDirty(false)
+        setSaved(result.data.content)
         setDraft(result.data)
         setLatest(undefined)
         return show(review)
@@ -145,10 +144,14 @@ export function useEditing(t: Translate, recheck: () => void) {
           state.receipt?.id === state.job?.id &&
           current.version === body.version + 1 &&
           state.job?.version === current.version
-        )
+        ) {
+          setSaved(current.content)
           setDraft({ ...draft, version: current.version })
-        else if (dirty) setLatest(current)
-        else setDraft(current)
+        } else if (dirty) setLatest(current)
+        else {
+          setSaved(current.content)
+          setDraft(current)
+        }
       }
       receive(state)
     })
@@ -163,7 +166,7 @@ export function useEditing(t: Translate, recheck: () => void) {
         signal,
       })
       if (data) {
-        setDirty(false)
+        setSaved(data.content)
         setDraft(data)
         setNotice('saved')
       } else if (error && 'content' in error) {
@@ -205,6 +208,10 @@ export function useEditing(t: Translate, recheck: () => void) {
     assets,
     updateAssets,
     dirty,
+    discardDraft: () => {
+      if (draft && saved) setDraft({ ...draft, content: saved })
+      setNotice(undefined)
+    },
     review,
     categoryForm,
     setCategoryForm,
@@ -212,8 +219,6 @@ export function useEditing(t: Translate, recheck: () => void) {
     setCreation,
     language,
     setLanguage,
-    more,
-    setMore,
     draft,
     latest,
     busy,
@@ -223,7 +228,7 @@ export function useEditing(t: Translate, recheck: () => void) {
     saveCategory,
     clear: () => setNotice(undefined),
     change: (content: Content, base = draft!) => {
-      setDirty(true)
+      if (base !== draft) setSaved(base.content)
       setDraft({ ...base, content })
       setNotice(undefined)
       setLatest(undefined)

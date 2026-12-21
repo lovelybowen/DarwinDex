@@ -1,51 +1,73 @@
-.filters,
-.columns {
-  display: grid;
-  grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
-  gap: 16px;
-}
-.columns:not(:has(.details)) {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (width > 1000px) {
-  div:has(> .inbox) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-  div.inbox:has(.columns) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding-bottom: 18px;
-    gap: 16px;
-  }
-  .columns {
-    flex: 1;
-  }
-  .entries,
-  .details section {
-    contain: size;
-    min-height: 300px;
-    overflow: auto;
-  }
-}
-@media (width <= 1000px) {
-  .filters,
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .entries {
-    max-height: 34dvh;
-    overflow: auto;
-  }
-}
 section.list {
   padding: 0;
   overflow: hidden;
-  grid-template-rows: auto 1fr auto;
   gap: 0;
   font: var(--caption-en);
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  gap: 12px;
+  padding: 16px;
+}
+@media (width<=1000px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.entries {
+  overflow: auto;
+}
+.entries table {
+  width: 100%;
+  min-width: 820px;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: left;
+}
+.entries th,
+.entries td {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--raised);
+}
+.entries th {
+  background: var(--raised);
+  font-weight: normal;
+  padding-block: 12px;
+}
+.entries th:nth-child(2) {
+  width: 13%;
+}
+.entries th:nth-child(3) {
+  width: 30%;
+}
+.entries th:nth-child(4),
+.entries th:last-child {
+  width: 11%;
+}
+.entries th:nth-child(5) {
+  width: 20%;
+}
+.entries :is(th, td):last-child {
+  text-align: center;
+}
+.entries td button {
+  color: var(--info);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+}
+.entries td button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.excerpt {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inbox time {
+  color: var(--muted);
 }
 .list:lang(zh),
 .list :is(input, select):lang(zh) {
@@ -73,60 +95,6 @@ section.list {
 }
 .filters option {
   background: var(--canvas);
-}
-.head,
-.sender,
-.meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.head {
-  padding: 14px 16px;
-  background: var(--raised);
-  flex-wrap: wrap;
-}
-.row {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
-  padding: 12px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--raised);
-}
-.sender b,
-.excerpt {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sender time {
-  flex-shrink: 0;
-}
-.inbox time,
-.meta,
-.excerpt,
-.head span {
-  color: var(--muted);
-}
-.meta {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-.row:hover {
-  background: var(--raised);
-}
-.row[aria-pressed='true'] {
-  background: var(--canvas);
-  box-shadow: inset 4px 0 var(--primary-top);
-}
-.row[aria-pressed='true'] b {
-  color: var(--primary-top);
-}
-.row:focus-visible {
-  outline-offset: -3px;
 }
 .tag {
   display: inline-block;
@@ -186,16 +154,14 @@ section.list {
   color: var(--ink);
   text-align: right;
 }
-.line .tag,
-.expired {
+.line .tag {
   color: var(--gold);
 }
 .card {
   color: var(--info);
   font-size: 1.125rem;
 }
-.message,
-.text {
+.message {
   white-space: pre-wrap;
 }
 .message {
@@ -203,11 +169,6 @@ section.list {
   background: var(--canvas);
   border-radius: var(--key);
   line-height: 1.6;
-}
-.expired {
-  text-align: left;
-  min-height: var(--tap-min);
-  text-decoration: underline;
 }
 .images {
   display: grid;
@@ -268,23 +229,6 @@ section.list {
 }
 .close button:lang(zh) {
   font: var(--body-zh);
-}
-section.history {
-  gap: 4px;
-  padding-bottom: 24px;
-}
-.history h2 {
-  margin: 0 0 12px;
-}
-.text {
-  border: 1px solid var(--neutral-top);
-  background: var(--canvas);
-  border-radius: var(--key);
-  padding: 14px;
-}
-.text h3 {
-  text-transform: none;
-  margin: 0 0 10px;
 }
 .search {
   position: relative;

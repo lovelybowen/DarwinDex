@@ -1,0 +1,44 @@
+.tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  anchor-name: --finder;
+  color: var(--ink);
+  min-height: var(--tap-min);
+}
+.tip svg {
+  color: var(--info);
+}
+.tip:is(:hover, :focus-visible, :has(+ :popover-open)) svg {
+  color: var(--primary-top);
+}
+.rule:popover-open {
+  display: grid;
+  position: fixed;
+  width: min(325px, 90vw);
+  max-height: min(180px, 95dvh);
+  padding: var(--inset);
+  gap: var(--micro);
+  color: var(--ink);
+  text-align: left;
+  background: var(--raised);
+  border: 2px solid var(--edge);
+  border-radius: var(--key);
+  box-shadow: 0 4px var(--edge);
+  margin: auto;
+}
+@supports (top: anchor(bottom)) {
+  .rule:popover-open {
+    margin: 0;
+    inset: auto;
+    position-anchor: --finder;
+    top: anchor(bottom);
+    margin-block: 8px;
+    position-try-fallbacks: flip-block;
+    right: clamp(8px, anchor(right), 100vw - 333px);
+  }
+}
+.rule b {
+  color: var(--gold);
+}

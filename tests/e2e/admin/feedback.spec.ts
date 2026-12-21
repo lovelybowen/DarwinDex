@@ -50,6 +50,11 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   await page.getByLabel('Through · UTC').fill('2020-01-01')
   await expect(page.getByText('No feedback found.')).toBeVisible()
   await range.selectOption('7')
+  const view = page
+    .getByRole('row')
+    .filter({ hasText: 'Five images' })
+    .getByRole('button', { name: 'View' })
+  await view.click()
   const dialog = page.getByRole('dialog')
   for (let n = 1; n <= 5; n++) {
     const open = button('Attachment ' + n + ' of 5')
@@ -77,8 +82,9 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   })
   expect((await read()).status()).toBe(404)
   await expect(button('Older feedback')).toHaveCount(0)
+  await button('Back to feedback').click()
   await range.selectOption('365')
-  await button('Attachments expired').click()
+  await view.click()
   await expect(page.getByText(/expired after 90 days/)).toBeVisible()
   await expect(page.getByText('Five images')).toBeVisible()
   await expect(page.locator('img')).toHaveCount(0)

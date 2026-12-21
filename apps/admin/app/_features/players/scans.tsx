@@ -1,3 +1,4 @@
+import { ActionBar } from '../../_ui/action-bar'
 import { useState, useEffect } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -85,20 +86,18 @@ function Records(props: Props) {
       >
         <div className={ui.content}>
           {id ? (
-            <div className="row">
-              <div>
-                <h1 title={id}>{id.slice(0, 8)}</h1>
-                {scan && (
-                  <p>
-                    {scan.nickname} · {scan.playerId.slice(0, 8)} ·{' '}
-                    {stamp(scan.receivedAt, true).split(' · ')[0]} · {t('Read only', '只读')}
-                  </p>
-                )}
+            scan && (
+              <div className={css.scanIdentity}>
+                <b>{scan.nickname}</b>
+                <span title={scan.playerId}>
+                  {t('Player ID', '玩家编号')} · {scan.playerId.slice(0, 8)}
+                </span>
+                <span title={id}>
+                  {t('Scan ID', '扫描编号')} · {id.slice(0, 8)}
+                </span>
+                <time>{stamp(scan.receivedAt, true)} UTC</time>
               </div>
-              <button className={ui.secondary} onClick={id === source ? returnToPlayer : list}>
-                {id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')}
-              </button>
-            </div>
+            )
           ) : (
             <>
               <section className={css.list}>
@@ -258,6 +257,13 @@ function Records(props: Props) {
             </div>
           ) : (
             scan && <ScanDetail key={scan.scanId} scan={scan} t={t} />
+          )}
+          {id && (
+            <ActionBar>
+              <button className={ui.secondary} onClick={id === source ? returnToPlayer : list}>
+                {id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')}
+              </button>
+            </ActionBar>
           )}
         </div>
       </WorkspaceNav>
