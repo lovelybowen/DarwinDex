@@ -407,7 +407,7 @@
       "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"
     ],
     "e2e/admin/review.spec.ts": [
-      "species review validates independent samples and six bilingual previews before single-species publication"
+      "species review requires independent samples and six bilingual previews without publishing"
     ],
     "e2e/admin/admin.spec.ts": [
       "only preauthorized admins can sign in with player registration closed, revocation clears the open page",
