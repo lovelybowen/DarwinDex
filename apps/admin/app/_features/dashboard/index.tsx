@@ -117,9 +117,17 @@ export function Dashboard(props: Props) {
           ) : !report ? (
             <div role="status">{t('Please wait…', '请稍候…')}</div>
           ) : home ? (
-            <Overview r={report} t={t} lang={lang} go={go} navigate={navigate} />
+            <Overview r={report} t={t} lang={lang} go={go} />
           ) : (
-            <Report r={report} t={t} lang={lang} page={page} select={setPage} navigate={navigate} />
+            <Report
+              key={page.view}
+              r={report}
+              t={t}
+              lang={lang}
+              page={page}
+              select={setPage}
+              navigate={navigate}
+            />
           )}
         </div>
       </WorkspaceNav>

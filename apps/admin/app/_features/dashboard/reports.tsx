@@ -60,18 +60,6 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
             <Trend {...{ r, t, lang, page, select }} />
             <ReturnRate r={r} t={t} />
           </div>
-          <p>
-            {t(
-              'The period applies only to the trend and daily details. Auto-saves do not count as visits.',
-              '周期只影响趋势和每日明细。自动入鉴不计为主动访问。',
-            )}
-          </p>
-          <p>
-            {t(
-              'First-card rate is the share of new players who made a card on the same UTC day they registered. Day 7 retention is the share of players who registered exactly seven UTC days earlier and returned on the day shown.',
-              '首卡率为注册当天（UTC）成卡的新增玩家占比。第 7 日留存为 7 天前注册且当日主动回访的人数除以 7 天前注册人数。',
-            )}
-          </p>
         </>
       )
     case 'scans':
@@ -120,20 +108,8 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               <Rate label={t('Identified', '识别成功')} n={p.identified} d={p.finished} />
               <Rate label={t('Cards generated', '成卡成功')} n={p.generated} d={p.finished} />
               <Rate label={t('Illustrations', '生图成功')} n={p.illustrated} d={p.illustrations} />
-              <p>
-                {t(
-                  'Identification and card rates use finished scans. The illustration rate uses finished illustration tasks.',
-                  '识别和成卡按已结束扫描计算，生图按已结束生图任务计算。',
-                )}
-              </p>
             </section>
           </div>
-          <p>
-            {t(
-              'The period applies only to the trend and daily details. Scans are grouped by receipt time. Scans per active player uses daily active players.',
-              '周期只影响趋势和每日明细。扫描按接收时间统计。人均扫描按当日活跃玩家数计算。',
-            )}
-          </p>
         </>
       )
     case 'saves':
@@ -163,12 +139,6 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
             <Outcomes r={r} t={t} />
             <Ranking r={r} t={t} lang={lang} />
           </div>
-          <p>
-            {t(
-              'The period applies only to top species. Saves today include cards made on earlier days.',
-              '周期只影响热门物种。今日入鉴按入鉴时间统计，可包含此前成卡的收藏。',
-            )}
-          </p>
         </>
       )
     case 'cost':
@@ -201,13 +171,7 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               <Budget t={t} label={t('Catalog', '目录制作')} budget={catalog} />
             </section>
           </div>
-          <p>
-            {t(
-              'The period applies only to scan costs in the trend and daily details. Charges include failures and retries.',
-              '周期只影响扫描费用趋势和每日明细。含失败和重试实耗。',
-            )}
-          </p>
-          <section>
+          <section className={css.units}>
             <Heading icon="cost" title={t('Scan unit costs today', '今日扫描单位成本')} />
             {(
               [

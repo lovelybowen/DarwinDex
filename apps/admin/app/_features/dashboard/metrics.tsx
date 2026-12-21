@@ -120,14 +120,6 @@ export function ReturnRate({ r, t, open }: Summary) {
           </small>
         </div>
       </div>
-      {!open && (
-        <p>
-          {t(
-            'Players who registered yesterday and opened the app today. Today is still in progress.',
-            '昨日注册的玩家中，今天主动访问的占比。今日尚未结束。',
-          )}
-        </p>
-      )}
     </section>
   )
 }
@@ -167,21 +159,13 @@ export function Outcomes({ r: { cohort: c }, t, open }: Summary) {
         ))}
       </div>
       {!open && (
-        <>
-          <div className={css.line}>
-            <b>{t('Total saved', '总入鉴率')}</b>
-            <span>
-              {count(c.manual + c.automatic)} / {count(c.made)}
-            </span>
-            <b>{pct(c.manual + c.automatic, c.made)}</b>
-          </div>
-          <p>
-            {t(
-              'Grouped by card creation time. Pending cards are awaiting a decision.',
-              '按成卡时间统计。待收藏的卡尚未决定是否入鉴。',
-            )}
-          </p>
-        </>
+        <div className={css.line}>
+          <b>{t('Total saved', '总入鉴率')}</b>
+          <span>
+            {count(c.manual + c.automatic)} / {count(c.made)}
+          </span>
+          <b>{pct(c.manual + c.automatic, c.made)}</b>
+        </div>
       )}
     </section>
   )
@@ -197,7 +181,9 @@ export function Ranking({ r, lang, t, open }: Summary & Pick<Context, 'lang'>) {
         title={
           open
             ? t('Top species · 7 days', '近 7 天热门物种')
-            : t('Top 10 species · ', '热门物种前十 · ') + days + t(' days', ' 天')
+            : t('Top 10 species · ', '热门物种前十 · ') +
+              days +
+              t(' days · Unique players', ' 天 · 去重人数')
         }
       />
       {r.top.length ? (
@@ -217,7 +203,7 @@ export function Ranking({ r, lang, t, open }: Summary & Pick<Context, 'lang'>) {
       ) : (
         <p>{t('No saves in this period.', '本期暂无入鉴。')}</p>
       )}
-      <small>{t('Unique players per species', '按入鉴玩家去重 · 人')}</small>
+      {open && <small>{t('Unique players per species', '按入鉴玩家去重 · 人')}</small>}
     </section>
   )
 }
