@@ -1,3 +1,4 @@
+import { ActionBar } from '../../_ui/action-bar'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
@@ -41,23 +42,14 @@ export function Account({
   const actions = { ...grant, t, player: p, person: <Person player={p} /> }
   return (
     <>
-      <div className="row">
-        <div className={css.identity}>
-          <div className={css.name}>
-            <h1>{p.nickname}</h1>
-            <span className={p.disabled ? css.disabled : css.active}>
-              {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
-            </span>
-          </div>
-          {p.id} · {p.email}
+      <div className={css.identity}>
+        <div className={css.name}>
+          <h1>{p.nickname}</h1>
+          <span className={p.disabled ? css.disabled : css.active}>
+            {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
+          </span>
         </div>
-        <div className={css.actions}>
-          {!p.disabled && <Access {...actions} />}
-          <button className={ui.secondary} onClick={dex}>
-            {t('View Dex', '查看图鉴')}
-          </button>
-          {p.disabled ? <Access {...actions} /> : <Grant {...actions} />}
-        </div>
+        {p.id} · {p.email}
       </div>
       <div className={css.metrics}>
         <section>
@@ -175,6 +167,16 @@ export function Account({
         </div>
         {paging}
       </section>
+      <ActionBar>
+        <button className={ui.secondary} onClick={grant.back}>
+          {t('Back to users', '返回用户列表')}
+        </button>
+        {!p.disabled && <Access {...actions} />}
+        <button className={ui.secondary} onClick={dex}>
+          {t('View Dex', '查看图鉴')}
+        </button>
+        {p.disabled ? <Access {...actions} /> : <Grant {...actions} />}
+      </ActionBar>
       {scan && (
         <div className={css.source}>
           <Timeline inspect={inspect} t={t} item={scan} close={() => setScan(undefined)} />

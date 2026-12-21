@@ -1,3 +1,4 @@
+import { ListPager } from '../../_ui/list-pager'
 import { useEffect, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/admin'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -268,28 +269,17 @@ function Log(props: WorkspaceProps) {
                     </table>
                   </div>
                 )}
-                <div className={'row ' + table.paging}>
-                  {t('Showing ', '显示 ')}
-                  {data.items.length ? first + 1 : 0}–{data.items.length ? first + data.items.length : 0}
-                  {t(' of ', ' / ')}
-                  {data.total}
-                  <div className="row">
-                    <button
-                      className={ui.secondary}
-                      disabled={page === 1}
-                      onClick={() => change({ page: page - 1 })}
-                    >
-                      {t('Previous', '上一页')}
-                    </button>
-                    <button
-                      className={ui.secondary}
-                      disabled={first + data.items.length >= data.total}
-                      onClick={() => change({ page: page + 1 })}
-                    >
-                      {t('Next', '下一页')}
-                    </button>
-                  </div>
-                </div>
+                <ListPager
+                  t={t}
+                  className={table.paging}
+                  first={first}
+                  count={data.items.length}
+                  total={data.total}
+                  previous={page > 1 ? () => change({ page: page - 1 }) : undefined}
+                  next={
+                    first + data.items.length < data.total ? () => change({ page: page + 1 }) : undefined
+                  }
+                />
               </>
             )}
           </section>

@@ -1,16 +1,29 @@
-import { useState } from 'react'
+import { ActionBar } from '../../_ui/action-bar'
+import { useId, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { AssetProps } from './artwork'
 import { Modal, primary } from './editing'
-import { labels, Sources, RecordDetails } from './source'
+import { useLeaveGuard } from '../../_lib/leave-guard'
+import { labels } from './source'
+import { providers } from './identity'
+import ui from './species.module.css'
 import css from './catalog.module.css'
 
 type RecordFields = components['schemas']['RangeRecord']
-export function Range({ t, record, editing, name, back }: AssetProps) {
+export function Range({
+  t,
+  record,
+  editing,
+  name,
+  back,
+  readOnly,
+  embedded,
+}: AssetProps & { embedded?: boolean }) {
   const { busy, message, updateAssets } = editing
-  const { version, distribution, status } = editing.assets!
+  const formId = useId()
+  const { version, distribution, status, selected } = editing.assets!
   const id = record.speciesId
-  const [dialog, setDialog] = useState<'source' | 'inspect' | 'attach'>()
+  const [dialog, setDialog] = useState<'inspect' | 'attach' | 'hide'>()
   const [invalid, setInvalid] = useState(false)
   const [fields, setFields] = useState<RecordFields>({
     url: '',
@@ -20,19 +33,29 @@ export function Range({ t, record, editing, name, back }: AssetProps) {
     processing: '',
     attribution: '',
   })
+  const [verifiedVersion, setVerifiedVersion] = useState<number>()
   const [file, setFile] = useState<File>()
+  const pending =
+    dialog === 'attach' &&
+    !!(file || verifiedVersion !== undefined || Object.values(fields).some(Boolean))
+  const canDiscard = useLeaveGuard(pending, t)
   const close = () => {
     if (!busy) {
       setDialog(undefined)
       setInvalid(false)
       setFile(undefined)
+      setVerifiedVersion(undefined)
     }
   }
 
-  const source = t('Source details', '出处详情')
   const inspect = t('Inspect current GeoJSON', '查看当前 GeoJSON')
-  const attach = t('Attach GeoJSON', '添加 GeoJSON')
+  const attach = distribution ? t('Replace map', '替换分布地图') : t('Add map', '添加分布地图')
+  const hide = t('Hide range', '隐藏分布')
+  const verified = verifiedVersion === version
+  const ready = file && verified && Object.values(fields).every((value) => value.trim())
+  const guide = record.source
   async function save() {
+    if (busy || !verified) return
     if (!file || !file.size || file.size > 512 * 1024) return setInvalid(true)
     try {
       const geojson = await file.text()
@@ -53,221 +76,288 @@ export function Range({ t, record, editing, name, back }: AssetProps) {
       />
     </label>
   )
-  if (dialog === 'attach')
+  if (!readOnly && dialog === 'attach')
     return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          void save()
-        }}
-      >
-        <fieldset className={css.stack} disabled={busy}>
-          <div className="row">
-            <div>
-              <h1>{t('Add a source', '补录出处')}</h1>
-              <p>
-                {record.scientificName} · {id}
-              </p>
+      <>
+        <form
+          id={formId}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save()
+          }}
+        >
+          <fieldset className={css.stack} disabled={busy}>
+            {status === 'conflict' && (
+              <div className={css.plate} role="alert">
+                {t(
+                  'Sources changed. Check the latest record before saving again.',
+                  '出处已更新，请核对最新记录后再保存。',
+                )}
+                {distribution ? (
+                  <>
+                    {Object.entries(distribution.record).map(([key, value]) => (
+                      <div key={key}>
+                        {labels(t)[key as keyof RecordFields]} · {value}
+                      </div>
+                    ))}
+                    <small>SHA-256 · {distribution.digest}</small>
+                  </>
+                ) : (
+                  t('No range selected.', '暂无分布。')
+                )}
+              </div>
+            )}
+            {invalid && <p role="alert">{t('Check file size and format.', '请核对文件大小和格式。')}</p>}
+            <div className={css.columns}>
+              <section>
+                <h2>{attach}</h2>
+                {field('url')}
+                {field('version')}
+                {field('date')}
+                <label>
+                  GeoJSON · MultiPolygon · 512 KiB
+                  <input
+                    type="file"
+                    accept=".json,.geojson"
+                    required
+                    onChange={(e) => {
+                      setFile(e.target.files?.[0])
+                      setInvalid(false)
+                      setVerifiedVersion(undefined)
+                    }}
+                  />
+                </label>
+                <small>
+                  {t(
+                    'Include source and precision in English and Chinese. Explain prediction limits.',
+                    '请填写中英文 source 和 precision，说明预测精度限制。',
+                  )}
+                </small>
+              </section>
+              <section>
+                <h2>{t('License & credit', '许可与署名')}</h2>
+                {field('license')}
+                {field('attribution')}
+                {field('processing')}
+                <label className={css.plainToggle}>
+                  <input
+                    type="checkbox"
+                    required
+                    checked={verified}
+                    onChange={(e) => setVerifiedVersion(e.target.checked ? version : undefined)}
+                  />
+                  {t(
+                    'Source, rights and precision verified. No private locations.',
+                    '已核对出处、许可和精度，未使用私人地点。',
+                  )}
+                </label>
+              </section>
             </div>
-            <div className={css.actions}>
-              <button type="button" className={css.secondary} onClick={close}>
-                {t('Back', '返回')}
-              </button>
-              <button className={primary}>{t('Save source', '保存出处')}</button>
-            </div>
-          </div>
-          {message}
-          {status === 'conflict' && (
-            <div className={css.plate} role="alert">
-              {t(
-                'Sources changed. Check the latest record before saving again.',
-                '出处已更新，请核对最新记录后再保存。',
-              )}
-              {distribution ? (
-                <>
-                  {Object.entries(distribution.record).map(([key, value]) => (
-                    <div key={key}>
-                      {labels(t)[key as keyof RecordFields]} · {value}
-                    </div>
-                  ))}
-                  <small>SHA-256 · {distribution.digest}</small>
-                </>
-              ) : (
-                t('No range selected.', '暂无分布。')
-              )}
-            </div>
+          </fieldset>
+        </form>
+        <ActionBar className={ui.footer}>
+          {message ?? (
+            <small>
+              {distribution
+                ? t('Saving replaces the current draft map.', '保存后将替换当前草稿的分布地图。')
+                : t('Map changes are saved separately.', '分布地图单独保存。')}
+            </small>
           )}
-          {invalid && <p role="alert">{t('Check file size and format.', '请核对文件大小和格式。')}</p>}
-          <div className={css.columns}>
-            <section>
-              <h2>{t('Identity', '物种身份')}</h2>
-              {field('url')}
-              {field('version')}
-              <label>
-                GeoJSON · MultiPolygon · 512 KiB
-                <input
-                  type="file"
-                  accept=".json,.geojson"
-                  required
-                  onChange={(e) => setFile(e.target.files?.[0])}
-                />
-              </label>
-              <small>
-                {t(
-                  'Include source and precision in English and Chinese. Explain prediction limits.',
-                  '请填写中英文 source 和 precision，说明预测精度限制。',
-                )}
-              </small>
-            </section>
-            <section>
-              <h2>{t('Attribution', '作者信息')}</h2>
-              {field('date')}
-              {field('license')}
-              {field('attribution')}
-              {field('processing')}
-              <label className={css.plainToggle}>
-                <input key={version} type="checkbox" required />
-                {t(
-                  'Source, rights and precision verified. No private locations.',
-                  '已核对出处、许可和精度，未使用私人地点。',
-                )}
-              </label>
-            </section>
+          <div className={ui.buttons}>
+            <button
+              className={css.secondary}
+              disabled={busy}
+              onClick={() => {
+                if (!canDiscard()) return
+                editing.clear()
+                close()
+              }}
+            >
+              {t('Cancel', '取消')}
+            </button>
+            <button
+              className={primary}
+              disabled={busy || !ready}
+              title={
+                !ready
+                  ? t(
+                      'Complete the source, upload a map and verify rights.',
+                      '请补齐出处、上传地图并核实许可。',
+                    )
+                  : undefined
+              }
+              form={formId}
+            >
+              {t('Save range', '保存分布')}
+            </button>
           </div>
-        </fieldset>
-      </form>
+        </ActionBar>
+      </>
     )
   return (
-    <fieldset disabled={busy} className={css.stack}>
-      <div className="row">
-        <div>
-          <h1>{t('Sources & Range', '出处与分布')}</h1>
-          <small>
-            {name} · {record.scientificName} · {id}
-          </small>
-        </div>
-        <div className={css.actions}>
-          <button className={css.secondary} onClick={back}>
-            {t('Back', '返回')}
-          </button>
-          <button className={css.secondary} onClick={() => setDialog('source')}>
-            {source}
-          </button>
-          <button
-            className={primary}
-            onClick={() => {
-              editing.clear()
-              setDialog('attach')
-              window.scrollTo(0, 0)
-            }}
-          >
-            {attach}
-          </button>
-        </div>
-      </div>
-      {!dialog && message}
+    <>
+      {!embedded && <h1>{name}</h1>}
       {status === 'conflict' && (
         <p role="alert">
           {t('Sources changed. Review the latest version.', '出处已更新，请重新核对。')}
         </p>
       )}
-      <div className={css.columns}>
-        <div className={css.stack}>
-          <section>
-            <h2>{t('Taxonomy', '分类')}</h2>
-            <RecordDetails record={record} t={t} />
-          </section>
-          <section>
-            <h2>{t('Field guide', '图鉴资料')}</h2>
-            {record.source ? (
-              <>
-                <a href={record.source.url} target="_blank" rel="noreferrer">
-                  {record.source.url}
-                </a>
-                <div className={css.lines}>
-                  <div>
-                    {t('Rights & attribution', '许可与署名')}
-                    <b>
-                      {record.source.license} · {record.source.attribution}
-                    </b>
-                  </div>
-                </div>
-              </>
-            ) : (
-              t('No source details recorded.', '暂无详细资料。')
-            )}
-          </section>
-        </div>
-        <div className={css.stack}>
-          <section>
-            <h2>{t('Predicted range', '预测分布')}</h2>
-            {distribution && (
-              <>
-                <a className={css.plate} href={distribution.record.url} target="_blank" rel="noreferrer">
-                  {distribution.record.url}
-                  <small>
-                    {distribution.record.version} · {distribution.record.date}
-                  </small>
-                </a>
-                <div className={css.lines}>
-                  {(['license', 'processing', 'attribution'] as const).map((k) => (
-                    <div key={k}>
-                      {labels(t)[k]}
-                      <b>{distribution.record[k]}</b>
-                    </div>
-                  ))}
-                </div>
-                <div className={css.actions}>
-                  {distribution.geojson && (
-                    <button onClick={() => setDialog('inspect')}>{inspect}</button>
-                  )}
-                  <button onClick={() => updateAssets(id, { action: 'hide', version })}>
-                    {t('Hide range', '隐藏分布')}
-                  </button>
-                </div>
-              </>
-            )}
-            {!distribution?.geojson && (
-              <div className="note warn">
-                {t(
-                  'Range hidden until verified. The species can be published without a map. Never infer a boundary from text.',
-                  '无可靠分布时隐藏地图，仍可发布物种。不可根据文字推算边界。',
-                )}
+      <div className={ui.rangeColumns}>
+        <section>
+          <h2>{t('Field guide source', '图鉴出处')}</h2>
+          {guide ? (
+            <div className={css.lines}>
+              <div>
+                {t('Provider', '资料提供方')}
+                <b>{providers[guide.provider]}</b>
               </div>
-            )}
-          </section>
-          <section>
-            <h2>{t('Source record', '出处记录')}</h2>
-            <small>{t('Credit and changes', '署名与加工')}</small>
-            <div className={css.plate}>
-              {editing.assets!.selected?.rights ??
-                t('Check original licensing before release.', '发布前请核对原始许可。')}
+              <div>
+                {labels(t).url}
+                <b>
+                  <a href={guide.url} target="_blank" rel="noreferrer">
+                    {guide.url}
+                  </a>
+                </b>
+              </div>
+              {(['version', 'date', 'license', 'attribution', 'processing'] as const).map((key) => (
+                <div key={key}>
+                  {labels(t)[key]}
+                  <b>{guide[key]}</b>
+                </div>
+              ))}
             </div>
-            <small>
-              {t(
-                'Keep separate records for taxonomy, facts, maps and artwork.',
-                '分类、知识、地图和素材的出处分别记录。',
+          ) : (
+            <p>{t('No source details recorded.', '暂无图鉴出处。')}</p>
+          )}
+          {selected?.rights && (
+            <div className={ui.credit}>
+              <small>{t('Artwork credit and usage rights', '素材署名与使用权')}</small>
+              {selected.rights}
+            </div>
+          )}
+        </section>
+        <section>
+          <div className={ui.bar}>
+            <h2>{t('Predicted range', '预测分布')}</h2>
+            <span className={distribution?.geojson ? css.published : css.draft}>
+              {distribution?.geojson ? t('Attached', '已添加') : t('Map hidden', '地图已隐藏')}
+            </span>
+          </div>
+          {distribution ? (
+            <>
+              {!distribution.geojson && (
+                <p role="alert">
+                  {t('Map unavailable. Check the original file.', '地图暂时无法读取，请核对原始文件。')}
+                </p>
               )}
-            </small>
-          </section>
-        </div>
+              <div className={css.lines}>
+                <div>
+                  {labels(t).url}
+                  <b>
+                    <a href={distribution.record.url} target="_blank" rel="noreferrer">
+                      {distribution.record.url}
+                    </a>
+                  </b>
+                </div>
+                {(['version', 'date', 'license', 'attribution', 'processing'] as const).map((key) => (
+                  <div key={key}>
+                    {labels(t)[key]}
+                    <b>{distribution.record[key]}</b>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className={ui.noMap}>
+              <svg
+                width="46"
+                height="46"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 5 8 3l8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15" />
+              </svg>
+              <b>{t('No range map attached', '尚未添加分布地图')}</b>
+              <p>
+                {t(
+                  'A map is optional. Only attach verified boundaries.',
+                  '没有可靠的分布数据时可留空，不影响物种发布。',
+                )}
+              </p>
+            </div>
+          )}
+        </section>
       </div>
+      <ActionBar className={ui.footer}>
+        <button className={css.secondary} disabled={busy} onClick={back}>
+          {t('Back to list', '返回列表')}
+        </button>
+        {message}
+        <div className={ui.buttons}>
+          {distribution?.geojson && (
+            <button className={css.secondary} disabled={busy} onClick={() => setDialog('inspect')}>
+              {inspect}
+            </button>
+          )}
+          {!readOnly && distribution && (
+            <button className={css.dangerAction} disabled={busy} onClick={() => setDialog('hide')}>
+              {hide}
+            </button>
+          )}
+          {!readOnly && (
+            <button
+              className={primary}
+              disabled={busy}
+              onClick={() => {
+                editing.clear()
+                setDialog('attach')
+                window.scrollTo(0, 0)
+              }}
+            >
+              {attach}
+            </button>
+          )}
+        </div>
+      </ActionBar>
       {dialog && (
-        <Modal title={{ inspect, source, attach }[dialog]} close={close}>
-          {dialog === 'source' && <Sources t={t} record={record} />}
+        <Modal title={{ inspect, hide, attach }[dialog]} close={close}>
           {dialog === 'inspect' && (
             <>
               <small>SHA-256 · {distribution?.digest}</small>
               <textarea readOnly rows={12} value={distribution?.geojson ?? ''} />
             </>
           )}
+          {dialog === 'hide' && (
+            <p>
+              {t(
+                'This removes the map from the draft. To show it again, upload the GeoJSON again.',
+                '将从当前草稿中移除分布地图。再次显示时需要重新上传 GeoJSON。',
+              )}
+            </p>
+          )}
           <div className={css.actions}>
-            <button className={css.secondary} data-cancel onClick={close}>
-              {t('Back', '返回')}
+            <button className={css.secondary} disabled={busy} data-cancel onClick={close}>
+              {dialog === 'hide' ? t('Cancel', '取消') : t('Back', '返回')}
             </button>
+            {dialog === 'hide' && !readOnly && (
+              <button
+                disabled={busy}
+                className={css.replace}
+                onClick={() => {
+                  close()
+                  updateAssets(id, { action: 'hide', version })
+                }}
+              >
+                {t('Confirm hide', '确认隐藏')}
+              </button>
+            )}
           </div>
         </Modal>
       )}
-    </fieldset>
+    </>
   )
 }

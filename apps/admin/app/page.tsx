@@ -4,9 +4,11 @@ import action from '@darwindex/ui/action.module.css'
 import { useEffect, useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
+import { LoadingTracks } from './_ui/loading-tracks'
 import { Language } from './_ui/language'
 import { usePathname } from 'next/navigation'
-import { sections, type Section } from './_lib/sections'
+import { useHistoryGuard } from './_lib/leave-guard'
+import { sections, speciesMenus, navigateSpecies, type Section } from './_lib/sections'
 import { Budgets } from './_features/budgets'
 import { Players, Scans } from './_features/players'
 import { Feedback } from './_features/feedback'
@@ -17,19 +19,26 @@ const languageKey = 'admin.language'
 const primary = `primary ${action.primary}`
 
 export default function Admin() {
+  useHistoryGuard()
   const { view, account, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const session = typeof view === 'object' ? view : undefined
   const pathname = usePathname() ?? '/'
   const playerRoute = /^\/users\/([^/]+)(\/dex)?$/.exec(pathname)
   const playerId = playerRoute?.[1]
   const scanId = /^\/scans\/([^/]+)$/.exec(pathname)?.[1]
-  const page = scanId
-    ? 'scans'
-    : playerId
-      ? 'players'
-      : (sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard')
+  const speciesRoute = /^\/species\/catalog\/([^/]+)(\/edit|\/preview)?$/.exec(pathname)
+  const speciesMenu = speciesMenus.find((item) => pathname === '/species/' + item.slug)?.slug
+  const page =
+    speciesMenu || speciesRoute
+      ? 'catalog'
+      : scanId
+        ? 'scans'
+        : playerId
+          ? 'players'
+          : (sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard')
   function navigate(section: Section) {
     const { slug } = sections.find(({ key }) => key === section)!
+    if (section === 'catalog') return navigateSpecies('catalog')
     window.history.pushState(null, '', '/' + slug)
     window.scrollTo(0, 0)
   }
@@ -84,6 +93,9 @@ export default function Admin() {
         t={t}
         lang={lang}
         language={language}
+        speciesId={speciesRoute?.[1]}
+        speciesMode={speciesRoute?.[2] === '/preview' ? 'preview' : speciesRoute?.[2] ? 'edit' : 'view'}
+        speciesMenu={speciesMenu}
         playerId={playerId}
         scanId={scanId}
         dexOpen={!!playerRoute?.[2]}
@@ -116,7 +128,7 @@ export default function Admin() {
         <div className="brand" role="img" aria-label="DarwinDex" />
         {view === 'login' ? (
           <Login t={t} zh={zh} entered={entered} heading={heading(t('Admin sign-in', '管理员登录'))} />
-        ) : (
+        ) : view === 'revoked' || view === 'offline' || view === 'logoutFailed' ? (
           <section className="panel" aria-live="polite">
             {view === 'revoked' ? (
               <>
@@ -143,7 +155,7 @@ export default function Admin() {
                   {language()}
                 </div>
               </>
-            ) : view === 'offline' || view === 'logoutFailed' ? (
+            ) : (
               <>
                 {heading(t('Admin sign-in', '管理员登录'))}
                 <p role="alert">
@@ -158,10 +170,10 @@ export default function Admin() {
                   {t('Retry', '重试')}
                 </button>
               </>
-            ) : (
-              <p>{t('Please wait…', '请稍候…')}</p>
             )}
           </section>
+        ) : (
+          <LoadingTracks label={t('Please wait…', '请稍候…')} />
         )}
       </div>
     </main>

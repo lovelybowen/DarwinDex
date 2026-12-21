@@ -26,17 +26,7 @@ function format(value: unknown): string {
       .join(' / ')
   return String(value)
 }
-export function Manifest({
-  record,
-  t,
-  detailed,
-  rollback,
-}: {
-  record: Publication
-  t: Translate
-  detailed?: boolean
-  rollback?: boolean
-}) {
+export function Manifest({ record, t }: { record: Publication; t: Translate }) {
   const labels: Record<string, string> = {
     en: t('English name', '英文名'),
     zh: t('Chinese name', '中文名'),
@@ -61,13 +51,6 @@ export function Manifest({
   }
   return (
     <div className={s.manifest}>
-      {detailed && (
-        <div className={s.head}>
-          <span>{t('Species', '物种')}</span>
-          <span>{rollback ? t('Change on rollback', '回滚变更') : t('Changes', '变更')}</span>
-          <span>{t('Player impact', '玩家影响')}</span>
-        </div>
-      )}
       {record.manifest?.map(({ id, before, after }) => {
         const old = fields(before),
           next = fields(after)
@@ -80,16 +63,15 @@ export function Manifest({
             : null
         const withdrawn = before?.collecting && !after?.collecting
         const restored = before && !before.collecting && after?.collecting
-        if (record.target != null && !changes.length) return null
         const visible = changes.filter(
           (k) => !['review', 'assets', 'version', 'rangeDigest'].includes(k),
         )
         return (
           <details key={id}>
-            <summary className={detailed ? s.head : undefined}>
+            <summary>
               <span>
                 {after && t(after.en, after.zh)}
-                {!detailed && ' · '}
+                {' · '}
               </span>
               <span>
                 {withdrawn
@@ -102,25 +84,7 @@ export function Manifest({
                         ? (visible.length ? visible : changes).map((k) => labels[k] ?? k).join(' / ')
                         : t('Unchanged', '无变化')}
               </span>
-              {!detailed && record.target != null && scores && ' · ' + scores}
-              {detailed && (
-                <span>
-                  {withdrawn
-                    ? t('Existing cards kept', '旧卡保留')
-                    : restored
-                      ? t('Subject to pauses', '独立暂停仍生效')
-                      : !before
-                        ? t('Collect now', '可收集')
-                        : [
-                            scores,
-                            changes.includes('rarity') && t('Rarity for new cards', '新卡档位'),
-                            visible.some((key) => key !== 'stats' && key !== 'rarity') &&
-                              t('Updated profile', '资料更新'),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ') || '-'}
-                </span>
-              )}
+              {scores && ' · ' + scores}
             </summary>
             <small>{id}</small>
             <div className={css.lines}>

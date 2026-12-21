@@ -1,0 +1,126 @@
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panels {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 18px;
+}
+.workspace .panels section {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 14px;
+}
+.heading,
+.sizes,
+.small {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pair {
+  flex: 1;
+  display: grid;
+  container-type: size;
+  min-height: 146px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+}
+.panels figure {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  gap: 8px;
+  color: var(--muted);
+}
+.pair figure > :first-child {
+  width: min(100%, 100cqh - 36px, 300px);
+  aspect-ratio: 1;
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--key);
+  border: 1px dashed var(--neutral-top);
+  background: var(--canvas);
+}
+.small {
+  border-top: 1px solid var(--raised);
+  justify-content: space-between;
+  padding-top: 14px;
+}
+.sizes figure {
+  flex: none;
+}
+.panels button[aria-pressed] {
+  padding-inline: 8px;
+}
+.sizes {
+  align-items: end;
+  justify-content: center;
+  gap: 18px;
+  font: var(--caption-en);
+  white-space: nowrap;
+}
+.hint {
+  display: grid;
+  gap: 10px;
+}
+.hint > div {
+  color: var(--info);
+  padding: 0;
+  font: var(--caption-en);
+  min-height: 0;
+}
+.hint > div:lang(zh) {
+  font: var(--body-zh);
+}
+.credit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.credit textarea {
+  flex: 1;
+}
+.rights {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review .source {
+  align-self: flex-start;
+  color: var(--info);
+  margin-top: auto;
+}
+@media (height <= 820px) {
+  .workspace .panels section {
+    gap: 8px;
+    padding: 12px;
+  }
+  .small {
+    padding-top: 8px;
+  }
+}
+@media (width <= 1050px) {
+  .pair {
+    min-height: 220px;
+  }
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width <= 800px) {
+  .small {
+    flex-direction: column;
+  }
+  .sizes {
+    flex-wrap: wrap;
+  }
+}

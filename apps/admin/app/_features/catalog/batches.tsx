@@ -1,15 +1,17 @@
+import { ActionBar } from '../../_ui/action-bar'
+import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { primary, type Editing } from './editing'
+import { Modal, primary, type Editing } from './editing'
 import { startForm, type Form, type Translate, type Species } from './identity'
 import { Match } from './checks'
 import { BatchDialog, type Notice } from './batch-dialog'
 import { SourceForm } from './source'
-import { BatchHistory, BatchRows } from './batch-progress'
-import { Sections, type OpenSection } from './sections'
+import { BatchList, BatchRows } from './batch-progress'
 import css from './catalog.module.css'
 import s from './batches.module.css'
+import ui from './species.module.css'
 
 type Schemas = components['schemas']
 type Batch = Schemas['Batch']
@@ -17,29 +19,22 @@ type Row = Schemas['BatchRow']
 
 export function Batches({
   t,
-  title,
   id,
-  history,
   navigate,
-  openSection,
-  create,
   edit,
   view,
   recheck,
   editing,
 }: {
   t: Translate
-  title: string
   id?: string
-  history: boolean
-  navigate: (history: boolean, id?: string) => void
-  openSection: OpenSection
-  create: () => void
+  navigate: (id?: string) => void
   edit: (record: Species, id: string) => void
   view: (record: Species, id: string) => void
   recheck: () => void
   editing: Editing
 }) {
+  const [creating, setCreating] = useState(false)
   const [text, setText] = useState('')
   const [list, setList] = useState<Schemas['BatchHistory']>()
   const [batch, setBatch] = useState<Batch>()
@@ -55,6 +50,23 @@ export function Batches({
     .map((name) => name.trim())
     .filter(Boolean)
   const invalid = names.length > 100 || names.some((name) => name.length > 160)
+  const dirty =
+    (creating && !!text.trim() && !submission) ||
+    !!(source?.form && JSON.stringify(source.form) !== JSON.stringify(startForm(source.row.name)))
+  const canDiscard = useLeaveGuard(dirty, t)
+  function created(result: Batch) {
+    setText('')
+    setCreating(false)
+    setBatch(undefined)
+    setList(
+      (previous) =>
+        previous && {
+          ...previous,
+          batches: [result, ...previous.batches.filter((item) => item.id !== result.id)],
+        },
+    )
+    navigate()
+  }
   function fail(status: number) {
     if (status === 401 || status === 403) recheck()
     else setError(status)
@@ -75,9 +87,8 @@ export function Batches({
         if (signal.aborted) return
         if (!result.data) return fail(result.response.status)
         setList(result.data)
-        const target = submission?.requestId ?? id ?? result.data.batches[0]?.id
-        if (!target) return
-        if (history && !submission) {
+        const target = submission?.requestId ?? id
+        if (!target) {
           if (result.data.batches.some((b) => b.running)) timer = setTimeout(load, 2500)
           return
         }
@@ -100,13 +111,12 @@ export function Batches({
           return fail(data.response.status)
         }
         if (!('rows' in data.data)) return fail(409)
-        setBatch(data.data)
         if (submission) {
-          if (submission.creating) setText('')
           setSubmission(undefined)
+          if (submission.creating) return created(data.data)
         }
-        if (submission || !id) navigate(false, data.data.id)
-        else if (data.data.running) timer = setTimeout(load, 2000)
+        setBatch(data.data)
+        if (data.data.running) timer = setTimeout(load, 2000)
       } catch {
         if (!signal.aborted) fail(503)
       }
@@ -116,7 +126,7 @@ export function Batches({
       controller.abort()
       clearTimeout(timer)
     }
-  }, [id, submission, history, refresh, error, waiting, source])
+  }, [id, submission, refresh, error, waiting, source])
   async function submit(action?: Schemas['BatchAction']) {
     if (busy || error !== undefined || submission) return
     setWaiting(true)
@@ -136,16 +146,14 @@ export function Batches({
         if (result.response.status < 500) setSubmission(undefined)
         return fail(result.response.status)
       }
+      setSubmission(undefined)
+      if (!action) return created(result.data)
       setBatch(result.data)
-      if (!action) {
-        setText('')
-        setNotice({ kind: 'queued' })
-      } else if ('module' in action && result.data.rows[action.line - 1]?.state !== 'budget') {
+      if ('module' in action && result.data.rows[action.line - 1]?.state !== 'budget') {
         setNotice({ kind: 'retried', module: action.module })
       }
-      setSubmission(undefined)
       setSource(undefined)
-      navigate(false, result.data.id)
+      navigate(result.data.id)
     } catch {
       fail(503)
     } finally {
@@ -163,11 +171,12 @@ export function Batches({
               ? t('This task changed. Check its result.', '任务已更新，请核对结果。')
               : error === 404
                 ? t(
-                    'Batch not found. Check history before submitting.',
-                    '未找到批次，请先核对历史记录。',
+                    'Batch not found. Check the batch list before submitting.',
+                    '未找到批次，请先核对批次列表。',
                   )
                 : t('Unable to confirm. Check the original request.', '结果不明，请先核对原请求。')}
           <button
+            type="button"
             className={css.secondary}
             onClick={() => {
               if (error !== 400) setSource(undefined)
@@ -239,7 +248,13 @@ export function Batches({
               : t('Add a source', '补录出处')}
           </h1>
           <div className="row">
-            <button className={css.secondary} disabled={busy} onClick={() => setSource(undefined)}>
+            <button
+              className={css.secondary}
+              disabled={busy}
+              onClick={() => {
+                if (canDiscard()) setSource(undefined)
+              }}
+            >
               {t('Back', '返回')}
             </button>
             <button className={primary} disabled={busy || error !== undefined} form="source">
@@ -259,47 +274,20 @@ export function Batches({
         />
       </>
     )
-  const latest = list?.batches[0]
-  const preset = list?.preset
+  function closeCreate() {
+    if (!waiting && canDiscard()) {
+      setCreating(false)
+      if (!submission) setText('')
+    }
+  }
+  function openBatch(target?: string) {
+    setBatch(undefined)
+    check()
+    navigate(target)
+  }
   return (
-    <>
-      <div className="row">
-        <div>
-          <h1>{title}</h1>
-          <p>
-            {history
-              ? t('Background tasks', '后台任务')
-              : t(
-                  'Each name uses the same source checks and AI workflow as a single draft.',
-                  '逐行核对来源，沿用单建的建议生成流程。',
-                )}
-          </p>
-        </div>
-        <div className="row">
-          <button
-            className={css.secondary}
-            disabled={busy}
-            onClick={() => {
-              check()
-              navigate(!history, batch?.id ?? id)
-            }}
-          >
-            {history ? t('Back to batches', '返回批次') : t('History', '历史记录')}
-          </button>
-          {!history && (
-            <button className={css.secondary} onClick={create} disabled={busy}>
-              {t('New species', '新建物种')}
-            </button>
-          )}
-        </div>
-      </div>
-      <Sections
-        t={t}
-        current="batches"
-        busy={busy || !!submission}
-        open={(section) => (section === 'batches' && !history ? check() : openSection(section))}
-      />
-      {feedback}
+    <div className={`${ui.workflow} ${ui.editor}`}>
+      {!creating && feedback}
       {notice && batch && (
         <BatchDialog
           t={t}
@@ -309,97 +297,119 @@ export function Batches({
           submit={submit}
         />
       )}
-      {history ? (
-        <BatchHistory
-          t={t}
-          batches={list?.batches ?? []}
-          open={(target) => {
-            setBatch(undefined)
-            check()
-            navigate(false, target)
-          }}
-        />
+      {id ? (
+        batch?.id === id ? (
+          <BatchRows
+            t={t}
+            batch={batch}
+            busy={busy || error !== undefined}
+            retry={(action) =>
+              'module' in action ? setNotice({ kind: 'retry', action }) : void submit(action)
+            }
+            check={check}
+            resolve={(row) => setSource({ row })}
+            open={(row) =>
+              row.state === 'pending'
+                ? setNotice({ kind: 'task', line: row.line })
+                : row.state === 'duplicate'
+                  ? setSource({ row })
+                  : row.species && edit(row.species, batch.id)
+            }
+          />
+        ) : (
+          !error && <p role="status">{t('Loading…', '加载中…')}</p>
+        )
+      ) : list ? (
+        <BatchList t={t} batches={list.batches} open={openBatch} />
       ) : (
-        <div className={s.layout}>
-          <div className={css.stack}>
-            {batch ? (
-              <BatchRows
-                t={t}
-                batch={batch}
-                busy={busy || error !== undefined}
-                retry={(action) =>
-                  'module' in action ? setNotice({ kind: 'retry', action }) : void submit(action)
-                }
-                check={check}
-                resolve={(row) => setSource({ row })}
-                open={(row) =>
-                  row.state === 'pending'
-                    ? setNotice({ kind: 'task', line: row.line })
-                    : row.state === 'duplicate'
-                      ? setSource({ row })
-                      : row.species && edit(row.species, batch.id)
-                }
+        !error && <p role="status">{t('Loading…', '加载中…')}</p>
+      )}
+      <ActionBar className={ui.footer}>
+        <div className={ui.buttons}>
+          {id ? (
+            <button
+              className={css.secondary}
+              disabled={busy || !!submission}
+              onClick={() => openBatch()}
+            >
+              {t('Back to batches', '返回批次列表')}
+            </button>
+          ) : (
+            <button
+              className={primary}
+              disabled={busy || !!submission || error !== undefined}
+              onClick={() => setCreating(true)}
+            >
+              {t('Create batch', '创建批次')}
+            </button>
+          )}
+        </div>
+      </ActionBar>
+      {creating && (
+        <Modal title={t('Create batch', '创建批次')} close={closeCreate}>
+          <form
+            className={css.stack}
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (names.length && !invalid) void submit()
+            }}
+          >
+            <label>
+              {t('Scientific names · one per line', '学名 · 每行一个')}
+              <textarea
+                required
+                rows={7}
+                placeholder={'Vulpes vulpes\nLynx lynx'}
+                value={text}
+                disabled={waiting || !!submission}
+                onChange={(event) => setText(event.target.value)}
               />
+            </label>
+            {invalid ? (
+              <p role="alert">
+                {t('Up to 100 names, 160 characters each.', '最多 100 个学名，每行最多 160 个字符。')}
+              </p>
             ) : (
-              <section>
-                <h2>{!list || latest ? t('Loading…', '加载中…') : t('No batches yet', '还没有批次')}</h2>
-              </section>
-            )}
-            {preset && (
-              <div className={s.presets}>
-                <h3>{t('System presets', '系统预设')}</h3>
-                {t('Catalog rules ', '图鉴规则 ')}
-                {preset.rules} · {t('Prompt ', '提示词 ')}
-                {preset.prompt} · {t('Species skill ', '物种技能 ')}
-                {preset.skill}
-                <small>{t('Applied automatically.', '自动应用。')}</small>
-              </div>
-            )}
-          </div>
-          <div className={css.stack}>
-            <section>
-              <h2>{t('Create a batch', '创建批次')}</h2>
-              <label>
-                {t('Scientific names · one per line', '学名 · 每行一个')}
-                <textarea
-                  rows={4}
-                  value={text}
-                  disabled={waiting || !!submission}
-                  onChange={(event) => setText(event.target.value)}
-                />
-              </label>
               <small>
-                {invalid
-                  ? t('Up to 100 names, 160 characters each.', '最多 100 个学名，每行最多 160 个字符。')
-                  : t(
-                      'Check sources and duplicates first. Only unambiguous new matches proceed.',
-                      '先查重和核对出处。只有匹配明确的新物种才会生成建议。',
-                    )}
-              </small>
-              <div className={css.plate}>
-                <h3>{t('Generate with AI', '生成建议')}</h3>
+                {names.length} / 100 ·{' '}
                 {t(
-                  'Bilingual guide, traits, facts, clues, rarity and scores. Artwork is handled separately.',
-                  '生成双语介绍、性状、知识、线索、稀有度和数值建议。绘图需独立操作。',
+                  'Duplicates are skipped. Only confirmed matches generate suggestions.',
+                  '自动跳过重复项，仅为匹配明确的新物种生成建议。',
                 )}
-              </div>
+              </small>
+            )}
+            <p>
+              {t(
+                'AI tasks run in the background and may incur costs. No artwork or automatic publishing.',
+                'AI 任务在后台执行，可能产生费用。不会自动绘图或发布。',
+              )}
+            </p>
+            {feedback}
+            <div className={css.actions}>
+              <button
+                data-cancel
+                type="button"
+                disabled={waiting}
+                className={css.secondary}
+                onClick={closeCreate}
+              >
+                {t('Cancel', '取消')}
+              </button>
               <button
                 className={primary}
+                title={
+                  !names.length
+                    ? t('Enter at least one scientific name.', '请至少输入一个学名。')
+                    : undefined
+                }
                 disabled={busy || !!submission || !names.length || invalid || error !== undefined}
-                onClick={() => void submit()}
               >
-                {t('Start batch', '开始批建')}
+                {waiting ? t('Creating…', '创建中…') : t('Create', '创建')}
               </button>
-            </section>
-            <div className="note">
-              {t(
-                'Tasks run in the background. Retry failed modules individually. Existing species stay unchanged.',
-                '任务在后台执行。只重试失败模块，保留已有物种。',
-              )}
             </div>
-          </div>
-        </div>
+          </form>
+        </Modal>
       )}
-    </>
+    </div>
   )
 }

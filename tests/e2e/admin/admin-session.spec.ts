@@ -1,3 +1,4 @@
+import { openSpeciesMenu } from './species-menu'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { adminCode } from '../../helpers/mail'
@@ -226,7 +227,7 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
     .click()
   await button('Sign out').click()
   await signIn()
-  await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
+  await openSpeciesMenu(page)
   await page.getByLabel('Search catalog').fill('Felis catus')
   await button('Search').click()
   await page
@@ -435,9 +436,18 @@ test('workspace navigation survives section changes, user refresh and category n
     'Settings',
     'Activity Logs',
   ]
-  const paths = ['/', '/users', '/scans', '/species', '/feedback', '/budgets', '/settings', '/activity']
-  const check = async (active: string) => {
-    await expect(page).toHaveURL(paths[primary.indexOf(active)]!)
+  const paths = [
+    '/',
+    '/users',
+    '/scans',
+    '/species/catalog',
+    '/feedback',
+    '/budgets',
+    '/settings',
+    '/activity',
+  ]
+  const check = async (active: string, path = paths[primary.indexOf(active)]!) => {
+    await expect(page).toHaveURL(path)
     await expect(nav.getByRole('button')).toHaveText(primary)
     await expect(nav.locator('[aria-current="page"]')).toHaveText(active)
   }
@@ -478,14 +488,44 @@ test('workspace navigation survives section changes, user refresh and category n
   await expand.click()
   await expect(collapse).toHaveAttribute('aria-expanded', 'true')
   expect(await contentWidth()).toBe(initialWidth)
-  await select('Species')
-  const tabs = page.getByRole('navigation', { name: 'Species navigation' })
-  const labels = ['Catalog', 'Categories', 'Batch drafts', 'Versions', 'Rarity review', 'Select drafts']
-  for (const name of [...labels.slice(1), 'Catalog']) {
-    await tabs.getByRole('button', { name, exact: true }).click()
-    await expect(tabs.getByRole('button')).toHaveText(labels)
-    await expect(tabs.locator('[aria-pressed=true]')).toHaveText(name)
-    await check('Species')
+  const parent = nav.getByRole('button', { name: 'Species', exact: true })
+  await parent.click()
+  await check('Feedback')
+  const links = nav.getByRole('link')
+  const labels = ['Categories', 'Species catalog', 'Batch drafts']
+  const slugs = ['categories', 'catalog', 'batches']
+  await expect(links).toHaveText(labels)
+  await parent.click()
+  await expect(links).toHaveCount(0)
+  await check('Feedback')
+  await parent.click()
+  for (const i of [1, 0, 2]) {
+    const name = labels[i]!
+    const path = '/species/' + slugs[i]
+    await links.nth(i).click()
+    await check(name, path)
+    await page.reload()
+    await check(name, path)
+    if (name === 'Categories') {
+      const edit = page.getByRole('button', { name: 'Edit', exact: true }).first()
+      await parent.click()
+      await expect(page).toHaveURL(path)
+      await parent.click()
+      await edit.click()
+      const save = page.getByRole('button', { name: 'Save changes' })
+      await expect(save).toBeDisabled()
+      const enabled = page.getByRole('checkbox', { name: 'Enabled' })
+      await enabled.click()
+      await expect(save).toBeEnabled()
+      await enabled.click()
+      await expect(save).toBeDisabled()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.goBack()
+      await check('Species catalog', '/species/catalog')
+      await page.goForward()
+      await expect(edit).toBeVisible()
+    }
   }
   await select('Scans')
   await select('Usage & Budget')

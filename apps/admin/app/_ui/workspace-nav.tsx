@@ -1,7 +1,13 @@
 import { Fragment, useState } from 'react'
 import { useDisclosure } from './disclosure'
 import ui from './workspace.module.css'
-import { sections, type Section } from '../_lib/sections'
+import {
+  sections,
+  speciesMenus,
+  navigateSpecies,
+  type SpeciesMenu,
+  type Section,
+} from '../_lib/sections'
 
 const sidebarKey = 'admin.sidebarCollapsed'
 
@@ -36,7 +42,6 @@ function Account({
       >
         <span>
           <span>{email}</span>
-          <small>{t('Administrator', '管理员')}</small>
         </span>
         {collapsed ? (
           <svg width="18" height="18" fill="currentColor" aria-hidden>
@@ -71,13 +76,17 @@ export function WorkspaceNav({
   logout,
   navigate,
   section,
+  speciesMenu,
   reset,
   busy,
   detail,
   timestamp,
   actions,
   children,
+  canLeave,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'language' | 'logout' | 'navigate'> & {
+  canLeave?: () => boolean
+  speciesMenu?: SpeciesMenu
   section: Section
   reset: () => void
   busy?: boolean
@@ -86,6 +95,9 @@ export function WorkspaceNav({
   actions?: React.ReactNode
   children: React.ReactNode
 }) {
+  const guarded = (go: () => void) => () => {
+    if (!canLeave || canLeave()) go()
+  }
   const { en, zh } = sections.find(({ key }) => key === section)!
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -94,6 +106,16 @@ export function WorkspaceNav({
       return false
     }
   })
+  const [expanded, setExpanded] = useState(section === 'catalog')
+  const active =
+    section === 'catalog'
+      ? speciesMenus.find((item) => item.slug === (speciesMenu ?? 'catalog'))
+      : undefined
+  const open = expanded && !collapsed
+  function toggleSpecies() {
+    if (collapsed) toggleSidebar()
+    setExpanded(!open)
+  }
   const toggleLabel = collapsed ? t('Expand sidebar', '展开侧栏') : t('Collapse sidebar', '收起侧栏')
   function toggleSidebar() {
     setCollapsed(!collapsed)
@@ -132,30 +154,79 @@ export function WorkspaceNav({
                 {key === 'budgets' && <h3>{t('Administration', '管理设置')}</h3>}
                 <button
                   title={collapsed ? t(en, zh) : undefined}
-                  aria-current={section === key ? 'page' : undefined}
-                  onClick={section === key ? reset : key === 'dashboard' ? back : () => navigate(key)}
+                  aria-current={section === key && key !== 'catalog' ? 'page' : undefined}
+                  aria-expanded={key === 'catalog' ? open : undefined}
+                  aria-controls={key === 'catalog' ? 'species-menu' : undefined}
+                  onClick={
+                    key === 'catalog'
+                      ? toggleSpecies
+                      : section === key
+                        ? guarded(reset)
+                        : key === 'dashboard'
+                          ? guarded(back)
+                          : guarded(() => navigate(key))
+                  }
                 >
                   <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
                     <path d={icon} />
                   </svg>
                   <span>{t(en, zh)}</span>
+                  {key === 'catalog' && !collapsed && (
+                    <svg
+                      className={ui.disclosure}
+                      width="14"
+                      height="14"
+                      viewBox="0 0 14 14"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="m3 5 4 4 4-4" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                  )}
                 </button>
+                {key === 'catalog' && (
+                  <div id="species-menu" className={ui.submenu} hidden={!open}>
+                    {speciesMenus.map((item) => (
+                      <a
+                        key={item.slug}
+                        href={'/species/' + item.slug}
+                        aria-current={active === item ? 'page' : undefined}
+                        onClick={(event) => {
+                          if (
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0
+                          )
+                            return
+                          event.preventDefault()
+                          if (canLeave && !canLeave()) return
+                          if (active === item) reset()
+                          else navigateSpecies(item.slug)
+                        }}
+                      >
+                        {t(item.en, item.zh)}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </Fragment>
             ))}
           </nav>
-          <Account {...{ collapsed, email, language, logout, t }} />
+          <Account {...{ collapsed, email, language, t }} logout={guarded(logout)} />
         </aside>
       )}
       <div>
         {email && (
           <header className="row">
             <div>
-              <button disabled={busy} onClick={back}>
+              <button disabled={busy} onClick={guarded(back)}>
                 {t('Admin', '管理')}
               </button>{' '}
-              /{' '}
-              <button disabled={busy} onClick={reset}>
-                <b>{t(en, zh)}</b>
+              / {active && <>{t(en, zh)} / </>}
+              <button disabled={busy} onClick={guarded(reset)}>
+                <b>{active ? t(active.en, active.zh) : t(en, zh)}</b>
               </button>
               {detail && ' / ' + detail}
             </div>

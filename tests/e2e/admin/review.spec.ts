@@ -1,3 +1,4 @@
+import { openSpeciesMenu } from './species-menu'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
@@ -5,7 +6,7 @@ import { adminCode } from '../../helpers/mail'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 
-test('species review requires independent samples and six bilingual previews without publishing', async ({
+test('species review validates independent samples and six bilingual previews before single-species publication', async ({
   page,
 }) => {
   const { localSql } = await import('../../fixtures/services')
@@ -98,7 +99,7 @@ test('species review requires independent samples and six bilingual previews wit
     await button('Send code').click()
     await expect(page.getByLabel('Email code')).toBeVisible()
     await page.getByLabel('Email code').fill(await adminCode(email))
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
+    await openSpeciesMenu(page)
     await save(0, { ...content, name: { zh: '家猫', en: ' ' }, trait: { zh: '�', en: 'Fixture' } })
     expect((await post('/review', approval)).blockers).toEqual(
       expect.arrayContaining(['glyphs', 'language', 'rights', 'artwork']),
@@ -152,29 +153,46 @@ test('species review requires independent samples and six bilingual previews wit
     expect((await post('/review', { ...candidate, version: 3, revision: 1 })).blockers).toContain(
       'reused',
     )
-    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Fixture review' })
+      .getByRole('button', { name: 'Edit' })
+      .click()
     await button('Preview').click()
-    await expect(button('Review release')).toBeDisabled()
-    await expect(page.getByText('No range map · Optional')).toBeVisible()
+    await expect(button('Approve and publish')).toBeDisabled()
+    await expect(button('Reference material')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/preview\?.*surface=card/)
+    await button('Share PNG').click()
+    await button('Simplified Chinese').click()
+    await button('Test samples').click()
+    await expect(page).toHaveURL(/\/preview\?.*lang=zh.*surface=share.*panel=samples/)
+    await page.reload()
+    await expect(button('Test samples')).toHaveAttribute('aria-pressed', 'true')
+    await expect(button('Simplified Chinese')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('canvas')).toHaveAttribute('height', '1600')
+    await button('Review checklist').click()
+    await expect(page.getByText('1/6', { exact: true })).toBeVisible()
+    await button('Edit draft').click()
+    await button('English').click()
+    await button('Preview').click()
     await expect(page.getByText('OVR 64')).toBeVisible()
     await expect(page.getByText('1/6', { exact: true })).toBeVisible()
     await button('Dex tile').click()
+    await expect(page.locator('[data-preview] [tabindex]')).toHaveCSS('scrollbar-width', 'none')
+    await expect(page.locator('[data-preview] [inert] span').first()).not.toHaveCSS('overflow', 'auto')
     await expect(page.locator('article').nth(1)).toContainText('???')
     await expect(page.locator('article').nth(1)).not.toContainText(name.en)
     await expect(page.locator('article').first()).toContainText(name.en)
     await button('Share PNG').click()
     await expect(page.locator('canvas')).toHaveAttribute('height', '1600')
-    await button('Review translation').click()
-    await expect(page.getByRole('dialog')).toContainText('Check translation')
-    await expect(button('Edit translations')).toBeVisible()
-    await page.getByRole('dialog').getByText('Simplified Chinese').click()
-    await expect(button('Review translation')).toBeFocused()
+    await button('Simplified Chinese').click()
     await expect(page.locator('canvas')).toHaveAttribute('width', '1200')
     await button('Dex tile').click()
     await expect(page.locator('article').first()).toContainText(name.zh)
-    await button('Back to card').click()
+    await button('Individual card').click()
     await expect(page.getByText('6/6', { exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: name.zh })).toBeVisible()
+    await expect(page.locator('[data-preview]').getByRole('heading', { name: name.zh })).toBeVisible()
+    await button('Test samples').click()
     for (const [i, color] of ['orange', 'black', 'blue', 'red'].entries()) {
       await page
         .locator('input[type=file]')
@@ -182,10 +200,11 @@ test('species review requires independent samples and six bilingual previews wit
         .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: await png(color) })
     }
     await expect(button('Inspect')).toHaveCount(4)
-    for (const check of await page.getByRole('checkbox').all()) await check.check()
     await page.getByLabel(/Test report ID/).fill('Local run 88, Fixture other, no wrong cards')
-    await button('Review release').click()
-    await expect(page.getByRole('dialog')).toContainText('No changes are live yet')
+    await button('Review checklist').click()
+    for (const check of await page.getByRole('checkbox').all()) await check.check()
+    await button('Approve and publish').click()
+    await expect(page.getByRole('dialog')).toContainText('Confirm publication')
     expect(await read()).toMatchObject({
       current: true,
       revision: 2,
@@ -195,13 +214,12 @@ test('species review requires independent samples and six bilingual previews wit
     expect(
       localSql("select count(*) from public.published_scan_species where species_id=:'id'", { id }),
     ).toBe('0')
-    await button('Select drafts').click()
-    await expect(page.getByRole('checkbox', { name: 'Fixture review' })).toBeChecked()
-    await button('Review selection').click()
-    await expect(page.getByRole('dialog')).toContainText('New species')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('New species')
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(button('Review selection')).toBeFocused()
+    await expect(dialog).toHaveCount(0)
+    await button('Continue publishing').click()
+    await expect(dialog).toContainText('Confirm publication')
     const confirmed = (await read()).decision
     const { range } = await import('../../helpers/map')
     const attach = {
@@ -222,11 +240,11 @@ test('species review requires independent samples and six bilingual previews wit
       }),
     }
     await post('/assets', attach)
-    await button('Review selection').click()
-    await expect(page.getByRole('heading', { name: 'Publication Blocked' })).toBeVisible()
-    await button('Review draft').click()
-    await expect(page.getByLabel('Search catalog')).toHaveValue('Fixture review')
-    await expect(page.getByRole('row').filter({ hasText: id })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Confirm publication' }).click()
+    await expect(dialog).toContainText('Publication blocked')
+    await dialog.getByRole('button', { name: 'Edit draft' }).click()
+    await expect(page).toHaveURL(new RegExp('/species/catalog/' + id + '/edit\\?'))
+    await expect(page.getByLabel('Introduction')).toBeEditable()
     const next = { ...confirmed, revision: 2, assets: 3, requestId: randomUUID() }
     expect((await post('/review', next)).blockers).toContain('glyphs')
     expect(await post('/review', confirmed)).toMatchObject({
@@ -248,6 +266,7 @@ test('species review requires independent samples and six bilingual previews wit
       decision: { outcome: 'approve' },
     })
     await post('/assets', { ...attach, version: 4, geojson: JSON.stringify(range) })
+    await openSpeciesMenu(page)
     await page.route(
       url + '/assets',
       async (route) => {
@@ -259,18 +278,26 @@ test('species review requires independent samples and six bilingual previews wit
       { times: 1 },
     )
     await page.reload()
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
-    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await openSpeciesMenu(page)
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Fixture review' })
+      .getByRole('button', { name: 'Edit' })
+      .click()
     await button('Preview').click()
     await expect(page.getByText('Map unavailable. Reopen the draft or hide the map.')).toBeVisible()
     await expect(page.getByText('0/6', { exact: true })).toBeVisible()
-    await expect(button('Review release')).toBeDisabled()
+    await expect(button('Approve and publish')).toBeDisabled()
     await page.reload()
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
-    await page.getByRole('row').filter({ hasText: id }).getByRole('button', { name: 'Edit' }).click()
+    await openSpeciesMenu(page)
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Fixture review' })
+      .getByRole('button', { name: 'Edit' })
+      .click()
     await button('Preview').click()
     await expect(page.getByText('Fixture atlas · Predicted overview')).toBeVisible()
-    await expect(page.getByText('Human review · New review')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Human review' })).toBeVisible()
     await page.locator('summary').filter({ hasText: 'Last decision' }).click()
     await expect(page.locator('details').getByText('Verified', { exact: true })).toHaveCount(8)
     await expect(page.getByText('1/6', { exact: true })).toBeVisible()
@@ -284,12 +311,7 @@ test('species review requires independent samples and six bilingual previews wit
       { email },
     )
     await page.reload()
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
-    await button('Select drafts').click()
-    const target = page.getByRole('checkbox', { name: 'Fixture review' })
-    await target.check()
-    await button('Review selection').click()
-    const dialog = page.getByRole('dialog')
+    await button('Continue publishing').click()
     const release = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/releases'
     let writes = 0
     await page.route(release, async (route) => {
@@ -298,60 +320,43 @@ test('species review requires independent samples and six bilingual previews wit
       await route.fetch()
       await route.abort()
     })
-    await dialog.getByRole('button', { name: /Publish version/ }).click()
+    await dialog.getByRole('button', { name: 'Confirm publication' }).click()
     await expect(dialog).toContainText('The result is unknown')
-    await expect(button('Close')).toBeFocused()
     await button('Check request').click()
-    await expect(dialog).toContainText('Both languages are live')
-    await expect(button('Close')).toBeFocused()
-    await button('Close').click()
-    const availability = page.locator('span').filter({ hasText: id }).locator('..')
-    await availability.getByRole('button', { name: 'Pause collection' }).click()
+    await expect(dialog).toContainText('Published version 2')
+    await button('Back to list').click()
+    const published = page.getByRole('row').filter({ hasText: 'Fixture review' })
+    await published.getByRole('button', { name: 'Pause collection' }).click()
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
     await dialog.getByRole('button', { name: 'Pause collection' }).click()
-    await availability.getByRole('button', { name: 'Resume collection' }).click()
+    await published.getByRole('button', { name: 'Resume collection' }).click()
     await dialog.getByRole('button', { name: 'Resume collection' }).click()
-    await expect(availability.getByRole('button', { name: 'Pause collection' })).toBeVisible()
-    await button('Roll back').click()
-    await expect(dialog).toContainText('Removed from open Dex')
-    await page.keyboard.press('Escape')
-    await expect(button('Roll back')).toBeFocused()
-    await button('View version').first().click()
-    await expect(page.getByRole('heading', { name: 'Version details' })).toBeVisible()
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
-    const published = page.getByRole('row').filter({ hasText: id })
+    await expect(published.getByRole('button', { name: 'Pause collection' })).toBeVisible()
     await expect(published).toContainText('Published')
     await published.getByRole('button', { name: 'View' }).click()
+    await button('Sources & range').click()
     await expect(page.getByRole('link', { name: source.url })).toBeVisible()
     expect(writes).toBe(1)
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
-    await button('Versions').click()
-    await button('Roll back').click()
-    const rollbacks = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/rollbacks'
-    await page.route(rollbacks, (route) => route.abort(), { times: 1 })
-    await dialog.getByRole('button', { name: 'Roll back' }).click()
-    await expect(dialog).toContainText('The result is unknown')
-    await button('Close').click()
-    await button('Versions').click()
-    await expect(dialog).toContainText('Roll back to version 1?')
-    await expect(dialog).toContainText('Removed from open Dex')
-    await page.route(
-      rollbacks,
-      async (route) => {
-        await route.fetch()
-        await route.abort()
-      },
-      { times: 1 },
-    )
-    await dialog.getByRole('button', { name: 'Roll back' }).click()
-    await expect(dialog).toContainText('The result is unknown')
-    await button('Check request').click()
-    await expect(dialog).toContainText('Version 3 published')
-    await button('Close').click()
-    await expect(page.getByText('Rollback to 1', { exact: true })).toBeVisible()
-    await expect(availability).toHaveCount(0)
     await page.unroute(release)
     const admin = process.env.NEXT_PUBLIC_API_URL + '/v1/admin/'
+    // Rollback remains a backend operation. Check idempotency and recovery without a menu.
+    const rollback = { base: 2, target: 1 }
+    const ticket = await (
+      await page.request.post(admin + 'rollback-previews', { headers, data: rollback })
+    ).json()
+    expect(ticket.status).toBe('preview')
+    const undo = async () =>
+      (
+        await page.request.post(admin + 'rollbacks', {
+          headers,
+          data: { ...rollback, id: ticket.id, confirmed: true },
+        })
+      ).json()
+    expect(await undo()).toMatchObject({ status: 'published', active: 3 })
+    expect(await undo()).toMatchObject({ status: 'published', active: 3 })
+    expect(
+      await (await page.request.get(admin + 'operations/' + ticket.id, { headers })).json(),
+    ).toMatchObject({ status: 'published', active: 3 })
     const suggestions = admin + 'rarity-suggestions'
     const publish = async (base: number, revision: number) => {
       const data = { base, selection: [{ id, revision }] }
@@ -420,7 +425,7 @@ test('species review requires independent samples and six bilingual previews wit
     const proposal = { version: 3, releaseId: row.releaseId, rarity: 'common' }
     const propose = (data: object) => page.request.post(suggestions + '/' + id, { headers, data })
     expect((await propose({ ...proposal, releaseId: randomUUID() })).status()).toBe(409)
-    await page.locator('aside').getByRole('button', { name: 'Species', exact: true }).click()
+    await openSpeciesMenu(page)
     await expect(published.getByRole('cell', { name: '2', exact: true })).toBeVisible()
     for (const term of ['Fixture review', 'Missing species']) {
       await page.getByLabel('Search catalog').fill(term)
@@ -433,17 +438,13 @@ test('species review requires independent samples and six bilingual previews wit
       await page.keyboard.press('Escape')
       await expect(tip).toBeHidden()
     }
-    await button('Rarity review').click()
-    await page.getByLabel('Find a species').fill('Fixture review')
-    await expect(page.getByLabel('Proposed tier')).toHaveValue('common')
-    await expect(page.getByText(/Collection difficulty/)).toContainText('1.45')
-    await button('Keep current tier').click()
-    await expect(dialog).toContainText('No draft created')
-    await page.keyboard.press('Escape')
-    expect(await finders()).toEqual(row)
-    await button('Add to draft').click()
-    await expect(dialog).toContainText('Draft created')
-    await expect(button('Close')).toBeFocused()
+    await button('Clear filters').click()
+    await expect(button('Adjust rarity')).toHaveCount(0)
+    await published.getByRole('button', { name: 'Edit' }).click()
+    await page.getByLabel('Current tier').selectOption('common')
+    await button('Save draft').click()
+    await expect(button('Save draft')).toBeDisabled()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
     expect((await propose(proposal)).status()).toBe(409)
     expect(await finders()).toMatchObject({ version: 4, pending: true, current: 'rare' })
     expect(await read()).toMatchObject({ version: 4, current: false })
@@ -453,9 +454,9 @@ test('species review requires independent samples and six bilingual previews wit
       trait: { en: 'Orange and white', zh: '白色' },
       rarity: 'common',
     })
-    await button('Review draft').click()
-    await expect(page.getByText('Human review · New review')).toBeVisible()
-    await expect(button('Review release')).toBeDisabled()
+    await button('Preview').click()
+    await expect(page.getByRole('heading', { name: 'Human review' })).toBeVisible()
+    await expect(button('Approve and publish')).toBeDisabled()
     await save(4, { ...draft.content, categoryId: 'others' })
     expect(
       await post('/review', { ...next, version: 5, assets: 5, revision: 4, requestId: randomUUID() }),

@@ -11,7 +11,7 @@ function attention(b: Batch) {
   return b.total - b.ready - b.running - b.skipped
 }
 
-export function BatchHistory({
+export function BatchList({
   t,
   batches,
   open,
@@ -20,125 +20,68 @@ export function BatchHistory({
   batches: Batch[]
   open: (id: string) => void
 }) {
-  const first = batches[0]
-  const failed = batches.find((b) => b.failed)
   return (
-    <>
-      <section>
-        <h2>{t('Recent batches', '最近批次')}</h2>
-        {!first ? (
-          <p>{t('No batches yet', '还没有批次')}</p>
-        ) : (
-          <div className={css.scroll}>
-            <table className={s.history}>
-              <thead>
-                <tr>
-                  <th>{t('Batch', '批次')}</th>
-                  <th>{t('Submitted · UTC', '提交时间 · UTC')}</th>
-                  <th>{t('Names', '学名数')}</th>
-                  <th>{t('Progress', '进度')}</th>
-                  <th>{t('Status', '状态')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      <button onClick={() => open(b.id)}>{b.number}</button>
-                    </td>
-                    <td>{b.submitted.slice(0, 16).replace('T', ' ')}</td>
-                    <td>{b.total}</td>
-                    <td>
-                      {b.failed ? (
-                        <>
-                          {b.ready}
-                          {t(' ready', ' 待复核')} · {b.failed}
-                          {t(' failed', ' 失败')}
-                        </>
-                      ) : (
-                        <>
-                          {b.total - b.running} / {b.total} {t('resolved', '已处理')}
-                        </>
+    <section className={s.batchList}>
+      <div className={css.scroll}>
+        <table className={s.history} aria-label={t('Batch list', '批次列表')}>
+          <thead>
+            <tr>
+              <th>{t('Batch', '批次')}</th>
+              <th>{t('Submitted · UTC', '提交时间 · UTC')}</th>
+              <th>{t('Names', '学名数')}</th>
+              <th>{t('Progress', '进度')}</th>
+              <th>{t('Ready', '待复核')}</th>
+              <th>{t('Skipped', '已跳过')}</th>
+              <th>{t('Status', '状态')}</th>
+              <th>{t('Actions', '操作')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {batches.length === 0 && (
+              <tr>
+                <td colSpan={8}>
+                  <div className={css.empty}>
+                    <h2>{t('No batches yet', '还没有批次')}</h2>
+                    <small>
+                      {t(
+                        'Choose Create batch below to enter scientific names.',
+                        '点击下方「创建批次」，每行输入一个物种学名。',
                       )}
-                    </td>
-                    <td>
-                      <button onClick={() => open(b.id)}>
-                        {b.failed ? (
-                          t('Review failures', '查看失败项')
-                        ) : (
-                          <span className={b.running || attention(b) ? css.paused : css.published}>
-                            {b.running
-                              ? t('Running', '执行中')
-                              : attention(b)
-                                ? t('Needs attention', '待处理')
-                                : t('Completed', '已完成')}
-                          </span>
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-      {first && (
-        <div className={css.columns}>
-          <section>
-            <h2>
-              {t('Batch ', '批次 ')}
-              {first.number}
-            </h2>
-            <div className={css.lines}>
-              <div>
-                {t('Ready for review', '待复核')}
-                <b>{first.ready}</b>
-              </div>
-              <div>
-                {t('Still generating', '生成中')}
-                <b>{first.running}</b>
-              </div>
-              <div>
-                {t('Skipped · Already exists', '已跳过 · 已存在')}
-                <b>{first.skipped}</b>
-              </div>
-              <div>
-                {t('Needs attention', '待处理')}
-                <b>{attention(first)}</b>
-              </div>
-            </div>
-            <button className={s.link} onClick={() => open(first.id)}>
-              {t('Inspect all names', '查看全部学名')}
-            </button>
-          </section>
-          <section>
-            <h2>
-              {failed
-                ? t('Batch ', '批次 ') + failed.number + ' · ' + t('Earlier failure', '此前失败')
-                : t('Task details', '任务信息')}
-            </h2>
-            {failed && (
-              <button className={s.failure} onClick={() => open(failed.id)}>
-                {t('Inspect failed rows', '查看失败项')} · {failed.failed}
-                <p>
-                  {t(
-                    'Successful modules, sources and manual edits are preserved.',
-                    '已保留成功模块、出处及人工修改。',
-                  )}
-                </p>
-              </button>
+                    </small>
+                  </div>
+                </td>
+              </tr>
             )}
-            <div className="note">
-              {t(
-                'Retries never publish or start artwork. No task is repeated while its result is unknown.',
-                '重试不会发布或绘图。任务结果不明时，先核对原操作。',
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-    </>
+            {batches.map((b) => (
+              <tr key={b.id}>
+                <td>#{b.number}</td>
+                <td>{b.submitted.slice(0, 16).replace('T', ' ')}</td>
+                <td>{b.total}</td>
+                <td>
+                  {b.total - b.running} / {b.total}
+                </td>
+                <td>{b.ready}</td>
+                <td>{b.skipped}</td>
+                <td>
+                  <span className={b.running || attention(b) ? css.paused : css.published}>
+                    {b.running
+                      ? t('Running', '执行中')
+                      : b.failed
+                        ? b.failed + t(' failed', ' 项失败')
+                        : attention(b)
+                          ? t('Needs attention', '待处理')
+                          : t('Completed', '已完成')}
+                  </span>
+                </td>
+                <td>
+                  <button onClick={() => open(b.id)}>{t('View', '查看')}</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
@@ -226,7 +169,7 @@ export function BatchRows({
                           ? t('Check match', '查看原记录')
                           : state === 'pending'
                             ? t('View task', '查看任务')
-                            : t('Review', '复核')}
+                            : t('Edit draft', '编辑草稿')}
                       </button>
                     )}
                     {state === 'queued' && (

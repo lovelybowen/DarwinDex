@@ -143,49 +143,49 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
   ctx.fillRect(34, 34, 1132, 1532)
   frame(ctx, tone, ink, stars[tier])
 
-  ctx.drawImage(brand, 148, 145, 369, 78)
+  ctx.drawImage(brand, 108, 148, 295.2, 62.4)
   const badge = rarity(tier, english).label
-  const badgeWidth = badge.length * (english ? 29 : 39) + 44
+  const badgeWidth = badge.length * (english ? 24 : 34) + 44
   ctx.fillStyle = tone
   ctx.beginPath()
-  ctx.roundRect(1052 - badgeWidth, 155, badgeWidth, 58, 6)
+  ctx.roundRect(1092 - badgeWidth, 153, badgeWidth, 52, 6)
   ctx.fill()
   text(
     badge,
     heading,
-    english ? 29 : 39,
-    [1052 - badgeWidth, 155, badgeWidth, 58],
+    english ? 24 : 34,
+    [1092 - badgeWidth, 153, badgeWidth, 52],
     color('edge'),
     'center',
   )
 
-  text(data.name, heading, english ? 52 : 66, [108, 212, 800, 86])
-  text(data.scientificName, 'italic', 53, [108, 291, 800, 64], muted)
-  text('OVR', latin, 38, [930, 231, 162, 46], ink, 'center')
-  text(String(overall(stats)), pixel, 52, [930, 273, 162, 68], gold, 'center')
+  text(data.name, heading, english ? 46 : 58, [108, 230, 790, 74])
+  text(data.scientificName, 'italic', 44, [108, 306, 790, 54], muted)
+  text('OVR', latin, 34, [930, 237, 162, 42], ink, 'center')
+  text(String(overall(stats)), pixel, 46, [930, 282, 162, 64], gold, 'center')
 
   ctx.fillStyle = gold
-  ctx.fill(new Path2D('M124 372h8v10h4v4h10v8h-10v4h-4v10h-8v-10h-4v-4h-10v-8h10v-4h4z'))
-  text(data.traits, body, english ? 53 : 42, [166, 351, 926, 78], gold)
+  ctx.fill(new Path2D('M124 381h8v10h4v4h10v8h-10v4h-4v10h-8v-10h-4v-4h-10v-8h10v-4h4z'))
+  text(data.traits, body, english ? 46 : 36, [166, 364, 926, 70], gold)
   ctx.fillStyle = tone
-  ctx.fillRect(108, 437, 684, 684)
+  ctx.fillRect(108, 458, 650, 650)
   ctx.fillStyle = color('edge')
-  ctx.fillRect(113, 442, 674, 674)
-  const scale = 660 / Math.max(art.naturalWidth, art.naturalHeight)
+  ctx.fillRect(113, 463, 640, 640)
+  const scale = 618 / Math.max(art.naturalWidth, art.naturalHeight)
   const w = art.naturalWidth * scale
   const h = art.naturalHeight * scale
-  ctx.drawImage(art, 450 - w / 2, 779 - h / 2, w, h)
+  ctx.drawImage(art, 433 - w / 2, 783 - h / 2, w, h)
 
   axes.forEach((axis, i) => {
     const value = stats[i]
     if (value === undefined) throw new Error('Missing stat ' + axis)
-    const y = 440 + i * 116
-    text(axis, latin, 56, [832, y, 120, 65])
-    text(String(value), pixel, 32, [972, y, 120, 65], ink, 'right')
+    const y = 467 + i * 110
+    text(axis, latin, 48, [832, y, 120, 65])
+    text(String(value), pixel, 29, [972, y, 120, 65], ink, 'right')
     ctx.fillStyle = color('raised')
-    ctx.fillRect(832, y + 69, 260, 26)
+    ctx.fillRect(832, y + 64, 260, 19)
     ctx.fillStyle = color('function-top')
-    ctx.fillRect(832, y + 69, (260 * value) / 100, 26)
+    ctx.fillRect(832, y + 64, (260 * value) / 100, 19)
   })
 
   ctx.beginPath()
@@ -207,18 +207,13 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
   ctx.fillStyle = ink
   ctx.fill(new Path2D('M9 6h4v2h-3v3H8V8h1Z'))
   ctx.restore()
-  text(data.fact, body, english ? 47 : 38, [219, 1169, 847, 146])
+  text(data.fact, body, english ? 42 : 34, [225, 1178, 831, 128])
 
   ctx.fillStyle = color('panel-highlight')
   ctx.fillRect(108, 1362, 984, 3)
-  text(
-    data.by + ' ' + data.nickname,
-    heading,
-    english ? 25 : 35,
-    [148, 1374, 440, 70],
-  )
-  text(data.date, body, english ? 44 : 32, [148, 1449, 440, 58], muted)
-  text('www.darwindex.app', latin, 42, [600, 1382, 302, 132], ink, 'right')
-  ctx.drawImage(qr, 920, 1382, 132, 132)
+  text(data.by + ' ' + data.nickname, heading, english ? 25 : 35, [108, 1374, 470, 70])
+  text(data.date, body, english ? 44 : 32, [108, 1449, 470, 58], muted)
+  text('www.darwindex.app', latin, 42, [610, 1382, 320, 132], ink, 'right')
+  ctx.drawImage(qr, 960, 1382, 132, 132)
   return canvas
 }

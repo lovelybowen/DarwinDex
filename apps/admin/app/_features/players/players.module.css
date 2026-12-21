@@ -76,8 +76,7 @@
 .metrics strong {
   text-align: right;
 }
-.name,
-.actions {
+.name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -91,16 +90,6 @@
 }
 .identity .name h1 {
   margin: 0;
-}
-.actions > button,
-.actions > div > button {
-  min-height: var(--tap-min);
-  letter-spacing: normal;
-}
-.actions > button:lang(zh),
-.actions > div > button:lang(zh) {
-  font: var(--body-zh);
-  font-weight: bold;
 }
 .summary {
   display: grid;
@@ -394,7 +383,6 @@ section.model {
   min-height: var(--tap-min);
 }
 .identity {
-  flex: 1 1 360px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -425,17 +413,6 @@ section.model {
   padding: var(--inset);
 }
 @media (width > 760px) {
-  div:has(> .accountPage) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-  div.accountPage {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 18px;
-  }
   .accountPage .scanList {
     flex: 1;
   }
@@ -579,4 +556,24 @@ section.model {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
+}
+
+.scanIdentity,
+.identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 12px 18px;
+  border-radius: var(--panel);
+  background: var(--surface);
+  color: var(--muted);
+}
+.scanIdentity b,
+.identity .name {
+  color: var(--ink);
+  margin: 0;
+}
+.scanIdentity time {
+  margin-left: auto;
 }

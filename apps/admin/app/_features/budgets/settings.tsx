@@ -1,3 +1,4 @@
+import { ActionBar } from '../../_ui/action-bar'
 import { Hint, useGameSettings } from './game-settings'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
@@ -323,11 +324,6 @@ export function Settings({
   }
   return (
     <>
-      <div className={css.actions}>
-        <button className={primary} disabled={busy || !changes.length} onClick={confirm}>
-          {saveLabel}
-        </button>
-      </div>
       {!modal && partialNotice}
       <div className={css.game}>
         <div>
@@ -339,6 +335,11 @@ export function Settings({
           {fields(catalog)}
         </div>
       </div>
+      <ActionBar>
+        <button className={primary} disabled={busy || !changes.length} onClick={confirm}>
+          {saveLabel}
+        </button>
+      </ActionBar>
       {modal && (
         <Modal key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (

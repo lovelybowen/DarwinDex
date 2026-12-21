@@ -1,10 +1,12 @@
+import { ListPager } from '../../_ui/list-pager'
+import { ActionBar } from '../../_ui/action-bar'
 import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
 import { stamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import ui from '../../_ui/workspace.module.css'
-import { Details, Expired } from './details'
+import { Details } from './details'
 import css from './feedback.module.css'
 
 const day = 86400000
@@ -28,14 +30,12 @@ function Inbox(props: Props) {
   const [end, setEnd] = useState(() => date(Date.now()))
   const [page, setPage] = useState(1)
   const [selected, select] = useState<string>()
-  const [showExpired, setShowExpired] = useState(false)
   const [revision, refresh] = useState(0)
   const [result, setResult] = useState<components['schemas']['FeedbackPage'] | 'failed'>()
   const invalid = range === 'custom' && (!start || !end || start > end)
   function reset(next = 1) {
     setPage(next)
     select(undefined)
-    setShowExpired(false)
     setResult(undefined)
     refresh((n) => n + 1)
   }
@@ -84,8 +84,11 @@ function Inbox(props: Props) {
   }, [player, range, start, end, page, revision, invalid])
 
   const data = result === 'failed' ? undefined : result
-  const item = data?.items.find((row) => row.id === selected) ?? data?.items[0]
-  const expired = showExpired && item && item.attachmentCount > 0 && !item.attachments.length
+  const item = data?.items.find((row) => row.id === selected)
+  function openItem(id?: string) {
+    select(id)
+    window.scrollTo(0, 0)
+  }
   const first = (page - 1) * 7
   const find = t('Find player', '查找玩家')
   const received = t('Received · UTC', '收到时间 · UTC')
@@ -98,10 +101,17 @@ function Inbox(props: Props) {
         timestamp={data && stamp(data.asOf, true) + ' UTC'}
       >
         <div className={ui.content + ' ' + css.inbox}>
-          {expired ? (
-            <Expired item={item} t={t} back={() => setShowExpired(false)} />
-          ) : (
+          {item ? (
             <>
+              <Details item={item} key={item.id} t={t} />
+              <ActionBar>
+                <button className={ui.secondary} onClick={() => openItem()}>
+                  {t('Back to feedback', '返回反馈')}
+                </button>
+              </ActionBar>
+            </>
+          ) : (
+            <section className={css.list}>
               <div className={css.filters}>
                 <label className={css.search}>
                   <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
@@ -164,87 +174,73 @@ function Inbox(props: Props) {
                   )}
                 </div>
               </div>
-              <div className={css.columns}>
-                <section className={css.list}>
-                  <div className={css.head}>
-                    <h2>{t('Feedback', '玩家反馈')}</h2>
-                    <span>{received}</span>
+              <div className={css.entries}>
+                {invalid ? (
+                  <div role="alert">{t('Check the date range.', '请检查起止日期。')}</div>
+                ) : result === 'failed' ? (
+                  <div role="alert">
+                    {t('Unable to load feedback.', '反馈加载失败。')}{' '}
+                    <button onClick={() => reset(page)}>{t('Retry', '重试')}</button>
                   </div>
-                  <div className={css.entries}>
-                    {invalid ? (
-                      <div role="alert">{t('Check the date range.', '请检查起止日期。')}</div>
-                    ) : result === 'failed' ? (
-                      <div role="alert">
-                        {t('Unable to load feedback.', '反馈加载失败。')}{' '}
-                        <button onClick={() => reset(page)}>{t('Retry', '重试')}</button>
-                      </div>
-                    ) : !data ? (
-                      <p>{t('Please wait…', '请稍候…')}</p>
-                    ) : !item ? (
-                      <p>{t('No feedback found.', '没有找到反馈。')}</p>
-                    ) : (
-                      data.items.map((row) => (
-                        <button
-                          className={css.row}
-                          key={row.id}
-                          aria-pressed={item.id === row.id}
-                          onClick={() => {
-                            select(row.id)
-                            setShowExpired(true)
-                          }}
-                        >
-                          <span className={css.sender}>
+                ) : !data ? (
+                  <p>{t('Please wait…', '请稍候…')}</p>
+                ) : !data.items.length ? (
+                  <p>{t('No feedback found.', '没有找到反馈。')}</p>
+                ) : (
+                  <table aria-label={t('Feedback', '反馈')}>
+                    <thead>
+                      <tr>
+                        <th>{t('Player', '玩家')}</th>
+                        <th>{t('Type', '类型')}</th>
+                        <th>{t('Message', '反馈内容')}</th>
+                        <th>{t('Attachments', '附件')}</th>
+                        <th>{received}</th>
+                        <th>{t('Actions', '操作')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((row) => (
+                        <tr key={row.id}>
+                          <td title={row.playerId}>
                             <b>{row.nickname}</b>
-                            <time>{stamp(row.createdAt)}</time>
-                          </span>
-                          <span className={css.excerpt}>{row.message}</span>
-                          <span className={css.meta}>
+                          </td>
+                          <td>
                             <span className={css.tag}>
                               {row.card ? t('Card', '卡片') : t('Profile', '个人资料')}
                             </span>
-                            <span title={row.playerId}>{row.playerId.slice(0, 8)}</span>
-                            {row.attachmentCount > 0 && (
-                              <span>
-                                {t('Attachments', '附件')} · {row.attachmentCount}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  {data && (
-                    <div className={'row ' + css.paging}>
-                      <span>
-                        {t('Showing ', '显示 ')}
-                        {item ? first + 1 : 0}-{first + data.items.length}
-                        {t(' of ', ' / ')}
-                        {data.total}
-                      </span>
-                      <div className="row">
-                        <button
-                          className={ui.secondary}
-                          disabled={page === 1}
-                          onClick={() => reset(page - 1)}
-                        >
-                          {t('Previous', '上一页')}
-                        </button>
-                        <button
-                          className={ui.secondary}
-                          disabled={first + 7 >= data.total}
-                          onClick={() => reset(page + 1)}
-                        >
-                          {t('Next', '下一页')}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </section>
-                {item && (
-                  <Details item={item} key={item.id} t={t} openExpired={() => setShowExpired(true)} />
+                          </td>
+                          <td>
+                            <span className={css.excerpt}>{row.message}</span>
+                          </td>
+                          <td>
+                            {row.attachmentCount && !row.attachments.length
+                              ? t('Expired', '已过期')
+                              : row.attachmentCount}
+                          </td>
+                          <td>
+                            <time>{stamp(row.createdAt)}</time>
+                          </td>
+                          <td>
+                            <button onClick={() => openItem(row.id)}>{t('View', '查看')}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 )}
               </div>
-            </>
+              {data && (
+                <ListPager
+                  t={t}
+                  className={css.paging}
+                  first={first}
+                  count={data.items.length}
+                  total={data.total}
+                  previous={page > 1 ? () => reset(page - 1) : undefined}
+                  next={first + 7 < data.total ? () => reset(page + 1) : undefined}
+                />
+              )}
+            </section>
           )}
         </div>
       </WorkspaceNav>

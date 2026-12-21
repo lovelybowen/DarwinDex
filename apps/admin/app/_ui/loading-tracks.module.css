@@ -1,0 +1,38 @@
+.trail {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+}
+.trail svg {
+  width: 24px;
+  color: var(--brand-gold);
+  transform: translateY(-6px) rotate(80deg);
+}
+.trail svg:nth-child(even) {
+  transform: translateY(6px) rotate(100deg);
+}
+.trail svg:nth-child(n + 3) {
+  color: var(--brand-mint);
+}
+.trail svg:nth-child(n + 5) {
+  color: var(--brand-sky);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail svg {
+    opacity: 0.22;
+    animation: step 1.8s ease-out infinite;
+  }
+}
+@keyframes step {
+  0%,
+  65%,
+  100% {
+    opacity: 0.22;
+  }
+  6%,
+  26% {
+    opacity: 1;
+  }
+}
