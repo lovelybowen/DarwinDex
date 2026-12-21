@@ -18,7 +18,7 @@ const primary = `primary ${action.primary}`
 export default function Admin() {
   const { view, account, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const session = typeof view === 'object' ? view : undefined
-  const pathname = usePathname()
+  const pathname = usePathname() ?? '/'
   const playerId = pathname.startsWith('/users/') ? pathname.slice('/users/'.length) : undefined
   const page = playerId
     ? 'players'
