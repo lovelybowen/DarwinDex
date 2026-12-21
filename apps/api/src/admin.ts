@@ -12,6 +12,8 @@ import {
   readActivity,
   ActivityPage,
   readDashboard,
+  readGrowthDashboard,
+  GrowthDashboard,
   Dashboard,
   readBudgets,
   changeBudget,
@@ -147,6 +149,16 @@ export function adminLogin(origin: string, now: () => number) {
       .throwOnError()
     if (!data) return c.json({ code: 'unauthorized' } as const, 401)
     return c.json(Dashboard.parse(data), 200)
+  })
+  app.openapi(readGrowthDashboard, async (c) => {
+    const { data } = await db
+      .rpc('admin_dashboard_growth', {
+        session_hash: digest(getCookie(c, 'admin') ?? ''),
+        days: Number(c.req.valid('query').days),
+      })
+      .throwOnError()
+    if (!data) return c.json({ code: 'unauthorized' } as const, 401)
+    return c.json(GrowthDashboard.parse(data), 200)
   })
   app.openapi(readSettings, async (c) => {
     const token = getCookie(c, 'admin')

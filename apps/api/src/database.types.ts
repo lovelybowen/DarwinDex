@@ -829,6 +829,66 @@ export type Database = {
           },
         ];
       };
+      dashboard_coverage: {
+        Row: {
+          first_day: string;
+          singleton: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_day: string;
+          singleton?: boolean;
+        };
+        Update: {
+          first_day?: string;
+          singleton?: boolean;
+        };
+        Relationships: [];
+      };
+      dashboard_daily: {
+        Row: {
+          active: number;
+          day: string;
+          retired_first_cards: number;
+          returned7: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: number;
+          day: string;
+          retired_first_cards?: number;
+          returned7?: number;
+        };
+        Update: {
+          active?: number;
+          day?: string;
+          retired_first_cards?: number;
+          returned7?: number;
+        };
+        Relationships: [];
+      };
+      dashboard_times: {
+        Row: {
+          active: number;
+          day: string;
+          moment: string;
+          retired_registrations: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: number;
+          day: string;
+          moment: string;
+          retired_registrations?: number;
+        };
+        Update: {
+          active?: number;
+          day?: string;
+          moment?: string;
+          retired_registrations?: number;
+        };
+        Relationships: [];
+      };
       deletion_challenges: {
         Row: {
           challenge_id: string;
@@ -2473,6 +2533,10 @@ export type Database = {
         Args: { days: number; session_hash: string };
         Returns: Json;
       };
+      admin_dashboard_growth: {
+        Args: { days: number; session_hash: string };
+        Returns: Json;
+      };
       admin_feedback: {
         Args: {
           end_at: string;
@@ -2712,6 +2776,10 @@ export type Database = {
       };
       daily_budget: {
         Args: { category: string; day_key: string };
+        Returns: Json;
+      };
+      dashboard_growth: {
+        Args: { cutoff: string; days: number };
         Returns: Json;
       };
       dashboard_report: {

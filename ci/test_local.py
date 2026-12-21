@@ -102,7 +102,7 @@ class ApplicationChecks(unittest.TestCase):
             (contracts / f"{name}.json").write_bytes(b"{}\n" if name in changed else b"{}")
         self.stub("npm", 'if [[ $2 == generate && $FAIL == generate ]]; then exit 18; fi')
         self.stub("node", "exit 0")
-        self.stub("python3", "exit 0")
+        self.stub("python3", 'if [[ $1 == */contract_paths.py && $FAIL == proof ]]; then exit 22; fi')
         self.stub("git", '''case "$1" in
   rev-parse) echo . ;;
   diff) if [[ $FAIL == diff ]]; then exit 19; fi ;;
@@ -128,11 +128,12 @@ if [[ $2 == "packages/contracts/$FAIL.json" ]]; then exit 17; fi''')
                 self.assertEqual(result.returncode, 17, result.stderr)
 
     def test_contract_preparation_and_comparison_errors_block_verification(self):
-        for failure, code in [("generate", 18), ("diff", 19), ("show", 20), ("cmp", 2)]:
+        for failure, code in [("generate", 18), ("diff", 19), ("show", 20), ("cmp", 2), ("proof", 22)]:
             with self.subTest(failure=failure):
                 if failure == "cmp":
                     self.stub("cmp", "exit 2")
-                result = self.compare_contracts(fail=failure)
+                result = self.compare_contracts(["admin"], fail=failure)
+                (self.bin / "cmp").unlink(missing_ok=True)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertNotIn("compared ", result.stdout)
 
@@ -144,6 +145,7 @@ if [[ $2 == "packages/contracts/$FAIL.json" ]]; then exit 17; fi''')
         self.stub("npm", "exit 0")
         self.stub("node", "exit 0")
         self.stub("docker", "exit 1")
+        self.stub("git", 'if [[ $1 == show ]]; then echo "{}"; elif [[ $2 == --git-common-dir ]]; then echo .; fi')
         self.stub("openapi-diff", 'echo "$2"; if [[ $2 == */admin.json ]]; then exit 17; fi')
         summary = self.root / "summary"
         result = subprocess.run(["bash", Path("ci/application.sh").resolve()], cwd=self.root,
@@ -152,6 +154,32 @@ if [[ $2 == "packages/contracts/$FAIL.json" ]]; then exit 17; fi''')
         self.assertEqual(result.returncode, 17, result.stderr)
         self.assertIn("packages/contracts/player.json", result.stdout)
         self.assertRegex(summary.read_text(), r"Contracts and design \| \d+ \| 17 \|")
+
+    def test_changed_operation_reaches_diff_and_failure_blocks_build(self):
+        contracts = self.root / "packages/contracts"
+        contracts.mkdir(parents=True)
+        (contracts / "player.json").write_text("{}")
+        original = json.loads(Path("packages/contracts/admin.json").read_text())
+        (self.root / "base.json").write_text(json.dumps(original))
+        del original["paths"]["/v1/admin/dashboard"]
+        (contracts / "admin.json").write_text(json.dumps(original))
+        self.stub("npm", "exit 0")
+        self.stub("node", "exit 0")
+        self.stub("git", '''if [[ $2 == --git-common-dir ]]; then echo .; fi
+if [[ $1 == show ]]; then
+  if [[ $2 == *admin.json ]]; then cat base.json; else printf '{}'; fi
+fi''')
+        self.stub("openapi-diff", 'cp "$1" before.json; cp "$2" after.json; exit 17')
+        result = subprocess.run(["bash", Path("ci/application.sh").resolve(), "www", "build"],
+                                cwd=self.root, env={"BASE_SHA": "a" * 40, "PATH": "/usr/bin:/bin"},
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 17, result.stderr)
+        old, new = [json.loads((self.root / name).read_text())["paths"]
+                    for name in ("before.json", "after.json")]
+        self.assertIn("/v1/admin/dashboard", old)
+        self.assertNotIn("/v1/admin/dashboard", new)
+        for paths in (old, new):
+            self.assertNotIn("/v1/admin/activity", paths)
 
     def test_parallel_failures_stop_website_before_browser_tests(self):
         self.stub("node", "exit 0")

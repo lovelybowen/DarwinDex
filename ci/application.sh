@@ -84,7 +84,7 @@ export DARWINDEX_BROWSER_REPORT="$workdir/browser.json"
 export DARWINDEX_NODE_REPORT="$workdir/node.jsonl"
 
 contracts() {
-  local comparison
+  local comparison reduced
   git ls-files --error-unmatch packages/contracts/{player,admin}.{json,d.ts} \
     packages/design/tokens.css apps/api/src/database.types.ts >/dev/null
   npm run generate
@@ -104,7 +104,14 @@ contracts() {
           echo "Cannot compare $spec with its baseline" >&2
           return "$comparison"
         fi
-        openapi-diff "$workdir/previous.json" "$spec"
+        reduced="$workdir/$contract-diff"
+        mkdir "$reduced"
+        python3 "$(dirname "${BASH_SOURCE[0]}")/contract_paths.py" "$workdir/previous.json" "$spec" "$reduced"
+        if [[ -e "$reduced/previous.json" || -e "$reduced/current.json" ]]; then
+          openapi-diff "$reduced/previous.json" "$reduced/current.json"
+        else
+          openapi-diff "$workdir/previous.json" "$spec"
+        fi
       fi
     done
   fi

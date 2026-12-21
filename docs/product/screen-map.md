@@ -145,7 +145,7 @@ W105–W107 在 W103 手机稿右侧。分别检查官网、登录、设置和 A
 
 | 位置 | 新增画板 | 评审动作 |
 | --- | --- | --- |
-| 第 1 行 | A101 Expired Code · A102 Trends and Top 10 | 查看验证码失效提示。切换 7 天和 30 天，核对新增用户、扫描量、费用、热门前十及各成功率分母 |
+| 第 1 行 | A101 Expired Code · A102 Trends and Top 10 | 查看验证码失效提示。A102 的 r14 趋势稿保留作历史对照。首页、四项报表与交互按 [#101 增长与使用确认方案](darwindex-1.0-prd.md#dashboard)走查 |
 | 第 2 行 | A104 Player Dex · A105 Repeat Grant | 查看 Sam 的只读图鉴。对照 DD-4821 的两次补发，先从 4 次到 6 次，再填新原因到 8 次，查 A111 的首笔 GR-241 |
 | 第 3 行 | A107 Automatic Save · Discarded | SC-1082 从成卡到自动入鉴满 30 分钟。SC-1080 在玩家禁用前接收并丢弃，原照不可读 |
 | 第 4 行 | A108 Attachment Expired · A109 Scan Limit · A110 Save Failed | 区分关联卡删除和附件到期。对照玩家停扫与目录独立预算，检查设置校验、失败保留和重试 |

@@ -4010,6 +4010,367 @@
         ],
         "additionalProperties": false
       },
+      "GrowthDashboard": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "registered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "yesterday": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "dau": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mau": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "returned": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "dau",
+              "mau",
+              "returned"
+            ],
+            "additionalProperties": false
+          },
+          "processing": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "finished": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "identified": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "generated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "illustrations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "illustrated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "number",
+                "nullable": true
+              },
+              "exceptions": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "received",
+              "finished",
+              "identified",
+              "generated",
+              "illustrations",
+              "illustrated",
+              "seconds",
+              "exceptions"
+            ],
+            "additionalProperties": false
+          },
+          "cohort": {
+            "type": "object",
+            "properties": {
+              "made": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "manual": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "automatic": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "discarded": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "made",
+              "manual",
+              "automatic",
+              "discarded",
+              "pending",
+              "cancelled"
+            ],
+            "additionalProperties": false
+          },
+          "saves": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "manual": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "automatic": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "todayManual": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "todayAutomatic": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "total",
+              "held",
+              "manual",
+              "automatic",
+              "todayManual",
+              "todayAutomatic"
+            ],
+            "additionalProperties": false
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "players": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "scans": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "settled": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0
+                },
+                "unknown": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reserved": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "day",
+                "players",
+                "scans",
+                "settled",
+                "unknown",
+                "reserved"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "en": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "zh": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "players": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "en",
+                "zh",
+                "players"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10
+          },
+          "feedback": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latestFeedback": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/DailyBudget"
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/DailyBudget"
+          },
+          "growth": {
+            "type": "object",
+            "properties": {
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "players": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0
+                  },
+                  "active": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0
+                  },
+                  "scans": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0
+                  },
+                  "saves": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "players",
+                  "active",
+                  "scans",
+                  "saves"
+                ],
+                "additionalProperties": false
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "active": {
+                      "type": "integer",
+                      "nullable": true,
+                      "minimum": 0
+                    },
+                    "firstCards": {
+                      "type": "integer",
+                      "nullable": true,
+                      "minimum": 0
+                    },
+                    "returned7": {
+                      "type": "integer",
+                      "nullable": true,
+                      "minimum": 0
+                    },
+                    "registered7": {
+                      "type": "integer",
+                      "nullable": true,
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "day",
+                    "active",
+                    "firstCards",
+                    "returned7",
+                    "registered7"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "previous",
+              "days"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "asOf",
+          "firstDay",
+          "day",
+          "registered",
+          "yesterday",
+          "activity",
+          "processing",
+          "cohort",
+          "saves",
+          "trend",
+          "top",
+          "feedback",
+          "latestFeedback",
+          "scan",
+          "catalog",
+          "growth"
+        ],
+        "additionalProperties": false
+      },
       "Budgets": {
         "type": "object",
         "properties": {
@@ -12014,6 +12375,129 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_request"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unauthorized"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "forbidden"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/dashboard/growth": {
+      "get": {
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7",
+                "30"
+              ]
+            },
+            "required": true,
+            "name": "days",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard with UTC growth counts aligned to trend dates. Previous counts end at the same UTC time yesterday. Missing coverage yields null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrowthDashboard"
                 }
               }
             }
