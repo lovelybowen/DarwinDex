@@ -1,4 +1,4 @@
-import { useGameSettings } from './game-settings'
+import { Hint, useGameSettings } from './game-settings'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
 import ui from '../../_ui/workspace.module.css'
@@ -43,7 +43,6 @@ export function Settings({
   active,
   summary,
   t,
-  back,
   update,
   recheck,
   busy,
@@ -52,21 +51,19 @@ export function Settings({
   active: boolean
   summary: Summary
   t: Translate
-  back: () => void
   update: (s: Summary) => void
   recheck: () => void
   busy: boolean
   setBusy: (v: boolean) => void
 }) {
-  const [receipt, setReceipt] = useState<Summary['receipt']>(null)
+  const [saved, setSaved] = useState<{ kind: Kind; receipt: Summary['receipt'] }[]>([])
   const [kind, setKind] = useState<Kind>('scan')
   const [modal, setModal] = useState<'confirm' | 'failed' | 'saved' | 'conflict' | 'unknown'>()
-  const [request, setRequest] = useState<Change>()
+  const [requests, setRequests] = useState<Change[]>([])
   const [invalid, setInvalid] = useState(false)
   const [rejected, setRejected] = useState(false)
-  const current = summary[kind]
-  function start(k: Kind) {
-    const b = summary[k]
+  function start(k: Kind, source = summary) {
+    const b = source[k]
     return {
       amount: (b.limitMicros / 1e6).toFixed(2),
       levels: b.thresholds.join(', '),
@@ -75,119 +72,156 @@ export function Settings({
   }
   const [scanDraft, setScanDraft] = useState(() => start('scan'))
   const [catalogDraft, setCatalogDraft] = useState(() => start('catalog'))
-  const [draft, setDraft] =
-    kind === 'scan' ? ([scanDraft, setScanDraft] as const) : ([catalogDraft, setCatalogDraft] as const)
   const game = useGameSettings(summary.settings, t, invalid)
   if (!active) return null
-  const parts = draft.levels.split(/[,，]/).map((v) => v.trim())
-  const thresholds = parts.map(Number)
-  const limitMicros = Math.round(Number(draft.amount) * 100) * 10000
-  const validAmount = /^\d+(\.\d{1,2})?$/.test(draft.amount) && Number.isSafeInteger(limitMicros)
-  const validLevels = thresholds.every(
-    (v, i) => /^\d+$/.test(parts[i]!) && v >= 1 && v <= 100 && (!i || v > thresholds[i - 1]!),
-  )
-  const email = draft.email.trim().toLowerCase()
-  const untouchedEmail =
-    kind === 'scan' &&
-    !email &&
-    !current.email &&
-    limitMicros === current.limitMicros &&
-    thresholds.join() === current.thresholds.join()
-  const validEmail = untouchedEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254)
-  const name =
-    kind === 'scan'
-      ? t('Player scan budget', '玩家扫描预算')
-      : t('Catalog production budget', '物种制作预算')
   const thresholdLabel = t('Warning thresholds · %', '预警阈值 · %')
   const emailLabel = t('Notify by email', '通知邮箱')
   const effect = t(
     'Effective immediately. Existing reservations and spend stay on record.',
     '对新任务立即生效，保留已有预留和实耗。',
   )
-  const differences = [
-    [name, money(current.limitMicros), money(limitMicros), effect],
-    [thresholdLabel, current.thresholds.join(', '), thresholds.join(', '), effect],
-    [emailLabel, current.email ?? '', email, effect],
-    ...(kind === 'scan' ? game.differences : []),
-  ].filter(([, a, b]) => a !== b)
-  function select(k: Kind) {
-    if (kind === 'catalog') setCatalogDraft(start('catalog'))
-    if (modal === 'saved' && kind === 'scan') {
-      setScanDraft(start('scan'))
-      game.reset()
-    }
-    setKind(k)
-    setInvalid(false)
-    setRejected(false)
-    setModal(undefined)
-    setRequest(undefined)
-  }
-  function confirm() {
-    if (!validAmount || !validLevels || !validEmail || (kind === 'scan' && !game.valid)) {
-      setInvalid(true)
-      return
-    }
-    setRequest({
+  function budget(kind: Kind) {
+    const current = summary[kind]
+    const draft = kind === 'scan' ? scanDraft : catalogDraft
+    const parts = draft.levels.split(/[,，]/).map((v) => v.trim())
+    const thresholds = parts.map(Number)
+    const limitMicros = Math.round(Number(draft.amount) * 100) * 10000
+    const validAmount = /^\d+(\.\d{1,2})?$/.test(draft.amount) && Number.isSafeInteger(limitMicros)
+    const validLevels = thresholds.every(
+      (v, i) => /^\d+$/.test(parts[i]!) && v >= 1 && v <= 100 && (!i || v > thresholds[i - 1]!),
+    )
+    const email = draft.email.trim().toLowerCase()
+    const untouchedEmail =
+      kind === 'scan' &&
+      !email &&
+      !current.email &&
+      limitMicros === current.limitMicros &&
+      thresholds.join() === current.thresholds.join()
+    const validEmail =
+      untouchedEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254)
+    const name =
+      kind === 'scan'
+        ? t('Player scan budget', '玩家扫描预算')
+        : t('Catalog production budget', '物种制作预算')
+    const differences = [
+      [name, money(current.limitMicros), money(limitMicros), effect],
+      [thresholdLabel, current.thresholds.join(', '), thresholds.join(', '), effect],
+      [emailLabel, current.email ?? '', email, effect],
+      ...(kind === 'scan' ? game.differences : []),
+    ].filter(([, a, b]) => a !== b)
+    const valid = validAmount && validLevels && validEmail && (kind === 'catalog' || game.valid)
+    const unchanged =
+      !differences.length && validAmount && validLevels && (kind === 'catalog' || game.valid)
+    return {
       kind,
+      name,
+      draft,
+      validAmount,
+      validLevels,
+      validEmail,
+      differences,
+      valid,
+      unchanged,
       limitMicros,
       thresholds,
-      email: email || null,
-      settings: kind === 'scan' ? game.settings : undefined,
-      revision: current.revision,
-      requestId: crypto.randomUUID(),
-    })
-    setModal('confirm')
-  }
-  function sync(s: Summary) {
-    update({ ...summary, [kind]: s[kind], settings: kind === 'scan' ? s.settings : summary.settings })
-  }
-  function saved(s: Summary) {
-    setReceipt(s.receipt)
-    sync(s)
-    setModal('saved')
-  }
-  async function check(definiteFailure = false) {
-    setBusy(true)
-    try {
-      const { data, response } = await api.GET(path, {
-        params: { query: { requestId: request?.requestId } },
-        signal: AbortSignal.timeout(10000),
-      })
-      if (response.status === 401 || response.status === 403) return recheck()
-      if (!data) {
-        setModal('unknown')
-        return
-      }
-      if (data.receipt?.change.requestId === request?.requestId && data.receipt) return saved(data)
-      if (data[kind].revision === current.revision) setModal(definiteFailure ? 'failed' : 'unknown')
-      else {
-        sync(data)
-        setModal('conflict')
-      }
-    } catch {
-      setModal('unknown')
-    } finally {
-      setBusy(false)
+      email,
     }
   }
-  async function save() {
-    if (!request || busy) return
+  const scan = budget('scan')
+  const catalog = budget('catalog')
+  const changes = [scan, catalog].filter((target) => !target.unchanged)
+  const differences = changes.flatMap((target) =>
+    target.differences.map(([field, ...rest]) => [
+      field === thresholdLabel || field === emailLabel ? target.name + ' · ' + field : field,
+      ...rest,
+    ]),
+  )
+  function confirm() {
+    setInvalid(true)
+    setRejected(false)
+    setSaved([])
+    if (changes.some((target) => !target.valid)) return
+    setInvalid(false)
+    setRequests(
+      changes.map(({ kind, limitMicros, thresholds, email }) => ({
+        kind,
+        limitMicros,
+        thresholds,
+        email: email || null,
+        settings: kind === 'scan' ? game.settings : undefined,
+        revision: summary[kind].revision,
+        requestId: crypto.randomUUID(),
+      })),
+    )
+    setModal('confirm')
+  }
+
+  // Each budget has its own revision and idempotency key. Only retry unfinished changes.
+  async function save(checkOnly = false) {
+    if (busy) return
     setBusy(true)
+    let latest = summary
     try {
-      const { data, response } = await api.PATCH(path, {
-        body: request,
-        signal: AbortSignal.timeout(10000),
-      })
-      if (data) return saved(data)
-      if (response.status === 401 || response.status === 403) return recheck()
-      if (response.status === 400) {
-        setRejected(true)
-        setModal(undefined)
-        return
+      for (const request of requests) {
+        const { kind, requestId } = request
+        setKind(kind)
+        let result: Summary | undefined
+        let definiteFailure = false
+        if (!checkOnly) {
+          try {
+            const { data, response } = await api.PATCH(path, {
+              body: request,
+              signal: AbortSignal.timeout(10000),
+            })
+            if ([401, 403].includes(response.status)) return recheck()
+            if (response.status === 400) {
+              setRejected(true)
+              setModal(undefined)
+              return
+            }
+            result = data
+            definiteFailure = response.status === 503 || response.status === 409
+          } catch {
+            // Resolve an interrupted write using its original request ID.
+          }
+        }
+        checkOnly = false
+        if (!result) {
+          const { data, response } = await api.GET(path, {
+            params: { query: { requestId } },
+            signal: AbortSignal.timeout(10000),
+          })
+          if ([401, 403].includes(response.status)) return recheck()
+          if (!data) return setModal('unknown')
+          if (data.receipt?.change.requestId !== requestId) {
+            if (data[kind].revision === request.revision)
+              return setModal(definiteFailure ? 'failed' : 'unknown')
+            update({
+              ...latest,
+              [kind]: data[kind],
+              settings: kind === 'scan' ? data.settings : latest.settings,
+            })
+            return setModal('conflict')
+          }
+          result = data
+        }
+        latest = {
+          ...latest,
+          [kind]: result[kind],
+          settings: kind === 'scan' ? result.settings : latest.settings,
+        }
+        update(latest)
+        if (kind === 'scan') {
+          setScanDraft(start(kind, latest))
+          game.reset(latest.settings)
+        } else setCatalogDraft(start(kind, latest))
+        const receipt = result.receipt
+        setSaved((previous) => [...previous, { kind, receipt }])
+        setRequests((previous) => previous.slice(1))
       }
-      await check(response.status === 503 || response.status === 409)
+      setModal('saved')
     } catch {
-      await check()
+      setModal('unknown')
     } finally {
       setBusy(false)
     }
@@ -201,138 +235,143 @@ export function Settings({
         ? t('Save these settings?', '确认保存设置？')
         : modal === 'unknown'
           ? t('Check save status', '核对保存状态')
-          : t('Settings not saved', '设置未保存')
+          : saved.length
+            ? t('Some settings saved', '部分设置已保存')
+            : t('Settings not saved', '设置未保存')
   const dismiss = () => {
-    if (!busy) {
-      if (modal === 'saved') select('scan')
-      else setModal(undefined)
-    }
+    if (busy) return
+    if (modal === 'saved') setSaved([])
+    setModal(undefined)
   }
-  const fields = (
-    <>
-      <div className={css.fields}>
-        <label>
-          {t('Daily limit · USD', '日限额 · USD')}
-          <input
-            inputMode="decimal"
-            value={draft.amount}
-            onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+  const partial =
+    saved.some((item) => item.kind === 'scan') && modal !== 'saved' && !busy && !catalog.unchanged
+  const partialNotice = partial && (
+    <p role="status">
+      {t('Player settings saved. Catalog budget pending.', '玩家设置已保存，制作预算尚未确认保存。')}
+    </p>
+  )
+  function fields(target: ReturnType<typeof budget>) {
+    const { name, draft, validAmount, validLevels, validEmail } = target
+    const setDraft = target.kind === 'scan' ? setScanDraft : setCatalogDraft
+    const showErrors = invalid && !target.unchanged
+    return (
+      <section aria-label={name}>
+        <div className={css.heading}>
+          <h2>{name}</h2>
+          <Hint
+            text={
+              target.kind === 'scan'
+                ? effect
+                : t(
+                    'Species drafts and separate artwork. Independent from player scans.',
+                    '物种资料与单独绘图，和玩家扫描分开核算。',
+                  ) +
+                  ' ' +
+                  effect
+            }
           />
-          {invalid && !validAmount && (
-            <span role="alert">
-              {t(
-                'Enter a non-negative amount with up to two decimals.',
-                '请用不小于 0 的数，最多两位小数。',
-              )}
-            </span>
-          )}
-        </label>
+        </div>
+        <div className={css.fields}>
+          <label>
+            {t('Daily limit · USD', '日限额 · USD')}
+            <input
+              inputMode="decimal"
+              value={draft.amount}
+              onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+            />
+            {showErrors && !validAmount && (
+              <span role="alert">
+                {t(
+                  'Enter a non-negative amount with up to two decimals.',
+                  '请用不小于 0 的数，最多两位小数。',
+                )}
+              </span>
+            )}
+          </label>
+          <label>
+            {thresholdLabel}
+            <input
+              value={draft.levels}
+              onChange={(e) => setDraft({ ...draft, levels: e.target.value })}
+            />
+            {showErrors && !validLevels && (
+              <span role="alert">
+                {t(
+                  'Enter increasing whole percentages from 1 to 100, separated by commas.',
+                  '请从小到大输入 1 到 100 的整数，用 , 分开。',
+                )}
+              </span>
+            )}
+          </label>
+        </div>
         <label>
-          {thresholdLabel}
-          <input value={draft.levels} onChange={(e) => setDraft({ ...draft, levels: e.target.value })} />
-          {invalid && !validLevels && (
-            <span role="alert">
-              {t(
-                'Enter increasing whole percentages from 1 to 100, separated by commas.',
-                '请从小到大输入 1 到 100 的整数，用 , 分开。',
-              )}
-            </span>
+          {emailLabel}
+          <input
+            type="email"
+            value={draft.email}
+            onChange={(e) => {
+              if (kind === target.kind) setRejected(false)
+              setDraft({ ...draft, email: e.target.value })
+            }}
+          />
+          {((showErrors && !validEmail) || (rejected && kind === target.kind)) && (
+            <span role="alert">{t('Enter a valid email.', '请输入有效邮箱。')}</span>
           )}
         </label>
-      </div>
-      <label>
-        {emailLabel}
-        <input
-          type="email"
-          value={draft.email}
-          onChange={(e) => {
-            setRejected(false)
-            setDraft({ ...draft, email: e.target.value })
-          }}
-        />
-        {((invalid && !validEmail) || rejected) && (
-          <span role="alert">{t('Enter a valid email.', '请输入有效邮箱。')}</span>
-        )}
-      </label>
-      <small>{effect}</small>
-    </>
-  )
-  const buttons = (
-    <>
-      <button className={css.auxiliary} onClick={() => (kind === 'catalog' ? select('scan') : back())}>
-        {cancel}
-      </button>
-      <button
-        className={primary}
-        disabled={
-          (!differences.length && validAmount && validLevels && (kind === 'catalog' || game.valid)) ||
-          busy
-        }
-        onClick={confirm}
-      >
-        {kind === 'catalog' ? t('Save budget', '保存预算') : saveLabel}
-      </button>
-    </>
-  )
+      </section>
+    )
+  }
   return (
     <>
-      <div className={ui.columns + ' ' + css.game}>
-        <div className={ui.stack}>
-          {game.access}
-          <section>
-            <div className="row">
-              <h2>{t('Player scan budget', '玩家扫描预算')}</h2>
-              <button className={css.auxiliary} disabled={busy} onClick={() => select('catalog')}>
-                {t('Catalog budget', '制作预算')}
-              </button>
-            </div>
-            {kind === 'scan' && fields}
-          </section>
-        </div>
-        {game.rewards}
+      <div className={css.actions}>
+        <button className={primary} disabled={busy || !changes.length} onClick={confirm}>
+          {saveLabel}
+        </button>
       </div>
-      {kind === 'scan' && <div className={css.actions}>{buttons}</div>}
-      {kind === 'catalog' && !modal && (
-        <Modal title={name} close={() => select('scan')}>
-          <p>
-            {t(
-              'Species drafts and separate artwork. Independent from player scans.',
-              '物种资料与单独绘图，和玩家扫描分开核算。',
-            )}
-          </p>
-          {fields}
-          <div className={css.actions}>{buttons}</div>
-        </Modal>
-      )}
+      {!modal && partialNotice}
+      <div className={css.game}>
+        <div>
+          {game.access}
+          {game.rewards}
+        </div>
+        <div>
+          {fields(scan)}
+          {fields(catalog)}
+        </div>
+      </div>
       {modal && (
         <Modal key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (
             <>
-              {receipt && receipt.revision !== current.revision && (
-                <p role="status">
-                  {t(
-                    'Saved, then updated again. Close to review the latest values.',
-                    '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
+              {saved.map(({ kind, receipt }) => (
+                <Fragment key={kind}>
+                  {receipt && receipt.revision !== summary[kind].revision && (
+                    <p role="status">
+                      {t(
+                        'Saved, then updated again. Close to review the latest values.',
+                        '本次已保存，当前设置已有变更。关闭后可查看最新设置。',
+                      )}
+                    </p>
                   )}
-                </p>
-              )}
-              {receipt?.effective.includes('budget_immediate') && (
-                <p role="status">
-                  {name} · {effect}
-                </p>
-              )}
-              <div className={ui.lines}>
-                {receipt?.effective.map((item) => {
-                  if (item === 'budget_immediate') return null
-                  const [field, when] = game.effects[item]
-                  return (
-                    <div key={item}>
-                      {field}
-                      <b>{when}</b>
-                    </div>
-                  )
-                })}
-              </div>
+                  {receipt?.effective.includes('budget_immediate') && (
+                    <p role="status">
+                      {kind === 'scan' ? scan.name : catalog.name} · {effect}
+                    </p>
+                  )}
+                  <div className={ui.lines}>
+                    {receipt?.effective.map((item) => {
+                      if (item === 'budget_immediate') return null
+                      const [field, when] = game.effects[item]
+                      return (
+                        <div key={item}>
+                          {field}
+                          <b>{when}</b>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </Fragment>
+              ))}
               <small>{t('Recorded in Activity Logs', '已记入操作日志')}</small>
               <div className={css.actions}>
                 <button className={ui.secondary} onClick={dismiss}>
@@ -342,7 +381,7 @@ export function Settings({
             </>
           ) : (
             <>
-              {kind === 'catalog' && !differences.some(([field]) => field === name) && <b>{name}</b>}
+              {partialNotice}
               {modal !== 'confirm' && (
                 <div role="alert" className={css.error}>
                   {modal === 'conflict'
@@ -407,10 +446,10 @@ export function Settings({
                     disabled={busy}
                     onClick={
                       modal === 'unknown'
-                        ? () => check()
+                        ? () => save(true)
                         : modal === 'failed'
                           ? () => setModal('confirm')
-                          : save
+                          : () => save()
                     }
                   >
                     {busy

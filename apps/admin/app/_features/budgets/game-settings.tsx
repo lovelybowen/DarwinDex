@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
 import type { Summary, Translate } from './model'
 
@@ -23,6 +22,15 @@ function draftOf(r: Rules) {
     legendary: String(legendary),
     first: String(first),
   }
+}
+
+export function Hint({ text }: { text: string }) {
+  return (
+    <button type="button" className={css.hint} aria-label={text}>
+      <span aria-hidden>i</span>
+      <span role="tooltip">{text}</span>
+    </button>
+  )
 }
 
 export function useGameSettings(current: Rules, t: Translate, invalid: boolean) {
@@ -95,10 +103,10 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
       ]
     }),
   ].filter(([, a, b]) => a !== b)
-  function field(k: NumberField, compact = false) {
+  function field(k: NumberField) {
     const suffix = k === 'levelStep' ? factor : k === 'allowance' ? '' : 'XP'
     return (
-      <label key={k} className={compact ? css.tier : undefined}>
+      <label key={k} className={css.tier}>
         {labels[k]}
         <span className={css.number}>
           <input
@@ -121,43 +129,56 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
   }
   const access = (
     <section>
-      <h2>{t('Access & allowances', '准入与额度')}</h2>
-      {switches.map((k) => (
-        <button
-          key={k}
-          type="button"
-          role="switch"
-          aria-label={labels[k]}
-          aria-checked={draft[k]}
-          className={css.toggle}
-          onClick={() => setDraft({ ...draft, [k]: !draft[k] })}
-        >
-          <span>
+      <div className={css.heading}>
+        <h2>{t('Access & allowances', '准入与额度')}</h2>
+        <Hint
+          text={
+            labels.registration +
+            ' · ' +
+            timing.new_registrations +
+            ' ' +
+            labels.scanning +
+            ' · ' +
+            timing.new_scans
+          }
+        />
+      </div>
+      <div className={css.fields}>
+        {switches.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="switch"
+            aria-label={labels[k]}
+            aria-checked={draft[k]}
+            className={css.toggle}
+            onClick={() => setDraft({ ...draft, [k]: !draft[k] })}
+          >
             <b>{labels[k]}</b>
-            <small>{immediate}</small>
-          </span>
-        </button>
-      ))}
-      {field('allowance')}
-      <small>{nextDay}</small>
+          </button>
+        ))}
+      </div>
+      <div className={css.rule}>
+        {field('allowance')}
+        <Hint text={nextDay} />
+      </div>
+      <div className={css.rule}>
+        {field('levelStep')}
+        <Hint text={keep} />
+      </div>
     </section>
   )
   const rewards = (
-    <div className={ui.stack}>
-      <section className={css.rewards}>
+    <section>
+      <div className={css.heading}>
         <h2>{t('XP for the first save of a species each day', '每个游戏日首次入鉴各物种的经验')}</h2>
-        <div>
-          {tiers.map((k) => field(k, true))}
-          {field('first')}
-        </div>
-        <small>{newCards}</small>
-      </section>
-      <section>
-        <h2>{progression}</h2>
-        {field('levelStep')}
-        <small>{keep}</small>
-      </section>
-    </div>
+        <Hint text={newCards} />
+      </div>
+      <div className={css.xp}>
+        {tiers.map((k) => field(k))}
+        {field('first')}
+      </div>
+    </section>
   )
   return {
     settings,
@@ -172,6 +193,6 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
     differences,
     access,
     rewards,
-    reset: () => setDraft(draftOf(current)),
+    reset: (saved: Rules) => setDraft(draftOf(saved)),
   }
 }

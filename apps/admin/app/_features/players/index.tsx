@@ -17,7 +17,7 @@ type Filters = Required<
 type Request = { history: string[] } & (
   | { kind: 'users'; filters: Filters }
   | { kind: 'account'; id: string }
-  | { kind: 'dex'; id: string; species: string; accountHistory: string[]; selectedScan?: string }
+  | { kind: 'dex'; id: string; species: string; selectedScan?: string }
 )
 type Result =
   | { kind: 'users'; data: components['schemas']['AdminPlayers'] }
@@ -26,8 +26,26 @@ type Result =
   | 'missing'
   | 'failed'
 const initial: Filters = { q: '', access: 'all', days: '0' }
-type Props = WorkspaceProps & { playerId?: string }
+type Props = WorkspaceProps & { playerId?: string; dexOpen?: boolean }
 type ListRequest = Extract<Request, { kind: 'users' }>
+
+const scansPerPage = 10
+
+// The API returns up to eight scans per cursor. Page from the last row actually displayed.
+async function readAccount(id: string, after: string | undefined, signal: AbortSignal) {
+  const read = (after?: string) =>
+    api.GET('/v1/admin/players/{id}', { params: { path: { id }, query: { after } }, signal })
+  const reply = await read(after)
+  const { data } = reply
+  if (!data) return reply
+  const cursor = data.items.at(-1)?.cursor
+  if (cursor && data.items.length < scansPerPage && data.first + data.items.length < data.total) {
+    const more = await read(cursor)
+    if (!more.data) return more
+    data.items = data.items.concat(more.data.items).slice(0, scansPerPage)
+  }
+  return reply
+}
 
 export function Players(props: Props) {
   if (!props.email)
@@ -45,21 +63,38 @@ export function Players(props: Props) {
 
 function Directory(props: Props) {
   const [directory, remember] = useState<ListRequest>({ kind: 'users', filters: initial, history: [] })
-  return <Records key={props.playerId} {...props} directory={directory} remember={remember} />
+  const [account, setAccount] = useState<Extract<Request, { kind: 'account' }>>()
+  const { playerId, dexOpen } = props
+  const start: Request = !playerId
+    ? directory
+    : dexOpen
+      ? { kind: 'dex', id: playerId, history: [], species: '' }
+      : account?.id === playerId
+        ? account
+        : { kind: 'account', id: playerId, history: [] }
+  return (
+    <Records
+      key={playerId + ':' + start.kind}
+      {...props}
+      start={start}
+      remember={(next) => {
+        if (next.kind === 'users') remember(next)
+        if (next.kind === 'account') setAccount(next)
+      }}
+    />
+  )
 }
 
-function Records(props: Props & { directory: ListRequest; remember: (list: ListRequest) => void }) {
-  const { t, lang, email, navigate, recheck, playerId, directory, remember } = props
+function Records(props: Props & { start: Request; remember: (next: Request) => void }) {
+  const { t, lang, email, navigate, recheck, playerId, start, remember } = props
   const [source, setSource] = useState<string>()
-  const { filters } = directory
-  const [request, setRequest] = useState<Request>(
-    playerId ? { kind: 'account', id: playerId, history: [] } : directory,
-  )
+  const [request, setRequest] = useState<Request>(start)
+  const filters = request.kind === 'users' ? request.filters : initial
   const [result, show] = useState<Result>()
   function go(next: Request) {
     show(undefined)
     setRequest(next)
-    if (next.kind === 'users') remember(next)
+    remember(next)
     window.scrollTo(0, 0)
   }
   function filter(change: Partial<Filters>) {
@@ -78,10 +113,7 @@ function Records(props: Props & { directory: ListRequest; remember: (list: ListR
                 signal,
               })
             : request.kind === 'account'
-              ? await api.GET('/v1/admin/players/{id}', {
-                  params: { path: { id: request.id }, query: { after } },
-                  signal,
-                })
+              ? await readAccount(request.id, after, signal)
               : await api.GET('/v1/admin/players/{id}/dex', {
                   params: {
                     path: { id: request.id },
@@ -106,9 +138,10 @@ function Records(props: Props & { directory: ListRequest; remember: (list: ListR
       clearTimeout(timer)
     }
   }, [request])
-  const users = () => (playerId ? navigate('players') : go({ ...directory }))
-  function viewPlayer(id: string) {
-    window.history.pushState(null, '', '/users/' + encodeURIComponent(id))
+  const users = () => (playerId ? navigate('players') : go({ ...request }))
+  function viewPlayer(id: string, dex = false) {
+    if (request.kind === 'users') remember({ kind: 'account', id, history: [] })
+    window.history.pushState(null, '', '/users/' + encodeURIComponent(id) + (dex ? '/dex' : ''))
     window.scrollTo(0, 0)
   }
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
@@ -143,10 +176,14 @@ function Records(props: Props & { directory: ListRequest; remember: (list: ListR
         section="players"
         reset={users}
         detail={
-          typeof result === 'object' && result.kind === 'account' ? result.data.nickname : undefined
+          typeof result === 'object' && result.kind === 'account'
+            ? result.data.nickname
+            : typeof result === 'object' && result.kind === 'dex'
+              ? result.data.nickname + ' / ' + t('Dex', '图鉴')
+              : undefined
         }
       >
-        <div className={ui.content}>
+        <div className={ui.content + (request.kind === 'account' ? ' ' + css.accountPage : '')}>
           {request.kind === 'users' && (
             <>
               <section className={css.list}>
@@ -260,9 +297,7 @@ function Records(props: Props & { directory: ListRequest; remember: (list: ListR
               data={result.data}
               inspect={inspect}
               paging={paging}
-              dex={() =>
-                go({ kind: 'dex', id: request.id, history: [], species: '', accountHistory: history })
-              }
+              dex={() => viewPlayer(request.id, true)}
             />
           ) : result.kind === 'dex' && request.kind === 'dex' ? (
             <Collection
@@ -274,7 +309,7 @@ function Records(props: Props & { directory: ListRequest; remember: (list: ListR
               selectedScan={request.selectedScan}
               species={request.species}
               filter={(species) => go({ ...request, species, history: [] })}
-              back={() => go({ kind: 'account', id: request.id, history: request.accountHistory })}
+              back={() => viewPlayer(request.id)}
             />
           ) : null}
         </div>

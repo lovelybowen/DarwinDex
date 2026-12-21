@@ -107,7 +107,7 @@ function Log(props: WorkspaceProps) {
       >
         <div className={ui.content}>
           <section className={table.list}>
-            <div className={table.filters}>
+            <div className={table.filters + ' ' + css.filters}>
               <div className={css.search}>
                 <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
                   <circle cx="7" cy="7" r="6" />
@@ -169,7 +169,7 @@ function Log(props: WorkspaceProps) {
                 <option value="failure">{t('Failed', '失败')}</option>
               </select>
               {range === 'custom' && (
-                <div className="row">
+                <div className={css.dates}>
                   <label>
                     {t('From · UTC', '开始 · UTC')}
                     <input

@@ -141,15 +141,9 @@ export function Account({
               <dd>{p.grants}</dd>
             </div>
           </dl>
-          <small>
-            {t(
-              "Temporary grants expire at the player's next daily reset.",
-              '补发次数在玩家下次每日重置时失效。',
-            )}
-          </small>
         </section>
       </div>
-      <section className={css.list}>
+      <section className={css.list + ' ' + css.scanList}>
         <div className={css.scroll}>
           <table>
             <thead>
@@ -177,6 +171,7 @@ export function Account({
               ))}
             </tbody>
           </table>
+          {!p.items.length && <p>{t('No scans yet.', '暂无扫描记录。')}</p>}
         </div>
         {paging}
       </section>

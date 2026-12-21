@@ -12,8 +12,8 @@ import ui from '../../_ui/workspace.module.css'
 
 type List = components['schemas']['AdminScans']
 type Filters = List['filters']
-type Query = { filters: Filters; history: string[]; id?: string }
-type Props = WorkspaceProps & { source?: string; returnToPlayer?: () => void }
+type Query = { filters: Filters; history: string[] }
+type Props = WorkspaceProps & { scanId?: string; source?: string; returnToPlayer?: () => void }
 
 export function Scans(props: Props) {
   if (!props.email)
@@ -33,10 +33,12 @@ function Records(props: Props) {
   const [query, set] = useState<Query>({
     filters: { q: '', day: '', outcome: '', species: '' },
     history: [],
-    id: source,
   })
-  const { filters, history, id } = query
-  const [result, show] = useState<List | components['schemas']['AdminScan'] | 'failed' | 'missing'>()
+  const { filters, history } = query
+  const id = source ?? props.scanId
+  type Result = List | components['schemas']['AdminScan'] | 'failed' | 'missing'
+  const [loaded, show] = useState<{ id?: string; result: Result }>()
+  const result = loaded?.id === id ? loaded?.result : undefined
   function go(next: Query) {
     show(undefined)
     set(next)
@@ -45,7 +47,7 @@ function Records(props: Props) {
   function filter(change: Partial<Filters>) {
     go({ history: [], filters: { ...filters, ...change } })
   }
-  const list = () => go({ history, filters })
+  const list = () => props.navigate('scans')
   useEffect(() => {
     let stale = false
     async function load() {
@@ -59,9 +61,9 @@ function Records(props: Props) {
             })
         if (stale) return
         if ([401, 403].includes(response.status)) return recheck()
-        show(data ?? (response.status === 404 ? 'missing' : 'failed'))
+        show({ id, result: data ?? (response.status === 404 ? 'missing' : 'failed') })
       } catch {
-        if (!stale) show('failed')
+        if (!stale) show({ id, result: 'failed' })
       }
     }
     const timer = setTimeout(load, id ? 0 : 180)
@@ -69,7 +71,7 @@ function Records(props: Props) {
       stale = true
       clearTimeout(timer)
     }
-  }, [query])
+  }, [query, id])
   const search = t('Search scan or player ID', '搜索扫描或玩家 ID')
   const page = typeof result === 'object' && 'items' in result ? result : undefined
   const scan = typeof result === 'object' && 'calls' in result ? result : undefined
@@ -78,7 +80,7 @@ function Records(props: Props) {
       <WorkspaceNav
         {...props}
         section="scans"
-        reset={source ? () => props.navigate('scans') : list}
+        reset={id ? list : () => go({ history, filters })}
         detail={id?.slice(0, 8)}
       >
         <div className={ui.content}>
@@ -180,7 +182,10 @@ function Records(props: Props) {
                         </thead>
                         <tbody>
                           {page.items.map((row) => {
-                            const inspect = () => go({ ...query, id: row.scanId })
+                            const inspect = () => {
+                              window.history.pushState(null, '', '/scans/' + row.scanId)
+                              window.scrollTo(0, 0)
+                            }
                             return (
                               <tr key={row.scanId}>
                                 <td>
@@ -252,7 +257,7 @@ function Records(props: Props) {
               <button onClick={() => go({ ...query })}>{t('Retry', '重试')}</button>
             </div>
           ) : (
-            scan && <ScanDetail scan={scan} t={t} />
+            scan && <ScanDetail key={scan.scanId} scan={scan} t={t} />
           )}
         </div>
       </WorkspaceNav>

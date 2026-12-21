@@ -55,8 +55,9 @@ function ImageRead({ scan, t, original }: { original: boolean } & Props) {
 function Observation({ scan, t }: Props) {
   const [open, setOpen] = useState(scan.outcome !== 'automatic')
   const species = (
-    <p>
-      {scan.name ? t(scan.name.en, scan.name.zh) : '-'} · <i>{scan.scientificName ?? '-'}</i> ·{' '}
+    <p className={css.speciesName}>
+      <strong>{scan.name ? t(scan.name.en, scan.name.zh) : '-'}</strong> ·{' '}
+      <i>{scan.scientificName ?? '-'}</i> ·{' '}
       <span title={scan.speciesId ?? undefined}>{scan.speciesId?.slice(0, 8) ?? '-'}</span>
     </p>
   )
@@ -99,15 +100,9 @@ function Observation({ scan, t }: Props) {
     )
   return (
     <section>
-      <h2>{t('Observation', '观察')}</h2>
+      {scan.name || scan.scientificName ? species : <h2>{t('Observation', '观察')}</h2>}
       {scan.readable ? (
-        <>
-          <Comparison scan={scan} t={t} />
-          {species}
-          <div className="note">
-            {t('Viewing the original is recorded in Activity Logs.', '查看原照会记入操作日志。')}
-          </div>
-        </>
+        <Comparison scan={scan} t={t} />
       ) : (
         <div className={css.cleared}>
           <strong>
@@ -117,7 +112,6 @@ function Observation({ scan, t }: Props) {
           </strong>
           {t('This scan ended without a card.', '本次扫描未成卡。')}
           <small>{t('No illustration is available.', '没有可用的插画。')}</small>
-          {(scan.name || scan.scientificName) && species}
         </div>
       )}
     </section>
@@ -144,7 +138,7 @@ function Timeline({ scan: s, t }: Props) {
     (at.slice(0, 10) === s.receivedAt.slice(0, 10) ? '' : stamp(at, true).split(' · ')[0] + ' · ') +
     new Date(at).toISOString().slice(11, 19)
   return (
-    <section>
+    <div className={css.events}>
       <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
       <div className={ui.lines}>
         <Line label={t('Received', '接收')}>{time(s.receivedAt)}</Line>
@@ -169,9 +163,8 @@ function Timeline({ scan: s, t }: Props) {
           <Line label={t('System credit', '系统补发')}>{time(s.settledAt)}</Line>
         )}
         {s.cleanedAt && <Line label={t('Photo removed', '图片清理')}>{time(s.cleanedAt)}</Line>}
-        {compact(s) && <Line label={t('Balance', '次数')}>{balance(t, s.balance)}</Line>}
       </div>
-    </section>
+    </div>
   )
 }
 function compact(s: Scan) {
@@ -204,14 +197,6 @@ export function ScanDetail({ scan: s, t }: Props) {
     ? reason(t, s.reason)
     : (s.calls.findLast((c) => ['failed', 'unknown', 'rejected', 'not_sent'].includes(c.status))
         ?.status ?? '-')
-  const stats = (
-    <>
-      <Line label={t('Calls · retries', '调用 · 重试')}>
-        {s.calls.length || '-'} · {s.calls.length ? retries : '-'}
-      </Line>
-      <Line label={t('Error', '错误')}>{error}</Line>
-    </>
-  )
   return (
     <>
       {s.creditDay && (
@@ -223,55 +208,56 @@ export function ScanDetail({ scan: s, t }: Props) {
           {s.creditDay}
         </div>
       )}
-      <div className={compact(s) ? ui.columns : css.split + ' ' + css.record}>
-        <div className={ui.stack}>
-          {compact(s) && <Timeline {...props} />}
-          <Observation {...props} />
-          {!compact(s) && <Timeline {...props} />}
-        </div>
-        <div className={ui.stack}>
-          {!compact(s) && (
-            <section>
-              <h2>{t('Scan record', '扫描记录')}</h2>
-              <div className={ui.lines}>
-                <Line label={s.nickname}>{s.playerId.slice(0, 8)}</Line>
-                <Line label={t('Card', '卡片')}>{s.cardId?.slice(0, 8) ?? '-'}</Line>
-                <Line label={t('Outcome', '结果')}>
-                  {s.reason ? reason(t, s.reason) : outcome(t, s.outcome)}
-                </Line>
-                <Line label={t('Balance', '次数')}>{balance(t, s.balance)}</Line>
-                {stats}
-              </div>
-            </section>
-          )}
-          <section>
-            <h2>{t('Model calls', '识别与绘图')}</h2>
-            <div className={ui.lines + ' ' + css.calls}>
-              {calls}
-              {compact(s) && stats}
-              <Line label={t('Settled total', '已结算合计')}>{money(s.paid)}</Line>
-              {!!s.reserved && <Line label={t('Reserved', '预留')}>{money(s.reserved)}</Line>}
-              {!!s.unknown && (
-                <Line label={t('Under review · held', '待核对 · 预留') + ' x ' + s.unknown}>
-                  {money(s.reviewing)}
-                </Line>
-              )}
-            </div>
-            {s.creditDay ? (
-              <div className="note">
-                {t('A scan credit does not reverse model costs.', '补发后调用费用不变。')}
-              </div>
-            ) : (
-              !compact(s) &&
-              s.reconciledAt && (
-                <div className={'note ' + css.settled}>
-                  {t('Settled · No outstanding charges.', '已核销 · 无待核对费用。')}
-                </div>
-              )
-            )}
-          </section>
-        </div>
+      <div className={css.record}>
+        <Observation {...props} />
+        <section>
+          <h2>{t('Scan record', '扫描记录')}</h2>
+          <div className={ui.lines}>
+            <Line label={t('Card', '卡片')}>{s.cardId?.slice(0, 8) ?? '-'}</Line>
+            <Line label={t('Outcome', '结果')}>
+              {s.reason ? reason(t, s.reason) : outcome(t, s.outcome)}
+            </Line>
+            <Line label={t('Balance', '次数')}>{balance(t, s.balance)}</Line>
+          </div>
+          <Timeline {...props} />
+        </section>
       </div>
+      <section className={css.model}>
+        <div className="row">
+          <h2>{t('Model calls', '识别与绘图')}</h2>
+          <span>
+            {t('Calls', '调用')} {s.calls.length} · {t('Retries', '重试')} {retries}
+            {error !== '-' && (
+              <>
+                {' '}
+                · {t('Error', '错误')} {error}
+              </>
+            )}
+          </span>
+        </div>
+        <div className={ui.lines + ' ' + css.calls}>{calls}</div>
+        <div className={css.totals}>
+          <Line label={t('Settled total', '已结算合计')}>{money(s.paid)}</Line>
+          {!!s.reserved && <Line label={t('Reserved', '预留')}>{money(s.reserved)}</Line>}
+          {!!s.unknown && (
+            <Line label={t('Under review · held', '待核对 · 预留') + ' x ' + s.unknown}>
+              {money(s.reviewing)}
+            </Line>
+          )}
+        </div>
+        {s.creditDay ? (
+          <div className="note">
+            {t('A scan credit does not reverse model costs.', '补发后调用费用不变。')}
+          </div>
+        ) : (
+          !compact(s) &&
+          s.reconciledAt && (
+            <div className={'note ' + css.settled}>
+              {t('Settled · No outstanding charges.', '已核销 · 无待核对费用。')}
+            </div>
+          )
+        )}
+      </section>
       <details className={css.ledger}>
         <summary>{t('Identifiers, game day and UTC budget', '编号、游戏日与 UTC 预算')}</summary>
         <div className={ui.lines}>

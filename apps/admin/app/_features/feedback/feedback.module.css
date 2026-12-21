@@ -1,5 +1,49 @@
+.filters,
+.columns {
+  display: grid;
+  grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.columns:not(:has(.details)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (width > 1000px) {
+  div:has(> .inbox) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+  div.inbox:has(.columns) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding-bottom: 18px;
+    gap: 16px;
+  }
+  .columns {
+    flex: 1;
+  }
+  .entries,
+  .details section {
+    contain: size;
+    min-height: 300px;
+    overflow: auto;
+  }
+}
+@media (width <= 1000px) {
+  .filters,
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entries {
+    max-height: 34dvh;
+    overflow: auto;
+  }
+}
 section.list {
   padding: 0;
+  overflow: hidden;
+  grid-template-rows: auto 1fr auto;
   gap: 0;
   font: var(--caption-en);
 }
@@ -8,9 +52,12 @@ section.list {
   font: var(--body-zh);
 }
 .filters {
+  align-items: start;
+}
+.filters > div {
   display: flex;
+  align-items: start;
   gap: 12px;
-  padding: var(--inset) 20px;
   flex-wrap: wrap;
 }
 .filters input {
@@ -27,27 +74,56 @@ section.list {
 .filters option {
   background: var(--canvas);
 }
-.row,
-.head {
-  display: grid;
-  grid-template-columns: 27fr 47fr 24fr;
-  padding: 10px 20px;
+.head,
+.sender,
+.meta {
+  display: flex;
   align-items: center;
-  text-align: left;
-  gap: var(--gap);
+  justify-content: space-between;
+  gap: 10px;
 }
 .head {
+  padding: 14px 16px;
   background: var(--raised);
-  border-block: 1px solid var(--edge);
+  flex-wrap: wrap;
 }
 .row {
-  min-height: 63px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 12px 16px;
+  text-align: left;
   border-bottom: 1px solid var(--raised);
-  color: var(--ink);
 }
-.row:hover,
+.sender b,
+.excerpt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sender time {
+  flex-shrink: 0;
+}
+.inbox time,
+.meta,
+.excerpt,
+.head span {
+  color: var(--muted);
+}
+.meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.row:hover {
+  background: var(--raised);
+}
 .row[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--raised) 28%, transparent);
+  background: var(--canvas);
+  box-shadow: inset 4px 0 var(--primary-top);
+}
+.row[aria-pressed='true'] b {
+  color: var(--primary-top);
 }
 .row:focus-visible {
   outline-offset: -3px;
@@ -55,16 +131,16 @@ section.list {
 .tag {
   display: inline-block;
   color: var(--info);
-  font-size: 1.125rem;
-  padding: 5px var(--gap);
+  padding: 1px 7px;
   border-radius: 5px;
   background: var(--canvas);
 }
 .paging {
-  padding: 13px 20px;
+  padding: 12px;
+  border-top: 1px solid var(--raised);
 }
-.list > p,
-.list > [role='alert'] {
+.entries > p,
+.entries > [role='alert'] {
   padding: 20px;
 }
 .list [role='alert'] button {
@@ -77,13 +153,15 @@ section.list {
 }
 .details section {
   padding: 17px 18px 20px;
-  gap: 3px;
+  gap: 16px;
+  align-content: start;
 }
 .person {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 12px;
+  border-top: 1px solid var(--raised);
+  padding-top: 16px;
 }
 .person > span {
   display: grid;
@@ -121,7 +199,10 @@ section.list {
   white-space: pre-wrap;
 }
 .message {
-  padding: 6px 0 2px;
+  padding: 16px;
+  background: var(--canvas);
+  border-radius: var(--key);
+  line-height: 1.6;
 }
 .expired {
   text-align: left;
@@ -130,11 +211,12 @@ section.list {
 }
 .images {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   gap: 16px;
 }
 .images button {
   aspect-ratio: 1;
+  overflow: hidden;
   background: var(--canvas);
   border-radius: var(--key);
 }
@@ -205,7 +287,6 @@ section.history {
   margin: 0 0 10px;
 }
 .search {
-  flex: 1 1 160px;
   position: relative;
   min-width: 0;
 }
@@ -217,6 +298,7 @@ section.history {
   color: var(--muted);
 }
 .search input {
+  width: 100%;
   padding-left: 40px;
 }
 .search input::placeholder {

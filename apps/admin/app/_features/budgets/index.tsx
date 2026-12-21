@@ -9,7 +9,7 @@ import css from './budgets.module.css'
 
 type View = 'scan' | 'limit' | 'catalog'
 export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
-  const { t, lang, email, recheck, retry, navigate, settingsOpen: editing } = props
+  const { t, lang, email, recheck, retry, settingsOpen: editing } = props
   const [view, setView] = useState<View>('scan')
   const [summary, setSummary] = useState<Summary>()
   const [failed, setFailed] = useState(false)
@@ -83,7 +83,6 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
               summary={summary}
               update={setSummary}
               t={t}
-              back={() => navigate('budgets')}
               busy={busy}
               setBusy={setBusy}
               recheck={recheck}
@@ -100,7 +99,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
                   {summary.day.slice(5)} · {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
                 </small>
               </nav>
-              <Usage summary={summary} t={t} view={view} settings={() => navigate('settings')} />
+              <Usage summary={summary} t={t} view={view} />
             </>
           )}
         </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import action from '@darwindex/ui/action.module.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
 import { Language } from './_ui/language'
@@ -13,16 +13,21 @@ import { Feedback } from './_features/feedback'
 import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
+const languageKey = 'admin.language'
 const primary = `primary ${action.primary}`
 
 export default function Admin() {
   const { view, account, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const session = typeof view === 'object' ? view : undefined
   const pathname = usePathname() ?? '/'
-  const playerId = pathname.startsWith('/users/') ? pathname.slice('/users/'.length) : undefined
-  const page = playerId
-    ? 'players'
-    : (sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard')
+  const playerRoute = /^\/users\/([^/]+)(\/dex)?$/.exec(pathname)
+  const playerId = playerRoute?.[1]
+  const scanId = /^\/scans\/([^/]+)$/.exec(pathname)?.[1]
+  const page = scanId
+    ? 'scans'
+    : playerId
+      ? 'players'
+      : (sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard')
   function navigate(section: Section) {
     const { slug } = sections.find(({ key }) => key === section)!
     window.history.pushState(null, '', '/' + slug)
@@ -33,8 +38,25 @@ export default function Admin() {
     void logout()
   }
   const [zh, setZh] = useState(false)
+  useEffect(() => {
+    try {
+      setZh(localStorage.getItem(languageKey) === 'zh-CN')
+    } catch {
+      // Keep the default when browser storage is unavailable.
+    }
+  }, [])
+  function chooseLanguage(chinese: boolean) {
+    setZh(chinese)
+    try {
+      localStorage.setItem(languageKey, chinese ? 'zh-CN' : 'en')
+    } catch {
+      // Language switching still works for this page.
+    }
+  }
   const t = (en: string, cn: string) => (zh ? cn : en)
-  const language = (close?: () => void) => <Language zh={zh} choose={setZh} closeAccount={close} />
+  const language = (close?: () => void) => (
+    <Language zh={zh} choose={chooseLanguage} closeAccount={close} />
+  )
   const heading = (title: string) => (
     <div className="row">
       <h1>{title}</h1>
@@ -63,6 +85,8 @@ export default function Admin() {
         lang={lang}
         language={language}
         playerId={playerId}
+        scanId={scanId}
+        dexOpen={!!playerRoute?.[2]}
         settingsOpen={page === 'settings'}
         email={session?.email}
         navigate={navigate}

@@ -42,7 +42,10 @@ export function Details({ item, t, openExpired }: Props & { openExpired: () => v
   return (
     <div className={css.details}>
       <section>
-        <h2>{t('Feedback details', '反馈详情')}</h2>
+        <div className="row">
+          <h2>{t('Feedback details', '反馈详情')}</h2>
+          <time>{stamp(item.createdAt, true)} UTC</time>
+        </div>
         <div className={css.person}>
           <span aria-hidden>{Array.from(item.nickname)[0]}</span>
           <div>
@@ -52,12 +55,8 @@ export function Details({ item, t, openExpired }: Props & { openExpired: () => v
             </small>
           </div>
         </div>
-        <div className={css.line}>
-          {t('Submitted', '提交时间')}
-          <b>{stamp(item.createdAt)} UTC</b>
-        </div>
         <Card item={item} t={t} />
-        <p className={css.message}>{item.message}</p>
+        <div className={css.message}>{item.message}</div>
         {total > 0 && (
           <>
             <h2>
@@ -86,9 +85,6 @@ export function Details({ item, t, openExpired }: Props & { openExpired: () => v
             </button>
           ))}
       </section>
-      <div className="note">
-        {t('Only images chosen by the player are included.', '只显示玩家选择的图片。')}
-      </div>
       {preview && index >= 0 && (
         <Modal title={title(index + 1)} close={() => setPreview(undefined)}>
           <small>

@@ -43,7 +43,7 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   await page.getByLabel('Email code').fill(await adminCode(email))
   await button('Feedback').click()
   await page.getByRole('searchbox').fill(player.id)
-  await expect(page.getByText('Five images')).toBeVisible()
+  await expect(page.getByText('Five images').last()).toBeVisible()
   const range = page.getByRole('combobox')
   await range.selectOption('custom')
   await page.getByLabel('From · UTC').fill('2020-01-01')
