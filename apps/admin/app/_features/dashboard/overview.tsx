@@ -1,6 +1,3 @@
-import { money } from '../budgets'
-import { stamp } from '../../_lib/stamp'
-import { Icon } from './icon'
 import {
   type Context,
   type ReportView,
@@ -15,8 +12,13 @@ import {
 import { Trend } from './trend'
 import css from './dashboard.module.css'
 
-export function Overview({ r, t, lang, go, navigate }: Context & { go: (page: ReportView) => void }) {
-  const { processing: p, saves: s, activity: a, scan } = r
+export function Overview({
+  r,
+  t,
+  lang,
+  go,
+}: Omit<Context, 'navigate'> & { go: (page: ReportView) => void }) {
+  const { processing: p, saves: s, activity: a } = r
   const players = r.trend.at(-1)!.players
   const saves = s.todayManual + s.todayAutomatic
   const growth = r.growth.previous
@@ -32,8 +34,6 @@ export function Overview({ r, t, lang, go, navigate }: Context & { go: (page: Re
       </span>
     )
   }
-  const pending = scan.unknownCalls > 0 || scan.reserved > 0
-  const used = pending && !scan.settled ? '—' : pct(scan.settled, scan.limitMicros)
   return (
     <>
       <div className={css.kpis}>
@@ -89,32 +89,6 @@ export function Overview({ r, t, lang, go, navigate }: Context & { go: (page: Re
         <ReturnRate r={r} t={t} open={openPlayers} />
         <Outcomes r={r} t={t} open={openSaves} />
         <Ranking r={r} t={t} lang={lang} open={openSaves} />
-      </div>
-      <div className={css.actions}>
-        <button onClick={() => go({ view: 'cost', field: 'settled' })}>
-          <Icon name={scan.alerts.length || scan.limited ? 'alert' : 'wallet'} />
-          <span>
-            <b>
-              {t('Scan budget used', '扫描预算已用')} {used}
-            </b>
-            {pending && ' · ' + t('Unsettled', '未结算')}
-            {' · '}
-            {t('Available', '剩余')} {money(scan.available)}
-          </span>
-        </button>
-        <button onClick={() => navigate('scans')}>
-          {t('Scan checks', '扫描异常')} <b>{count(p.exceptions)}</b>
-        </button>
-        <button onClick={() => navigate('feedback')}>
-          <span>
-            {t('Feedback today', '今日反馈')} {count(r.feedback)}
-            {r.latestFeedback && (
-              <small>
-                {t('Latest', '最近反馈')} {stamp(r.latestFeedback, true)} UTC
-              </small>
-            )}
-          </span>
-        </button>
       </div>
     </>
   )

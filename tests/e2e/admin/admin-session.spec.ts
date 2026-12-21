@@ -321,6 +321,28 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByRole('button', { name: /Saved today/ })).toContainText('—')
   await expect(page.locator('section').filter({ hasText: 'Next-day return' })).toContainText('—')
   await page.evaluate(() => document.fonts.ready)
+  await expect(
+    main.getByRole('button', { name: /Scan budget used|Scan checks|Feedback today/ }),
+  ).toHaveCount(0)
+  async function fitsScreen(height: number) {
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
+    const bottom = await main
+      .locator('section')
+      .last()
+      .evaluate((panel) => panel.getBoundingClientRect().bottom)
+    expect(height - bottom).toBeLessThanOrEqual(24)
+  }
+  async function fitsReport() {
+    await expect(main.locator('details[open]')).toHaveCount(0)
+    await expect(main.getByText(/The period applies only/)).toHaveCount(0)
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await fitsScreen(height)
+    }
+  }
   const plotHeights = () =>
     page
       .locator('figure svg')
@@ -336,11 +358,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     [1920, 1080],
   ] as const) {
     await page.setViewportSize({ width, height })
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
-    const bottom = await page
-      .getByRole('button', { name: /Feedback today/ })
-      .evaluate((b) => b.getBoundingClientRect().bottom)
-    expect(height - bottom).toBeLessThanOrEqual(24)
+    await fitsScreen(height)
     const current = await plotHeights()
     expect(current).toHaveLength(2)
     for (const [i, value] of current.entries()) {
@@ -351,6 +369,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   }
   await page.setViewportSize({ width: 1280, height: 720 })
   await button('Full reports').press('Enter')
+  await fitsReport()
   const trend = page.getByRole('combobox')
   await trend.selectOption('retention')
   await expect(page.getByRole('img', { name: /Day 7 retention/ })).toHaveAccessibleName(/25%/)
@@ -359,15 +378,18 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await page.locator('summary').click()
   await expect(page.locator('tbody tr')).toHaveCount(7)
   await button('Scan usage').click()
+  await fitsReport()
   for (const value of ['111 / 118', '94.1%', '100 / 118', '84.7%', '100 / 102', '98%'])
     await expect(main).toContainText(value)
   await trend.selectOption('average')
   await expect(page.getByRole('img', { name: /Scans per active player/ })).toHaveAccessibleName(/0\.29/)
   await button('Costs & budgets').click()
+  await fitsReport()
   await expect(main).toContainText('Unsettled')
   await button('30 days').click()
   await expect(page.locator('summary')).toContainText('Nov 16')
   await button('Saves').click()
+  await fitsReport()
   await expect(button('30 days')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('42', { exact: true })).toBeVisible()
   await expect(main).toContainText('85 / 100')
