@@ -1,18 +1,7 @@
 import { Fragment } from 'react'
 import { useDisclosure } from './disclosure'
 import ui from './workspace.module.css'
-
-const sections = [
-  ['dashboard', 'Dashboard', '运营概览', 'M2 2H7V7H2ZM10 2H15V7H10ZM2 10H7V15H2ZM10 10H15V15H10Z'],
-  ['players', 'Users', '用户', 'M4 2H9V7H4ZM2 16V11H11V16M12 3H15V7H12M13 11H17V16'],
-  ['scans', 'Scans', '扫描', 'M2 6V3H6V1H12V3H16V15H2ZM6 7H12V12H6Z'],
-  ['catalog', 'Species', '物种', 'M1 3H6L9 5L12 3H17V15H12L9 17L6 15H1ZM9 5V17'],
-  ['feedback', 'Feedback', '反馈', 'M2 2H16V13H6L2 17ZM5 6H13M5 9H10'],
-  ['budgets', 'Usage & Budget', '用量与预算', 'M2 3H16V15H2ZM2 7H16M5 10H9'],
-  ['settings', 'Settings', '设置', 'M2 5H16M2 13H16M5 2V8M13 10V16'],
-  ['activity', 'Activity Logs', '操作日志', 'M4 2H14V16H4ZM6 5H12M6 8H12M6 11H10'],
-] as const
-type Section = (typeof sections)[number][0]
+import { sections, type Section } from '../_lib/sections'
 
 export type WorkspaceProps = {
   t: (en: string, zh: string) => string
@@ -80,7 +69,7 @@ export function WorkspaceNav({
   timestamp?: string
   children: React.ReactNode
 }) {
-  const [, en, zh] = sections.find(([key]) => key === section)!
+  const { en, zh } = sections.find(({ key }) => key === section)!
   return (
     <>
       {email && (
@@ -88,7 +77,7 @@ export function WorkspaceNav({
           <div className="brand" role="img" aria-label="DarwinDex" />
           <nav aria-label={t('Workspace', '管理区')}>
             <h3>{t('Workspace', '管理区')}</h3>
-            {sections.map(([key, english, chinese, path]) => (
+            {sections.map(({ key, en, zh, icon }) => (
               <Fragment key={key}>
                 {key === 'budgets' && <h3>{t('Administration', '管理设置')}</h3>}
                 <button
@@ -96,9 +85,9 @@ export function WorkspaceNav({
                   onClick={section === key ? reset : key === 'dashboard' ? back : () => navigate(key)}
                 >
                   <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-                    <path d={path} />
+                    <path d={icon} />
                   </svg>
-                  {t(english, chinese)}
+                  {t(en, zh)}
                 </button>
               </Fragment>
             ))}

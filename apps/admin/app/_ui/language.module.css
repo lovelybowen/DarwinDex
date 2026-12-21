@@ -13,18 +13,26 @@
   background: var(--raised);
 }
 .floating .choices {
-  position: absolute;
-  z-index: 2;
   right: 0;
   top: calc(100% + var(--micro));
   min-width: 9rem;
+}
+.inline .choices {
+  left: calc(100% + 2px + var(--gap));
+  top: -2px;
+  display: grid;
+  gap: var(--micro);
+  width: var(--language-width, 9rem);
+}
+.choices {
+  position: absolute;
+  z-index: 2;
   padding: var(--micro);
   background: var(--surface);
   border: 2px solid var(--edge);
   border-radius: var(--key);
   box-shadow: 0 var(--micro) var(--edge);
 }
-.inline > button,
 .choices button {
   display: flex;
   align-items: center;
@@ -53,4 +61,10 @@
 }
 .choices button:hover {
   background: var(--raised);
+}
+@media (max-width: 360px) {
+  .inline .choices button {
+    padding-inline: var(--micro);
+    gap: var(--micro);
+  }
 }

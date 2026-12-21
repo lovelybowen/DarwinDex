@@ -17,12 +17,7 @@
   composes: content from '../../_ui/workspace.module.css';
 }
 .path {
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-  border-bottom: 1px solid var(--raised);
-  min-height: 48px;
-  color: var(--muted);
+  composes: tabs from '../../_ui/workspace.module.css';
 }
 .path span {
   font: var(--admin-action-en);
@@ -87,6 +82,13 @@
   align-items: center;
   gap: 12px;
   padding: 17px 20px;
+}
+.list .search {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.search input {
+  flex: 1 1 16rem;
 }
 .list input {
   margin: 0;
@@ -229,14 +231,6 @@
   border-color: var(--primary-top);
   color: var(--primary-top);
 }
-.path button {
-  min-height: var(--tap-min);
-  color: inherit;
-}
-.path button[aria-pressed='true'] {
-  color: var(--primary-top);
-  border-bottom: 3px solid;
-}
 .list table.categories {
   min-width: 530px;
 }
@@ -342,10 +336,6 @@
 .workspace dialog button[data-cancel]:focus {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
-}
-.workspace .path {
-  flex-wrap: wrap;
-  gap: 26px;
 }
 .workspace .stats input:not(:focus) {
   background: none;

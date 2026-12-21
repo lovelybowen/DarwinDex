@@ -4,7 +4,7 @@ import css from './catalog.module.css'
 const sections = [
   ['list', 'Catalog', '图鉴'],
   ['categories', 'Categories', '分类'],
-  ['batches', 'Batches', '批次'],
+  ['batches', 'Batch drafts', '批量建稿'],
   ['history', 'Versions', '版本'],
   ['rarity', 'Rarity review', '调档复核'],
   ['select', 'Select drafts', '选择草稿'],

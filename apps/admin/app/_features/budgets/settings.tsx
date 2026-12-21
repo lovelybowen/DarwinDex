@@ -276,33 +276,22 @@ export function Settings({
   )
   return (
     <>
-      <div className="row">
-        <div>
-          <h1>{t('Settings', '设置')}</h1>
-          <p>
-            {t(
-              'Review when each change takes effect before saving.',
-              '保存前请核对各项变更的生效时间。',
-            )}
-          </p>
-        </div>
-        <div className={css.actions}>
-          <button className={css.auxiliary} disabled={busy} onClick={() => select('catalog')}>
-            {t('Catalog budget', '制作预算')}
-          </button>
-          {kind === 'scan' && buttons}
-        </div>
-      </div>
       <div className={ui.columns + ' ' + css.game}>
         <div className={ui.stack}>
           {game.access}
           <section>
-            <h2>{t('Player scan budget', '玩家扫描预算')}</h2>
+            <div className="row">
+              <h2>{t('Player scan budget', '玩家扫描预算')}</h2>
+              <button className={css.auxiliary} disabled={busy} onClick={() => select('catalog')}>
+                {t('Catalog budget', '制作预算')}
+              </button>
+            </div>
             {kind === 'scan' && fields}
           </section>
         </div>
         {game.rewards}
       </div>
+      {kind === 'scan' && <div className={css.actions}>{buttons}</div>}
       {kind === 'catalog' && !modal && (
         <Modal title={name} close={() => select('scan')}>
           <p>

@@ -7,16 +7,14 @@ import { Settings } from './settings'
 import type { Summary } from './model'
 import css from './budgets.module.css'
 
-type View = 'scan' | 'limit' | 'catalog' | 'settings'
+type View = 'scan' | 'limit' | 'catalog'
 export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
-  const { t, lang, email, recheck, retry, navigate, settingsOpen } = props
-  const [view, setView] = useState<View>(settingsOpen ? 'settings' : 'scan')
+  const { t, lang, email, recheck, retry, navigate, settingsOpen: editing } = props
+  const [view, setView] = useState<View>('scan')
   const [summary, setSummary] = useState<Summary>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
-  const usage = t('Usage & Budget', '用量与预算')
-  const editing = view === 'settings'
   const active = !!email
   useEffect(() => {
     if (!active || (editing && summary && !failed)) return
@@ -45,31 +43,22 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
   }, [active, editing, refresh])
   function go(next: View) {
     setView(next)
-    if (next !== 'settings') setRefresh((n) => n + 1)
+    setRefresh((n) => n + 1)
     window.scrollTo(0, 0)
   }
 
-  const title =
-    view === 'scan'
-      ? usage
-      : view === 'catalog'
-        ? t('Catalog production', '物种制作')
-        : summary?.scan.limited
-          ? t('New scans paused', '新扫描已暂停')
-          : t('Scan limit', '扫描限额')
-  const catalog = () => go('catalog')
+  const views = [
+    ['scan', t('Scan costs', '扫描费用')],
+    ['limit', t('Scan limit', '扫描限额')],
+    ['catalog', t('Catalog costs', '制作费用')],
+  ] as const
   return (
     <main className={active ? ui.workspace : undefined} lang={lang}>
       <WorkspaceNav
         {...props}
         section={editing ? 'settings' : 'budgets'}
         busy={busy}
-        reset={() => go(editing ? 'settings' : 'scan')}
-        navigate={(section) => {
-          if (section === 'settings') go('settings')
-          else if (section === 'budgets') go('scan')
-          else navigate(section)
-        }}
+        reset={() => (editing ? window.scrollTo(0, 0) : go('scan'))}
         timestamp={
           summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
         }
@@ -88,54 +77,30 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
             </div>
           ) : !summary ? (
             t('Please wait…', '请稍候…')
-          ) : view === 'settings' ? (
+          ) : editing ? (
             <Settings
               active={active}
               summary={summary}
               update={setSummary}
               t={t}
-              back={() => go('scan')}
+              back={() => navigate('budgets')}
               busy={busy}
               setBusy={setBusy}
               recheck={recheck}
             />
           ) : (
             <>
-              <div className="row">
-                <div>
-                  <h1>{title}</h1>
-                  <p className={css.subtitle}>
-                    {summary.day.slice(5)} ·{' '}
-                    {view === 'catalog'
-                      ? t('Independent daily budget', '制作日预算')
-                      : t(
-                          'Player scans · Identification & illustration',
-                          '玩家扫描 · 识别与个体插画',
-                        )}{' '}
-                    · {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
-                  </p>
-                </div>
-                <div className={css.actions}>
-                  {view === 'scan' ? (
-                    <>
-                      <button className={ui.secondary} onClick={() => go('limit')}>
-                        {t('Scan limit', '扫描限额')}
-                      </button>
-                      <button className={ui.secondary} onClick={catalog}>
-                        {t('Catalog costs', '制作费用')}
-                      </button>
-                    </>
-                  ) : (
-                    <button className={ui.secondary} onClick={() => go('scan')}>
-                      {t('Back to budget', '返回预算')}
-                    </button>
-                  )}
-                  <button className={ui.secondary} onClick={() => go('settings')}>
-                    {t('Budget settings', '预算设置')}
+              <nav className={ui.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
+                {views.map(([key, label]) => (
+                  <button key={key} aria-pressed={view === key} onClick={() => go(key)}>
+                    {label}
                   </button>
-                </div>
-              </div>
-              <Usage summary={summary} t={t} view={view} catalog={catalog} />
+                ))}
+                <small className={css.reset}>
+                  {summary.day.slice(5)} · {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
+                </small>
+              </nav>
+              <Usage summary={summary} t={t} view={view} settings={() => navigate('settings')} />
             </>
           )}
         </div>

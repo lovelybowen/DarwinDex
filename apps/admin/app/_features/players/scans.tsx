@@ -70,13 +70,17 @@ function Records(props: Props) {
       clearTimeout(timer)
     }
   }, [query])
-  const title = t('Scans', '扫描')
   const search = t('Search scan or player ID', '搜索扫描或玩家 ID')
   const page = typeof result === 'object' && 'items' in result ? result : undefined
   const scan = typeof result === 'object' && 'calls' in result ? result : undefined
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav {...props} section="scans" reset={list} detail={id?.slice(0, 8)}>
+      <WorkspaceNav
+        {...props}
+        section="scans"
+        reset={source ? () => props.navigate('scans') : list}
+        detail={id?.slice(0, 8)}
+      >
         <div className={ui.content}>
           {id ? (
             <div className="row">
@@ -95,16 +99,6 @@ function Records(props: Props) {
             </div>
           ) : (
             <>
-              <div>
-                <h1>{title}</h1>
-                <p>
-                  {page?.total ?? '-'}{' '}
-                  {t(
-                    'received · Each original submission is counted once.',
-                    '次扫描 · 每次原始提交只计一次。',
-                  )}
-                </p>
-              </div>
               <section className={css.list}>
                 <div className={css.filters}>
                   <input

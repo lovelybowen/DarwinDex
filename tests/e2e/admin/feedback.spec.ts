@@ -41,7 +41,6 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
-  await button('Verify and sign in').click()
   await button('Feedback').click()
   await page.getByRole('searchbox').fill(player.id)
   await expect(page.getByText('Five images')).toBeVisible()
@@ -77,7 +76,8 @@ test('A108 filters player submissions, enlarges five images and loses access aft
     id: player.id,
   })
   expect((await read()).status()).toBe(404)
-  await button('Older feedback').click()
+  await expect(button('Older feedback')).toHaveCount(0)
+  await range.selectOption('365')
   await button('Attachments expired').click()
   await expect(page.getByText(/expired after 90 days/)).toBeVisible()
   await expect(page.getByText('Five images')).toBeVisible()

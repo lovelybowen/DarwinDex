@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
 import { Language } from './_ui/language'
-import type { WorkspaceProps } from './_ui/workspace-nav'
+import { usePathname } from 'next/navigation'
+import { sections, type Section } from './_lib/sections'
 import { Budgets } from './_features/budgets'
 import { Players, Scans } from './_features/players'
 import { Feedback } from './_features/feedback'
@@ -15,13 +16,19 @@ import { Login, useAdminSession } from './_features/auth'
 const primary = `primary ${action.primary}`
 
 export default function Admin() {
-  const { view, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
-  const [workspace, setWorkspace] = useState<{
-    account: string
-    page: Parameters<WorkspaceProps['navigate']>[0]
-  }>()
+  const { view, account, entered, logout, returnToLogin, retry, recheck } = useAdminSession()
   const session = typeof view === 'object' ? view : undefined
-  const account = session && session.email + '/' + session.absoluteExpiresAt
+  const pathname = usePathname()
+  const page = sections.find(({ slug }) => pathname === '/' + slug)?.key ?? 'dashboard'
+  function navigate(section: Section) {
+    const { slug } = sections.find(({ key }) => key === section)!
+    window.history.pushState(null, '', '/' + slug)
+    window.scrollTo(0, 0)
+  }
+  function signOut() {
+    window.history.replaceState(null, '', '/')
+    void logout()
+  }
   const [zh, setZh] = useState(false)
   const t = (en: string, cn: string) => (zh ? cn : en)
   const language = (close?: () => void) => <Language zh={zh} choose={setZh} closeAccount={close} />
@@ -33,8 +40,9 @@ export default function Admin() {
   )
   const lang = zh ? 'zh-CN' : 'en'
   if (
-    workspace &&
-    (workspace.account === account || view === 'checking' || view === 'hidden' || view === 'offline')
+    page !== 'dashboard' &&
+    account &&
+    (session || view === 'checking' || view === 'hidden' || view === 'offline')
   ) {
     const Workspace = {
       activity: Activity,
@@ -44,17 +52,18 @@ export default function Admin() {
       feedback: Feedback,
       players: Players,
       scans: Scans,
-    }[workspace.page]
+    }[page]
     return (
       <Workspace
+        key={account + page}
         t={t}
         lang={lang}
         language={language}
-        settingsOpen={workspace.page === 'settings'}
+        settingsOpen={page === 'settings'}
         email={session?.email}
-        navigate={(page: typeof workspace.page) => setWorkspace({ account: workspace.account, page })}
-        back={() => setWorkspace(undefined)}
-        logout={logout}
+        navigate={navigate}
+        back={() => navigate('dashboard')}
+        logout={signOut}
         recheck={recheck}
         retry={view === 'offline' ? retry : undefined}
       />
@@ -68,9 +77,9 @@ export default function Admin() {
         lang={lang}
         email={session.email}
         language={language}
-        logout={logout}
+        logout={signOut}
         recheck={recheck}
-        navigate={(page) => setWorkspace({ account, page })}
+        navigate={navigate}
       />
     )
   return (

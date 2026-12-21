@@ -17,6 +17,7 @@ export function List({
   result,
   filter,
   setFilter,
+  create,
   search,
   edit,
   view,
@@ -30,6 +31,7 @@ export function List({
   result?: Result
   filter: string
   setFilter: (term: string) => void
+  create: () => void
   edit: (record: Species) => void
   search: (term: string) => void
   view: (species: Species) => void
@@ -56,6 +58,7 @@ export function List({
       ) : (
         <section className={css.list}>
           <form
+            className={css.search}
             onSubmit={(event) => {
               event.preventDefault()
               search(filter.trim())
@@ -71,6 +74,9 @@ export function List({
             />
             <button className={css.secondary} disabled={busy}>
               {t('Search', '搜索')}
+            </button>
+            <button type="button" className={primary} disabled={busy} onClick={create}>
+              {t('New species', '新建物种')}
             </button>
           </form>
           {ambiguous && (

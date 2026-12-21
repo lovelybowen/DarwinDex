@@ -32,7 +32,6 @@ test('A103 and A104 preserve namesake filters through the read-only Dex and sour
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
-  await button('Verify and sign in').click()
   await button('Users').click()
   const search = page.getByRole('searchbox')
   await search.fill(name + 'missing')
@@ -101,7 +100,6 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
-  await button('Verify and sign in').click()
   await button('Scans').click()
   const search = page.getByRole('searchbox')
   await search.fill(p.id)
@@ -174,7 +172,6 @@ test('A105 confirms a daily grant, recovers a lost receipt and requires a fresh 
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
-  await button('Verify and sign in').click()
   await button('Users').click()
   await page.getByRole('searchbox').fill(p.id)
   await page
@@ -262,7 +259,6 @@ test('A105 confirms player access changes, checks a lost reply and closes on rev
   await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await page.getByLabel('Email code').fill(await adminCode(email))
-  await button('Verify and sign in').click()
   await button('Users').click()
   await page.getByRole('searchbox').fill(p.id)
   await page

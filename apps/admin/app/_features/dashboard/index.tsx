@@ -125,30 +125,18 @@ function ReportView({
     </div>
   ))
   const noData = t('No saves in this period.', '本期暂无入鉴。')
-  const heading = (
-    <div className="row">
-      <div>
-        <h1>{detail ? t('Trends & top species', '趋势与热门物种') : t('Dashboard', '运营概览')}</h1>
-        <p>
-          {detail
-            ? t('UTC · Through ', 'UTC · 截止 ') + date(r.day) + ' ' + clock(r.asOf)
-            : t('Today through ', '今日截至 ') +
-              clock(r.asOf) +
-              t(
-                ' UTC · Background saves are excluded from active users.',
-                ' UTC · 自动入鉴不计入活跃人数。',
-              )}
-        </p>
-      </div>
-      <button className={ui.secondary} onClick={() => go(!detail)}>
-        {detail ? t('Back to overview', '返回概览') : t('Trends & top 10', '趋势与前十')}
-      </button>
-    </div>
-  )
   if (detail)
     return (
       <>
-        {heading}
+        <div className="row">
+          <div>
+            <h1>{t('Trends & top species', '趋势与热门物种')}</h1>
+            <p>{t('UTC · Through ', 'UTC · 截止 ') + date(r.day) + ' ' + clock(r.asOf)}</p>
+          </div>
+          <button className={ui.secondary} onClick={() => go(false)}>
+            {t('Back to overview', '返回概览')}
+          </button>
+        </div>
         <Trends report={r} t={t} period={period} top={top} date={date} mean={mean} noData={noData} />
       </>
     )
@@ -169,7 +157,6 @@ function ReportView({
   const unit = (n: number) => unitCost(scan, n, t)
   return (
     <>
-      {heading}
       <div className={css.metrics}>
         <section>
           {t('Registered players', '累计注册')}

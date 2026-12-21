@@ -30,15 +30,20 @@ export function Usage({
   summary,
   view,
   t,
-  catalog,
+  settings,
 }: {
   summary: Summary
   view: 'scan' | 'catalog' | 'limit'
   t: Translate
-  catalog: () => void
+  settings: () => void
 }) {
   const scan = view !== 'catalog'
   const b = scan ? summary.scan : summary.catalog
+  const settingsLink = (
+    <button className={css.link} onClick={settings}>
+      {t('Budget settings', '预算设置')}
+    </button>
+  )
   const labels = [
     t('Settled', '已用'),
     t('Reserved', '预留'),
@@ -53,7 +58,10 @@ export function Usage({
     b.unknownCalls +
       ' ' +
       t(b.unknownCalls === 1 ? 'unsettled call' : 'unsettled calls', '笔待核对调用'),
-    t('Daily budget', '日预算') + ' · ' + money(b.limitMicros),
+    <span key="available" className="row">
+      {t('Daily budget', '日预算')} · {money(b.limitMicros)}
+      {settingsLink}
+    </span>,
   ]
   const steps = {
     identification: t('Identification', '识别'),
@@ -66,7 +74,11 @@ export function Usage({
     return (
       <div className={ui.columns}>
         <section>
-          <h2>{t('Player scans · Daily limit', '玩家扫描 · 日限额')}</h2>
+          <h2>
+            {b.limited
+              ? t('New scans paused', '新扫描已暂停')
+              : t('Player scans · Daily limit', '玩家扫描 · 日限额')}
+          </h2>
           <div className={ui.lines}>
             <div>
               {t('Limit', '限额')}
@@ -104,6 +116,7 @@ export function Usage({
                 '待余额充足即可恢复扫描。可核对未结费用或调整扫描预算。',
               )}
             </p>
+            {settingsLink}
           </section>
           <section>
             <h2>{t('Catalog production', '物种制作')}</h2>
@@ -113,9 +126,6 @@ export function Usage({
                 <b>{money(summary.catalog.available)}</b>
               </div>
             </div>
-            <button className={css.link} onClick={catalog}>
-              {t('Open catalog costs', '查看制作费用')}
-            </button>
           </section>
         </div>
       </div>
