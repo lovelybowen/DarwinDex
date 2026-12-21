@@ -12,14 +12,57 @@ import { SurfaceView, type Surface } from './surfaces'
 import css from './catalog.module.css'
 import s from './preview.module.css'
 
+// Keep local evidence while a session check removes protected content from the DOM.
+export function useReviewProgress() {
+  const [result, setResult] = useState<Review>()
+  const [seen, setSeen] = useState<string[]>([])
+  const [reference, setReference] = useState('')
+  const [samples, setSamples] = useState<Decision['samples']>({})
+  const [checks, setChecks] = useState<Decision['checks']>({
+    identity: false,
+    translations: false,
+    scores: false,
+    artwork: false,
+    similar: false,
+    rights: false,
+    glyphs: false,
+    previews: false,
+  })
+  const [submitted, setSubmitted] = useState<string>()
+  const request = useRef<{ input: string; id: string }>(null)
+  const [files, setFiles] = useState<Partial<Record<keyof Decision['samples'], File>>>({})
+  return {
+    result,
+    setResult,
+    seen,
+    setSeen,
+    reference,
+    setReference,
+    samples,
+    setSamples,
+    checks,
+    setChecks,
+    submitted,
+    setSubmitted,
+    request,
+    files,
+    setFiles,
+  }
+}
+
 export function Preview({
+  progress,
   t,
   record,
   editing,
   back,
   onPublished,
   initial,
-}: Omit<AssetProps, 'name'> & { onPublished: () => void; initial: Review }) {
+}: Omit<AssetProps, 'name'> & {
+  onPublished: () => void
+  initial: Review
+  progress: ReturnType<typeof useReviewProgress>
+}) {
   const { content, version } = editing.draft!
   const { busy, language, setLanguage } = editing
   const [surface, setSurface] = useState<Surface>(() => {
@@ -37,21 +80,23 @@ export function Preview({
     url.searchParams.set('panel', panel)
     if (url.href !== window.location.href) window.history.replaceState(null, '', url)
   }, [surface, language, panel])
-  const [result, setResult] = useState(initial)
-  const [seen, setSeen] = useState<string[]>([])
-  const [reference, setReference] = useState('')
-  const [samples, setSamples] = useState<Decision['samples']>({})
-  const [checks, setChecks] = useState<Decision['checks']>({
-    identity: false,
-    translations: false,
-    scores: false,
-    artwork: false,
-    similar: false,
-    rights: false,
-    glyphs: false,
-    previews: false,
-  })
-  const [submitted, setSubmitted] = useState<string>()
+  const {
+    setResult,
+    seen,
+    setSeen,
+    reference,
+    setReference,
+    samples,
+    setSamples,
+    checks,
+    setChecks,
+    submitted,
+    setSubmitted,
+    request,
+    files,
+    setFiles,
+  } = progress
+  const result = progress.result ?? initial
   const evidence = JSON.stringify({ checks, samples, reference })
   const changed = submitted
     ? submitted !== evidence
@@ -140,7 +185,6 @@ export function Preview({
             ? t('Complete all eight checks.', '请完成八项人工审核。')
             : undefined
   const key = surface + language
-  const request = useRef<{ input: string; id: string }>(null)
   function submit(outcome: Decision['outcome']) {
     const input = JSON.stringify({ outcome, checks, samples, reference, revision: result.revision })
     if (request.current?.input !== input) request.current = { input, id: crypto.randomUUID() }
@@ -320,15 +364,15 @@ export function Preview({
           <div hidden={panel !== 'samples'}>
             <div className={css.stack}>
               <Samples
+                files={files}
+                select={(slot, file) => setFiles((prev) => ({ ...prev, [slot]: file }))}
                 t={t}
                 change={(slot, hash) => {
+                  if (hash && samples[slot] === hash) return
                   setSamples((prev) => ({ ...prev, [slot]: hash }))
                   setChecks((prev) => ({ ...prev, similar: false }))
                   if (result.blockers.includes('reused'))
-                    setResult((prev) => ({
-                      ...prev,
-                      blockers: prev.blockers.filter((b) => b !== 'reused'),
-                    }))
+                    setResult({ ...result, blockers: result.blockers.filter((b) => b !== 'reused') })
                 }}
               />
               <section>

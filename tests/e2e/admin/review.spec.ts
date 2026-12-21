@@ -1,3 +1,4 @@
+import { visibility } from './visibility'
 import { openSpeciesMenu } from './species-menu'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -203,6 +204,10 @@ test('species review validates independent samples and six bilingual previews be
     await page.getByLabel(/Test report ID/).fill('Local run 88, Fixture other, no wrong cards')
     await button('Review checklist').click()
     for (const check of await page.getByRole('checkbox').all()) await check.check()
+    await visibility(page, true)
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
+    await visibility(page, false)
+    await expect(button('Approve and publish')).toBeEnabled()
     await button('Approve and publish').click()
     await expect(page.getByRole('dialog')).toContainText('Confirm publication')
     expect(await read()).toMatchObject({
@@ -218,6 +223,9 @@ test('species review validates independent samples and six bilingual previews be
     await expect(dialog).toContainText('New species')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
+    await visibility(page, true)
+    await expect(button('Continue publishing')).toHaveCount(0)
+    await visibility(page, false)
     await button('Continue publishing').click()
     await expect(dialog).toContainText('Confirm publication')
     const confirmed = (await read()).decision

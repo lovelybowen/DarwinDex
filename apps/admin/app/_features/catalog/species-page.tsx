@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { api } from '../auth'
 import { canLeave } from '../../_lib/leave-guard'
-import { Preview } from './preview'
+import { Preview, useReviewProgress } from './preview'
 import { useEditing, type Review } from './editing'
 import { Editor, editorTab, type Tab } from './editor'
 import type { Species } from './identity'
@@ -48,6 +48,7 @@ export function SpeciesPage({
   back: () => void
 }) {
   const { t, lang, recheck } = workspace
+  const progress = useReviewProgress()
   const editing = useEditing(t, recheck)
   const [loaded, setLoaded] = useState<{ record: Species; review?: Review }>()
   const [failed, setFailed] = useState(false)
@@ -99,6 +100,7 @@ export function SpeciesPage({
         <div className={css.content}>
           {loaded?.review ? (
             <Preview
+              progress={progress}
               record={loaded.record}
               editing={editing}
               t={t}

@@ -1,3 +1,4 @@
+import { visibility } from './visibility'
 import { openSpeciesMenu } from './species-menu'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -20,13 +21,6 @@ function gate() {
     release = resolve
   })
   return { pending, release }
-}
-
-async function visibility(page: Page, hidden: boolean) {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value })
-    document.dispatchEvent(new Event('visibilitychange'))
-  }, hidden)
 }
 
 test('Enter retries a completed code after a temporary failure', async ({ page }) => {
