@@ -92,7 +92,11 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 | `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
-[契约检查](../../ci/application.sh)先生成并核对工作树，再从 `BASE_SHA` 分别读取玩家和管理端基线。逐字节相同的契约直接确认等价，任何字节变化仍须通过完整的 `openapi-diff`。生成、读取或比较失败均阻断验证。变更管理端契约时，即使只修改描述，语义比较仍可能因审计路径的多种结果而变慢或超时。不得将超时视为通过。
+[契约检查](../../ci/application.sh)先生成并核对工作树，再从 `BASE_SHA` 分别读取玩家和管理端基线。整份契约逐字节一致时直接判等。文件有变化时，按 [#101](https://github.com/lovelybowen/DarwinDex/issues/101) 补充决定先[逐路径核对](../../ci/contract_paths.py)，再执行 `openapi-diff`。
+
+- 只对静态路径判等。要求全局元数据、授权等非模型组件一致，路径下的全部操作、参数、响应和直接或间接引用的本地模型均一致。两边只移除通过核对的同名路径，保留组件定义。可在日志中查看判等范围。
+- 新增、删除、变化、带路径参数或无法证明相同的接口交给 `openapi-diff`。不支持的引用形式或文档结构回到原文件比较。生成、读取、判等或兼容检查报错，以及超时均阻止通过。操作日志等含多种响应的接口自身变更时，语义比较仍可能耗时较长。
+- 在仓库根目录运行 `PYTHONPATH=ci python3 -m unittest test_contract_paths test_local.ApplicationChecks`，核对引用变化、删除、异常输入和失败传播。
 
 非空范围都要求 build 与 browser 成功，除官网外还要求 data 和 node 成功。H5 和全量还要通过 camera，全量另需 management。各范围在 Lint 和类型检查后执行[独立 Storybook 构建与示例验证](local-development.md#本地-storybook)，报告中须有 `Storybook build` 和 `Storybook examples` 两项。示例不计入下表的应用回归用例。如需在本地复现对应范围，按[隔离复验 PR](local-development.md#隔离复验-pr)传入表中参数，保留两套契约生成及兼容检查、设计校验、ESLint、[依赖检查与规模预警](codebase-architecture.md#检查与预警)和类型检查。完整数据与接口检查使用临时 Supabase、RustFS、模拟邮件和受控家猫，覆盖数据库类型、迁移、队列、游客升级及全部 Node 测试。新增跨端依赖或浏览器测试时，同步核对[用例和服务选择](../../playwright.config.ts)及[范围测试](../../ci/test_verify.py)。
 
