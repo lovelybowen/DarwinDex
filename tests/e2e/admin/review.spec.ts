@@ -275,6 +275,12 @@ test('species review validates independent samples and six bilingual previews be
     })
     await post('/assets', { ...attach, version: 4, geojson: JSON.stringify(range) })
     await openSpeciesMenu(page)
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Fixture review' })
+      .getByRole('button', { name: 'Edit' })
+      .click()
+    await expect(button('Preview')).toBeEnabled()
     await page.route(
       url + '/assets',
       async (route) => {
@@ -285,25 +291,11 @@ test('species review validates independent samples and six bilingual previews be
       },
       { times: 1 },
     )
-    await page.reload()
-    await openSpeciesMenu(page)
-    await page
-      .getByRole('row')
-      .filter({ hasText: 'Fixture review' })
-      .getByRole('button', { name: 'Edit' })
-      .click()
     await button('Preview').click()
     await expect(page.getByText('Map unavailable. Reopen the draft or hide the map.')).toBeVisible()
     await expect(page.getByText('0/6', { exact: true })).toBeVisible()
     await expect(button('Approve and publish')).toBeDisabled()
     await page.reload()
-    await openSpeciesMenu(page)
-    await page
-      .getByRole('row')
-      .filter({ hasText: 'Fixture review' })
-      .getByRole('button', { name: 'Edit' })
-      .click()
-    await button('Preview').click()
     await expect(page.getByText('Fixture atlas · Predicted overview')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Human review' })).toBeVisible()
     await page.locator('summary').filter({ hasText: 'Last decision' }).click()
@@ -452,7 +444,7 @@ test('species review validates independent samples and six bilingual previews be
     await page.getByLabel('Current tier').selectOption('common')
     await button('Save draft').click()
     await expect(button('Save draft')).toBeDisabled()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
     expect((await propose(proposal)).status()).toBe(409)
     expect(await finders()).toMatchObject({ version: 4, pending: true, current: 'rare' })
     expect(await read()).toMatchObject({ version: 4, current: false })

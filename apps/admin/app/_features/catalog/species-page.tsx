@@ -14,15 +14,14 @@ export function openSpecies(
   record: Pick<Species, 'speciesId' | 'scientificName'>,
   mode: SpeciesMode,
   {
-    filtered = true,
     created = false,
     language,
     tab = 'guide',
-  }: { filtered?: boolean; created?: boolean; language?: 'zh' | 'en'; tab?: Tab } = {},
+  }: { created?: boolean; language?: 'zh' | 'en'; tab?: Tab } = {},
 ) {
   // The unfiltered identity lookup only returns the first 50 records.
   const query = new URLSearchParams()
-  if (filtered) query.set('name', record.scientificName)
+  query.set('name', record.scientificName)
   if (language) query.set('lang', language)
   if (mode !== 'preview' || tab !== 'guide') query.set('tab', tab)
   const path = '/species/catalog/' + encodeURIComponent(record.speciesId)
@@ -123,7 +122,6 @@ export function SpeciesPage({
               switchMode={(tab) =>
                 openSpecies(loaded.record, mode === 'view' ? 'edit' : 'view', {
                   tab,
-                  filtered: new URLSearchParams(window.location.search).has('name'),
                 })
               }
               preview={(tab) =>

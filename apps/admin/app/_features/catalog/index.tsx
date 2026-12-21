@@ -18,7 +18,7 @@ type Page =
   | { kind: 'batches'; id?: string }
   | { kind: 'list' }
   | { kind: 'categories' }
-  | { kind: 'find'; previous?: { query: string; form: Form; sourceId?: string } }
+  | { kind: 'find'; previous?: { query: string; form: Form; candidate: Result['candidate'] } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
   | { kind: 'detail'; record: Species; previous: Page }
 
@@ -45,15 +45,15 @@ export function Catalog(
     !props.speciesId && (page.kind === 'find' || page.kind === 'check' || page.kind === 'source')
   const pendingForm =
     page.kind === 'find'
-      ? page.previous?.form
+      ? page.previous
       : page.kind === 'source' || page.kind === 'check'
-        ? page.form
+        ? { query, form: page.form, candidate: page.result.candidate }
         : undefined
-  const candidate = page.kind === 'source' || page.kind === 'check' ? page.result.candidate : undefined
   useLeaveGuard(
     creating &&
       !!pendingForm &&
-      JSON.stringify(pendingForm) !== JSON.stringify(startForm(query, candidate)),
+      JSON.stringify(pendingForm.form) !==
+        JSON.stringify(startForm(pendingForm.query, pendingForm.candidate)),
     t,
   )
   const [revision, refresh] = useState(0)
@@ -158,7 +158,8 @@ export function Catalog(
     const previous = page.kind === 'find' ? page.previous : undefined
     if (previous && previous.query !== term && !canLeave()) return
     void request(term, (result) => {
-      const unchanged = previous?.query === term && previous.sourceId === result.candidate?.sourceId
+      const unchanged =
+        previous?.query === term && previous.candidate?.sourceId === result.candidate?.sourceId
       go({ kind: 'check', result, form: unchanged ? previous.form : startForm(term, result.candidate) })
     })
   }
@@ -200,7 +201,7 @@ export function Catalog(
       case 'check':
         return go({
           kind: 'find',
-          previous: { query, form: page.form, sourceId: page.result.candidate?.sourceId },
+          previous: { query, form: page.form, candidate: page.result.candidate },
         })
       case 'find':
         if (canLeave()) go({ kind: 'list' })
@@ -333,8 +334,8 @@ export function Catalog(
                   busy={busy}
                   result={list}
                   search={search}
-                  view={(record) => openSpecies(record, 'view', { filtered: list?.status !== 'list' })}
-                  edit={(record) => openSpecies(record, 'edit', { filtered: list?.status !== 'list' })}
+                  view={(record) => openSpecies(record, 'view')}
+                  edit={(record) => openSpecies(record, 'edit')}
                 />
               )}
               {page.kind === 'find' && (

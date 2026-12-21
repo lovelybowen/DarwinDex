@@ -169,7 +169,9 @@ export function Preview({
     ...content.facts,
     ...content.clues,
   ].some((item) => !item[language].trim())
-  const publication = usePublication(record.speciesId, initial, result, editing)
+  // Only open confirmation automatically for approvals completed in this view.
+  const [entryReview] = useState(result)
+  const publication = usePublication(record.speciesId, entryReview, result, editing)
   const resume = publication.stage === 'approved' && !changed
   const complete =
     seen.length === 6 && distinct && !!reference.trim() && Object.values(checks).every(Boolean)
