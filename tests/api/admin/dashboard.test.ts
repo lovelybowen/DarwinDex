@@ -85,12 +85,12 @@ select id,id,'Scout','Asia/Tokyo','2001-02-14 23:00+00',
 from users84;
 create temp table batch as
   select i,gen_random_uuid() id,u.id owner_id,
-    case when i=121 then timestamptz '2001-02-14 23:50Z'
+    case when i in (121,123) then timestamptz '2001-02-14 23:50Z'
       when i=122 then timestamptz '2001-02-01 12:00Z'
       when i between 96 and 100 then timestamptz '2001-02-15 22:50Z'
       else timestamptz '2001-02-15 16:00Z' end at_time,
     case when i<=30 or i=122 then 'cat' else 'species-'||(i%11) end species
-  from generate_series(1,122) i join users84 u on u.n=case when i<=30 then 1+i%3 else 4 end;
+  from generate_series(1,123) i join users84 u on u.n=case when i in (121,123) then 1 when i<=30 then 1+i%3 else 4 end;
 insert into public.player_scans(id,player_id,instance_id,submission_id,received_at,photo_key,upload_sha256,upload_bytes,game_day,remaining)
   select id,owner_id,gen_random_uuid(),gen_random_uuid(),at_time,'test/'||id,repeat('a',64),10,at_time::date,0 from batch;
 insert into public.scan_tasks(observation_id,stage,identification,drawing,species_id,result_reason,settled_at,settlement)
@@ -109,7 +109,7 @@ insert into public.player_cards(id,observation_id,species_id,release_id,illustra
 insert into public.collection_ledger(card_id,player_id,species_id,method,collected_at,processed_at,game_day,receipt)
   select id,owner_id,species,case when i<=65 then 'manual' else 'automatic' end,
     at_time+case when i<=65 then interval '1 minute' else interval '30 minutes 10 seconds' end,
-    at_time+interval '31 minutes',at_time::date,'{}' from batch where i<=85 or i>120;
+    at_time+interval '31 minutes',at_time::date,'{}' from batch where i<=85 or i in (121,122);
 insert into public.card_discards(card_id,discarded_at) select id,at_time+interval '1 minute' from batch where i between 86 and 95;
 insert into public.scan_reservations(observation_id,budget_day,micros)
   select id,(at_time at time zone 'UTC')::date,case when i=101 then 53000 when i<=102 then 51000 when i<=118 then 1000 else 0 end from batch;
@@ -204,7 +204,7 @@ rollback;
   assert.equal(week.trend.at(-1)?.scans, 120)
   assert.equal(
     month.trend.reduce((n, d) => n + d.scans, 0),
-    122,
+    123,
   )
   assert.equal(week.top.length, 10)
   assert.equal(week.top[0]?.id, 'cat')

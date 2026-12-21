@@ -415,7 +415,7 @@ button.kpi:hover {
   color: var(--gold);
 }
 .alerts button {
-  flex: 1 1 auto;
+  flex: 1 1 22rem;
   justify-content: flex-start;
 }
 @media (max-width: 1220px) {

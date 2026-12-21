@@ -258,7 +258,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     manual: 65,
     limitMicros: 10000000,
     available: 0,
-    alerts: [],
+    alerts: [{ threshold: 80, sentAt: '2026-12-15T15:00:00Z' }],
     limited: true,
   }
   await page.route('**/v1/admin/dashboard/growth*', (route) => {
@@ -314,7 +314,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await page.setViewportSize({ width: 1280, height: 720 })
   await expect(page.getByText('65 manual · 21 automatic')).toBeVisible()
   await expect(page.getByText('New scans paused')).toBeVisible()
-  await expect(page.getByText('Production paused')).toBeVisible()
+  await expect(page.getByText('Catalog production paused')).toBeVisible()
   await expect(page.getByRole('button', { name: /New today/ })).toContainText('+100%')
   await expect(page.getByRole('button', { name: /Active today/ })).toContainText('—')
   await expect(page.getByRole('button', { name: /Scans today/ })).toContainText('-20%')

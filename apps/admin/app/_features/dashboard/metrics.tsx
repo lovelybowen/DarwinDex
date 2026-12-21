@@ -62,7 +62,10 @@ export function Heading({ icon, title, open }: Label) {
 
 export function BudgetAlerts({ r, t, navigate }: Omit<Context, 'lang'>) {
   const labels = [t('Scan budget', '扫描预算'), t('Catalog budget', '目录预算')]
-  const paused = [t('New scans paused', '新扫描已暂停'), t('Production paused', '制作已暂停')]
+  const paused = [
+    t('New scans paused', '新扫描已暂停'),
+    t('Catalog production paused', '目录制作已暂停'),
+  ]
   const notices = [r.scan, r.catalog].map((budget, i) => {
     const alert = budget.alerts.toSorted((a, b) => b.threshold - a.threshold)[0]
     if (!budget.limited && !alert) return null
