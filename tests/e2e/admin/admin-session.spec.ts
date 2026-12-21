@@ -8,7 +8,7 @@ const email = 'admin@example.test'
 const challenge = { challengeId: 'test', resendAfter: 0, expiresIn: 600 }
 
 function mockDashboardOutage(page: Page) {
-  return page.route('**/v1/admin/dashboard*', (route) =>
+  return page.route('**/v1/admin/dashboard/growth*', (route) =>
     route.fulfill({ status: 503, json: { code: 'unavailable' } }),
   )
 }
@@ -250,6 +250,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   )
   const budget = {
     unknownCalls: 1,
+    reviewing: 10000000,
     reserved: 0,
     settled: 0,
     scans: 120,
@@ -260,11 +261,11 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     alerts: [],
     limited: true,
   }
-  await page.route('**/v1/admin/dashboard*', (route) => {
+  await page.route('**/v1/admin/dashboard/growth*', (route) => {
     const week = new URL(route.request().url()).searchParams.get('days') === '7'
     const trend = Array.from({ length: week ? 7 : 30 }, (_, i) => ({
       day: new Date(Date.UTC(2026, 11, (week ? 9 : -14) + i)).toISOString().slice(0, 10),
-      players: 1,
+      players: 2,
       scans: i === (week ? 6 : 29) ? 120 : 0,
       settled: i === (week ? 6 : 29) ? null : 0,
       unknown: i === (week ? 6 : 29) ? 1 : 0,
@@ -277,6 +278,16 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
         day: '2026-12-15',
         asOf: '2026-12-15T15:45:00Z',
         registered: 1284,
+        growth: {
+          previous: { players: 1, active: null, scans: 150, saves: 0 },
+          days: trend.map(({ day }, i) => ({
+            day,
+            active: i === 0 ? null : i === trend.length - 1 ? 412 : 10,
+            firstCards: i === 0 ? null : 1,
+            returned7: i === 0 ? null : 1,
+            registered7: 4,
+          })),
+        },
         yesterday: 0,
         activity: { dau: 412, mau: 952, returned: 0 },
         processing: {
@@ -299,21 +310,39 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     })
   })
   await page.goto('/')
-  await expect(page.getByText('100 cards made · 85% saved')).toBeVisible()
+  const main = page.getByRole('main')
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect(page.getByText('65 manual · 21 automatic')).toBeVisible()
-  await expect(page.getByText('Next-day return').locator('b')).toHaveText('—')
-  await expect(page.getByText('Cost per card').locator('b')).toHaveText('Unsettled')
-  await expect(button('Trends & top 10')).toHaveCount(0)
-  await button('View top 10 →').press('Enter')
-  await expect(page.getByText('Identified · 111 / 118')).toContainText('94.1%')
-  await expect(page.getByText('Cards generated · 100 / 118')).toContainText('84.7%')
-  await expect(page.getByText('Illustrations · 100 / 102')).toContainText('98%')
-  await expect(
-    page.locator('section').filter({ hasText: 'Scan cost · USD' }).locator('strong'),
-  ).toHaveText('— Unsettled')
+  await expect(page.getByText('New scans paused')).toBeVisible()
+  await expect(page.getByText('Production paused')).toBeVisible()
+  await expect(page.getByRole('button', { name: /New today/ })).toContainText('+100%')
+  await expect(page.getByRole('button', { name: /Active today/ })).toContainText('—')
+  await expect(page.getByRole('button', { name: /Scans today/ })).toContainText('-20%')
+  await expect(page.getByRole('button', { name: /Saved today/ })).toContainText('—')
+  await expect(page.locator('section').filter({ hasText: 'Next-day return' })).toContainText('—')
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720)
+  await button('Full reports').press('Enter')
+  const trend = page.getByRole('combobox')
+  await trend.selectOption('retention')
+  await expect(page.getByRole('img', { name: /Day 7 retention/ })).toHaveAccessibleName(/25%/)
+  await trend.selectOption('first')
+  await expect(page.getByRole('img', { name: /First-card rate/ })).toHaveAccessibleName(/50%/)
+  await page.locator('summary').click()
+  await expect(page.locator('tbody tr')).toHaveCount(7)
+  await button('Scan usage').click()
+  for (const value of ['111 / 118', '94.1%', '100 / 118', '84.7%', '100 / 102', '98%'])
+    await expect(main).toContainText(value)
+  await trend.selectOption('average')
+  await expect(page.getByRole('img', { name: /Scans per active player/ })).toHaveAccessibleName(/0\.29/)
+  await button('Costs & budgets').click()
+  await expect(main).toContainText('Unsettled')
   await button('30 days').click()
-  await expect(page.getByText(/Nov 16 – Dec 15/)).toBeVisible()
+  await expect(page.locator('summary')).toContainText('Nov 16')
+  await button('Saves').click()
+  await expect(button('30 days')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('42', { exact: true })).toBeVisible()
+  await expect(main).toContainText('85 / 100')
   await page.setViewportSize({ width: 800, height: 420 })
   await page.addStyleTag({ content: 'html{font-size:125%}' })
   await page
@@ -322,11 +351,13 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     .click()
   await page.getByRole('button', { name: 'Language', exact: true }).click()
   await page.getByRole('button', { name: '简体中文', exact: true }).click()
+  await expect(main).toContainText('当前持有')
+  await expect(main).toContainText('85')
   await button('返回概览').click()
-  await expect(page.getByText('现持有').locator('b')).toHaveText('85')
+  await expect(page.getByText('28', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800)
   await visibility(page, true)
-  await expect(page.getByText('现持有')).toHaveCount(0)
+  await expect(page.getByText('今日新增')).toHaveCount(0)
 })
 
 test('workspace navigation survives section changes, user refresh and category navigation', async ({

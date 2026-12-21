@@ -75,6 +75,7 @@ export function WorkspaceNav({
   busy,
   detail,
   timestamp,
+  actions,
   children,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'language' | 'logout' | 'navigate'> & {
   section: Section
@@ -82,6 +83,7 @@ export function WorkspaceNav({
   busy?: boolean
   detail?: string
   timestamp?: string
+  actions?: React.ReactNode
   children: React.ReactNode
 }) {
   const { en, zh } = sections.find(({ key }) => key === section)!
@@ -158,6 +160,7 @@ export function WorkspaceNav({
               {detail && ' / ' + detail}
             </div>
             {timestamp && <div>{timestamp}</div>}
+            {actions}
           </header>
         )}
         {children}
