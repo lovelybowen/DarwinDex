@@ -321,7 +321,25 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByRole('button', { name: /Saved today/ })).toContainText('—')
   await expect(page.locator('section').filter({ hasText: 'Next-day return' })).toContainText('—')
   await page.evaluate(() => document.fonts.ready)
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(720)
+  const plotHeight = () =>
+    page
+      .locator('figure svg')
+      .first()
+      .evaluate((plot) => plot.getBoundingClientRect().height)
+  const compact = await plotHeight()
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
+    const bottom = await page
+      .getByRole('button', { name: /Feedback today/ })
+      .evaluate((b) => b.getBoundingClientRect().bottom)
+    expect(height - bottom).toBeLessThanOrEqual(24)
+  }
+  expect(await plotHeight()).toBeGreaterThan(compact + 150)
   await button('Full reports').press('Enter')
   const trend = page.getByRole('combobox')
   await trend.selectOption('retention')

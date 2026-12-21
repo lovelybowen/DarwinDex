@@ -452,6 +452,45 @@ button.kpi:hover {
     padding-inline: 2px;
   }
 }
+@media (min-width: 1221px) {
+  .dashboard > div:has(.summaries) {
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content:has(.summaries) {
+    display: flex;
+    flex-direction: column;
+  }
+  .pair {
+    flex: 1 0 auto;
+  }
+  .pair section:has(figure) {
+    grid-template-rows: auto 1fr auto;
+  }
+  .pair figure {
+    contain: size;
+    height: auto;
+    min-height: max(7em, var(--chart-height, 138px));
+  }
+  .summaries .ring {
+    width: clamp(88px, 12dvh, min(132px, 40%));
+  }
+  .summaries section {
+    align-content: space-between;
+  }
+  .summaries .key,
+  .summaries .species {
+    row-gap: clamp(var(--gap), calc(3dvh - 14px), var(--inset));
+  }
+}
+@media (min-width: 1221px) and (760px < height <= 820px) {
+  .content:has(.summaries):has(.alerts) {
+    --space: 10px;
+    --pad: var(--gap) var(--inset);
+  }
+}
 @media (min-width: 1221px) and (max-height: 760px) {
   .content {
     --space: 10px;
