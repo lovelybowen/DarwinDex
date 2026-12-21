@@ -167,7 +167,7 @@ function Inbox(props: Props) {
               <div className={css.columns}>
                 <section className={css.list}>
                   <div className={css.head}>
-                    <h2>{t('Feedback', '反馈列表')}</h2>
+                    <h2>{t('Feedback', '玩家反馈')}</h2>
                     <span>{received}</span>
                   </div>
                   <div className={css.entries}>

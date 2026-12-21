@@ -350,9 +350,8 @@ div:has(> .game) > .actions button:lang(zh) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font:
-    bold 16px Georgia,
-    serif;
+  font: var(--body-en);
+  font-weight: bold;
 }
 .hint [role='tooltip'] {
   display: none;

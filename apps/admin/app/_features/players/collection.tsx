@@ -13,7 +13,7 @@ type Props = { inspect: (id: string) => void; t: Translate; data: Dex; paging: R
 function Art({ id, t, thumbnail }: { id: string; t: Translate; thumbnail?: boolean }) {
   const [failed, fail] = useState(false)
   return failed ? (
-    <span>{thumbnail ? '—' : t('Illustration unavailable.', '插画不可用。')}</span>
+    <span>{thumbnail ? '-' : t('Illustration unavailable.', '插画不可用。')}</span>
   ) : (
     <img
       width="128"
