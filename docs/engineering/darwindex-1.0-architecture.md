@@ -4,11 +4,11 @@
 
 1.0 交付官网、玩家 H5、管理后台和业务 API。核心验收从一张实拍照片开始，经识别、生成个体卡、入鉴、成长结算，到导出分享图。收图人扫码进入官网，使用自己的邮箱登录并建立独立收藏。玩家离线时，已受理的任务和到期入鉴仍要完成。
 
-[产品规格](../product/darwindex-1.0-prd.md)规定玩家行为与验收条件，[术语表](../../GLOSSARY.md)统一名称。下文描述目标架构。迁移前的实现见[工程基线](#current)，测试和交付证据见[验收追踪表](darwindex-1.0-acceptance.md)。
+[产品规格](../product/darwindex-1.0-prd.md)规定玩家行为与验收条件，[术语表](../../GLOSSARY.md)统一名称。下文描述目标架构。早期游客样例见[开发基线](#development-baseline)，测试范围和证据入口见[验收追踪表](darwindex-1.0-acceptance.md)。
 
 | 需要核对的内容 | 技术方案 | 决策依据 |
 | --- | --- | --- |
-| 应用内怎样拆分，跨应用怎样复用 | [代码架构与迁移](codebase-architecture.md) · [专项追踪](darwindex-1.0-acceptance.md#architecture) | [ADR 0016](../adr/0016-codebase-architecture.md) |
+| 应用内怎样拆分，跨应用怎样复用 | [代码架构与重构](codebase-architecture.md) · [专项追踪](../history/engineering-initiatives.md#architecture) | [ADR 0016](../adr/0016-codebase-architecture.md) |
 | 谁可以读写哪些数据 | [应用边界](#apps) · [身份与归属](#identity) | [ADR 0005](../adr/0005-application-boundaries-and-recovery.md) · [ADR 0006](../adr/0006-identity-and-sessions.md) |
 | 一次扫描何时扣次、成卡、发奖 | [观察与入鉴](#scan) · [故障与对账](#recovery) | [ADR 0007](../adr/0007-collection-history-and-assets.md) · [ADR 0008](../adr/0008-scan-recovery-and-settlement.md) |
 | 资料更新怎样影响收藏 | [物种与历史](#catalog) · [界面与导出](#client) | [ADR 0009](../adr/0009-catalog-publication.md) · [设计规范](../../DESIGN.md) |
@@ -209,7 +209,7 @@ A115、A116 通过管理契约的 `drafts/{id}/assets` 管理独立的[素材版
 
 Local 使用本地 Supabase、RustFS、邮件捕获和受控模型。CI 使用一次性隔离资源。两者均不读取生产凭据。Production 使用独立的认证、数据库、存储桶与凭据，调度和预算按生产环境单独核验。官网和业务应用分别使用两个 GitHub 发布环境，[共用一个 Vercel 团队](../adr/0014-shared-vercel-team.md)。团队令牌可能访问同团队其他项目。API 与 Supabase 数据库均配置在东京，R2 使用亚太区私有桶，静态内容按全球分发设计。工作流尽量靠近业务服务。各服务实际数据处理、保留和删除范围按 [#92](https://github.com/lovelybowen/DarwinDex/issues/92) 逐项核实。
 
-1. **验证。** PR 按[验证指南](pr-verification.md)检查和合并，只用隔离资源与受控样例，不发起付费调用。合入后按[任务约定](../agents/issue-tracker.md#acceptance)验收，主干另跑[夜间回归](pr-verification.md#夜间检查)。
+1. **验证。** PR 按[验证指南](pr-verification.md)检查和合并，只用隔离资源与受控样例，不发起付费调用。合入后按[任务约定](../agents/issue-tracker.md#acceptance)验收，主干另跑[夜间回归](ci-verification.md#夜间检查)。
 2. **官网。** 合入 `master` 后比较官网实际运行提交和目标提交，官网或共享依赖有变化即自动发布，其他改动跳过。入口须兼容当前线上业务版本。官网发布不执行数据库迁移，Tag 和 Release 均不触发官网发布。
 3. **业务应用。** 仅 GitHub Release 发布事件（`release.published`）触发，排除预发布，要求正式版本号 `v主.次.修订`，并核实标签指向已合入 `master` 的提交。单独推送 Tag、保存草稿或合入主干均不部署。按标签固定提交，串行发布，同一版本成功后不重复部署。先检查迁移历史并执行兼容迁移，再核验 API 和工作流，最后切换玩家 H5 和 Admin。首次迁移后须在访问隔离期间[单独核对业务注册开关](production.md#registration)。记录统一版本、各端实际运行提交、迁移、契约和目录版本，核对未变更端的预期提交。使用专用身份和受控数据冒烟。失败时按需回退到兼容应用版本，不自动执行破坏性数据库回滚。
 4. **监控。** 外部探测可用性，平台监控运行及数据库，业务事件记录耗时、错误、积压、到期延迟和模型费用。日志排除照片、坐标、邮箱、验证码、凭据和完整模型请求。API 持续不可用、模型连续失败、积压、入鉴延迟、备份超时或失败、清理异常、容量接近配额均须告警。
@@ -242,16 +242,20 @@ P0 涉及泄露、资产丢失或费用失控，P1 涉及核心功能不可用�
 
 <a id="current"></a>
 
-## 10. 当前工程与下一阶段
+<a id="10-当前工程与下一阶段"></a>
 
-下表对照规划时的代码基线 `00b1a68` 和 1.0 目标。实际进度见[里程碑](https://github.com/lovelybowen/DarwinDex/milestone/1)，部署情况以各端运行版本为准。
+<a id="development-baseline"></a>
 
-| 已有基础 | 1.0 需要处理的差距 |
+## 10. 早期开发基线（00b1a68）
+
+1.0 尚在开发。下表记录规划时的样例代码和当时识别的差距，不代表当前进度或系统迁移计划。实际进度见[里程碑](https://github.com/lovelybowen/DarwinDex/milestone/1)，部署情况以各端运行版本为准。
+
+| 已有基础 | 规划时的差距 |
 | --- | --- |
-| [游客提交](../../apps/h5/app/guest/observations.ts)与[原有拍摄页](../../apps/h5/app/guest/capture.tsx) | 改为独立玩家登录、相机实时取景与本机恢复。移除旧交互依赖，明确既有测试身份与数据的迁移处置 |
-| [数据库受理](../../supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](../../supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别[演练空库和旧库升级](local-development.md#游客样例升级演练)。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
-| [现有任务](../../packages/jobs/discovery.ts)与[调度实现](../../apps/api/src/modules/guest/index.ts) | 补齐无人访问时的恢复机制、实际计费证据、未知结果处理与超时裁决，验证真实服务能否查询原结果 |
-| [目录匹配](../../apps/api/src/modules/guest/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
-| [现有应用检查](../../ci/application.sh)和[本地迁移回归](local-development.md#游客样例升级演练) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
+| [游客提交](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/apps/h5/app/observations.ts)与[原有拍摄页](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/apps/h5/app/viewfinder.tsx) | 改为独立玩家登录、相机实时取景与本机恢复。移除旧交互依赖，明确既有测试身份与数据的隔离方式 |
+| [数据库受理](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/supabase/migrations/20261212000100_observation_queue.sql)和[成卡事务](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/supabase/migrations/20261212000200_discovery.sql) | 按 [#42 第 4.8 节](https://github.com/lovelybowen/DarwinDex/issues/42) 分别[验证空库建表与样例隔离](local-development.md#验证空库建表与游客样例隔离)。旧 ready 仅表示插画可读，不据此生成入鉴、奖励或费用记录 |
+| [现有任务](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/packages/jobs/discovery.ts)与[调度实现](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/apps/api/src/index.ts) | 补齐无人访问时的恢复机制、实际计费证据、未知结果处理与超时裁决，验证真实服务能否查询原结果 |
+| [目录匹配](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/apps/api/src/jobs.ts) | 拆开身份与开放状态，验证目录发布失败、紧急暂停、回滚以及历史资料读取 |
+| [现有应用检查](https://github.com/lovelybowen/DarwinDex/blob/00b1a688be7d6a3d2d4db30294532d6ede0c1f1b/ci/application.sh)和[当前样例回归](local-development.md#验证空库建表与游客样例隔离) | 扩展官网、管理端、管理契约、设计检查和四应用发布。以新版场景替换游客及私有日志冒烟，补生产发布和恢复演练 |
 
-历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。迁移时按[兼容升级任务](https://github.com/lovelybowen/DarwinDex/issues/44)核对原有数据。实际渠道的结果查询与失败判据仍须验证，新增真实调用须单独获准。
+历史游客、邀请、私有日志补卡、审核重绘、公开卡片链接均已退出 1.0。按[样例隔离记录](https://github.com/lovelybowen/DarwinDex/issues/44)核对开发样例。实际渠道的结果查询与失败判据仍须验证，新增真实调用须单独获准。

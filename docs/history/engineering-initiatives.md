@@ -1,0 +1,53 @@
+# 工程专项历史
+
+下文保留各专项当时的交付范围、依赖顺序、暂停条件和验收结论。当前任务查 [GitHub](https://github.com/lovelybowen/DarwinDex/milestone/1)，现行操作见[PR 指南](../engineering/pr-verification.md)。[ADR 0020](../adr/0020-developer-self-check.md) 已取消强制独立评审。
+
+<a id="efficiency"></a>
+
+## 工程效率专项
+
+[验证粒度 #261](https://github.com/lovelybowen/DarwinDex/issues/261) 对应故事 55 和 #42 第 5 节。核对[必跑范围与对照建议](../engineering/ci-verification.md#按差异选取应用检查)、相机两组逐例合计、服务隔离和失败回退。远端扩大选测仍按 ADR 0018 验收。
+
+[单票交付 #257](https://github.com/lovelybowen/DarwinDex/issues/257) 对应故事 55 和 #42 第 5 节。按 [ADR 0019](../adr/0019-parallel-review.md) 核对本地分级、待审阻塞、用例删减与实际交付耗时。
+
+[专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 对应 #42 第 5 节。核对 [UAT-01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) 的工程证据和完整回归清单。各任务记录运行编号、基准、评审提交与实测结果，业务与生产验收仍由原任务承接。
+
+- CI 验证：[耗时统计 #201](https://github.com/lovelybowen/DarwinDex/issues/201)、[单端范围 #202](https://github.com/lovelybowen/DarwinDex/issues/202)、[并行证据 #203](https://github.com/lovelybowen/DarwinDex/issues/203)、[Node 分片 #204](https://github.com/lovelybowen/DarwinDex/issues/204)、[浏览器准备 #205](https://github.com/lovelybowen/DarwinDex/issues/205)。
+- 交付规则：[决策 #206](https://github.com/lovelybowen/DarwinDex/issues/206)、[堆叠和发布 #207](https://github.com/lovelybowen/DarwinDex/issues/207)、[统一验收 #208](https://github.com/lovelybowen/DarwinDex/issues/208)、[兼容验证 #209](https://github.com/lovelybowen/DarwinDex/issues/209)。
+- [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 按[补充决定](https://github.com/lovelybowen/DarwinDex/issues/210#issuecomment-7838546605)核对有效全量运行中位数、连续三次稳定、逐例覆盖、失败保护和夜间回归。持续跟踪最近五次全量中位数，目标不超过 300 秒。按[计时口径](../engineering/pr-verification.md#比较-pr-检查耗时)保存前后对照。
+
+[验证策略专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238#issuecomment-7857316318) 已验收，耗时未达目标。专项关单时功能与架构开发仍暂停，恢复派发须有维护者指令。验证范围与停用条件见 [ADR 0018](../adr/0018-verification-strategy.md#生效范围)。[官网构建输入 #246](https://github.com/lovelybowen/DarwinDex/issues/246) 对应故事 01、WEB-01、W101，UAT-01 真实访问另验。
+
+<a id="architecture"></a>
+
+## 架构优化专项
+
+阶段号保留原始追溯。按 [ADR 0019](../adr/0019-parallel-review.md) 提前 AR21，随后 AR15 与 AR22 可并行。AR08 等 AR22，AR23 汇总 AR13、AR14、AR20 和 AR22。
+
+[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161) 关联 #42 第 5 节。[代码架构](../engineering/codebase-architecture.md)规定迁移与检查方法。下表列出已交付行为的回归范围，编号链接到本页同号故事和 UAT。规范与工具任务用这些场景核对规则和测试覆盖。产品功能、生产和真机验收仍由原任务负责。进度与直接依赖以 GitHub 为准。
+
+| 阶段 | 子任务 | 关联故事与 UAT |
+| --- | --- | --- |
+| 1 规范 | [AR01 · 确立四应用架构规范并建立重构验收追踪](https://github.com/lovelybowen/DarwinDex/issues/162) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[05](../engineering/darwindex-1.0-acceptance.md#uat-05)、[15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 2 工程基础 | [AR02 · 拦截越界依赖与循环引用，报告代码规模](https://github.com/lovelybowen/DarwinDex/issues/163) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 2 工程基础 | [AR03 · 在移动文件前验证测试发现与截图证据](https://github.com/lovelybowen/DarwinDex/issues/164) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 3 共享能力 | [AR04 · 统一三端字体来源并校验静态字形](https://github.com/lovelybowen/DarwinDex/issues/165) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[36](../engineering/darwindex-1.0-acceptance.md#uat-36)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 3 共享能力 | [AR05 · 建立仅供开发的 Storybook 工作区和构建检查](https://github.com/lovelybowen/DarwinDex/issues/166) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 3 共享能力 | [AR06 · 用真实跨端操作验证共享 UI 包](https://github.com/lovelybowen/DarwinDex/issues/167) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 4 H5 | [AR07 · 让取景、图鉴和个人资料共用掌机导航](https://github.com/lovelybowen/DarwinDex/issues/168) | [03](../engineering/darwindex-1.0-acceptance.md#uat-03)、[15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[26](../engineering/darwindex-1.0-acceptance.md#uat-26)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38) |
+| 4 H5 | [AR08 · 分离 H5 登录、会话与页面组装](https://github.com/lovelybowen/DarwinDex/issues/169) | [02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[30](../engineering/darwindex-1.0-acceptance.md#uat-30)、[32](../engineering/darwindex-1.0-acceptance.md#uat-32)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38) |
+| 4 H5 | [AR09 · 归组个体卡详情、稀有度与私人缩略图](https://github.com/lovelybowen/DarwinDex/issues/170) | [15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[16](../engineering/darwindex-1.0-acceptance.md#uat-16)、[18](../engineering/darwindex-1.0-acceptance.md#uat-18)、[29](../engineering/darwindex-1.0-acceptance.md#uat-29) |
+| 4 H5 | [AR10 · 归组图鉴、个人资料和普通弹窗](https://github.com/lovelybowen/DarwinDex/issues/171) | [15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[17](../engineering/darwindex-1.0-acceptance.md#uat-17)、[18](../engineering/darwindex-1.0-acceptance.md#uat-18)、[26](../engineering/darwindex-1.0-acceptance.md#uat-26)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38) |
+| 4 H5 | [AR11 · 把待收藏回执处理从扫描流程分离](https://github.com/lovelybowen/DarwinDex/issues/172) | [05](../engineering/darwindex-1.0-acceptance.md#uat-05)、[07](../engineering/darwindex-1.0-acceptance.md#uat-07)、[11](../engineering/darwindex-1.0-acceptance.md#uat-11)、[12](../engineering/darwindex-1.0-acceptance.md#uat-12)、[37](../engineering/darwindex-1.0-acceptance.md#uat-37) |
+| 4 H5 | [AR12 · 归组取景、等待和本机扫描恢复](https://github.com/lovelybowen/DarwinDex/issues/173) | [03](../engineering/darwindex-1.0-acceptance.md#uat-03)、[04](../engineering/darwindex-1.0-acceptance.md#uat-04)、[10](../engineering/darwindex-1.0-acceptance.md#uat-10)、[14](../engineering/darwindex-1.0-acceptance.md#uat-14)、[27](../engineering/darwindex-1.0-acceptance.md#uat-27)、[30](../engineering/darwindex-1.0-acceptance.md#uat-30) |
+| 5 官网与后台 | [AR13 · 归组官网导航与静态演示](https://github.com/lovelybowen/DarwinDex/issues/174) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[24](../engineering/darwindex-1.0-acceptance.md#uat-24)、[32](../engineering/darwindex-1.0-acceptance.md#uat-32) |
+| 5 官网与后台 | [AR14 · 归组后台登录和独立会话](https://github.com/lovelybowen/DarwinDex/issues/175) | [02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[33](../engineering/darwindex-1.0-acceptance.md#uat-33)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 6 后端 | [AR15 · 分离玩家、管理、内部任务与游客入口](https://github.com/lovelybowen/DarwinDex/issues/176) | [02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[30](../engineering/darwindex-1.0-acceptance.md#uat-30)、[33](../engineering/darwindex-1.0-acceptance.md#uat-33)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 6 后端 | [AR16 · 按玩家资料拆出第一组后端路由](https://github.com/lovelybowen/DarwinDex/issues/177) | [02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[17](../engineering/darwindex-1.0-acceptance.md#uat-17)、[18](../engineering/darwindex-1.0-acceptance.md#uat-18)、[26](../engineering/darwindex-1.0-acceptance.md#uat-26) |
+| 6 后端 | [AR17 · 集中待收藏裁决与到期补结算的调用](https://github.com/lovelybowen/DarwinDex/issues/178) | [05](../engineering/darwindex-1.0-acceptance.md#uat-05)、[07](../engineering/darwindex-1.0-acceptance.md#uat-07)、[08](../engineering/darwindex-1.0-acceptance.md#uat-08)、[11](../engineering/darwindex-1.0-acceptance.md#uat-11)、[12](../engineering/darwindex-1.0-acceptance.md#uat-12) |
+| 6 后端 | [AR18 · 迁移图鉴、成长与个体卡私有读取](https://github.com/lovelybowen/DarwinDex/issues/179) | [15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[16](../engineering/darwindex-1.0-acceptance.md#uat-16)、[26](../engineering/darwindex-1.0-acceptance.md#uat-26)、[29](../engineering/darwindex-1.0-acceptance.md#uat-29) |
+| 6 后端 | [AR19 · 归组扫描受理、次数与任务派发](https://github.com/lovelybowen/DarwinDex/issues/180) | [03](../engineering/darwindex-1.0-acceptance.md#uat-03)、[04](../engineering/darwindex-1.0-acceptance.md#uat-04)、[09](../engineering/darwindex-1.0-acceptance.md#uat-09)、[10](../engineering/darwindex-1.0-acceptance.md#uat-10)、[13](../engineering/darwindex-1.0-acceptance.md#uat-13)、[14](../engineering/darwindex-1.0-acceptance.md#uat-14)、[30](../engineering/darwindex-1.0-acceptance.md#uat-30) |
+| 6 后端 | [AR20 · 分离任务编排、扫描恢复和费用核对](https://github.com/lovelybowen/DarwinDex/issues/181) | [04](../engineering/darwindex-1.0-acceptance.md#uat-04)、[07](../engineering/darwindex-1.0-acceptance.md#uat-07)、[09](../engineering/darwindex-1.0-acceptance.md#uat-09)、[14](../engineering/darwindex-1.0-acceptance.md#uat-14)、[35](../engineering/darwindex-1.0-acceptance.md#uat-35) |
+| 7 测试与收尾 | [AR21 · 归组 Node 集成测试与迁移演练](https://github.com/lovelybowen/DarwinDex/issues/182) | [05](../engineering/darwindex-1.0-acceptance.md#uat-05)、[10](../engineering/darwindex-1.0-acceptance.md#uat-10)、[12](../engineering/darwindex-1.0-acceptance.md#uat-12)、[14](../engineering/darwindex-1.0-acceptance.md#uat-14)、[16](../engineering/darwindex-1.0-acceptance.md#uat-16)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 7 测试与收尾 | [AR22 · 归组浏览器测试并对照截图和夜间证据](https://github.com/lovelybowen/DarwinDex/issues/183) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[03](../engineering/darwindex-1.0-acceptance.md#uat-03)、[15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |
+| 7 测试与收尾 | [AR23 · 清零迁移例外并完成四应用回归](https://github.com/lovelybowen/DarwinDex/issues/184) | [01](../engineering/darwindex-1.0-acceptance.md#uat-01)、[02](../engineering/darwindex-1.0-acceptance.md#uat-02)、[05](../engineering/darwindex-1.0-acceptance.md#uat-05)、[07](../engineering/darwindex-1.0-acceptance.md#uat-07)、[15](../engineering/darwindex-1.0-acceptance.md#uat-15)、[16](../engineering/darwindex-1.0-acceptance.md#uat-16)、[38](../engineering/darwindex-1.0-acceptance.md#uat-38)、[39](../engineering/darwindex-1.0-acceptance.md#uat-39) |

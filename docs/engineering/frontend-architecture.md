@@ -10,7 +10,7 @@
 apps/h5/app/
   layout.tsx       页面骨架与全局样式
   page.tsx         组装入口、会话更换及画面切换
-  guest/           本地迁移验证
+  guest/           本地游客样例验证
   _features/
     auth/          登录、协议、验证码与玩家会话
     scanner/       相机、定位、提交、等待和本机恢复

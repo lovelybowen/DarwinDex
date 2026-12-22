@@ -1,6 +1,8 @@
-# 代码架构与迁移
+<a id="代码架构与迁移"></a>
 
-[前端目录](frontend-architecture.md) · [UI 复用与 Storybook](ui-development.md) · [后端职责](backend-architecture.md) · [ADR 0016](../adr/0016-codebase-architecture.md) · [任务与验收](darwindex-1.0-acceptance.md#architecture)
+# 代码架构与重构
+
+[前端目录](frontend-architecture.md) · [UI 复用与 Storybook](ui-development.md) · [后端职责](backend-architecture.md) · [ADR 0016](../adr/0016-codebase-architecture.md) · [任务与验收](../history/engineering-initiatives.md#architecture)
 
 **适用范围**　[1.0 技术方案](darwindex-1.0-architecture.md#apps)规定运行与数据责任。这里规定代码放在哪里、由谁修改和怎样验证。目录、检查和示例的迁移记录见[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161)。
 
@@ -45,14 +47,14 @@
 
 ## 测试如何迁移
 
-先对照[逐例清单](../../ci/test-cases.json)和[测试发现与迁移核对](pr-verification.md#测试发现与迁移核对)，保存各范围的文件、用例、断言场景、跳过项及证据清单。[Node 测试](../../ci/node-tests.mjs)递归发现集成与就近测试，浏览器按[配置](../../playwright.config.ts)分端。移动文件时同时核对[证据脚本](../../ci/evidence.py)和[夜间配置](../../ci/metrics/playwright.config.ts)。
+先对照[逐例清单](../../ci/test-cases.json)和[测试发现与迁移核对](ci-verification.md#测试发现与迁移核对)，保存各范围的文件、用例、断言场景、跳过项及证据清单。[Node 测试](../../ci/node-tests.mjs)递归发现集成与就近测试，浏览器按[配置](../../playwright.config.ts)分端。移动文件时同时核对[证据脚本](../../ci/evidence.py)和[夜间配置](../../ci/metrics/playwright.config.ts)。
 
 1. **先兼容两种布局。** 对根目录、嵌套、就近测试和重名文件验证发现、去重、失败传播。分别核对官网、H5、后台、全量与夜间范围，保留所需服务和运行顺序。
-2. **按行为归组。** 接口集成放 `tests/api/<业务>/`，浏览器场景放 `tests/e2e/{www,h5,admin}/`，夹具、测试工具和迁移演练分别归入 `tests/fixtures/`、`tests/helpers/`、`tests/migration/`。简单纯规则可就近测试。测试从调用方使用的公开入口验证结果。
-3. **再清理旧路径。** 比较迁移前后每个场景和实际执行结果。拆分、合并或删除用例时记录保留的代表、撤去的组合与风险。失效功能连同专用测试移除，避免仅为保持数量保留重复断言。核对截图内容、报告、升级演练及游客迁移验证。缺失或意外跳过须修复，不能批量刷新基线。
+2. **按行为归组。** 接口集成放 `tests/api/<业务>/`，浏览器场景放 `tests/e2e/{www,h5,admin}/`，夹具、测试工具和数据库兼容性测试分别归入 `tests/fixtures/`、`tests/helpers/`、`tests/migration/`。简单纯规则可就近测试。测试从调用方使用的公开入口验证结果。
+3. **再清理旧路径。** 比较迁移前后每个场景和实际执行结果。拆分、合并或删除用例时记录保留的代表、撤去的组合与风险。失效功能连同专用测试移除，避免仅为保持数量保留重复断言。核对截图内容、报告、升级演练及游客样例隔离验证。缺失或意外跳过须修复，不能批量刷新基线。
 
 ## 实施与验收
 
-按[架构专项](darwindex-1.0-acceptance.md#architecture)的直接依赖领取，阶段号不限制独立任务。与功能任务共用文件时先核对在途 PR。按 [ADR 0017](../adr/0017-small-pull-requests.md) 选择分支。
+处理[架构专项](../history/engineering-initiatives.md#architecture)时，按[当前直接依赖](../agents/issue-tracker.md#领取与拆分)领取，阶段号不限制独立任务。与功能任务共用文件时先核对在途 PR。按 [ADR 0017](../adr/0017-small-pull-requests.md) 选择分支。
 
 重构保持产品行为、视觉、交互、对外契约、授权、事务与数据语义。既有缺陷另立任务，记录对当前验收的影响。每项附基准和目标提交、迁移前后证据、[分级验证](pr-verification.md#本地复验)与自查结论。涉及界面按[逐状态视觉验收](visual-verification.md)执行。收尾复验全量、Storybook、四应用独立构建和有效测试覆盖，逐票核对验收记录。线上部署、真机、模型与业务验收各自留证。

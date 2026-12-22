@@ -2,7 +2,9 @@
 
 [ADR 0011](../adr/0011-master-and-releases.md) · [技术方案](darwindex-1.0-architecture.md#ops) · [发布流程 #111](https://github.com/lovelybowen/DarwinDex/issues/111) · [配置记录 #113](https://github.com/lovelybowen/DarwinDex/issues/113) · [验收追踪](darwindex-1.0-acceptance.md#production)
 
-**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次迁移后关闭并回读。管理员单独授权。[官网与业务应用共用现有 Vercel 团队](../adr/0014-shared-vercel-team.md)。域名可访问、账号准入和完整业务验收分别记录。
+以下配置和首次部署决定按核验日期记录。查当前状态时，按[部署检查](#first-deploy)回读运行提交和开关。
+
+**2026-12-17 UTC · [首次部署 #122](https://github.com/lovelybowen/DarwinDex/issues/122)**　四个工作区均已实现首批功能。维护者决定先发布业务应用，正式域名允许直接访问，不限制测试网络，不做宣传。Supabase Auth 已关闭公开注册，业务注册开关须在首次应用数据库变更后关闭并回读。管理员单独授权。[官网与业务应用共用现有 Vercel 团队](../adr/0014-shared-vercel-team.md)。域名可访问、账号准入和完整业务验收分别记录。
 
 首次发布前为每个项目初始化无业务数据的静态回退目标。此时 `/revision.json` 返回应用名及 `bootstrap: true`，根路径仍可返回 404。发布后核对应用名和实际运行提交。发布版本、运行结果和开关状态见 [#122](https://github.com/lovelybowen/DarwinDex/issues/122)。
 
@@ -34,7 +36,7 @@
 | `production-www` | 分支 `master` | `VERCEL_TEAM_ID`、`WWW_PROJECT_ID`、`WWW_HOST` | `VERCEL_TOKEN`、按需 `WWW_BYPASS` |
 | `production` | 标签 `v*` | `VERCEL_TEAM_ID`、`API_PROJECT_ID`、`API_HOST`、`H5_PROJECT_ID`、`H5_HOST`、`ADMIN_PROJECT_ID`、`ADMIN_HOST`、`SUPABASE_PROJECT_REF`、`DB_POOLER` | `VERCEL_TOKEN`、`DB_PASSWORD`、按需 `API_BYPASS`、`H5_BYPASS`、`ADMIN_BYPASS` |
 
-表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，每次发布前核对连接和迁移计划。
+表中主机名、团队与项目引用、数据库项目和连接池主机均已配置。`DB_PASSWORD` 已写入 `production`，每次发布前核对连接和待执行的 SQL。
 
 两个 GitHub 环境分别配置 `VERCEL_TOKEN`，使用同一个 `VERCEL_TEAM_ID`。团队令牌可能访问其他项目。官网作业只指定 `WWW_PROJECT_ID`，不注入数据库、邮件或存储凭据。
 
@@ -51,16 +53,18 @@ Vercel Production 已配置下列业务变量。轮换凭据时只更新对应�
 ## 3. 首次部署前后
 
 1. **初始化发布目标。** 等对应应用就绪并获准后，再用无业务数据的占位部署初始化该通道的项目。核对绑定域名、根域跳转和可恢复的生产部署编号。[发布脚本](../../ci/production.py)要求已有生产目标。保留候选部署访问保护，正式域名不发送绕过凭据。按需配置各项目的[自动化绕过密钥](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation)。
-2. **验证迁移条件。** 业务发布前验证 Session pooler 的 TLS 连接和迁移历史，确认备份可恢复、迁移兼容旧版。官网发布不访问数据库。
+2. **验证数据库变更条件。** 业务发布前验证 Session pooler 的 TLS 连接和迁移历史，确认备份可恢复、迁移兼容旧版。官网发布不访问数据库。
 3. **核对运行结果。** 首次部署后确认实际运行提交、API 和工作流、Supabase Cron、告警及回退路径。按[追踪表](darwindex-1.0-acceptance.md#production)分别提交真实邮件、真机、备份恢复和开放评审证据。真实模型调用另行授权。
 
 <a id="registration"></a>
 
-### 首次迁移时核对注册
+<a id="首次迁移时核对注册"></a>
 
-Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家迁移](../../supabase/migrations/20261216000300_players.sql)默认允许已准入邮箱创建玩家。仅当三个业务端都仍在使用已核验的回退标记时，迁移后执行[首次初始化](../../ci/first-release.sql)。遇到旧游客数据则中止。空库关闭旧游客受理和玩家注册。应用回退后重试可以重复执行。
+### 首次应用数据库变更时核对注册
 
-每次业务迁移后，在构建候选前用[独立查询](../../ci/check-internal.sql)回读注册关闭和旧入口停写。记录缺失或开关不符即停止发布。数据库不随应用回退。未来开放注册前，需同步调整这项检查。公开登录页仍可能产生验证码邮件，请监控投递量和费用。
+Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家建表脚本](../../supabase/migrations/20261216000300_players.sql)默认允许已准入邮箱创建玩家。仅当三个业务端都仍在使用已核验的回退标记时，迁移后执行[首次初始化](../../ci/first-release.sql)。遇到旧游客数据则中止。空库关闭旧游客受理和玩家注册。应用回退后重试可以重复执行。
+
+每次应用业务数据库变更后，在构建候选前用[独立查询](../../ci/check-internal.sql)回读注册关闭和旧入口停写。记录缺失或开关不符即停止发布。数据库不随应用回退。未来开放注册前，需同步调整这项检查。公开登录页仍可能产生验证码邮件，请监控投递量和费用。
 
 由 [#94](https://github.com/lovelybowen/DarwinDex/issues/94) 验证新玩家不能注册、已有账号可以登录、管理员独立准入。正式开放由 Sam 另行决定。
 
@@ -103,5 +107,5 @@ Supabase Auth 公开注册、业务注册与邮箱准入独立生效。[玩家�
 旧分支已删除，部署工作流已停用。云资源仍需逐项核实，保留脱敏处置记录。
 
 1. 清点旧 Vercel 项目、别名、写入口、自动任务和在途操作。停止受理后按原编号处理待办。
-2. 按[升级演练](local-development.md#游客样例升级演练)核对旧 Supabase 身份、回执、私有 R2 对象和备份恢复结果。归属不明、非样例数据或未知费用单独处理。生产不导入游客样例。
+2. 按[开发样例清点步骤](local-development.md#清点早期开发资源并验证停写)核对旧 Supabase 身份、回执、私有 R2 对象和备份恢复结果。归属不明、非样例数据或未知费用单独处理。生产不导入游客样例。
 3. 核对 GitHub 的 develop 环境、部署策略、Vercel Preview 配置和服务授权。确认无其他使用方和恢复依赖后，才撤销专用凭据、移除旧别名和资源。最后核实旧地址不可访问。
