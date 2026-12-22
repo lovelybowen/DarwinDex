@@ -1,25 +1,51 @@
-# DarwinDex
+# Repository Guidelines
 
-默认开发 [1.0](docs/README.md#按版本查规格)。GitHub 操作用 `gh`，API 用 `gh api`，代码和分支用 Git。查询候选、推荐并行组合或准备云端分工时只读。明确要求开发后才分派。
-
-真实模型调用须另获授权。私有稿件、玩家素材、凭据和签名地址留在仓库外。
-
+<a id="darwindex"></a>
 <a id="agent-skills"></a>
-
-## 按任务读取
-
+<a id="按任务读取"></a>
 <a id="issue-tracker"></a><a id="triage-labels"></a><a id="domain-docs"></a>
 
-- 查询、领取、拆分或分流任务，按 [Issue 指南](docs/agents/issue-tracker.md)选择对应章节。
-- 改业务行为，先核对任务、父规格和补充决定。按目标版本查相关需求、页面和 UAT。查术语或架构取舍见[领域约定](docs/agents/domain.md)。
-- 新功能和重构先查[模块边界](docs/engineering/codebase-architecture.md)。契约、设计值或数据库变更按[本地指南](docs/engineering/local-development.md#修改与复验)更新生成物。
-- 改界面或分享图，先读 [DESIGN.md](DESIGN.md)，再按[视觉影响](docs/engineering/visual-verification.md)定位状态稿和取证。缺稿或冲突未决时暂停对应界面。回归基线须人工确认。
-- 改文档或发现冲突，按[维护与追溯](docs/maintenance.md)核对规则出处、影响和引用。
+## Project Structure
+
+DarwinDex targets [1.0](docs/README.md#按版本查规格). Before behavior changes, check the issue, parent specification, decisions and acceptance cases. Consult [domain decisions](docs/agents/domain.md) for terminology and [maintenance rules](docs/maintenance.md) for documentation or conflicting requirements.
+
+- `apps/` contains the API, player client (`h5`), admin console and website (`www`). Player assets live in `apps/h5/public/`.
+- `packages/` holds contracts, design tokens, UI, AI and jobs. Check [module boundaries](docs/engineering/codebase-architecture.md) before features or refactors.
+- `supabase/migrations/` holds schema changes. Follow the [regeneration steps](docs/engineering/local-development.md#修改与复验) for database types, contracts and design tokens.
+
+## Local Development
+
+With Linux x64, Node.js 22.22+ and Docker, run `npm ci` to install dependencies and `bash tests/local.sh --start` to start services and seed fixtures.
+
+Run `source tests/local.sh` in each Bash terminal. Start each app separately.
+
+```bash
+npm run dev -w @darwindex/api
+npm run dev -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000
+```
+
+## Coding Style
+
+Use strict TypeScript, two-space indentation, PascalCase components and camelCase functions. Prettier uses single quotes, trailing commas, no semicolons and a 105-column target. Run `npm run lint` for ESLint and architecture checks, then `npm run typecheck`.
+
+## Testing
+
+- `npm test` runs Node tests matching `*.test.ts` in `apps/`, `packages/` and `tests/`. Cover affected behavior, including relevant permission failures, concurrency and migration upgrades.
+- `npm run build` builds all four apps. Then run `npm run e2e` for Playwright scenarios in `tests/e2e/**/*.spec.ts`.
+
+For UI or share images, read [DESIGN.md](DESIGN.md) and follow [visual verification](docs/engineering/visual-verification.md). Pause affected work if references are missing or conflicting. Baselines require human approval.
 
 <a id="开发与交付"></a>
+<a id="交付"></a>
 
-## 交付
+## Commits and Pull Requests
 
-开工时[绑定任务并选分支](docs/engineering/pr-verification.md#交付时间线)。推送前按该指南复验并自查实际差异。多 PR 先读[交付清单](docs/agents/issue-tracker.md#多-pr-交付清单)。
+Follow [branch and verification rules](docs/engineering/pr-verification.md). Start independent changes from current `origin/master`. Use `parallel/119-description` for single PRs targeting master. Follow recent Chinese commit subjects like `fix(admin): 修复分页 (#119)`.
 
-自查通过后按[自动合并](docs/engineering/pr-verification.md#auto-merge)为自己的 PR 启用 Squash。明确暂缓或证据不足时暂停。合入后[核对验收与关单](docs/agents/issue-tracker.md#acceptance)。分别报告本地验证、CI、部署和业务验收。
+Before pushing, run `bash ci/local.sh` and review the diff. Include the issue number in the PR title. Follow the [acceptance format](docs/agents/issue-tracker.md#acceptance) and [multi-PR checklist](docs/agents/issue-tracker.md#多-pr-交付清单). Document results and applicable screenshots. Avoid automatic closing keywords.
+
+## Agent Instructions
+
+Use Git for code and branches, `gh` and `gh api` for GitHub. Keep [triage](docs/agents/issue-tracker.md) read-only until development is requested. Obtain separate authorization for real model calls. Keep private designs, player media, credentials and signed URLs outside the repository.
+
+After self-review, enable [squash auto-merge](docs/engineering/pr-verification.md#auto-merge) for your own PRs unless paused or evidence is incomplete. Verify acceptance and issue closure after merge. Report local checks, CI, deployment and business acceptance separately.
