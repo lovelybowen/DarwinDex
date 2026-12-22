@@ -27,3 +27,13 @@ npm run typecheck
 ## 参与开发
 
 [按版本查规格](docs/README.md#按版本查规格) · [开发 1.0](docs/README.md#开发-10) · [任务与交付](docs/README.md#任务与交付)
+
+## 许可证
+
+DarwinDex 的项目代码采用 [Apache License 2.0](LICENSE)（SPDX 标识符 `Apache-2.0`）。再分发时，请随附许可证副本，在修改过的文件中显著标明变更，并按第 4 条保留适用的版权、专利、商标和署名声明。
+
+复用代码以外的内容时，请分别核对授权范围。
+
+- **字体**　FieldPixel、Press Start 2P 和 VT323 采用 SIL OFL 1.1。分发字体时请保留[对应的版权和许可声明](packages/design/fonts/)。FieldPixel 的官网版和业务版各有一份声明。
+- **地图**　概览底图取自 Natural Earth 的公有领域数据。[来源与加工说明](apps/h5/public/map-sources.txt)列出了数据版本和简化方式。
+- **图文与品牌**　物种资料、示例图片和品牌素材的授权仍在逐项核验。复用前请查阅[素材来源与待确认事项](docs/engineering/external-conditions.md#资料图片与字体)，不能仅凭代码许可证认定已获授权。
