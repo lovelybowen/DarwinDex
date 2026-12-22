@@ -1,5 +1,7 @@
 # 项目代理交付后自动记录验收并关闭任务
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 [ADR 0019](0019-parallel-review.md) 允许普通单 PR 在评审完成前提交。[ADR 0017](0017-small-pull-requests.md) 要求多 PR 任务统一验收。
 
 **2026-12-17 UTC · 已确认**　[交付决定 #119](https://github.com/lovelybowen/DarwinDex/issues/119) 补充 [ADR 0012](0012-agent-auto-merge.md) 和 [工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42) 第 5 节。PR 合入后若任务仍开放，GitHub 的直接后继仍显示阻塞。单靠合并时关闭又会跳过验收留证。

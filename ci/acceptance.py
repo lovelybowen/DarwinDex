@@ -14,7 +14,7 @@ REPO = "lovelybowen/DarwinDex"
 URL = f"https://github.com/{REPO}"
 START = "<!-- darwindex-accept"
 END = "<!-- /darwindex-accept -->"
-FIELDS = ("环境与输入", "预期与实得", "本地验证", "独立评审", "待验范围")
+FIELDS = ("环境与输入", "预期与实得", "本地验证", "开发者自查", "待验范围")
 
 
 def gh(*args, body=None):
@@ -43,11 +43,11 @@ def project_body(pr):
     return body
 
 
-def check_review(pr, issue, sha):
+def check_head(pr, issue, sha):
     branch = pr["head"]["ref"]
     if branch.startswith("parallel/"):
-        require(branch.startswith(f"parallel/{issue}-"), "Parallel branch must match the reviewed issue")
-    require(sha == pr["head"]["sha"], "Review does not match the PR head")
+        require(branch.startswith(f"parallel/{issue}-"), "Parallel branch must match the declared issue")
+    require(sha == pr["head"]["sha"], "Evidence does not match the PR head")
     require(re.findall(r"#([0-9]+)", pr["title"]) == [issue]
             and re.search(rf"(?:^|[\s(（])#{issue}(?!\w)", pr["title"]),
             "Expected one local task in the PR title")
@@ -62,7 +62,7 @@ def part_issue(pr):
     match = part_marker(body)
     require(match and body.count(delivery.PART) == 1 and START not in body and END not in body,
             "Expected one intermediate PR for this task")
-    check_review(pr, *match.groups())
+    check_head(pr, *match.groups())
     return match[1]
 
 
@@ -75,7 +75,7 @@ def evidence(pr):
                      r"(.+?)\n<!-- /darwindex-accept -->$", body, re.M | re.S)
     require(match, "Invalid acceptance block")
     issue, sha, summary = match.groups()
-    check_review(pr, issue, sha)
+    check_head(pr, issue, sha)
     lines = summary.splitlines()
     require(body.count(delivery.LIST) == int(len(lines) == len(FIELDS) + 1),
             "Delivery list must occur once inside the acceptance block")
@@ -89,7 +89,7 @@ def evidence(pr):
     require(len(lines) == len(FIELDS), "Incomplete acceptance summary")
     for name, line in zip(FIELDS, lines):
         prefix = f"- {name}："
-        if name in ("本地验证", "独立评审"):
+        if name in ("本地验证", "开发者自查"):
             prefix += "通过，"
         require(line.startswith(prefix) and line[len(prefix):].strip(), f"Missing evidence for {name}")
     return issue, summary
@@ -168,14 +168,14 @@ def preflight(pr, *, changes=None):
     if pr["head"]["ref"].startswith("parallel/"):
         body = project_body(pr)
         require(not pr.get("stack") and delivery.PART not in body and delivery.LIST not in body,
-                "Parallel review requires a single PR")
+                "Parallel branch requires a single PR")
         if START not in body and END not in body:
-            reviewed = re.match(r"<!-- darwindex-reviewed #([1-9][0-9]*) ([a-f0-9]{40}) -->$", body, re.M)
-            require(reviewed and body.count("<!-- darwindex-reviewed") == 1,
-                    "Waiting for independent review of this head")
-            check_review(pr, *reviewed.groups())
+            checked = re.match(r"<!-- darwindex-checked #([1-9][0-9]*) ([a-f0-9]{40}) -->$", body, re.M)
+            require(checked and body.count("<!-- darwindex-checked") == 1,
+                    "Missing self-check for this head")
+            check_head(pr, *checked.groups())
         else:
-            require("<!-- darwindex-reviewed" not in body, "Keep only the acceptance record")
+            require("<!-- darwindex-checked" not in body, "Keep only the acceptance record")
     if delivery.PART in body:
         issue = part_issue(pr)
         entries = registered(issue)
@@ -199,7 +199,7 @@ def verification(number, head, *, metadata=False, expected_repo=REPO):
     workflow, title, check = (("pr-metadata", "Metadata", "pr-metadata") if metadata
                               else ("verification", "Verify", "verification"))
     runs = api(f"actions/workflows/{workflow}.yml/runs?event=pull_request&head_sha={sha}&per_page=1")
-    require(runs["workflow_runs"], f"No {check} run for the reviewed head")
+    require(runs["workflow_runs"], f"No {check} run for the declared head")
     run = runs["workflow_runs"][0]
     # GitHub can return an empty pull_requests array after deleting the source branch.
     require(run["display_title"] == f"{title} PR #{number}" and run["head_repository"]["full_name"] == expected_repo
@@ -255,7 +255,7 @@ def checked_pr(pr):
     metadata = verification(number, pr["head"], metadata=True)
     return (f"[PR #{number}]({URL}/pull/{number}) 于 {pr['merged_at']} "
             f"合入 master，合并提交 `{pr['merge_commit_sha']}`。"
-            f"已核对评审提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。")
+            f"已核对提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。")
 
 
 def acceptance_comment(pr, summary):

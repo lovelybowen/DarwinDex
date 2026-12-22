@@ -81,6 +81,8 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(row["observed_runner_min"], 4)
         self.assertEqual([p["metadata_run"] for p in row["prs"]], [21, 31])
         self.assertNotIn("Private notes", json.dumps(row))
+        self.comments[0]["body"] = self.comments[0]["body"].replace("已核对提交", "已核对评审提交")
+        self.assertEqual(self.report()["accepted_at"], at(49))
         self.comments[0]["body"] = self.comments[0]["body"].replace(HEAD, OLD)
         self.assertIsNone(self.report()["accepted_at"])
 

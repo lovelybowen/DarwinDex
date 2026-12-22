@@ -1,5 +1,7 @@
 # 项目代理的 PR 在独立评审和验证后自动合并
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 [ADR 0019](0019-parallel-review.md) 规定评审时机，[ADR 0017](0017-small-pull-requests.md) 规定依赖链的合并方式。合入后按 [ADR 0013](0013-issue-acceptance.md) 验收关单。
 
 **2026-12-17 UTC · 已确认**　[交付决定 #117](https://github.com/lovelybowen/DarwinDex/issues/117) 更新 [ADR 0011](0011-master-and-releases.md) 和 [工程规格 #42](https://github.com/lovelybowen/DarwinDex/issues/42) 第 5 节中逐张确认 PR 的要求。并行开发时，维护者无需等每轮 CI 结束后再操作合并。

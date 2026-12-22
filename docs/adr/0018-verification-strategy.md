@@ -1,5 +1,7 @@
 # ADR 0018 · 按变更影响和风险分配验证职责
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 **2026-12-18 · 分项实施。** [专项 #238 最终验收](https://github.com/lovelybowen/DarwinDex/issues/238#issuecomment-7857316318)已完成，耗时未达目标，暂停扩大选测范围。[ADR 0019](0019-parallel-review.md)更新普通单 PR 的评审时机、测试取舍和迁移顺序。操作见[PR 验证指南](../engineering/pr-verification.md)。
 
 ## 为什么要改
