@@ -2,11 +2,11 @@
 
 按 [#42](https://github.com/lovelybowen/DarwinDex/issues/42) 的故事编号查表。01–53 对应同号 UAT，54–57 见[跨场景故事](#跨场景故事)。点 UAT 编号查操作和预期，点页面编号查[界面状态](../product/screens-1.0.md)，点 D 编号查负责该场景的子 Issue。任务关联只表示覆盖范围，执行结果和证据记录在对应 Issue。
 
-[工程技术方案](darwindex-1.0-architecture.md) · [架构专项](#architecture) · [工程效率](#efficiency) · [设备和测量目标](#verification) · [发布规则](darwindex-1.0-architecture.md#release) · [画布索引](../product/screen-map.md#v1-canvas)
+[工程技术方案](darwindex-1.0-architecture.md) · [架构专项](../history/engineering-initiatives.md#architecture) · [工程效率](../history/engineering-initiatives.md#efficiency) · [设备和测量目标](#verification) · [发布规则](darwindex-1.0-architecture.md#release) · [画布索引](../product/screen-map.md#v1-canvas)
 
 - L1 单元、L2 契约、L3 集成、L4 浏览器、L5 真实环境、L6 产品体验。一次自动化通过只能证明所执行的范围。真机、实际模型、真实费用和恢复演练分别出具证据。
-- Local 和临时 CI 资源承担集成与兼容迁移验证。按[部署规则](darwindex-1.0-architecture.md#ops)在 Production 受控验证真实邮件、真机和调度，分别记录官网运行提交与业务 Release、各端运行提交。恢复演练使用隔离副本。
-- [CI 双语入口检查](pr-verification.md#读取-ci-证据)为 W101、H101、A101 提供 UAT-01、02、38、39 的部分工程证据。完整视觉、真机和业务验收另行记录。
+- Local 和临时 CI 资源承担集成与数据库兼容性验证。按[部署规则](darwindex-1.0-architecture.md#ops)在 Production 受控验证真实邮件、真机和调度，分别记录官网运行提交与业务 Release、各端运行提交。恢复演练使用隔离副本。
+- [CI 双语入口检查](ci-verification.md#读取-ci-证据)为 W101、H101、A101 提供 UAT-01、02、38、39 的部分工程证据。完整视觉、真机和业务验收另行记录。
 - 建立任务时引用 UAT 编号并关联适用界面和预期结果。验收记录包含 Issue、PR、环境与运行提交、设备或服务版本、时间、预期与实得、结论、脱敏证据及未决风险。多人或多批交付时同一编号可对应多条记录。
 - [UAT-01 的八组检查](../product/darwindex-1.0-prd.md#uat01-index)分别执行，汇入同一条结论。后台专项 UAT-39～53 已计入总数。准备两个独立玩家账号、同一账号的两台设备和两名管理员。
 - UAT-04、13 工程附测沿用[易错样本](player-models.md#validation)。分别核对主体、学名、开放状态和双语输出。仅见局部时不得把补画内容写入讲解或特征。仅获准保存发现地点时识别请求中省略地区，另获识别许可并通过核验后，核对地区不会出现在绘图、卡面和分享中。
@@ -97,55 +97,14 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | <a id="uat-52"></a>[UAT-52](../product/darwindex-1.0-prd.md#uat-52) | CAT-01 | [A111](../product/screens-1.0.md#a111)、[A117](../product/screens-1.0.md#a117)、[A118](../product/screens-1.0.md#a118)、[A119](../product/screens-1.0.md#a119) | L3/L4/L5 | 单选多选发布、结果未知、整版失败及差异回滚 | [D47]、[D48]、[D50]、[D55] |
 | <a id="uat-53"></a>[UAT-53](../product/darwindex-1.0-prd.md#uat-53) | CAT-01/RAR-01 | [A112](../product/screens-1.0.md#a112)、[A113](../product/screens-1.0.md#a113)、[A120](../product/screens-1.0.md#a120) | L1/L3/L4 | 分类停用、历史去重、调档发布与旧卡取得档 | [D42]、[D49]、[D55]、[D59] |
 
+<a id="工程效率专项"></a>
+
 <a id="efficiency"></a>
-
-## 工程效率专项
-
-[验证粒度 #261](https://github.com/lovelybowen/DarwinDex/issues/261) 对应故事 55 和 #42 第 5 节。核对[必跑范围与对照建议](pr-verification.md#按差异选取应用检查)、相机两组逐例合计、服务隔离和失败回退。远端扩大选测仍按 ADR 0018 验收。
-
-[单票交付 #257](https://github.com/lovelybowen/DarwinDex/issues/257) 对应故事 55 和 #42 第 5 节。按 [ADR 0019](../adr/0019-parallel-review.md) 核对本地分级、待审阻塞、用例删减与实际交付耗时。
-
-[专项 #200](https://github.com/lovelybowen/DarwinDex/issues/200) 对应 #42 第 5 节。核对 [UAT-01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) 的工程证据和完整回归清单。各任务记录运行编号、基准、评审提交与实测结果，业务与生产验收仍由原任务承接。
-
-- CI 验证：[耗时统计 #201](https://github.com/lovelybowen/DarwinDex/issues/201)、[单端范围 #202](https://github.com/lovelybowen/DarwinDex/issues/202)、[并行证据 #203](https://github.com/lovelybowen/DarwinDex/issues/203)、[Node 分片 #204](https://github.com/lovelybowen/DarwinDex/issues/204)、[浏览器准备 #205](https://github.com/lovelybowen/DarwinDex/issues/205)。
-- 交付规则：[决策 #206](https://github.com/lovelybowen/DarwinDex/issues/206)、[堆叠和发布 #207](https://github.com/lovelybowen/DarwinDex/issues/207)、[统一验收 #208](https://github.com/lovelybowen/DarwinDex/issues/208)、[兼容验证 #209](https://github.com/lovelybowen/DarwinDex/issues/209)。
-- [最终验收 #210](https://github.com/lovelybowen/DarwinDex/issues/210) 按[补充决定](https://github.com/lovelybowen/DarwinDex/issues/210#issuecomment-7838546605)核对有效全量运行中位数、连续三次稳定、逐例覆盖、失败保护和夜间回归。持续跟踪最近五次全量中位数，目标不超过 300 秒。按[计时口径](pr-verification.md#比较-pr-检查耗时)保存前后对照。
-
-[验证策略专项 #238](https://github.com/lovelybowen/DarwinDex/issues/238#issuecomment-7857316318) 已验收，耗时未达目标。专项关单时功能与架构开发仍暂停，恢复派发须有维护者指令。验证范围与停用条件见 [ADR 0018](../adr/0018-verification-strategy.md#生效范围)。[官网构建输入 #246](https://github.com/lovelybowen/DarwinDex/issues/246) 对应故事 01、WEB-01、W101，UAT-01 真实访问另验。
+<a id="架构优化专项"></a>
 
 <a id="architecture"></a>
 
-## 架构优化专项
-
-阶段号保留原始追溯。按 [ADR 0019](../adr/0019-parallel-review.md) 提前 AR21，随后 AR15 与 AR22 可并行。AR08 等 AR22，AR23 汇总 AR13、AR14、AR20 和 AR22。
-
-[专项 #161](https://github.com/lovelybowen/DarwinDex/issues/161) 关联 #42 第 5 节。[代码架构](codebase-architecture.md)规定迁移与检查方法。下表列出已交付行为的回归范围，编号链接到本页同号故事和 UAT。规范与工具任务用这些场景核对规则和测试覆盖。产品功能、生产和真机验收仍由原任务负责。进度与直接依赖以 GitHub 为准。
-
-| 阶段 | 子任务 | 关联故事与 UAT |
-| --- | --- | --- |
-| 1 规范 | [AR01 · 确立四应用架构规范并建立重构验收追踪](https://github.com/lovelybowen/DarwinDex/issues/162) | [01](#uat-01)、[02](#uat-02)、[05](#uat-05)、[15](#uat-15)、[39](#uat-39) |
-| 2 工程基础 | [AR02 · 拦截越界依赖与循环引用，报告代码规模](https://github.com/lovelybowen/DarwinDex/issues/163) | [01](#uat-01)、[02](#uat-02)、[39](#uat-39) |
-| 2 工程基础 | [AR03 · 在移动文件前验证测试发现与截图证据](https://github.com/lovelybowen/DarwinDex/issues/164) | [01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) |
-| 3 共享能力 | [AR04 · 统一三端字体来源并校验静态字形](https://github.com/lovelybowen/DarwinDex/issues/165) | [01](#uat-01)、[02](#uat-02)、[36](#uat-36)、[39](#uat-39) |
-| 3 共享能力 | [AR05 · 建立仅供开发的 Storybook 工作区和构建检查](https://github.com/lovelybowen/DarwinDex/issues/166) | [01](#uat-01)、[38](#uat-38)、[39](#uat-39) |
-| 3 共享能力 | [AR06 · 用真实跨端操作验证共享 UI 包](https://github.com/lovelybowen/DarwinDex/issues/167) | [01](#uat-01)、[02](#uat-02)、[38](#uat-38)、[39](#uat-39) |
-| 4 H5 | [AR07 · 让取景、图鉴和个人资料共用掌机导航](https://github.com/lovelybowen/DarwinDex/issues/168) | [03](#uat-03)、[15](#uat-15)、[26](#uat-26)、[38](#uat-38) |
-| 4 H5 | [AR08 · 分离 H5 登录、会话与页面组装](https://github.com/lovelybowen/DarwinDex/issues/169) | [02](#uat-02)、[30](#uat-30)、[32](#uat-32)、[38](#uat-38) |
-| 4 H5 | [AR09 · 归组个体卡详情、稀有度与私人缩略图](https://github.com/lovelybowen/DarwinDex/issues/170) | [15](#uat-15)、[16](#uat-16)、[18](#uat-18)、[29](#uat-29) |
-| 4 H5 | [AR10 · 归组图鉴、个人资料和普通弹窗](https://github.com/lovelybowen/DarwinDex/issues/171) | [15](#uat-15)、[17](#uat-17)、[18](#uat-18)、[26](#uat-26)、[38](#uat-38) |
-| 4 H5 | [AR11 · 把待收藏回执处理从扫描流程分离](https://github.com/lovelybowen/DarwinDex/issues/172) | [05](#uat-05)、[07](#uat-07)、[11](#uat-11)、[12](#uat-12)、[37](#uat-37) |
-| 4 H5 | [AR12 · 归组取景、等待和本机扫描恢复](https://github.com/lovelybowen/DarwinDex/issues/173) | [03](#uat-03)、[04](#uat-04)、[10](#uat-10)、[14](#uat-14)、[27](#uat-27)、[30](#uat-30) |
-| 5 官网与后台 | [AR13 · 归组官网导航与静态演示](https://github.com/lovelybowen/DarwinDex/issues/174) | [01](#uat-01)、[24](#uat-24)、[32](#uat-32) |
-| 5 官网与后台 | [AR14 · 归组后台登录和独立会话](https://github.com/lovelybowen/DarwinDex/issues/175) | [02](#uat-02)、[33](#uat-33)、[39](#uat-39) |
-| 6 后端 | [AR15 · 分离玩家、管理、内部任务与游客入口](https://github.com/lovelybowen/DarwinDex/issues/176) | [02](#uat-02)、[30](#uat-30)、[33](#uat-33)、[39](#uat-39) |
-| 6 后端 | [AR16 · 按玩家资料拆出第一组后端路由](https://github.com/lovelybowen/DarwinDex/issues/177) | [02](#uat-02)、[15](#uat-15)、[17](#uat-17)、[18](#uat-18)、[26](#uat-26) |
-| 6 后端 | [AR17 · 集中待收藏裁决与到期补结算的调用](https://github.com/lovelybowen/DarwinDex/issues/178) | [05](#uat-05)、[07](#uat-07)、[08](#uat-08)、[11](#uat-11)、[12](#uat-12) |
-| 6 后端 | [AR18 · 迁移图鉴、成长与个体卡私有读取](https://github.com/lovelybowen/DarwinDex/issues/179) | [15](#uat-15)、[16](#uat-16)、[26](#uat-26)、[29](#uat-29) |
-| 6 后端 | [AR19 · 归组扫描受理、次数与任务派发](https://github.com/lovelybowen/DarwinDex/issues/180) | [03](#uat-03)、[04](#uat-04)、[09](#uat-09)、[10](#uat-10)、[13](#uat-13)、[14](#uat-14)、[30](#uat-30) |
-| 6 后端 | [AR20 · 分离任务编排、扫描恢复和费用核对](https://github.com/lovelybowen/DarwinDex/issues/181) | [04](#uat-04)、[07](#uat-07)、[09](#uat-09)、[14](#uat-14)、[35](#uat-35) |
-| 7 测试与收尾 | [AR21 · 归组 Node 集成测试与迁移演练](https://github.com/lovelybowen/DarwinDex/issues/182) | [05](#uat-05)、[10](#uat-10)、[12](#uat-12)、[14](#uat-14)、[16](#uat-16)、[39](#uat-39) |
-| 7 测试与收尾 | [AR22 · 归组浏览器测试并对照截图和夜间证据](https://github.com/lovelybowen/DarwinDex/issues/183) | [01](#uat-01)、[02](#uat-02)、[03](#uat-03)、[15](#uat-15)、[38](#uat-38)、[39](#uat-39) |
-| 7 测试与收尾 | [AR23 · 清零迁移例外并完成四应用回归](https://github.com/lovelybowen/DarwinDex/issues/184) | [01](#uat-01)、[02](#uat-02)、[05](#uat-05)、[07](#uat-07)、[15](#uat-15)、[16](#uat-16)、[38](#uat-38)、[39](#uat-39) |
+工程专项记录见[验证与交付](../history/engineering-initiatives.md#efficiency)和[代码架构](../history/engineering-initiatives.md#architecture)。
 
 <a id="verification"></a>
 
@@ -162,7 +121,7 @@ UAT-16、29、32 的[在途请求附测 #152](https://github.com/lovelybowen/Dar
 | 模型流程 | 识别 P95 参考 8 秒，完整成卡 P95 参考 30 秒 | 同批样本记录完整接收到名称、名称到可读卡以及总耗时，另报失败与费用 |
 | 自动入鉴 | 正常调度延迟目标 60 秒内 | 记录实际处理时间与到期时间之差。仍按成卡满 30 分钟时结算 |
 
-[主干夜间检查](pr-verification.md#夜间检查)取 W101、H101 本机交互各三次的中位数检查网页指标，另用 Firefox 和 WebKit 走查双语入口。API、模型、容量、真实设备和全流程体验仍须专项测量。上述速度指标须经实测校准。UAT-27 的等待退出和 UAT-29 的到期行为依产品时间规则验收。
+[主干夜间检查](ci-verification.md#夜间检查)取 W101、H101 本机交互各三次的中位数检查网页指标，另用 Firefox 和 WebKit 走查双语入口。API、模型、容量、真实设备和全流程体验仍须专项测量。上述速度指标须经实测校准。UAT-27 的等待退出和 UAT-29 的到期行为依产品时间规则验收。
 
 <a id="production"></a>
 

@@ -1,20 +1,20 @@
 # DarwinDex · 达尔文图鉴
 
-拍下一只动物，把这次相遇收进像素图鉴。拍到两只不同的猫，图鉴里只点亮一个家猫格子，打开后却能看到两张卡，各自保留那只猫的花纹、姿势和原照。
+拍下一只动物，把这次相遇收进像素图鉴。拍到两只不同的猫，图鉴里只点亮一个家猫格子。打开格子能看到两张卡，各自保留那只猫的花纹、姿势和原照。
 
-[体验路线](docs/product/screen-map.md#first-card) · [文档索引](docs/README.md) · [1.0 开发任务](https://github.com/lovelybowen/DarwinDex/milestone/1)
+[从拍摄到分享的体验路线](docs/product/screen-map.md#first-card) · [文档索引](docs/README.md) · [1.0 开发进度](https://github.com/lovelybowen/DarwinDex/milestone/1)
 
-## 现在能运行什么
+<a id="现在能运行什么"></a>
 
-H5 首页提供双语邮箱登录。本地使用模拟邮件与受控准入结果，验证后可查看默认头像、昵称和固定游戏时区。用后置相机取景，点一次 SCAN 即可[提交照片并取得观察回执](docs/engineering/local-development.md#走查玩家扫描受理)。当前玩家流程停在排队阶段，识别和绘图另行接入。
+## 仓库与运行环境
 
-本地保留早期游客样例 `/guest`。有资格的游客确认上传后会自动得到预设的家猫卡。换一张照片也会得到家猫，因此这条路径只能验证提交、处理和找回卡片。
+1.0 仍在开发。仓库包含官网、玩家 H5、管理后台和业务 API。产品目标见[发现与收藏](docs/product/darwindex-1.0-prd.md#scope)。
 
-[1.0 发现与收藏](docs/product/darwindex-1.0-prd.md#scope)的目标是让玩家用邮箱登录，实时拍摄，确认收藏后点亮图鉴，再把分享图片发给朋友。官网、管理后台和真实模型接入都属于[待实现或验证的范围](docs/engineering/darwindex-1.0-architecture.md#current)。
+本地用模拟邮件、合成账号和受控模型走查[登录](docs/engineering/local-walkthroughs.md#走查邮箱登录)、[扫描成卡](docs/engineering/local-walkthroughs.md#走查玩家扫描受理)和[管理员授权](docs/engineering/local-walkthroughs.md#走查管理员登录与撤权)。真实模型、费用、真机体验和生产运行情况分别查[核验记录](docs/engineering/external-conditions.md)和[验收任务](docs/engineering/darwindex-1.0-acceptance.md#production)。
 
 ## 本地开始
 
-在仓库根目录用 Bash 和 Node.js 22.22+ 安装依赖，先检查代码和类型。
+按[首次准备](docs/engineering/local-development.md#首次准备)核对环境。在仓库根目录安装依赖，检查代码和类型。
 
 ```bash
 npm ci
@@ -22,8 +22,8 @@ npm run lint
 npm run typecheck
 ```
 
-要运行应用，按[本地开发指南](docs/engineering/local-development.md)准备 Docker、Supabase 和测试桶，分别启动 API 和 H5。指南也说明如何用 Chromium 自动走完家猫样例。
+运行应用时，按同一指南准备本地服务和测试桶，再[启动 API 和 H5](docs/engineering/local-development.md#启动两端)。
 
 ## 参与开发
 
-从[开发 1.0](docs/README.md#开发-10)查工程规格和任务，按 UAT 编号查[验收追踪表](docs/engineering/darwindex-1.0-acceptance.md)。分支选择、PR 拆分、验证和发布见[任务与交付](docs/README.md#任务与交付)。
+[按版本查规格](docs/README.md#按版本查规格) · [开发 1.0](docs/README.md#开发-10) · [任务与交付](docs/README.md#任务与交付)
