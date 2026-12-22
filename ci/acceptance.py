@@ -66,7 +66,7 @@ def part_issue(pr):
     return match[1]
 
 
-def evidence(pr):
+def evidence(pr, *, legacy=False):
     body = project_body(pr)
     require(delivery.PART not in body, "Intermediate PR cannot close a task")
     require(body.count(START) == body.count(END) == 1, "Expected a single acceptance block")
@@ -88,7 +88,8 @@ def evidence(pr):
         require(not pr.get("stack"), "A stack requires a complete delivery list")
     require(len(lines) == len(FIELDS), "Incomplete acceptance summary")
     for name, line in zip(FIELDS, lines):
-        prefix = f"- {name}："
+        label = "独立评审" if legacy and name == "开发者自查" else name
+        prefix = f"- {label}："
         if name in ("本地验证", "开发者自查"):
             prefix += "通过，"
         require(line.startswith(prefix) and line[len(prefix):].strip(), f"Missing evidence for {name}")
@@ -258,11 +259,13 @@ def checked_pr(pr):
             f"已核对提交 `{pr['head']['sha']}` 的 [verification]({checks}) 和 [pr-metadata]({metadata}) 通过。")
 
 
-def acceptance_comment(pr, summary):
-    issue, current = evidence(pr)
+def acceptance_comment(pr, summary, *, legacy=False):
+    issue, current = evidence(pr, legacy=legacy)
     require(summary == current, "Acceptance summary changed")
     pulls = delivery_pulls(pr, issue, summary, merged=True)
     checks = "\n\n".join(checked_pr(item) for item in pulls)
+    if legacy:
+        checks = checks.replace("已核对提交", "已核对评审提交")
     return f"## 交付验收通过\n\n{checks}\n\n{summary}\n\n{acceptance_marker(pr['number'])}"
 
 

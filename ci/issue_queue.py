@@ -152,12 +152,15 @@ def verify(number, pr_number, head):
     pr = ac.api(f"pulls/{pr_number}")
     ac.require(pr["number"] == pr_number and pr["merged"] and pr["head"]["sha"] == head,
                "Not merged at the reviewed head")
-    issue, summary = ac.evidence(pr)
+    # Only read-only replay can use the pre-ADR 0020 format.
+    legacy = "\n- 独立评审：" in (pr["body"] or "").partition(ac.END)[0]
+    issue, summary = ac.evidence(pr, legacy=legacy)
     ac.require(issue == str(number), "Wrong issue in PR evidence")
     item = ac.api(f"issues/{number}")
     ac.require((item["state"], item["state_reason"]) == ("closed", "completed"), "Acceptance pending")
     comments = ac.acceptance_records(number)
-    ac.require(comments == [ac.acceptance_comment(pr, summary)], "Missing or inconsistent acceptance comment")
+    expected = ac.acceptance_comment(pr, summary, legacy=legacy)
+    ac.require(comments == [expected], "Missing or inconsistent acceptance comment")
     return {"completed": number, "merge": pr["merge_commit_sha"],
             "remaining_blockers": ac.remaining_blockers(number)}
 
