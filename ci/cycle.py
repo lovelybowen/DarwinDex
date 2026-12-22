@@ -48,7 +48,7 @@ def acceptance(prs, comments):
     body = record["body"].strip()
     checks = re.findall(
         rf"^\[PR #(\d+)\]\({re.escape(ac.URL)}/pull/\1\) 于 (\S+) 合入 master，合并提交 `([0-9a-f]{{40}})`。"
-        rf"已核对评审提交 `([0-9a-f]{{40}})` 的 \[verification\]\({re.escape(ac.URL)}/actions/runs/(\d+)\)"
+        rf"已核对(?:评审)?提交 `([0-9a-f]{{40}})` 的 \[verification\]\({re.escape(ac.URL)}/actions/runs/(\d+)\)"
         rf" 和 \[pr-metadata\]\({re.escape(ac.URL)}/actions/runs/(\d+)\) 通过。", body, re.M)
     if not checks or len(checks) != len(prs) or not body.endswith(ac.acceptance_marker(checks[-1][0])):
         return None

@@ -18,9 +18,9 @@
 
 ## 开发与交付
 
-- 新功能和重构先读[代码架构](docs/engineering/codebase-architecture.md)。优先复用，跨业务只用公开入口。评审核对重复实现、依赖方向与有效覆盖。
+- 新功能和重构先读[代码架构](docs/engineering/codebase-architecture.md)。优先复用，跨业务只用公开入口。自查重复实现、依赖方向与有效覆盖。
 - 改界面或分享图片先读 [DESIGN.md](DESIGN.md)，再按页面清单定位状态稿。共享设计值只改 YAML，流程、权限和验收归产品规格。按[视觉影响](docs/engineering/visual-verification.md)取证，缺稿或冲突未决时暂停对应界面。回归基线须人工确认。
 - 按[本地开发指南](docs/engineering/local-development.md)生成并核对产物。真实模型调用需另获授权。私有稿件、玩家素材、凭据和签名地址留在仓库外。
 - 每张 Issue 一个交付目标、一次开发会话。按 [ADR 0017](docs/adr/0017-small-pull-requests.md)选择分支与拆分方式，跨任务遵守原生阻塞。多 PR 先[登记清单](docs/agents/issue-tracker.md#多-pr-交付清单)，中间 PR 不关单。
-- 开始时按[交付时间线](docs/engineering/pr-verification.md#交付时间线)绑定任务，计时不阻塞交付。推送前按[本地复验](docs/engineering/pr-verification.md#本地复验)选一次检查并验证受影响行为。普通单 PR 用[并行评审](docs/engineering/pr-verification.md#并行评审)，全量、多 PR 和其他分支先独立评审再推送。
-- 独立评审通过后，项目代理按[自动合并](docs/engineering/pr-verification.md#auto-merge)为自己的 PR 启用 Squash，依赖链整组就绪后只在顶层启用。明确暂缓或证据不足时暂停。按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)核对合并、验收评论、关闭状态与后续依赖。分别报告本地验证、CI、部署和业务验收。
+- 开始时按[交付时间线](docs/engineering/pr-verification.md#交付时间线)绑定任务，计时不阻塞交付。推送前按[本地复验](docs/engineering/pr-verification.md#本地复验)选一次检查并验证受影响行为。由开发者[自查实际差异](docs/engineering/pr-verification.md#开发者自查)，无需另派评审。
+- 自查通过后，项目代理按[自动合并](docs/engineering/pr-verification.md#auto-merge)为自己的 PR 启用 Squash，依赖链整组就绪后只在顶层启用。明确暂缓或证据不足时暂停。按[验收与自动关单](docs/agents/issue-tracker.md#acceptance)核对合并、验收评论、关闭状态与后续依赖。分别报告本地验证、CI、部署和业务验收。

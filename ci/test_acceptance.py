@@ -9,7 +9,7 @@ BODY = f"""<!-- darwindex-accept #119 {SHA} -->
 - 环境与输入：本地 Chromium，合成样本
 - 预期与实得：断网仍可看演示，与预期一致
 - 本地验证：通过，四项浏览器回归
-- 独立评审：通过，规范与规格
+- 开发者自查：通过，规范与规格
 - 待验范围：正式邮件由 #94 承接
 <!-- /darwindex-accept -->
 
@@ -80,18 +80,20 @@ class AcceptanceTests(unittest.TestCase):
             ac.preflight(PR)
         self.assertFalse(self.calls)
 
-    def test_parallel_branch_blocks_unreviewed_heads_without_requesting_closure(self):
+    def test_parallel_branch_blocks_unchecked_heads_without_requesting_closure(self):
         pr = dict(PR, merged=False, head=dict(PR["head"], ref="parallel/119-login"))
-        for body in (None, "waiting", BODY.replace(SHA, "b" * 40), f"<!-- darwindex-part #119 {SHA} -->"):
+        marker = f"<!-- darwindex-checked #119 {SHA} -->"
+        for body in (None, "waiting", BODY.replace(SHA, "b" * 40), f"<!-- darwindex-part #119 {SHA} -->",
+                     BODY + "\n" + marker, marker + "\n" + marker, f"<!-- darwindex-reviewed #119 {SHA} -->"):
             with self.subTest(body=body), self.assertRaises(RuntimeError):
                 ac.preflight(dict(pr, body=body))
         with self.assertRaises(RuntimeError):
             ac.preflight(dict(pr, head=dict(pr["head"], ref="parallel/118-other")))
         ac.preflight(pr, changes={"body": {"from": "waiting"}})
-        ac.preflight(dict(pr, body=f"<!-- darwindex-reviewed #119 {SHA} -->\n暂缓关单"))
+        ac.preflight(dict(pr, body=marker + "\n暂缓关单"))
         for change in (dict(head=dict(pr["head"], sha="d" * 40)), dict(title="改投 (#118)")):
             with self.assertRaises(RuntimeError):
-                ac.preflight(dict(pr, body=f"<!-- darwindex-reviewed #119 {SHA} -->", **change))
+                ac.preflight(dict(pr, body=marker, **change))
         self.assertFalse(self.calls)
 
     def test_native_closing_directives_cannot_bypass_acceptance(self):
@@ -156,7 +158,8 @@ class AcceptanceTests(unittest.TestCase):
 
     def test_refuse_ambiguous_incomplete_or_stale_evidence(self):
         for body in (BODY + BODY, BODY.replace(SHA, "e" * 40), BODY.replace("#119", "#12"),
-                     BODY.replace("独立评审：通过", "独立评审：待验"), BODY.replace("待验范围", "其他")):
+                     BODY.replace("开发者自查：通过", "开发者自查：待验"), BODY.replace("待验范围", "其他"),
+                     BODY.replace("开发者自查", "独立评审"), BODY.replace("规范与规格", "")):
             with self.subTest(body=body), self.assertRaises(RuntimeError):
                 ac.accept(dict(PR, body=body))
         self.assertFalse(self.calls)

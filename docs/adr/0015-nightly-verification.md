@@ -1,5 +1,7 @@
 # 按风险分配本地、PR 和夜间验证
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 [ADR 0019](0019-parallel-review.md) 更新普通单 PR 的验证和评审时机、测试取舍与迁移顺序。
 
 **后续决定**　[ADR 0017](0017-small-pull-requests.md) 在 CI-06 #210 验收通过后补充堆叠时每层相对最终主干选取检查范围的规则。

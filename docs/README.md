@@ -34,7 +34,7 @@
 | 要做的事 | 入口 |
 | --- | --- |
 | 分流、领取或拆分任务 | [分流标签](agents/triage-labels.md) · [GitHub Issues](agents/issue-tracker.md) · [查询候选与调度](agents/issue-tracker.md#查询候选与调度) |
-| 拆分 PR，安排评审 | [独立分支与堆叠](adr/0017-small-pull-requests.md) · [多 PR 清单](agents/issue-tracker.md#多-pr-交付清单) · [并行评审](engineering/pr-verification.md#并行评审) |
+| 拆分 PR，核对差异 | [独立分支与堆叠](adr/0017-small-pull-requests.md) · [多 PR 清单](agents/issue-tracker.md#多-pr-交付清单) · [开发者自查](engineering/pr-verification.md#开发者自查) |
 | 验证变更，查运行结果 | [本地复验](engineering/pr-verification.md#本地复验) · [CI 证据](engineering/pr-verification.md#读取-ci-证据) · [夜间检查](engineering/pr-verification.md#夜间检查) |
 | 合入并验收任务 | [PR 验证与合并](engineering/pr-verification.md) · [自动合并](engineering/pr-verification.md#auto-merge) · [验收与自动关单](agents/issue-tracker.md#acceptance) |
 | 核对生产配置与发布 | [环境与发布](engineering/darwindex-1.0-architecture.md#ops) · [资源与权限](engineering/production.md#resources) · [首次部署与注册检查](engineering/production.md#first-deploy) · [生产验收](engineering/darwindex-1.0-acceptance.md#production) |
@@ -53,7 +53,7 @@
 | 物种目录 | [0009 后台维护、整版发布与暂停](adr/0009-catalog-publication.md) |
 | 环境与发布 | [0011 单主干与分开发布](adr/0011-master-and-releases.md)取代 0010 的双云环境安排。[0014 共用 Vercel 团队](adr/0014-shared-vercel-team.md)更新官网发布条件。 |
 | 交付与验收 | [0012 自动合并](adr/0012-agent-auto-merge.md) · [0013 验收与关单](adr/0013-issue-acceptance.md) · [0017 小 PR 与原生堆叠](adr/0017-small-pull-requests.md) |
-| 验证与评审 | [检查范围与对照](engineering/pr-verification.md#按差异选取应用检查) · [0015 夜间验证](adr/0015-nightly-verification.md) · [0018 按风险分配验证](adr/0018-verification-strategy.md) · [0019 普通单 PR 并行评审](adr/0019-parallel-review.md) |
+| 验证与自查 | [检查范围与对照](engineering/pr-verification.md#按差异选取应用检查) · [0015 夜间验证](adr/0015-nightly-verification.md) · [0018 按风险分配验证](adr/0018-verification-strategy.md) · [0019 验证分工](adr/0019-parallel-review.md) · [0020 开发者自查](adr/0020-developer-self-check.md) |
 
 ## 维护与追溯
 

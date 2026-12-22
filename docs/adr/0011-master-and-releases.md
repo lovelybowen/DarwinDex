@@ -1,5 +1,7 @@
 # 单主干开发，官网与业务应用分开发布
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 分支与 PR 拆分见 [ADR 0017](0017-small-pull-requests.md)，评审时机见 [ADR 0019](0019-parallel-review.md)。[ADR 0014](0014-shared-vercel-team.md) 确认官网和业务共用 Vercel 团队，取消官网等待隔离授权的条件。
 
 **2026-12-16 · 已确认**　长期维护两套云服务会重复配置身份、存储、凭据和调度。官网需要随时更新内容，玩家端和后台则共用 API 与数据结构，需要明确哪次变更进入生产。具体实施和验收见[技术方案第 8 节](../engineering/darwindex-1.0-architecture.md#ops)与 [#89](https://github.com/lovelybowen/DarwinDex/issues/89)。

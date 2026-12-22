@@ -97,7 +97,13 @@ class QueueTests(unittest.TestCase):
                 comments.return_value = invalid
                 with self.assertRaisesRegex(RuntimeError, "comment"):
                     queue.verify(119, 120, SHA)
+            self.endpoints["pulls/120"] = dict(PR, body=PR["body"].replace("开发者自查", "独立评审"))
+            previous = comment.replace("开发者自查", "独立评审").replace("已核对提交", "已核对评审提交")
+            comments.return_value = [previous]
+            self.assertEqual(queue.verify(119, 120, SHA)["completed"], 119)
             comments.return_value = [comment]
+            with self.assertRaisesRegex(RuntimeError, "comment"):
+                queue.verify(119, 120, SHA)
             self.endpoints["pulls/120"] = dict(PR, body=PR["body"].replace("由 #94 承接", ""))
             with self.assertRaisesRegex(RuntimeError, "comment"):
                 queue.verify(119, 120, SHA)

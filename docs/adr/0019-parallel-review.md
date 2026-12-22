@@ -1,5 +1,7 @@
 # ADR 0019 · 普通业务 PR 并行评审和验证
 
+**后续决定**　[ADR 0020](0020-developer-self-check.md) 以开发者自查取代独立评审，交付步骤以[现行指南](../engineering/pr-verification.md#开发者自查)为准。
+
 **2026-12-19 UTC · [#257](https://github.com/lovelybowen/DarwinDex/issues/257) 合入后生效。** 补充 ADR 0011、0012、0013、0015、0016、0017 和 0018 中的交付时机、本地检查与迁移顺序。远端最低检查、主干保护、验收关单和发布条件不变。
 
 ## 依据
