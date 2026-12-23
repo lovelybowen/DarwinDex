@@ -1,3 +1,5 @@
+import { Loading } from '../../_ui/loading'
+
 export function AuthNotice({
   english,
   busy,
@@ -10,8 +12,8 @@ export function AuthNotice({
   expired?: boolean
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  if (busy) return <p role="status">{tr('正在处理，请稍候。', 'Please wait…')}</p>
-  if (!notice) return null
+  const loading = busy ? <Loading placement="page">{tr('正在加载…', 'Loading…')}</Loading> : null
+  if (!notice) return loading
 
   const messages: Record<string, string> = {
     logout: tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.'),
@@ -26,9 +28,12 @@ export function AuthNotice({
     rate_limited: tr('发送过于频繁，请稍后再试。', 'Too many requests. Try again in a minute.'),
   }
   return (
-    <p role="alert">
-      {expired && notice !== 'expired_code' && <>{messages.expired_code} </>}
-      {messages[notice] ?? tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.')}
-    </p>
+    <>
+      {loading}
+      <p role="alert">
+        {expired && notice !== 'expired_code' && <>{messages.expired_code} </>}
+        {messages[notice] ?? tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.')}
+      </p>
+    </>
   )
 }

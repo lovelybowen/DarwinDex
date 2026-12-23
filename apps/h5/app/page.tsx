@@ -1,7 +1,9 @@
 'use client'
 
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
-import { useEffect, useState, useCallback, type ReactNode } from 'react'
+import { navigate, usePlayerPage } from './_lib/player-page'
+import { EntryLanguage } from './_ui/entry-language'
+import { useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
 import { FeedbackScope, useFeedback } from './_features/feedback'
 import { Guide } from './_features/cards'
@@ -11,23 +13,41 @@ import { ScanFlow } from './_features/scanner'
 
 export default function PlayerEntry() {
   const tabs = usePlayerTabs()
-  return <PlayerApp key={tabs.revision} tabs={tabs} />
+  const language = useContext(EntryLanguage)
+  const [english, setEnglish] = useState(language === 'en')
+  useEffect(() => {
+    // Migrate legacy per-host preferences without overriding the request language on first visits.
+    if (document.cookie.includes('darwindex_language=')) setEnglish(!prefersChinese())
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = english ? 'en' : 'zh-CN'
+  }, [english])
+  function changeLanguage() {
+    saveLanguage(english ? 'zh' : 'en')
+    setEnglish(!english)
+  }
+  return <PlayerApp key={tabs.revision} tabs={tabs} english={english} changeLanguage={changeLanguage} />
 }
 
-function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
-  const [english, setEnglish] = useState(false)
-  const [screen, setScreen] = useState<'scanner' | 'dex' | 'profile' | 'collected'>('scanner')
+function PlayerApp({
+  tabs,
+  english,
+  changeLanguage,
+}: {
+  tabs: ReturnType<typeof usePlayerTabs>
+  english: boolean
+  changeLanguage: () => void
+}) {
+  const page = usePlayerPage()
+  const screen = !page || page === 'verify-email' ? 'scanner' : page
   const [challenge, setChallenge] = useState<DeletionChallenge>()
   const [documentReturn, setDocumentReturn] = useState<DocumentReturn>()
   const [returning, setReturning] = useState(false)
-  useEffect(() => {
-    setEnglish(!prefersChinese())
-  }, [])
 
   const resetNavigation = useCallback(() => {
     setDocumentReturn(undefined)
     setReturning(false)
-    setScreen('scanner')
+    navigate(undefined, true)
   }, [])
 
   return (
@@ -38,8 +58,8 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
             playerId={player.id}
             english={english}
             signIn={signIn}
-            scan={() => setScreen('scanner')}
-            dex={() => setScreen('dex')}
+            scan={() => navigate('scanner')}
+            dex={() => navigate('dex')}
           >
             {children}
           </CardReturn>
@@ -54,18 +74,20 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
               returning={returning}
               navigate={(destination, live) => {
                 if (live) setReturning(true)
-                setScreen(destination)
+                navigate(destination)
               }}
             />,
           )
-        if (screen === 'dex' || screen === 'collected')
+        if (screen === 'dex' || screen === 'collected' || screen === 'paused')
           return source(
             <Dex
+              key={screen}
+              paused={screen === 'paused'}
               collected={screen === 'collected'}
               playerId={player.id}
               english={english}
-              scan={() => setScreen('scanner')}
-              profile={() => setScreen('profile')}
+              scan={() => navigate('scanner')}
+              profile={() => navigate('profile')}
               signIn={signIn}
             />,
           )
@@ -88,14 +110,11 @@ function PlayerApp({ tabs }: { tabs: ReturnType<typeof usePlayerTabs> }) {
             signIn={signIn}
             busy={busy}
             notice={notice}
-            scan={() => setScreen('scanner')}
-            dex={() => setScreen('dex')}
-            collected={() => setScreen('collected')}
+            scan={() => navigate('scanner')}
+            dex={() => navigate('dex')}
+            collected={() => navigate('collected')}
             logout={logout}
-            changeLanguage={() => {
-              saveLanguage(english ? 'zh' : 'en')
-              setEnglish(!english)
-            }}
+            changeLanguage={changeLanguage}
           />,
         )
       }}

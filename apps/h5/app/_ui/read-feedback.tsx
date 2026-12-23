@@ -1,3 +1,4 @@
+import { Loading } from './loading'
 import type { ReactNode } from 'react'
 
 type Props =
@@ -6,7 +7,8 @@ type Props =
   | { state: 'error'; children?: string; retry: () => void; label: string; className?: string }
 
 export function ReadFeedback(props: Props) {
-  if (props.state !== 'error') {
+  if (props.state === 'loading') return <Loading className={props.className}>{props.children}</Loading>
+  if (props.state === 'empty') {
     const Tag = typeof props.children === 'string' ? 'p' : 'div'
     return (
       <Tag role="status" className={props.className}>

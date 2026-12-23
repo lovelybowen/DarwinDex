@@ -187,14 +187,17 @@ test('profile never offers the previous session name or a default avatar as curr
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Willow')
   await page.getByRole('button', { name: 'SAVE NAME' }).click()
   await expect(page.getByRole('heading', { name: 'Willow' })).toBeVisible()
+  // The save also refreshes the profile. Keep the outage active until the user retries.
+  const offline = (route: Route) => route.abort()
+  await page.route('**/v1/player/profile', offline)
   await page.reload()
-  await page.route('**/v1/player/profile', (r) => r.abort(), { times: 1 })
-  await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+  await expect(page).toHaveURL('/profile')
   const retry = page.getByText('Retry profile')
   await expect(retry).toBeVisible()
   await expect(page.getByText('Scout')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Edit profile|Choose avatar/ })).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Pixel fox' })).toHaveCount(0)
+  await page.unroute('**/v1/player/profile', offline)
   await retry.click()
   await page.getByRole('button', { name: /Edit profile/ }).click()
   await expect(page.getByRole('textbox', { name: 'Nickname' })).toHaveValue('Willow')
@@ -256,7 +259,7 @@ test('profile releases rare thumbnails and rechecks avatar candidates on access 
     route.fulfill({ status: 401, json: { code: 'unauthorized' } }),
   )
   await page.getByRole('button', { name: 'Choose avatar' }).click()
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
 })
 
 test('a late rare thumbnail denial cannot sign out the next player', async ({ page }) => {
@@ -487,7 +490,7 @@ test('gallery and failed feedback survive a foreground check only for the same s
   await expect(message).toHaveCount(0)
   await page.route('**/v1/player/session', (route) => route.abort('internetdisconnected'), { times: 1 })
   await hideFeedback(page, false)
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(message).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(retry).toBeVisible()
@@ -579,6 +582,6 @@ test('deletion keeps the verify target safe and requires a separate final click'
     r.fulfill({ status: 401, json: { code: 'unauthorized' } }),
   )
   finish()
-  await expect(page.locator('header')).toHaveText('SIGN IN')
+  await expect(page.locator('header')).toHaveText('Start exploring')
   expect(decisions).toEqual(['keep', 'delete'])
 })

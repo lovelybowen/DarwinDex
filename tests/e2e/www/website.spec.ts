@@ -236,7 +236,7 @@ test('www and H5 share only the language choice, replacing an older app-only val
     await transition('pageshow')
     const about = page.getByRole('button', { name: /About DarwinDex/ })
     if (revoked) {
-      await expect(page.getByLabel('Email address')).toBeVisible()
+      await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
       await expect(about).toHaveCount(0)
     } else {
       await expect(about).toBeVisible()

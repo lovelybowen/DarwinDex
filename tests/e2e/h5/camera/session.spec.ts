@@ -68,7 +68,7 @@ test('without broadcast, a hidden scan must not reappear after the account chang
   await expect(image).toHaveCount(0)
   changed = true
   await hide(false)
-  await expect(page.getByLabel('Email address')).toBeVisible()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
   await expect(image).toHaveCount(0)
 })
 

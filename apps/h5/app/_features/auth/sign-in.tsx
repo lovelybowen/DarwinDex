@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { navigate, usePlayerPage } from '../../_lib/player-page'
+import { readChallenge, saveChallenge, useChallengeClock, type Challenge } from './login-challenge'
+import { Icon } from '@darwindex/ui/icon'
 import { Handheld } from '../../_ui/handheld'
-import { catSrc } from '../../_ui/animal-art'
+import { Forest } from './forest'
+import forest from './forest.module.css'
 import form from '../../_ui/form.module.css'
 import { AuthNotice } from './auth-notice'
 import { authApi } from './client'
+import { verifyLogin } from './verify-login'
 import type { usePlayerTabs } from './player-session'
-import { Policy, Mail, Lock, EmailCode } from './sign-in-content'
+import { LoginCode } from './login-code'
+import inbox from './login-code.module.css'
+import { Policy, Mail, Lock } from './sign-in-content'
 import s from './sign-in.module.css'
 
-type Challenge = { id: string; resendAt: number; expiresAt: number }
+const emptyCode = Array<string>(6).fill('')
 
 export function SignIn({
   tabs,
@@ -23,18 +30,58 @@ export function SignIn({
   error: string
   setError: (error: string) => void
 }) {
-  const [submitting, setSubmitting] = useState(false)
-  const busy = pending || submitting
+  const [submitting, setSubmitting] = useState<'send' | 'verify'>()
+  const busy = pending || !!submitting
   const [email, setEmail] = useState('')
   const [closed, setClosed] = useState(false)
   const [emailValid, setEmailValid] = useState(false)
   const [agreed, setAgreed] = useState(false)
-  const [code, setCode] = useState('')
+  const inFlight = useRef(false)
+  const delivery = useRef(0)
+  const [digits, setDigits] = useState(emptyCode)
+  const retryCode = digits.join('')
   const [challenge, setChallenge] = useState<Challenge>()
-  const [now, setNow] = useState(0)
+  const { now, refresh, remaining, countdown } = useChallengeClock(challenge)
+  const page = usePlayerPage()
+  const editing = page !== 'verify-email'
+  const panel = useRef<HTMLDivElement>(null)
+  const previousStep = useRef(editing)
+  useLayoutEffect(() => {
+    if (previousStep.current === editing) return
+    previousStep.current = editing
+    panel.current?.firstElementChild?.setAttribute('data-entering', '')
+  }, [editing])
+  const [restored, setRestored] = useState(false)
+  useLayoutEffect(() => {
+    const saved = readChallenge()
+    if (saved) {
+      setChallenge(saved)
+      setEmail(saved.email)
+      setEmailValid(true)
+      setAgreed(true)
+      refresh()
+    }
+    setRestored(true)
+  }, [])
+  useLayoutEffect(() => {
+    if (!challenge) {
+      if (restored && !editing) navigate(undefined, true)
+      return
+    }
+    setDigits(emptyCode)
+    setError('')
+    refresh()
+    if (!editing) {
+      if (!agreed) return navigate(undefined, true)
+      setEmail(challenge.email)
+      setEmailValid(true)
+    }
+  }, [editing, restored, challenge?.id])
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const remaining = challenge ? Math.max(0, Math.ceil((challenge.resendAt - now) / 1000)) : 0
-  const expired = challenge && now >= challenge.expiresAt
+  const expired = !editing && challenge && now >= challenge.expiresAt
+  const sameAddress = editing && challenge?.email.toLowerCase() === email.trim().toLowerCase()
+  const resume = sameAddress && challenge && now < challenge.expiresAt
+  const cooling = sameAddress && !resume && remaining > 0
   const invalidAddress = !!email && !emailValid
   const notice = invalidAddress
     ? 'invalid_email'
@@ -42,21 +89,22 @@ export function SignIn({
       ? 'expired_code'
       : error
 
-  useEffect(() => {
-    if (!challenge) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [challenge])
-
   function resetChallenge() {
+    navigate(undefined, true)
+    saveChallenge()
     setChallenge(undefined)
-    setCode('')
+    setDigits(emptyCode)
     setError('')
   }
 
-  async function submit(action: 'send' | 'verify') {
-    if (busy || !agreed) return
-    setSubmitting(true)
+  async function submit(action: 'send' | 'verify', code = '') {
+    if (busy || !agreed || inFlight.current) return
+    if (action === 'verify') {
+      if (!challenge || !/^\d{6}$/.test(code)) return
+      if (Date.now() >= challenge.expiresAt) return refresh()
+    }
+    inFlight.current = true
+    setSubmitting(action)
     const signal = tabs.beginMutation()
     try {
       if (action === 'send') {
@@ -64,38 +112,34 @@ export function SignIn({
           signal,
           body: { email, language: english ? 'en' : 'zh', agreed },
         })
+        if (signal.aborted) return
         if (error) return setError(error.code)
         setError('')
         const start = Date.now()
-        setNow(start)
-        setChallenge({
+        refresh()
+        const issued = {
+          email,
           id: data.challengeId,
           resendAt: start + data.resendAfter * 1000,
           expiresAt: start + data.expiresIn * 1000,
-        })
-        setCode('')
+        }
+        delivery.current = performance.now()
+        saveChallenge(issued)
+        setChallenge(issued)
+        navigate('verify-email')
+        setDigits(emptyCode)
       } else if (challenge) {
-        const verify = () =>
-          authApi.POST('/v1/player/auth/sessions', {
-            signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-            body: {
-              email,
-              challengeId: challenge.id,
-              code,
-              agreed,
-              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            },
-          })
-        const result = navigator.locks
-          ? await navigator.locks.request('player-sign-in', { ifAvailable: true }, (lock) =>
-              lock ? verify() : undefined,
-            )
-          : await verify()
+        const result = await verifyLogin(challenge, code, agreed, signal)
         if (signal.aborted) return
         if (!result) return setError('unavailable')
         const { error, response } = result
         if (error) {
-          if (error.code === 'expired_code') setChallenge({ ...challenge, expiresAt: 0 })
+          if (error.code === 'wrong_code') setDigits(emptyCode)
+          if (error.code === 'expired_code') {
+            const invalid = { ...challenge, expiresAt: 0 }
+            saveChallenge(invalid)
+            setChallenge(invalid)
+          }
           if (response.status === 403) resetChallenge()
           if (error.code === 'registration_closed') return setClosed(true)
           return setError(error.code)
@@ -103,101 +147,36 @@ export function SignIn({
         tabs.sessionChanged()
       }
     } catch {
-      setError('unavailable')
+      if (!signal.aborted) setError('unavailable')
     } finally {
-      setSubmitting(false)
+      inFlight.current = false
+      setSubmitting(undefined)
     }
   }
 
-  const alert = <AuthNotice english={english} busy={busy} notice={notice} expired={expired} />
+  const alert = (
+    <AuthNotice english={english} busy={closed && !!submitting} notice={notice} expired={expired} />
+  )
   const signIn = tr('登录', 'SIGN IN')
-  const title = challenge ? tr('验证邮箱', 'VERIFY EMAIL') : signIn
+  const title = (
+    <h1 className={forest.title}>
+      <Icon name="spark" />
+      {tr('开始探索', 'Start exploring')}
+      <Icon name="spark" />
+    </h1>
+  )
   const blocked = ['unavailable', 'forbidden', 'disabled', 'not_admitted'].includes(error)
-  if (challenge) {
-    const countdown = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0')
-    const wait = tr(countdown + ' 后可重新发送。', 'You can request a new code in ' + countdown + '.')
-    const resend = tr('重新发送', 'RESEND CODE')
-    return (
-      <Handheld
-        key="challenge"
-        english={english}
-        title={title}
-        blocked={blocked}
-        secondary={
-          <button type="button" disabled={busy} onClick={resetChallenge}>
-            {tr('修改邮箱', 'Change email')}
-          </button>
-        }
-        primary={
-          expired ? (
-            <button
-              data-key="primary"
-              type="button"
-              disabled={busy || remaining > 0}
-              onClick={() => submit('send')}
-            >
-              {resend}
-              {remaining > 0 && ' · ' + countdown}
-            </button>
-          ) : (
-            <button form="verify" type="submit" disabled={busy || code.length !== 6}>
-              {tr('验证登录', 'VERIFY EMAIL')}
-            </button>
-          )
-        }
-      >
-        <form
-          id="verify"
-          className={form.form + ' ' + s.form}
-          aria-busy={busy}
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!expired && code.length === 6) void submit('verify')
-          }}
-        >
-          <div className={form.spot} data-expanded={!!expired}>
-            <Mail />
-            <h1>{tr('请查收邮件', 'Check your inbox')}</h1>
-            <p>
-              {tr('输入发送到以下邮箱的验证码', 'Enter the code we sent to')}
-              <br />
-              <span>{email}</span>
-            </p>
-          </div>
-          <section className={form.box + ' ' + s.box}>
-            <EmailCode
-              english={english}
-              disabled={busy || !!expired}
-              code={code}
-              change={(value) => {
-                setCode(value)
-                setError('')
-              }}
-            />
-            {alert}
-            {!expired &&
-              (remaining > 0 ? (
-                <p className={s.sub}>{wait}</p>
-              ) : (
-                <button
-                  type="button"
-                  className={s.resend}
-                  disabled={busy}
-                  onClick={() => submit('send')}
-                >
-                  {resend}
-                </button>
-              ))}
-          </section>
-          <p className={s.sub}>
-            {tr(
-              '没有收到邮件？请检查垃圾邮件文件夹。',
-              'Check your spam folder if you can’t find the message.',
-            )}
-          </p>
-        </form>
-      </Handheld>
-    )
+  const verifying = !editing && !!(challenge || !restored)
+  const retry = verifying && !expired && retryCode.length === 6 && error === 'unavailable'
+  const waiting = verifying ? !retry && remaining > 0 : cooling
+  function actionLabel() {
+    if (submitting === 'verify') return tr('正在登录…', 'Signing in…')
+    if (submitting === 'send') return tr('正在发送…', 'Sending…')
+    if (retry) return tr('重试登录', 'Retry sign-in')
+    if (waiting) return tr(countdown + ' 后可重新发送', 'Resend in ' + countdown)
+    if (verifying) return tr('重新发送', 'Resend code')
+    if (resume) return tr('输入验证码', 'Enter code')
+    return tr('发送验证码', closed ? 'SEND CODE' : 'EMAIL ME A CODE')
   }
   function backToSignIn() {
     setClosed(false)
@@ -249,10 +228,13 @@ export function SignIn({
       {tr('返回登录', 'Back to sign in')}
     </button>
   )
+  const emailLabel = closed ? undefined : tr('邮箱', 'Email')
   const address = (
     <input
       className={s.field}
       id="address"
+      aria-label={emailLabel}
+      placeholder={emailLabel}
       type="email"
       required
       autoComplete="email"
@@ -267,36 +249,44 @@ export function SignIn({
       }}
     />
   )
+  const paused = closed && !verifying
   return (
     <Handheld
-      key={closed ? 'closed' : 'email'}
+      key={paused ? 'closed' : 'forest'}
       english={english}
-      title={title}
+      title={paused ? signIn : title}
       blocked={blocked}
-      secondary={closed && back}
+      secondary={paused && back}
       primary={
-        <button type="submit" form="email" disabled={busy || !agreed || !emailValid}>
-          {closed ? (
-            tr('发送验证码', 'SEND CODE')
-          ) : (
-            <>
-              <Mail />
-              {tr('发送验证码', 'EMAIL ME A CODE')}
-            </>
-          )}
+        <button
+          className={paused ? undefined : forest.send}
+          type="submit"
+          form="email"
+          disabled={pending || !agreed || !emailValid || waiting}
+          aria-disabled={busy || undefined}
+          aria-live={waiting && !submitting ? 'off' : 'polite'}
+        >
+          {!paused && <Mail />}
+          {actionLabel()}
         </button>
       }
     >
       <form
         id="email"
-        className={form.form + ' ' + s.form}
+        data-verifying={verifying}
+        className={form.form + ' ' + (paused ? s.form : forest.entry)}
         aria-busy={busy}
         onSubmit={(e) => {
           e.preventDefault()
-          if (emailValid && agreed) void submit('send')
+          if (busy || !emailValid || !agreed || waiting) return
+          if (retry) return void submit('verify', retryCode)
+          if (verifying) return void submit('send')
+          if (resume && challenge && Date.now() < challenge.expiresAt) {
+            navigate('verify-email')
+          } else void submit('send')
         }}
       >
-        {closed ? (
+        {paused ? (
           <>
             <div className={form.spot} data-expanded="true">
               <Lock />
@@ -309,10 +299,7 @@ export function SignIn({
               </label>
               {address}
               <p className={s.sub}>
-                {tr(
-                  '仅限成年人。验证码将发送到注册邮箱。',
-                  'For adults only. A code will be sent to your registered email.',
-                )}
+                {tr('验证码将发送到注册邮箱。', 'A code will be sent to your registered email.')}
               </p>
               {alert}
             </section>
@@ -320,37 +307,58 @@ export function SignIn({
           </>
         ) : (
           <>
-            <div className={s.art}>
-              <img alt={tr('森林中的橘猫', 'Orange cat in a forest')} src={catSrc} />
-            </div>
-            <div className={s.intro}>
-              <h1>{tr('开始探索', 'Start exploring')}</h1>
-              <p>
-                {tr('仅限成年人。', 'For adults only.')}
-                <br />
-                {tr('通过邮箱登录或注册。', 'Sign in or register by email.')}
-              </p>
-              <section className={form.box + ' ' + s.box}>
-                <label className={s.label} htmlFor="address">
-                  {tr('邮箱地址', 'Email address')}
-                </label>
-                {address}
-                <p className={s.sub}>{tr('我们会发送一次性验证码。', 'We’ll send a one-time code.')}</p>
-                <label className={s.agreement}>
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    disabled={busy}
-                    required
-                    onChange={(e) => setAgreed(e.target.checked)}
+            <Forest english={english} delivery={delivery} />
+            <div ref={panel} className={forest.panel}>
+              {verifying ? (
+                <section key="code" className={form.box + ' ' + inbox.page}>
+                  <div className={inbox.intro}>
+                    <div>
+                      <h2 id="code-title">{tr('验证码已发送至', 'Code sent to')}</h2>
+                      <span>{email}</span>
+                    </div>
+                    <button type="button" disabled={busy} onClick={() => navigate()}>
+                      {tr('修改邮箱', 'Change email')}
+                    </button>
+                  </div>
+                  <LoginCode
+                    digits={digits}
+                    english={english}
+                    disabled={busy || !!expired}
+                    invalid={error === 'wrong_code'}
+                    onEdit={(next) => {
+                      setError('')
+                      setDigits(next)
+                      const value = next.join('')
+                      if (value.length === 6) void submit('verify', value)
+                    }}
                   />
-                  <span>
-                    {tr('我已成年并同意用户协议。', 'I am an adult and agree to the Terms of Use.')}
-                  </span>
-                </label>
-                {alert}
-              </section>
-              <Policy tr={tr} />
+                  <div id="code-hint" className={inbox.hint}>
+                    {notice
+                      ? alert
+                      : tr('没收到？请检查垃圾邮件箱。', 'No email? Check your spam folder.')}
+                  </div>
+                </section>
+              ) : (
+                <section key="address" className={form.box + ' ' + s.box}>
+                  {address}
+                  <Policy tr={tr}>
+                    <input
+                      id="consent"
+                      type="checkbox"
+                      aria-labelledby="consent-copy"
+                      checked={agreed}
+                      disabled={busy}
+                      required
+                      onChange={(e) => {
+                        setAgreed(e.target.checked)
+                        if (!e.target.checked) saveChallenge()
+                        else if (challenge) saveChallenge(challenge)
+                      }}
+                    />
+                  </Policy>
+                  {alert}
+                </section>
+              )}
             </div>
           </>
         )}

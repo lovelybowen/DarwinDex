@@ -1,0 +1,19 @@
+.motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Vertical drags still scroll the sign-in form. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .motion {
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 559px) {
+  .motion {
+    display: none;
+  }
+}

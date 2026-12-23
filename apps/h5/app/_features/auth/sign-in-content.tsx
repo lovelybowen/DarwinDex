@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import s from './sign-in.module.css'
 
 type Translate = (zh: string, en: string) => string
 
-export function Policy({ tr, privacyOnly = false }: { tr: Translate; privacyOnly?: boolean }) {
+type PolicyProps = { tr: Translate; privacyOnly?: boolean; children?: ReactNode }
+
+export function Policy({ tr, privacyOnly = false, children }: PolicyProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLAnchorElement | null>(null)
-  const [more, setMore] = useState(false)
+  const outside = useRef(false)
   const reading = useRef<HTMLDivElement>(null)
   const [documentName, setDocumentName] = useState('')
   useEffect(() => {
     function update() {
-      setMore(false)
       const hash = location.hash
       setDocumentName(hash === '#privacy' || (!privacyOnly && hash === '#terms') ? hash : '')
     }
@@ -160,57 +161,77 @@ export function Policy({ tr, privacyOnly = false }: { tr: Translate; privacyOnly
           ),
         ],
       ]
+  const link = (href: string, title: string) => (
+    <a href={href} onClick={(e) => (trigger.current = e.currentTarget)}>
+      {title}
+    </a>
+  )
+  const privacyLink = link('#privacy', tr(children ? '《隐私政策》' : '隐私政策', 'Privacy Policy'))
+  const termsLink = link('#terms', tr(children ? '《用户协议》' : '用户协议', 'Terms of Use'))
   return (
     <>
-      <nav className={s.policies}>
-        <a href="#privacy" onClick={(e) => (trigger.current = e.currentTarget)}>
-          {tr('隐私政策', 'Privacy Policy')}
-        </a>
-        {!privacyOnly && (
-          <>
-            <i aria-hidden />
-            <a href="#terms" onClick={(e) => (trigger.current = e.currentTarget)}>
-              {tr('用户协议', 'Terms of Use')}
-            </a>
-          </>
-        )}
-      </nav>
+      {children ? (
+        <div className={s.agreement}>
+          {children}
+          <span id="consent-copy">
+            <label htmlFor="consent">{tr('我已阅读并同意', 'I agree to the ')}</label>
+            {privacyLink}
+            {tr('和', ' and ')}
+            <span className={s.lastTerm}>
+              {termsLink}
+              {tr('。', '.')}
+            </span>
+          </span>
+        </div>
+      ) : (
+        <nav className={s.policies}>
+          {privacyLink}
+          {!privacyOnly && (
+            <>
+              <i aria-hidden />
+              {termsLink}
+            </>
+          )}
+        </nav>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="policy-title"
         className={s.legal}
+        onPointerDown={(e) => {
+          outside.current = e.target === e.currentTarget
+        }}
+        onClick={(e) => {
+          if (outside.current && e.target === e.currentTarget) close()
+          outside.current = false
+        }}
         onCancel={(e) => {
           e.preventDefault()
           close()
         }}
       >
-        <div tabIndex={0} ref={reading}>
-          <small>{tr('草案 · 供评审', 'DRAFT · FOR REVIEW')}</small>
-          <h1 id="policy-title">
-            {privacy ? tr('隐私政策', 'Privacy Policy') : tr('用户协议', 'Terms of Use')}
-          </h1>
-          {(more ? details : sections).map(([heading, copy]) => (
-            <section key={heading}>
-              <h2>{heading}</h2>
-              <p>{copy}</p>
-            </section>
-          ))}
-        </div>
-        <div className={s.actions}>
-          <button type="button" onClick={close}>
-            {tr('返回登录', 'Back to sign in')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMore(!more)
-              reading.current?.scrollTo(0, 0)
-              reading.current?.focus()
-            }}
-          >
-            {more ? tr('返回摘要', 'Summary') : tr('更多说明', 'More details')}
-          </button>
-        </div>
+        {documentName && (
+          <>
+            <div className={s.legalTitle}>
+              <h1 id="policy-title">
+                {privacy ? tr('隐私政策', 'Privacy Policy') : tr('用户协议', 'Terms of Use')}
+              </h1>
+            </div>
+            <div className={s.reading} tabIndex={0} ref={reading}>
+              {[...sections, ...details].map(([heading, copy]) => (
+                <section key={heading}>
+                  <h2>{heading}</h2>
+                  <p>{copy}</p>
+                </section>
+              ))}
+            </div>
+            <div className={s.legalActions}>
+              <button type="button" onClick={close}>
+                {tr('关闭', 'Close')}
+              </button>
+            </div>
+          </>
+        )}
       </dialog>
     </>
   )

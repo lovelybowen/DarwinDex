@@ -1,9 +1,9 @@
-import type { ReactNode, Ref } from 'react'
+import type { ReactElement, ReactNode, Ref } from 'react'
 import s from '@darwindex/ui/handheld.module.css'
 
 type Controls = {
   english: boolean
-  title: string
+  title: string | ReactElement
   blocked?: boolean
   contentRef?: Ref<HTMLDivElement>
   children: ReactNode
@@ -27,7 +27,7 @@ export function Handheld({
     <main className={s.shell} lang={english ? 'en' : 'zh-CN'}>
       <header className={s.header}>
         <span className={s.lamp} role="img" aria-label={status} data-blocked={blocked} />
-        <b>{title}</b>
+        {typeof title === 'string' ? <b>{title}</b> : title}
         {headerAction}
         <span className={s.lamp} aria-hidden data-blocked={blocked} />
       </header>

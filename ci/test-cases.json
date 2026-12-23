@@ -1,6 +1,21 @@
 {
   "migration": ["clean-install", "guest-upgrade"],
   "node": {
+    "tests/h5/edit-code.test.ts": [
+      "code edits preserve empty positions and allow correcting a single digit",
+      "a complete pasted code replaces partial input without losing leading zeroes"
+    ],
+    "tests/h5/forest-timing.test.ts": [
+      "deer ripples start on impact and restart when drinking resumes",
+      "both birds land at the start of their return trip",
+      "three quick water taps launch one fish and leave time for the landing",
+      "the deer passes through all five full-body poses in both directions",
+      "the twig dips after landing and settles before the next hop"
+    ],
+    "tests/h5/player-path.test.ts": [
+      "player screens have unique paths without query strings or fragments",
+      "card paths preserve the source list and reject incomplete or unrelated paths"
+    ],
     "tests/api/admin/admin-contract.test.ts": [
       "only the dedicated admin contract describes management paths and credentials"
     ],
@@ -333,6 +348,11 @@
       "deleting the selected card needs a separate confirmation for each holding",
       "a deletion in another window closes only the matching private card"
     ],
+    "e2e/h5/forest.spec.ts": [
+      "the forest responds locally and stops while typing, reading or reducing motion",
+      "static sign-in needs no animation download and survives a missing atlas",
+      "sending a code keeps the forest mounted and the blue bird delivers one letter"
+    ],
     "e2e/h5/growth.spec.ts": [
       "growth shows the account calendar, progress and remaining XP across both languages",
       "growth refreshes at the original auto-save deadline without replaying an upgrade",
@@ -371,11 +391,15 @@
       "deletion keeps the verify target safe and requires a separate final click"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
+      "the initial HTML follows the saved language before browser scripts run",
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",
       "both agreements open over the live form and restore the triggering link",
-      "the inbox shows six positions and expiry switches the primary action to resend",
+      "six digits advance focus and automatically verify before expiry",
+      "pasting a code submits once and a failed request requires an explicit retry",
       "Registration paused has its own status, indicator and actions",
       "Account disabled has its own status, indicator and actions",
+      "verification survives refresh and browser navigation without persisting digits or resending",
+      "changing email keeps the original code usable without another send",
       "a failed send stays interrupted until a retry succeeds",
       "short keyboard viewport keeps the focused field, action and dialog return reachable",
       "a delivery failure does not hide the code expiry or prevent a later retry",

@@ -138,7 +138,7 @@ async function openDex(
   await page.goto('/')
   await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
   await expect(page.locator('article').first()).toBeVisible()
-  return { older, latest, reads, requests, pending, held, player }
+  return { slot, older, latest, reads, requests, pending, held, player }
 }
 
 test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
@@ -184,7 +184,7 @@ test('Dex browser filters, resets an empty result and presents an anonymous clue
 test('Dex browser displays the latest individual first, follows a swipe and reads only the displayed card', async ({
   page,
 }) => {
-  const { older, latest, reads } = await openDex(page)
+  const { slot, older, latest, reads } = await openDex(page)
   const dex = page.getByRole('button', { name: 'DEX', exact: true })
   await expect(dex).toHaveAccessibleDescription('New collection')
   const dog = page.getByRole('button', { name: /Domestic Dog/ })
@@ -247,6 +247,14 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await dex.click()
   await expectGrid()
   await expect(page.getByText('NEW')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByText('Short legs')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next card' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next card' }).click()
+  await expect(page.getByText('Golden coat')).toBeVisible()
+  await expect(page).toHaveURL('/dex/' + slot + '/cards/' + older)
+  await page.reload()
+  await expect(page.getByText('Golden coat')).toBeVisible()
 })
 
 test('Dex browser keeps failed opens unread and returns a paused card to the paused list', async ({
@@ -254,6 +262,8 @@ test('Dex browser keeps failed opens unread and returns a paused card to the pau
 }) => {
   const { latest, reads } = await openDex(page, true)
   await page.getByRole('button', { name: /Paused species/ }).click()
+  await expect(page).toHaveURL('/dex/paused')
+  await expect(page.getByRole('heading', { name: 'Paused species' })).toBeVisible()
   await page.locator('article img').waitFor()
   await page.route('**/cards/' + latest + '/illustration', (r) => r.abort(), { times: 1 })
   await page.getByRole('button', { name: /View cards/ }).click()
@@ -328,7 +338,7 @@ test('Dex browser does not reuse a private photo after access is revoked', async
     r.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } }),
   )
   await dialog.getByRole('button', { name: 'ORIGINAL' }).click()
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Short legs')).toHaveCount(0)
 })
@@ -397,6 +407,7 @@ for (const distribution of [true, false]) {
     await page.locator('article button').first().click()
     for (const newest of [true, false]) {
       if (!newest) await page.getByRole('button', { name: 'Next card' }).click()
+      await expect(page.getByText(newest ? 'Short legs' : 'Golden coat')).toBeVisible()
       await expect(page.locator('article')).toContainText('Collected 2 times')
       await checkMap(
         page,
@@ -418,7 +429,7 @@ test('Dex keeps a revoked cover unavailable without signing out or marking it re
   expect((await response).status()).toBe(403)
   await expect(page.locator('article img')).toHaveCount(0)
   await page.getByRole('button', { name: /View cards/ }).click()
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   expect(reads).toEqual([])
 })
 

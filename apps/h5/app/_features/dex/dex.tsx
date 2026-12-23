@@ -1,3 +1,4 @@
+import { navigate, showCard, useCardLocation } from '../../_lib/player-page'
 import { Tile, Silhouette } from '@darwindex/ui/tile'
 import tileStyles from '@darwindex/ui/tile.module.css'
 import { useEffect, useRef, useState } from 'react'
@@ -87,6 +88,7 @@ function Clue({ entry, english, close }: { entry: Entry; english: boolean; close
 
 export function Dex({
   collected = false,
+  paused = false,
   playerId,
   english,
   scan,
@@ -94,6 +96,7 @@ export function Dex({
   signIn,
 }: {
   collected?: boolean
+  paused?: boolean
   playerId: string
   english: boolean
   scan: () => void
@@ -101,11 +104,16 @@ export function Dex({
   signIn: () => void
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { page, failed, filters, filtered, paused, switchSection, apply, reload, updateUnread, more } =
-    useDex(playerId, signIn, collected)
+  const { page, failed, filters, filtered, apply, reload, updateUnread, more } = useDex(
+    playerId,
+    signIn,
+    collected,
+    paused,
+  )
   const [editing, edit] = useState(false)
   const [clue, setClue] = useState<Entry>()
-  const [slot, setSlot] = useState<string>()
+  const detail = useCardLocation()
+  const slot = detail?.speciesId
   const origin = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (slot || !origin.current) return
@@ -121,11 +129,13 @@ export function Dex({
         playerId={playerId}
         english={english}
         slot={slot}
+        initialId={detail?.id}
+        onSelect={(id) => showCard(slot, id, true)}
         signIn={signIn}
         scan={scan}
         back={() => {
           origin.current = slot
-          setSlot(undefined)
+          navigate(paused ? 'paused' : collected ? 'collected' : 'dex')
           reload()
         }}
         unread={page?.unread ?? false}
@@ -157,7 +167,7 @@ export function Dex({
       }
       primary={
         paused ? (
-          <button type="button" data-key="neutral" onClick={switchSection}>
+          <button type="button" data-key="neutral" onClick={() => navigate('dex')}>
             {tr('返回图鉴', 'BACK TO DEX')}
           </button>
         ) : (
@@ -235,7 +245,7 @@ export function Dex({
                   </>
                 )}
                 {page.pausedSpecies > 0 && (
-                  <button type="button" className={s.more} onClick={switchSection}>
+                  <button type="button" className={s.more} onClick={() => navigate('paused')}>
                     {tr('暂停收集的物种', 'Paused species')} · {page.pausedSpecies}
                   </button>
                 )}
@@ -253,7 +263,7 @@ export function Dex({
                 ) : (
                   <HiddenCover entry={entry} />
                 )
-                const open = () => (entry.coverId ? setSlot(entry.key) : setClue(entry))
+                const open = () => (entry.coverId ? showCard(entry.key, entry.coverId) : setClue(entry))
                 return (
                   <article key={entry.key} id={'entry-' + entry.key}>
                     {paused && entry.coverId ? (

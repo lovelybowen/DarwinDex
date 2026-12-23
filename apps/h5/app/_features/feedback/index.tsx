@@ -1,3 +1,4 @@
+import { navigate } from '../../_lib/player-page'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { playerApi } from '../auth'
@@ -79,7 +80,10 @@ export function FeedbackScope({ children, english, session, checking, retrySessi
         })
         if (controller.signal.aborted) return
         if (response.status === 401 || response.status === 403) return signIn()
-        if (response.status === 404) return setDraft(undefined)
+        if (response.status === 404) {
+          navigate('profile', true)
+          return setDraft(undefined)
+        }
         if (data) return setDraft({ ...draft, slot: data.slot, recheck: false })
       } catch {
         if (controller.signal.aborted) return
