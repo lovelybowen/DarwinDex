@@ -98,11 +98,7 @@ function PlayerApp({
               challenge?.owner === player.id && challenge.tag === sessionTag ? challenge : undefined
             }
             setChallenge={setChallenge}
-            documentReturn={
-              documentReturn?.owner === player.id && documentReturn.tag === sessionTag
-                ? documentReturn
-                : undefined
-            }
+            documentReturn={documentReturn}
             setDocumentReturn={setDocumentReturn}
             sessionTag={sessionTag}
             player={player}

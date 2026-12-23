@@ -117,7 +117,13 @@ export function Profile({
     if (account) navigate(target ? 'account-avatar' : 'account')
     else navigate(target ?? 'profile')
   }
-  useLayoutEffect(() => setDocumentReturn(), [setDocumentReturn])
+  const sameSession = documentReturn?.owner === player.id && documentReturn.tag === sessionTag
+  const restore = sameSession ? documentReturn.path : undefined
+  useLayoutEffect(() => {
+    if (!documentReturn) return
+    if (!sameSession) navigate('profile', true)
+    setDocumentReturn()
+  }, [documentReturn, sameSession, setDocumentReturn])
   function remember(source: DocumentReturn['source'], path: string) {
     if (sessionTag) setDocumentReturn({ owner: player.id, tag: sessionTag, source, path })
   }
@@ -164,15 +170,7 @@ export function Profile({
       />
     )
   if (editing === 'about')
-    return (
-      <About
-        tr={tr}
-        english={english}
-        back={editor.back}
-        remember={remember}
-        restore={documentReturn?.path}
-      />
-    )
+    return <About tr={tr} english={english} back={editor.back} remember={remember} restore={restore} />
   if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
     return (
@@ -381,7 +379,7 @@ export function Profile({
             {tr('账号', 'Account')}
             <span>{player.email}</span>›
           </button>
-          <Documents tr={tr} remember={remember} restore={documentReturn?.path} />
+          <Documents tr={tr} remember={remember} restore={restore} />
           <button type="button" className={s.row} onClick={() => edit('about')}>
             {tr('关于 DarwinDex', 'About DarwinDex')}
             {next}
