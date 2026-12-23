@@ -134,6 +134,29 @@ async function openInbox(page: Page, code: 'expired_code' | 'disabled' | 'regist
   await page.getByRole('button', { name: 'Email me a code' }).click()
 }
 
+test('the inbox shows six positions and expiry switches the primary action to resend', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await openInbox(page, 'expired_code')
+  const first = page.getByLabel('Digit 1 of 6')
+  const primary = page.locator('footer button')
+  await expect(first).toBeFocused()
+  await expect(page.getByRole('textbox')).toHaveCount(6)
+  await page.keyboard.type('1234')
+  await expect(primary).toBeDisabled()
+  await page.clock.fastForward(601000)
+  await expect(page.getByText('Code expired. Request a new one.')).toBeVisible()
+  await expect(first).toBeDisabled()
+  await expect(primary).toHaveText('Resend code')
+  await expect(primary).toBeEnabled()
+  await primary.click()
+  await expect(first).toBeFocused()
+  await expect(first).toHaveValue('')
+  await expect(primary).toHaveText(/Resend in/)
+  await expect(primary).toBeDisabled()
+})
+
 test('six digits advance focus and automatically verify before expiry', async ({ page }) => {
   await openInbox(page, 'expired_code')
   await expect(page.locator('header')).toHaveText('Start exploring')

@@ -394,6 +394,7 @@
       "the initial HTML follows the saved language before browser scripts run",
       "handheld sign-in keeps the stage and mail key visible while the form scrolls",
       "both agreements open over the live form and restore the triggering link",
+      "the inbox shows six positions and expiry switches the primary action to resend",
       "six digits advance focus and automatically verify before expiry",
       "pasting a code submits once and a failed request requires an explicit retry",
       "Registration paused has its own status, indicator and actions",
