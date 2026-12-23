@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { catSrc } from '../../_ui/animal-art'
+import { Icon } from '../../_ui/icon'
 import { Handheld } from '../../_ui/handheld'
 import s from './profile.module.css'
 import a from './about.module.css'
@@ -92,6 +93,7 @@ export function About({
       title={tr('关于', 'ABOUT')}
       primary={
         <button type="button" data-key="neutral" onClick={back}>
+          <Icon name="back" />
           {tr('返回个人资料', 'BACK TO PROFILE')}
         </button>
       }

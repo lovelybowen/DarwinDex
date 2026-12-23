@@ -55,7 +55,7 @@ function DexKey({
       aria-current={current ? 'page' : undefined}
       aria-description={unread ? (english ? 'New collection' : '有新收藏') : undefined}
     >
-      <Icon name="grid" />
+      <Icon name="paw" />
       {english ? 'DEX' : '图鉴'}
     </button>
   )

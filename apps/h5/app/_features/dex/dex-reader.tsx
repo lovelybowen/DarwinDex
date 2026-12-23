@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from '../auth'
+import { Icon } from '../../_ui/icon'
 import { Handheld } from '../../_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
 import { CardActions, CardContent, readIllustration, useAsset } from '../cards'
@@ -66,6 +67,7 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       blocked={failed}
       primary={
         <button type="button" data-key="neutral" onClick={back}>
+          <Icon name="back" />
           {tr('返回图鉴', 'BACK TO DEX')}
         </button>
       }

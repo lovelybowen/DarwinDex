@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import s from './guide.module.css'
 
@@ -52,6 +52,43 @@ export function Guide({
         close={
           <button type="button" ref={button} onClick={switchGuide}>
             {english ? 'Close' : '关闭'}
+          </button>
+        }
+      />
+    </section>
+  )
+}
+
+export function CardGuide({
+  english,
+  guide,
+  collapse,
+}: {
+  english: boolean
+  guide: GuideData['identification']['guide']
+  collapse: () => void
+}) {
+  const section = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    section.current?.focus({ preventScroll: true })
+    section.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  return (
+    <section
+      ref={section}
+      className={s.guide + ' ' + s.inline}
+      aria-label={english ? 'Dr. Lin' : '林博士'}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') collapse()
+      }}
+    >
+      <Speech
+        english={english}
+        data={{ guide }}
+        close={
+          <button type="button" onClick={collapse}>
+            {english ? 'Collapse' : '收起'}
           </button>
         }
       />

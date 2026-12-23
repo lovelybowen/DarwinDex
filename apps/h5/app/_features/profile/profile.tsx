@@ -183,6 +183,7 @@ export function Profile({
         title={tr('账号', 'ACCOUNT')}
         primary={
           <button data-key="neutral" type="button" onClick={() => navigate('profile')} disabled={busy}>
+            <Icon name="back" />
             {tr('返回个人资料', 'BACK TO PROFILE')}
           </button>
         }

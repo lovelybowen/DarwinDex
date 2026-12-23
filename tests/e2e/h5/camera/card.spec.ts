@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { components } from '@darwindex/contracts/player'
 import { mock, player } from '../../../fixtures/camera'
+import { whileHeld } from '../../../helpers/concurrency'
 import { pendingCard } from '../../../helpers/camera'
 
 for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
@@ -67,11 +68,14 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
         await expect(image).toBeVisible()
         const url = await image.getAttribute('src')
         const announce = (id: string) =>
-          page.evaluate(({ owner, id }) => {
-            const channel = new BroadcastChannel('scan.' + owner)
-            channel.postMessage({ deleted: id })
-            channel.close()
-          }, { owner: player.id, id })
+          page.evaluate(
+            ({ owner, id }) => {
+              const channel = new BroadcastChannel('scan.' + owner)
+              channel.postMessage({ deleted: id })
+              channel.close()
+            },
+            { owner: player.id, id },
+          )
         await announce('another-card')
         await expect(proceed).toBeVisible()
         if (revoke === 'tab') await announce(cardId)
@@ -82,7 +86,18 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
           await page.clock.fastForward(11000)
         }
         await expect(image).toHaveCount(0)
-        await expect.poll(() => page.evaluate((src) => fetch(src).then(r => r.ok, () => false), url!)).toBe(false)
+        await expect
+          .poll(() =>
+            page.evaluate(
+              (src) =>
+                fetch(src).then(
+                  (r) => r.ok,
+                  () => false,
+                ),
+              url!,
+            ),
+          )
+          .toBe(false)
       }
     } else {
       await expect(notice).toBeVisible()
@@ -101,109 +116,154 @@ for (const [title, first, levelUp, progress, revoke, zeroBonus] of [
   })
 }
 
-test('card details recheck pending photo access for every visit and drop a revoked viewer', mock, async ({
-  page,
-}) => {
-  const { id, writes } = await pendingCard(page)
-  const opener = page.getByText('View original photo')
-  const panel = page.getByRole('dialog')
-  await expect(opener).toBeVisible()
-  let opens = 0
-  await page.route('**/observations/' + id + '/photo?*', (route) => {
-    opens++
-    return opens === 1
-      ? route.fulfill({ path: 'tests/fixtures/01D.png' })
-      : route.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } })
-  })
-  await opener.click()
-  await expect(panel.locator('img')).toBeVisible()
-  expect(opens).toBe(1)
-  await panel.getByRole('button', { name: 'PIXEL ART' }).click()
-  await expect(panel.getByText('1/2')).toBeVisible()
-  await panel.getByRole('button', { name: 'ORIGINAL' }).click()
-  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
-  await expect(panel).toHaveCount(0)
-  expect(opens).toBe(2)
-  expect(writes).toEqual([])
-})
+test(
+  'card details recheck pending photo access for every visit and drop a revoked viewer',
+  mock,
+  async ({ page }) => {
+    const { id, writes } = await pendingCard(page)
+    const opener = page.getByText('View original photo')
+    const panel = page.getByRole('dialog')
+    await expect(opener).toBeVisible()
+    let opens = 0
+    await page.route('**/observations/' + id + '/photo?*', (route) => {
+      opens++
+      return opens === 1
+        ? route.fulfill({ path: 'tests/fixtures/01D.png' })
+        : route.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } })
+    })
+    await opener.click()
+    await expect(panel.locator('img')).toBeVisible()
+    expect(opens).toBe(1)
+    await expect(panel).toHaveText('CLOSE')
+    await panel.getByRole('button', { name: 'CLOSE' }).click()
+    await expect(opener).toBeFocused()
+    await opener.click()
+    await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
+    await expect(panel).toHaveCount(0)
+    expect(opens).toBe(2)
+    expect(writes).toEqual([])
+  },
+)
 
-test('card details keep pending controls separate and replay only the stored individual guide', mock, async ({
-  page,
-}) => {
-  const { writes } = await pendingCard(page)
-  await expect(page.getByText('OVR 64')).toBeVisible()
-  const radar = page.getByRole('img', { name: 'HP 58, PWR 62, DEF 44, MOB 86, INT 65, STL 70' })
-  await expect(radar).toBeVisible()
-  await expect(radar.locator('line')).toHaveCount(6)
-  await expect(radar.locator('polygon')).toHaveCount(4)
-  await expect(page.getByRole('button', { name: /Previous card|Next card|SHARE|More/ })).toHaveCount(0)
-  await expect(page.getByText(/Collected once|Collected .* times/)).toHaveCount(0)
-  const fact = page.getByRole('button', { name: /Whiskers.*Ask Dr. Lin/ })
-  const panel = page.getByRole('dialog')
-  for (let i = 0; i < 2; i++) {
-    await fact.click({ position: { x: 8, y: 12 } })
-    await panel.getByText('Show all', { exact: true }).click()
-    await expect(panel.getByRole('button', { name: 'White bib', exact: true })).toBeVisible()
-    await panel.getByRole('button', { name: 'Close', exact: true }).click()
-    await expect(fact).toBeFocused()
-  }
-  expect(writes).toEqual([])
-})
+test(
+  'card details keep pending controls separate and replay only the stored individual guide',
+  mock,
+  async ({ page }) => {
+    const { writes } = await pendingCard(page)
+    await expect(page.getByText('OVR 64')).toBeVisible()
+    const radar = page.getByRole('img', { name: 'HP 58, PWR 62, DEF 44, MOB 86, INT 65, STL 70' })
+    await expect(radar).toBeVisible()
+    await expect(radar.locator('line')).toHaveCount(6)
+    await expect(radar.locator('polygon')).toHaveCount(4)
+    await expect(page.getByRole('button', { name: /Previous card|Next card|SHARE|More/ })).toHaveCount(0)
+    await expect(page.getByText(/Collected once|Collected .* times/)).toHaveCount(0)
+    const fact = page.getByRole('button', { name: /Whiskers.*Ask Dr. Lin/ })
+    const panel = page.getByRole('region', { name: 'Dr. Lin' })
+    for (let i = 0; i < 2; i++) {
+      await fact.click({ position: { x: 8, y: 12 } })
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(panel).toBeInViewport()
+      await expect(page.getByRole('button', { name: 'SAVE TO DEX' })).toBeEnabled()
+      await expect(page.getByRole('button', { name: 'Whiskers', exact: true })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      await expect(panel.locator('img')).toHaveAttribute('src', '/lin.webp')
+      await panel.getByText('Show all', { exact: true }).click()
+      await expect(panel.getByRole('button', { name: 'White bib', exact: true })).toBeVisible()
+      if (i) await page.keyboard.press('Escape')
+      else await panel.getByRole('button', { name: 'Collapse' }).click()
+      await expect(panel).toHaveCount(0)
+      await expect(fact).toBeFocused()
+    }
+    expect(writes).toEqual([])
+  },
+)
 
-test('card details can only reopen the same original after an automatic save releases the slot', mock, async ({
-  page,
-}) => {
-  const { id, cardId, writes } = await pendingCard(page)
-  const original = page.getByText('View original photo')
-  await expect(original).toBeVisible()
-  await page.route('**/observations/' + id + '/photo?*', (r) =>
-    r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
-  )
-  const attempts: string[] = []
-  await page.route('**/cards/*/original', (r) => {
-    attempts.push(new URL(r.request().url()).pathname)
-    if (attempts.length === 1) return r.abort()
-    return r.fulfill({ path: 'tests/fixtures/01D.png' })
-  })
-  await original.click()
-  const viewer = page.getByRole('dialog')
-  await expect(viewer.locator('img')).toHaveCount(0)
-  await viewer.getByRole('button', { name: 'Original unavailable. Retry' }).click()
-  await expect(viewer.locator('img')).toBeVisible()
-  expect(attempts).toEqual(Array(2).fill('/v1/player/cards/' + cardId + '/original'))
-  expect(writes).toEqual([])
-})
-
-test('card details release the visible original when a foreground permission check fails', mock, async ({
-  page,
-}) => {
-  const { id } = await pendingCard(page)
-  const original = page.getByText('View original photo')
-  await expect(original).toBeVisible()
-  await original.click()
-  const viewer = page.getByRole('dialog')
-  await expect(viewer.locator('img')).toBeVisible()
-  const old = await viewer.locator('img').getAttribute('src')
-  expect(old).toMatch(/^blob:/)
-  await page.route('**/observations/' + id + '/photo?*', (r) => {
-    expect(new URL(r.request().url()).searchParams.get('verify')).toBe('1')
-    return r.fulfill({ status: 401, json: { code: 'unauthorized', retryable: false } })
-  })
-  await page.clock.fastForward(11000)
-  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
-  await expect(viewer).toHaveCount(0)
-  await expect
-    .poll(() =>
-      page.evaluate(
-        async (url) =>
-          fetch(url).then(
-            () => true,
-            () => false,
-          ),
-        old!,
-      ),
+test(
+  'card details can only reopen the same original after an automatic save releases the slot',
+  mock,
+  async ({ page }) => {
+    const { id, cardId, writes } = await pendingCard(page)
+    const original = page.getByText('View original photo')
+    await expect(original).toBeVisible()
+    await page.route('**/observations/' + id + '/photo?*', (r) =>
+      r.fulfill({ status: 404, json: { code: 'not_found', retryable: false } }),
     )
-    .toBe(false)
+    const attempts: string[] = []
+    await page.route('**/cards/*/original', (r) => {
+      attempts.push(new URL(r.request().url()).pathname)
+      if (attempts.length === 1) return r.abort()
+      return r.fulfill({ path: 'tests/fixtures/01D.png' })
+    })
+    await original.click()
+    const viewer = page.getByRole('dialog')
+    await expect(viewer.locator('img')).toHaveCount(0)
+    await viewer.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+    await expect(viewer.locator('img')).toBeVisible()
+    expect(attempts).toEqual(Array(2).fill('/v1/player/cards/' + cardId + '/original'))
+    expect(writes).toEqual([])
+  },
+)
+
+test(
+  'card details release the visible original when a foreground permission check fails',
+  mock,
+  async ({ page }) => {
+    const { id } = await pendingCard(page)
+    const original = page.getByText('View original photo')
+    await expect(original).toBeVisible()
+    await original.click()
+    const viewer = page.getByRole('dialog')
+    await expect(viewer.locator('img')).toBeVisible()
+    const old = await viewer.locator('img').getAttribute('src')
+    expect(old).toMatch(/^blob:/)
+    await page.route('**/observations/' + id + '/photo?*', (r) => {
+      expect(new URL(r.request().url()).searchParams.get('verify')).toBe('1')
+      return r.fulfill({ status: 401, json: { code: 'unauthorized', retryable: false } })
+    })
+    await page.clock.fastForward(11000)
+    await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
+    await expect(viewer).toHaveCount(0)
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async (url) =>
+            fetch(url).then(
+              () => true,
+              () => false,
+            ),
+          old!,
+        ),
+      )
+      .toBe(false)
+  },
+)
+
+test('preview uses the shared tracks while drawing and stays dismissible', mock, async ({ page }) => {
+  await pendingCard(page)
+  const preview = page.getByRole('button', { name: 'CARD', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'PREVIEW', exact: true })
+  const loading = dialog.getByRole('status').filter({ hasText: 'Preparing your card…' })
+  await whileHeld(async (release) => {
+    await page.route('**/homepage.png', async (route) => {
+      await release
+      await route.continue()
+    })
+    await preview.click()
+    await expect(loading).toBeVisible()
+    const prints = loading.locator('svg')
+    await expect(prints.first()).toBeVisible()
+    await expect(prints.first()).toHaveCSS('animation-name', 'none')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(prints.first()).not.toHaveCSS('animation-name', 'none')
+    await dialog.getByRole('button', { name: 'CLOSE PREVIEW' }).click()
+    await expect(preview).toBeFocused()
+    await preview.click()
+    await expect(loading).toBeVisible()
+  })
+  await expect(dialog.locator('canvas')).toBeVisible()
+  await expect(loading).toHaveCount(0)
 })
 
 test(
@@ -225,8 +285,10 @@ test(
     const card = page.getByRole('button', { name: 'CARD', exact: true })
     await expect(card).toBeEnabled()
     await card.click()
-    const modal = page.getByRole('dialog')
+    const modal = page.getByRole('dialog', { name: 'PREVIEW', exact: true })
+    await expect(modal.locator('header')).toHaveText('PREVIEW')
     await expect(modal.locator('canvas')).toBeVisible()
+    await expect(modal).not.toContainText('Save to your Dex to share this card.')
     await expect(modal.getByRole('button', { name: /SHARE|SAVE IMAGE/ })).toHaveCount(0)
     await page.setViewportSize({ width: 640, height: 320 })
     const zoom = modal.getByRole('button', { name: 'Zoom in' })
@@ -237,7 +299,7 @@ test(
     expect(await reset.evaluate((el) => el.clientWidth)).toBeGreaterThan(width)
     await reset.click()
     await page.setViewportSize({ width: 360, height: 740 })
-    await modal.getByText('BACK TO CARD').click()
+    await modal.getByText('CLOSE PREVIEW').click()
     const reader = page.locator('main').first().locator(':scope > div')
     const offset = await reader.evaluate((el) => {
       el.scrollTop = el.scrollHeight
@@ -258,7 +320,7 @@ test(
     await expect(reset).toBeVisible()
     expect(await canvas.boundingBox()).toEqual(region)
     await expect(modal.getByRole('button', { name: /SHARE|SAVE IMAGE/ })).toHaveCount(0)
-    await modal.getByText('BACK TO CARD').click()
+    await modal.getByText('CLOSE PREVIEW').click()
     await expect(page.getByRole('button', { name: 'SHARE' })).toBeEnabled()
     expect(await reader.evaluate((el) => el.scrollTop)).toBe(offset)
     expect(writes).toEqual([])
@@ -284,8 +346,7 @@ for (const [reader, entry] of [
       checks++
       if (reader === 'guide' && checks === 1)
         return route.fulfill({ json: { ...result, status: 'pending' } })
-      if (reader === 'guide' && checks === 2)
-        return route.fulfill({ json: { ...result, id } })
+      if (reader === 'guide' && checks === 2) return route.fulfill({ json: { ...result, id } })
       commit()
       return route.fulfill({ json: result })
     })
@@ -295,8 +356,9 @@ for (const [reader, entry] of [
     await opener.click()
     const modal = page.getByRole('dialog')
     const guide = reader === 'guide'
-    const content = guide ? modal.getByRole('button', { name: 'White bib' }) : modal.locator('img')
-    if (guide) await modal.getByText('Show all').click()
+    const readerPanel = guide ? page.getByRole('region', { name: 'Dr. Lin' }) : modal
+    const content = guide ? readerPanel.getByRole('button', { name: 'White bib' }) : modal.locator('img')
+    if (guide) await readerPanel.getByText('Show all').click()
     await expect(content).toBeVisible()
     const source = guide ? null : await content.getAttribute('src')
     if (reader === 'original') {
@@ -317,8 +379,6 @@ for (const [reader, entry] of [
       await expect(content).toHaveAttribute('src', source!)
     }
     await expect(content).toBeVisible()
-    await modal.getByRole('button', { name: guide ? 'Close' : 'BACK TO CARD' }).click()
-    await expect(opener).toBeFocused()
     if (guide) {
       await expect(page.getByText('Checking collection…')).toBeVisible()
       await expect(share).toHaveCount(0)
@@ -329,13 +389,19 @@ for (const [reader, entry] of [
       await expect(share).toHaveCount(0)
       await page.clock.fastForward(3500)
     }
+    await expect(page.locator('header').first()).toHaveText('MY CARD')
+    await expect(content).toBeVisible()
+    expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(offset)
+    await readerPanel.getByRole('button', { name: guide ? 'Collapse' : 'CLOSE' }).click()
+    await expect(opener).toBeFocused()
+    const afterClose = await readerPane.evaluate((el) => el.scrollTop)
     await expect(share).toBeEnabled()
     await expect(page.getByText('Collected 2 times')).toBeVisible()
     await actions.click()
     await modal.getByRole('button', { name: 'Delete card' }).click()
     await modal.getByRole('button', { name: 'KEEP CARD' }).click()
     await expect(page.getByRole('button', { name: /SAVE TO DEX|DISCARD/ })).toHaveCount(0)
-    expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(offset)
+    expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(afterClose)
     await expect(modal).toHaveCount(0)
     await expect(page.getByText(/White bib/)).toHaveCount(1)
     await expect(page.getByRole('article').getByText('White bib')).toBeVisible()
@@ -348,3 +414,63 @@ for (const [reader, entry] of [
     expect(writes).toEqual([])
   })
 }
+
+test(
+  'Chinese pending card keeps credit and date together and labels both image actions',
+  mock,
+  async ({ page, context }) => {
+    await context.addCookies([{ name: 'darwindex_language', value: 'zh', url: 'http://127.0.0.1' }])
+    await page.setViewportSize({ width: 412, height: 806 })
+    await pendingCard(page)
+    const original = page.getByRole('button', { name: '查看原图' })
+    const preview = page.getByRole('button', { name: '预览', exact: true })
+    await expect(original).toBeVisible()
+    await expect(preview).toBeEnabled()
+    await page.evaluate(() => document.fonts.ready)
+    const date = page.locator('article time')
+    const author = page.getByText('Scout', { exact: true })
+    await expect(date).toHaveText('2026年12月15日')
+    expect(Math.abs((await author.boundingBox())!.y - (await date.boundingBox())!.y)).toBeLessThan(4)
+    for (const button of [original, preview]) {
+      await expect(button).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+    }
+    const guideLink = page.getByText('请林博士讲解')
+    for (const width of [320, 360, 412]) {
+      await page.setViewportSize({ width, height: 806 })
+      expect(
+        await guideLink.evaluate((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const lines = range.getClientRects()
+          return (
+            lines.length === 1 && lines[0]!.right <= el.closest('button')!.getBoundingClientRect().right
+          )
+        }),
+      ).toBe(true)
+    }
+    await guideLink.click()
+    const guide = page.getByRole('region', { name: '林博士' })
+    await guide.getByRole('button', { name: '显示全文' }).click()
+    await guide.getByRole('button', { name: '收起' }).click()
+    await preview.click()
+    const poster = page.getByRole('dialog', { name: '预览', exact: true })
+    await expect(poster.locator('header')).toHaveText('预览')
+    await expect(poster.locator('canvas')).toBeVisible()
+    await expect(poster).not.toContainText('入鉴后即可分享这张卡片')
+    await poster.getByRole('button', { name: '关闭预览' }).click()
+    await original.click()
+    const photo = page.getByRole('dialog', { name: '原图' })
+    await expect(photo.getByRole('img')).toBeVisible()
+    await expect(photo).toHaveText('关闭')
+    const close = photo.getByRole('button')
+    await expect(close).toHaveAccessibleName('关闭')
+    for (const [width, height] of [[320, 568], [640, 320]] as const) {
+      await page.setViewportSize({ width, height })
+      await expect(photo.getByRole('img')).toBeInViewport({ ratio: 1 })
+      await expect(close).toBeInViewport({ ratio: 1 })
+      expect(await photo.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+    }
+    await close.click()
+    await expect(original).toBeFocused()
+  },
+)

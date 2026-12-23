@@ -1,4 +1,3 @@
-import { Icon } from '../../_ui/icon'
 import { CardFace, CardIcon } from '@darwindex/ui/card'
 export { CardIcon }
 import { PosterDialog, type PosterAction } from './poster-dialog'
@@ -7,9 +6,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { useProfile } from '../profile-data'
 import { playerApi as api } from '../auth'
-import { Guide, type GuideData } from './guide'
-import { Handheld } from '../../_ui/handheld'
-import { ControlPanel, StatusDisplay } from '../../_ui/navigation'
+import { CardGuide, type GuideData } from './guide'
+import { Loading } from '../../_ui/loading'
+import sheet from '../../_ui/card-sheet.module.css'
 import s from './card-details.module.css'
 
 type Card = components['schemas']['PendingCard']
@@ -68,14 +67,20 @@ export function CardContent({
     date,
   }
   const dialog = useRef<HTMLDialogElement>(null)
-  const [panel, setPanel] = useState<'art' | 'photo' | 'guide' | null>(null)
+  const [panel, setPanel] = useState<'art' | 'photo' | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  function toggleGuide() {
+    if (expanded) trigger.current?.focus()
+    setExpanded(!expanded)
+  }
   useEffect(() => {
     if (panel && !dialog.current?.open) dialog.current?.showModal()
   }, [panel])
   const close = () => dialog.current?.close()
   const original = panel === 'photo'
   const picture = tr('像素插画', 'PIXEL ART')
-  const source = tr('原照', 'ORIGINAL')
+  const source = tr('原图', 'ORIGINAL')
   return (
     <>
       <CardFace
@@ -83,26 +88,19 @@ export function CardContent({
         introduction={card.introduction[lang]}
         guide={
           <>
-            　<u>{tr('请林博士讲解', 'Ask Dr. Lin')}</u>
+            {' '}
+            <u>{tr('请林博士讲解', 'Ask Dr. Lin')}</u>
           </>
         }
+        disclosure={{ expanded, trigger, toggle: toggleGuide }}
         count={count}
         collectedInPlace={pending && !!copies}
         onOpen={setPanel}
         onIllustrated={onIllustrated}
       >
+        {expanded && <CardGuide english={english} guide={identification.guide} collapse={toggleGuide} />}
         {(card.range || card.discovery) && (
-          <SpeciesMap
-            key={card.id}
-            english={english}
-            art={art}
-            name={name}
-            scientificName={identification.scientificName}
-            range={card.range}
-            discovery={card.discovery}
-            date={date}
-            credit={[by + ' ' + nickname, date, count].filter(Boolean).join(' · ')}
-          />
+          <SpeciesMap key={card.id} english={english} range={card.range} discovery={card.discovery} />
         )}
       </CardFace>
       {poster && art && (
@@ -113,78 +111,38 @@ export function CardContent({
         />
       )}
       <dialog
-        className={panel === 'guide' ? s.modal : s.viewer}
+        className={sheet.sheet + ' ' + s.viewer}
         ref={dialog}
         onClose={() => setPanel(null)}
-        aria-label={panel === 'guide' ? tr('林博士', 'Dr. Lin') : original ? source : picture}
+        aria-label={original ? source : picture}
       >
-        {panel === 'guide' ? (
+        {panel && (
           <>
-            <img className={s.thumbnail} src={art} alt={name} />
-            <Guide
-              introduction={false}
-              english={english}
-              guide={{ id: card.id, closed: false, identification }}
-              toggle={close}
-            />
+            <div className={s.image}>
+              {original ? (
+                <Original
+                  playerId={playerId}
+                  pending={pending}
+                  cardId={card.id}
+                  name={name}
+                  signIn={signIn}
+                  english={english}
+                />
+              ) : (
+                <img src={art} alt={name} />
+              )}
+            </div>
+            <button type="button" className={sheet.primary} onClick={close}>
+              {tr('关闭', 'CLOSE')}
+            </button>
           </>
-        ) : (
-          panel && (
-            <Handheld
-              english={english}
-              title={original ? source : picture}
-              secondary={
-                <ControlPanel>
-                  <button data-key="side" aria-pressed={!original} onClick={() => setPanel('art')}>
-                    <CardIcon kind="art" />
-                    {picture}
-                  </button>
-                  <StatusDisplay>
-                    {tr('查看', 'VIEW')}
-                    <strong>{original ? '2/2' : '1/2'}</strong>
-                  </StatusDisplay>
-                  <button data-key="side" aria-pressed={original} onClick={() => setPanel('photo')}>
-                    <CardIcon kind="camera" />
-                    {source}
-                  </button>
-                </ControlPanel>
-              }
-              primary={
-                <button data-key="neutral" onClick={close}>
-                  <Icon name="back" />
-                  {tr('返回卡片', 'BACK TO CARD')}
-                </button>
-              }
-            >
-              <div className={s.slide}>
-                <div>
-                  <b>{name}</b>
-                  <span>{date}</span>
-                </div>
-                {original ? (
-                  <Original
-                    playerId={playerId}
-                    pending={pending}
-                    cardId={card.id}
-                    name={name}
-                    signIn={signIn}
-                    english={english}
-                  />
-                ) : (
-                  <img src={art} alt={name} />
-                )}
-                <p>{traits}</p>
-              </div>
-            </Handheld>
-          )
         )}
       </dialog>
     </>
   )
 }
 
-// Mount only inside the original-photo slide. Every revisit must recheck
-// access, including when switching directly from a previously viewed image.
+// Recheck access on every open and release the private image on close.
 function Original({
   playerId,
   cardId,
@@ -279,8 +237,8 @@ function Original({
           retry((n) => n + 1)
         }}
       >
-        {english ? 'Original unavailable. Retry' : '无法读取原照，点此重试'}
+        {english ? 'Original unavailable. Retry' : '无法读取原图，点此重试'}
       </button>
     )
-  return <p role="status">{english ? 'Loading original…' : '正在读取原照…'}</p>
+  return <Loading>{english ? 'Loading original…' : '正在读取原图…'}</Loading>
 }

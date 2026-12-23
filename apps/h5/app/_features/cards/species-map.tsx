@@ -1,8 +1,7 @@
 import { RangeLayer } from '@darwindex/ui/range'
 import { memo, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
-import { Handheld } from '../../_ui/handheld'
-import cardStyles from './card-details.module.css'
+import { useMapGestures } from './use-map-gestures'
 import s from './species-map.module.css'
 
 type Layers = Pick<components['schemas']['PendingCard'], 'range' | 'discovery'>
@@ -53,7 +52,11 @@ function Marker({
   )
   return (
     <>
-      <span className={s.pin} data-north={north} style={{ left, top }}>
+      <span
+        className={s.pin}
+        data-north={north}
+        style={{ left: 'clamp(11px, ' + left + ', 100% - 11px)', top }}
+      >
         {pin}
       </span>
       {showPlace && (
@@ -74,7 +77,11 @@ function Marker({
 
 // Use a fixed same-origin asset, independent of the point. Never ask a geocoder.
 function Place({ point, english }: { point: Point; english: boolean }) {
+  const label = useRef<HTMLSpanElement>(null)
   const [name, setName] = useState<string>()
+  useEffect(() => {
+    if (name) label.current?.scrollIntoView({ block: 'nearest' })
+  }, [name])
   useEffect(() => {
     const controller = new AbortController()
     async function resolve() {
@@ -104,7 +111,11 @@ function Place({ point, english }: { point: Point; english: boolean }) {
       })
     return () => controller.abort()
   }, [point, english])
-  return <span role="status">{name ?? '…'}</span>
+  return (
+    <span ref={label} role="status">
+      {name ?? '…'}
+    </span>
+  )
 }
 
 // A running pending-card countdown should not rebuild the geometry.
@@ -112,146 +123,85 @@ export const SpeciesMap = memo(function SpeciesMap({
   range,
   discovery,
   english,
-  art,
-  name,
-  scientificName,
-  date,
-  credit,
-}: Layers & {
-  english: boolean
-  art?: string
-  name: string
-  scientificName: string
-  date: string
-  credit: string
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
+}: Layers & { english: boolean }) {
   const opener = useRef<HTMLButtonElement>(null)
-  const openedAt = useRef({ width: 0, height: 0 })
-  const place = useRef<HTMLElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const frame = useRef<HTMLDivElement>(null)
-  const [zoom, setZoom] = useState(false)
-  useEffect(() => {
-    if (zoom) frame.current?.scrollIntoView({ block: 'nearest' })
-  }, [zoom])
+  const [place, setPlace] = useState(false)
+  const { chart, moved, handlers } = useMapGestures(expanded, discovery?.longitude, discovery?.latitude)
+  function toggle() {
+    setExpanded(!expanded)
+    setPlace(false)
+    opener.current?.focus({ preventScroll: true })
+  }
   const tr = (zh: string, en: string) => (english ? en : zh)
   const lang = english ? 'en' : 'zh'
   const species = tr('物种分布', 'Species range')
   const personal = tr('你的发现', 'Your discovery')
-  const title = tr('地图', 'MAP')
   const legend = (
     <span className={s.legend}>
       {range && <span>■ {species}</span>}
-      {discovery && <span className={s.gold}>◆ {personal}</span>}
+      {discovery && (
+        <span className={s.gold}>
+          ◆ {personal}
+          {place && (
+            <>
+              {' '}
+              · <Place point={discovery} english={english} />
+            </>
+          )}
+        </span>
+      )}
     </span>
   )
-  const source = range && (
-    <span className={s.note}>
-      {range.properties.source[lang]} · {range.properties.precision[lang]}
-    </span>
-  )
-  function showPlace() {
-    place.current?.focus({ preventScroll: true })
-    place.current?.scrollIntoView({ block: 'nearest' })
-  }
+  const attribution =
+    range &&
+    [range.properties.source[lang], range.properties.precision[lang]].filter(Boolean).join(' · ')
+  const source = attribution && <span className={s.note}>{attribution}</span>
   return (
     <>
-      <button
-        type="button"
-        ref={opener}
-        className={s.open}
-        aria-label={tr('放大地图', 'Enlarge map')}
-        aria-haspopup="dialog"
-        onClick={() => {
-          openedAt.current = { width: window.innerWidth, height: window.innerHeight }
-          setExpanded(true)
-          dialog.current?.showModal()
+      <div
+        className={s.frame}
+        data-expanded={expanded}
+        {...handlers}
+        onTouchStart={(e) => {
+          if (expanded) e.stopPropagation()
+        }}
+        onTouchEnd={(e) => {
+          if (!expanded) return
+          e.stopPropagation()
+          // Some touch browsers omit click after a pinch. Handle a stationary tap
+          // once here and suppress the compatibility click.
+          if (!moved.current && !e.touches.length && e.target instanceof HTMLButtonElement) {
+            if (e.cancelable) e.preventDefault()
+            e.target.click()
+          }
+        }}
+        onClickCapture={(e) => {
+          if (e.detail && moved.current) e.stopPropagation()
+        }}
+        onKeyDown={(e) => {
+          if (expanded && e.key === 'Escape') toggle()
         }}
       >
-        <Geography range={range} discovery={discovery} label={personal} />
-      </button>
+        <button
+          type="button"
+          ref={opener}
+          className={s.zoom}
+          aria-expanded={expanded}
+          aria-label={expanded ? tr('还原地图', 'Reset map') : tr('放大地图', 'Enlarge map')}
+          onClick={toggle}
+        />
+        <div className={s.chart} ref={chart}>
+          <Geography
+            range={range}
+            discovery={discovery}
+            label={personal}
+            showPlace={expanded ? () => setPlace(!place) : undefined}
+          />
+        </div>
+      </div>
       {legend}
       {source}
-      <dialog
-        className={cardStyles.viewer}
-        ref={dialog}
-        aria-label={title}
-        onClose={() => {
-          opener.current?.focus({ preventScroll: true })
-          // Keep the exact reading offset unless the viewport changed under the dialog.
-          const { width, height } = openedAt.current
-          if (width !== window.innerWidth || height !== window.innerHeight) {
-            opener.current?.scrollIntoView({ block: 'nearest' })
-          }
-          setExpanded(false)
-          setZoom(false)
-        }}
-      >
-        {expanded && (
-          <Handheld
-            english={english}
-            title={title}
-            primary={
-              <button type="button" data-key="neutral" onClick={() => dialog.current?.close()}>
-                {tr('返回卡片', 'BACK TO CARD')}
-              </button>
-            }
-          >
-            <div className={s.page}>
-              <div className={s.mini}>
-                <img src={art} alt="" />
-                <div>
-                  <b>{name}</b>
-                  <span>{scientificName}</span>
-                </div>
-              </div>
-              <section className={s.box}>
-                <h2>{range ? species : personal}</h2>
-                <div ref={frame} className={s.frame}>
-                  <div className={s.chart} data-zoom={zoom}>
-                    <button
-                      type="button"
-                      className={s.zoom}
-                      aria-label={zoom ? tr('还原地图', 'Reset map') : tr('放大地图', 'Zoom in')}
-                      onClick={() => setZoom(!zoom)}
-                    />
-                    <Geography
-                      range={range}
-                      discovery={discovery}
-                      label={personal}
-                      showPlace={showPlace}
-                    />
-                  </div>
-                </div>
-                {legend}
-                {source ?? (
-                  <span className={s.note}>
-                    {tr('此物种暂无分布资料。', 'No range data is available for this species.')}
-                  </span>
-                )}
-              </section>
-              {discovery ? (
-                <section ref={place} tabIndex={-1} className={s.box}>
-                  <h2>{personal}</h2>
-                  <div className={s.location}>
-                    <Place point={discovery} english={english} />
-                    <span className={s.gold}>{date}</span>
-                  </div>
-                  <span className={s.note}>
-                    {tr('只有你能看到此标记。', 'Only you can see this marker.')}
-                  </span>
-                </section>
-              ) : (
-                <span className={s.note}>
-                  {tr('此卡片未记录地点。', 'No location was recorded for this card.')}
-                </span>
-              )}
-              <span className={s.note}>{credit}</span>
-            </div>
-          </Handheld>
-        )}
-      </dialog>
     </>
   )
 })

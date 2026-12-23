@@ -168,6 +168,7 @@ export function Dex({
       primary={
         paused ? (
           <button type="button" data-key="neutral" onClick={() => navigate('dex')}>
+            <Icon name="back" />
             {tr('返回图鉴', 'BACK TO DEX')}
           </button>
         ) : (

@@ -7,9 +7,6 @@ dialog .warning {
 dialog .failure {
   color: var(--danger);
 }
-.warning + div {
-  margin-top: var(--gap);
-}
 dialog button.confirm {
   display: block;
   margin: var(--gap) auto 0;
@@ -19,8 +16,32 @@ dialog button.confirm {
   min-width: var(--tap-min);
   max-width: min(100%, calc(100vw - 184px));
 }
-@media (max-height: 760px) {
-  dialog button.confirm {
-    margin-top: var(--gap);
+@media (max-height: 500px) and (min-width: 540px) {
+  dialog.wide[open] {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+    width: min(560px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    padding-block: 10px 14px;
+  }
+  dialog.wide b:lang(en) {
+    font-size: 0.625rem;
+  }
+  dialog.wide h2 {
+    margin-block: 0;
+  }
+  dialog.wide > :is(p, button) {
+    grid-column: 1 / -1;
+  }
+  dialog.wide p:lang(en) {
+    font-size: 1.125rem;
+  }
+  dialog.wide p {
+    margin-block: 2px;
+    text-wrap: pretty;
+  }
+  dialog.wide button {
+    margin-top: 4px;
   }
 }

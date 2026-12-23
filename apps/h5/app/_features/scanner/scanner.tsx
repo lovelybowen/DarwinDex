@@ -49,7 +49,8 @@ export function Scanner({
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [link])
-  const [details, setDetails] = useState(!returning && !stateInfo.returning)
+  const firstScan = !returning && !stateInfo.returning && !failed
+  const [details, setDetails] = useState(false)
   const [online, setOnline] = useState(true)
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
 
@@ -251,24 +252,37 @@ export function Scanner({
             </svg>
           </button>
         )}
-        <div className={s.notice} tabIndex={details ? 0 : undefined}>
-          {failed && (
-            <p role="alert">
-              {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
-            </p>
-          )}
-          {(live ? success : null) ??
-            (details ? (
-              tr(
-                '扫描会拍摄并提交一张照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。定位可选，仅为你保存发现地点，不用于识别。',
-                'SCAN sends one photo for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged. Location is optional, saved only for you and not used for identification.',
-              )
-            ) : (
-              <button type="button" onClick={() => setDetails(true)}>
-                {tr('扫描会拍摄并提交一张照片。', 'SCAN takes and sends one photo.')}
-              </button>
-            ))}
-        </div>
+        {(firstScan || failed || success) && (
+          <div className={s.notice} tabIndex={firstScan && details ? 0 : undefined}>
+            {failed && (
+              <p role="alert">
+                {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
+              </p>
+            )}
+            {success ||
+              (firstScan && (
+                <>
+                  <button type="button" aria-expanded={details} onClick={() => setDetails(!details)}>
+                    {details
+                      ? tr('收起说明', 'Hide details')
+                      : tr(
+                          '扫描上传一张照片用于识别和绘图。原照保留至丢弃、失败、删卡或注销，授权管理员可查看。',
+                          'SCAN sends a photo for ID and art. Authorized admins can view it until discard, final failure, card or account deletion.',
+                        )}
+                    <span aria-hidden>{details ? ' -' : ' +'}</span>
+                  </button>
+                  {details && (
+                    <p>
+                      {tr(
+                        '照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。定位可选，仅为你保存发现地点，不用于识别。',
+                        'Your photo is used for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged. Location is optional, saved only for you and not used for identification.',
+                      )}
+                    </p>
+                  )}
+                </>
+              ))}
+          </div>
+        )}
       </div>
       {!live && (
         <div className={form.form}>

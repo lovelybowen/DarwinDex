@@ -149,7 +149,7 @@ export async function pendingCard(
         serverTime: now,
         stats: [58, 62, 44, 86, 65, 70],
         introduction: { zh: '家猫', en: 'Domestic Cat' },
-        fact: { zh: '胡须', en: 'Whiskers' },
+        fact: { zh: '胡须能帮助猫感知附近的障碍物。', en: 'Whiskers' },
       },
     }),
   )
