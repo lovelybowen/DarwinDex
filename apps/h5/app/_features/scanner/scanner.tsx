@@ -252,7 +252,7 @@ export function Scanner({
             </svg>
           </button>
         )}
-        {(firstScan || failed || success) && (
+        {live && (firstScan || failed || success) && (
           <div className={s.notice} tabIndex={firstScan && details ? 0 : undefined}>
             {failed && (
               <p role="alert">
