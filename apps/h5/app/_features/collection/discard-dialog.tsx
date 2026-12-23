@@ -1,6 +1,5 @@
 import sheet from '../../_ui/card-sheet.module.css'
 import { useEffect, useRef } from 'react'
-import { Countdown } from './countdown'
 import s from './discard-dialog.module.css'
 
 export function DiscardDialog({
@@ -47,9 +46,9 @@ export function DiscardDialog({
   return (
     <dialog
       ref={dialog}
-      className={sheet.sheet}
+      className={sheet.sheet + ' ' + s.wide}
       aria-labelledby="discard-title"
-      aria-describedby="consequences no-return"
+      aria-describedby="no-return"
       onCancel={(event) => {
         event.preventDefault()
         back()
@@ -63,26 +62,19 @@ export function DiscardDialog({
         </div>
       </div>
       <h2 id="discard-title">{tr('丢弃这张卡片？', 'Discard this card?')}</h2>
-      <p id="consequences">
-        {tr(
-          '本次观察、卡片、原照和已保存的发现地点都将永久删除。',
-          'You’ll permanently lose this observation, card, original photo and any saved location.',
-        )}
-      </p>
       <p id="no-return" className={s.warning}>
         {tr('本次扫描不返还次数。', 'This scan won’t be refunded.')}
       </p>
-      <Countdown left={left} english={english} />
       {failed && left > 0 && (
         <p ref={error} className={s.failure} role="alert">
           {tr('丢弃未确认，请联网后重试。', 'Discard not confirmed. Reconnect and retry.')}
         </p>
       )}
-      <button ref={keep} type="button" className={sheet.primary} disabled={pending} onClick={back}>
-        {tr('返回卡片', 'BACK TO CARD')}
-      </button>
       <button type="button" className={s.confirm} disabled={pending || !left} onClick={confirm}>
         {pending ? tr('正在核对…', 'Checking…') : tr('丢弃卡片', 'Discard card')}
+      </button>
+      <button ref={keep} type="button" className={sheet.primary} disabled={pending} onClick={back}>
+        {tr('取消', 'CANCEL')}
       </button>
     </dialog>
   )

@@ -120,15 +120,21 @@
   padding: 10px;
 }
 .fact svg,
-.credit span {
+.credit bdi {
   color: var(--gold);
 }
 .fact u {
+  display: inline-block;
+  white-space: nowrap;
   color: var(--info);
   text-underline-offset: 3px;
 }
 .credit {
-  display: flow-root;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--micro) var(--gap);
+  overflow-wrap: anywhere;
   margin-top: var(--inset);
   border-top: 1px solid var(--raised);
   padding-top: 12px;
@@ -153,7 +159,11 @@
     margin: auto;
   }
 }
+.credit time {
+  margin-left: auto;
+}
 .credit .count {
-  float: right;
+  flex-basis: 100%;
+  text-align: right;
   color: var(--muted);
 }

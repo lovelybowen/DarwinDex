@@ -3,8 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--gap);
+  --delay: 300ms;
   visibility: hidden;
-  animation: show 0s 300ms forwards;
+  animation: show 0s var(--delay) forwards;
 }
 .page {
   position: fixed;
@@ -12,14 +13,6 @@
   margin: auto;
   z-index: 5;
   pointer-events: none;
-  width: 160px;
-  height: 76px;
-  border-radius: var(--panel);
-  border: 2px solid var(--edge);
-  background: var(--surface);
-  box-shadow:
-    inset 0 2px var(--panel-highlight),
-    0 3px var(--edge);
 }
 .section {
   flex-direction: column;
@@ -35,32 +28,30 @@
   white-space: nowrap;
 }
 .prints {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding-block: 6px;
-  color: var(--gold);
-}
-.step {
+  --size: 20px;
   display: grid;
-  width: 16px;
-  height: 16px;
-  transform: translateY(5px) rotate(90deg);
+  width: calc(5 * var(--size) + 12px);
+  padding-block: 9px;
+  direction: ltr;
 }
-.page .step {
-  width: 24px;
-  height: 24px;
+.page .prints {
+  --size: 24px;
 }
-.step:nth-child(even) {
-  transform: translateY(-5px) rotate(90deg);
-}
-.step svg {
+.prints > span {
   grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  shape-rendering: crispEdges;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
-.step svg:not(:first-child) {
+.prints svg {
+  width: var(--size);
+  height: var(--size);
+  transform: translateY(var(--side, 6px)) rotate(var(--angle, 90deg));
+}
+.prints svg:nth-child(even) {
+  --side: -6px;
+}
+.prints > span:not(.cat) svg {
   opacity: 0;
 }
 @keyframes show {
@@ -69,53 +60,73 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .loading {
-    animation: appear 180ms ease-out 300ms forwards;
+  .cat {
+    --start: 0ms;
+    --stride: 215ms;
   }
-  @keyframes appear {
-    from {
-      visibility: visible;
-      opacity: 0;
-    }
-    to {
-      visibility: visible;
-      opacity: 1;
-    }
+  .bear {
+    --start: 1400ms;
+    --stride: 310ms;
+    --impact: 1.18;
   }
-  /* Each animal crosses in two seconds. Stagger the five tracks by a quarter second. */
-  .step {
-    --offset: 0ms;
+  .duck {
+    --start: 3200ms;
+    --stride: 220ms;
+    --angle: 105deg;
   }
-  .step:nth-child(2) {
-    --offset: 250ms;
+  .duck svg:nth-child(even) {
+    --angle: 75deg;
   }
-  .step:nth-child(3) {
-    --offset: 500ms;
+  .rabbit {
+    --start: 4600ms;
+    --stride: 410ms;
+    padding-inline: 4px;
   }
-  .step:nth-child(4) {
-    --offset: 750ms;
+  .prints .rabbit svg {
+    --side: 0px;
+    --impact: 1.14;
+    width: calc(var(--size) + 8px);
+    height: calc(var(--size) + 8px);
+    margin-block: -4px;
   }
-  .step:nth-child(5) {
-    --offset: 1000ms;
+  .prints svg {
+    --step: 0;
+    animation: footprint 6s ease-out infinite backwards;
+    animation-delay: calc(var(--delay) + var(--start) + var(--step) * var(--stride));
   }
-  .step svg {
-    animation: footprint 6s ease-in-out calc(300ms + var(--offset)) infinite backwards;
+  .prints svg:nth-child(2) {
+    --step: 1;
   }
-  .step svg:nth-child(2) {
-    animation-delay: calc(2300ms + var(--offset));
+  .prints svg:nth-child(3) {
+    --step: 2;
   }
-  .step svg:nth-child(3) {
-    animation-delay: calc(4300ms + var(--offset));
+  .prints svg:nth-child(4) {
+    --step: 3;
   }
+  .prints svg:nth-child(5) {
+    --step: 4;
+  }
+
   @keyframes footprint {
-    0%,
+    0% {
+      opacity: 0;
+      scale: 0.72;
+    }
+    2% {
+      opacity: 1;
+      scale: var(--impact, 1.06);
+    }
+    4%,
+    8% {
+      opacity: 1;
+      scale: 1;
+    }
+    16% {
+      opacity: 0.4;
+    }
     22%,
     100% {
       opacity: 0;
-    }
-    4%,
-    9% {
-      opacity: 1;
     }
   }
 }

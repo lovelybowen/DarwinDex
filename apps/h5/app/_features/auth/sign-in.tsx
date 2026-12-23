@@ -34,7 +34,8 @@ export function SignIn({
   const busy = pending || !!submitting
   const [email, setEmail] = useState('')
   const [closed, setClosed] = useState(false)
-  const [emailValid, setEmailValid] = useState(false)
+  const addressInput = useRef<HTMLInputElement>(null)
+  const [invalidAddress, setInvalidAddress] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const inFlight = useRef(false)
   const delivery = useRef(0)
@@ -57,7 +58,7 @@ export function SignIn({
     if (saved) {
       setChallenge(saved)
       setEmail(saved.email)
-      setEmailValid(true)
+      setInvalidAddress(false)
       setAgreed(true)
       refresh()
     }
@@ -74,7 +75,7 @@ export function SignIn({
     if (!editing) {
       if (!agreed) return navigate(undefined, true)
       setEmail(challenge.email)
-      setEmailValid(true)
+      setInvalidAddress(false)
     }
   }, [editing, restored, challenge?.id])
   const tr = (zh: string, en: string) => (english ? en : zh)
@@ -82,7 +83,12 @@ export function SignIn({
   const sameAddress = editing && challenge?.email.toLowerCase() === email.trim().toLowerCase()
   const resume = sameAddress && challenge && now < challenge.expiresAt
   const cooling = sameAddress && !resume && remaining > 0
-  const invalidAddress = !!email && !emailValid
+  function validateAddress() {
+    const input = addressInput.current
+    const valid = input?.validity.valid && input.value.split('@')[1]?.includes('.') === true
+    setInvalidAddress(!!email && !valid)
+    return valid
+  }
   const notice = invalidAddress
     ? 'invalid_email'
     : expired && (!error || error === 'wrong_code')
@@ -181,7 +187,7 @@ export function SignIn({
   function backToSignIn() {
     setClosed(false)
     setEmail('')
-    setEmailValid(false)
+    setInvalidAddress(false)
     setAgreed(false)
     resetChallenge()
   }
@@ -195,6 +201,7 @@ export function SignIn({
         secondary={<Policy tr={tr} privacyOnly />}
         primary={
           <button type="button" data-key="neutral" onClick={backToSignIn}>
+            <Icon name="back" />
             {tr('返回登录', 'BACK TO SIGN IN')}
           </button>
         }
@@ -232,7 +239,9 @@ export function SignIn({
   const address = (
     <input
       className={s.field}
+      ref={addressInput}
       id="address"
+      onBlur={validateAddress}
       aria-label={emailLabel}
       placeholder={emailLabel}
       type="email"
@@ -244,7 +253,7 @@ export function SignIn({
       disabled={busy}
       onChange={(e) => {
         setEmail(e.target.value)
-        setEmailValid(e.target.validity.valid && e.target.value.split('@')[1]?.includes('.') === true)
+        setInvalidAddress(false)
         setError('')
       }}
     />
@@ -262,7 +271,7 @@ export function SignIn({
           className={paused ? undefined : forest.send}
           type="submit"
           form="email"
-          disabled={pending || !agreed || !emailValid || waiting}
+          disabled={pending || !agreed || !email || waiting}
           aria-disabled={busy || undefined}
           aria-live={waiting && !submitting ? 'off' : 'polite'}
         >
@@ -273,12 +282,14 @@ export function SignIn({
     >
       <form
         id="email"
+        noValidate
         data-verifying={verifying}
         className={form.form + ' ' + (paused ? s.form : forest.entry)}
         aria-busy={busy}
         onSubmit={(e) => {
           e.preventDefault()
-          if (busy || !emailValid || !agreed || waiting) return
+          if (busy || !agreed || waiting) return
+          if (editing && !validateAddress()) return
           if (retry) return void submit('verify', retryCode)
           if (verifying) return void submit('send')
           if (resume && challenge && Date.now() < challenge.expiresAt) {

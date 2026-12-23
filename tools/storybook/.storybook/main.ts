@@ -28,7 +28,7 @@ const config: StorybookConfig = {
           return "export { Mail, Policy } from './sign-in-content'"
         }
         if (id.endsWith('/apps/h5/app/_features/cards/index.ts')) {
-          return "export { Guide } from './guide'; export { rarity, rarityOptions } from '@darwindex/ui/rarity'"
+          return "export { CardGuide, Guide } from './guide'; export { rarity, rarityOptions } from '@darwindex/ui/rarity'"
         }
         if (id.endsWith('/apps/h5/app/_features/collection/index.ts')) {
           return "export { DiscardDialog } from './discard-dialog'"

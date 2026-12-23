@@ -99,6 +99,7 @@ export function RareCards(
       title={tr('稀有卡片', 'RARE CARDS')}
       primary={
         <button data-key="neutral" type="button" onClick={back}>
+          <Icon name="back" />
           {tr('返回个人资料', 'BACK TO PROFILE')}
         </button>
       }

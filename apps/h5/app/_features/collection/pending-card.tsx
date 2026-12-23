@@ -145,8 +145,8 @@ export function PendingCard({
                 onClick={() => setPoster('preview')}
                 aria-haspopup="dialog"
               >
-                <Icon kind="card" />
-                {tr('卡面', 'CARD')}
+                <Icon kind="preview" />
+                {tr('预览', 'CARD')}
               </button>
               <StatusDisplay live>
                 {failed === 'save' ? (

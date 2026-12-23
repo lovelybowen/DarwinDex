@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mock, player } from '../../../fixtures/camera'
+import { mock, player, scannerState } from '../../../fixtures/camera'
 import { camera } from '../../../helpers/camera'
 
 test('denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot', mock, async ({
@@ -30,7 +30,12 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
     'data-request',
     JSON.stringify({ video: { facingMode: { exact: 'environment' } }, audio: false }),
   )
-  await expect(page.getByText(/Authorized admins/)).toContainText('card or account deletion')
+  const summary = page.getByRole('button', { name: /Authorized admins/ })
+  await expect(summary).toHaveAttribute('aria-expanded', 'false')
+  await summary.click()
+  await expect(page.getByText(/Access is logged/)).toBeVisible()
+  await page.getByRole('button', { name: 'Hide details' }).click()
+  await expect(summary).toBeVisible()
   await expect(page.locator('video')).toHaveJSProperty('paused', false)
   await expect(html).not.toHaveAttribute('data-location-requested')
   await expect(html).toHaveAttribute('data-settings', /continuous/)
@@ -64,8 +69,9 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await expect(html).toHaveAttribute('data-released', '"ended"')
   await context.setOffline(false)
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
-  await page.getByText('SCAN takes and sends one photo.').click()
-  await expect(page.getByText(/Authorized admins/)).toBeVisible()
+  await expect(page.locator('video')).toBeVisible()
+  await expect(summary).toHaveCount(0)
+  await expect(page.getByText(/SCAN takes and sends/)).toHaveCount(0)
   expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length])).toEqual([[], 0])
   expect(writes).toEqual([])
 })
@@ -147,7 +153,7 @@ for (const locale of ['zh-CN', 'en'])
     await expect(video).toBeVisible()
     await expect(page.getByRole('button', { name: /Flash|闪光灯/ })).toHaveCount(0)
     await expect(page.getByText(/×/)).toHaveCount(0)
-    const notice = page.getByText(locale === 'en' ? /Authorized admins/ : /授权管理员/)
+    const notice = page.getByText(locale === 'en' ? /Authorized admins/ : /授权管理员/).locator('..')
     await expect(notice).toBeVisible()
     await page.addStyleTag({ content: 'html{font-size:125%}' })
     await page.evaluate(() => document.fonts.ready)
@@ -185,3 +191,18 @@ for (const locale of ['zh-CN', 'en'])
     await expect(page.getByRole('heading', { name: /Camera interrupted|相机已中断/ })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
   })
+
+for (const language of ['zh', 'en']) {
+  test('returning viewfinder leaves the camera clear in ' + language, mock, async ({ page, context }) => {
+    await context.addCookies([{ name: 'darwindex_language', value: language, url: 'http://127.0.0.1' }])
+    await camera(page, 'basic')
+    await page.route('**/v1/player/scanner?*', (route) =>
+      route.fulfill({ json: scannerState({ returning: true }) }),
+    )
+    await page.goto('/')
+    await expect(page.locator('video')).toBeVisible()
+    await expect(page.locator('video').locator('..').getByRole('button')).toHaveCount(0)
+    const scan = page.getByRole('button', { name: language === 'zh' ? '扫描' : 'SCAN', exact: true })
+    await expect(scan).toBeEnabled()
+  })
+}

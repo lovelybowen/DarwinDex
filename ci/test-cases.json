@@ -245,7 +245,9 @@
       "pending poster zooms without sharing and stays open through automatic collection",
       "automatic collection preserves the open illustration",
       "automatic collection preserves the open original",
-      "automatic collection preserves the open guide"
+      "automatic collection preserves the open guide",
+      "preview uses the shared tracks while drawing and stays dismissible",
+      "Chinese pending card keeps credit and date together and labels both image actions"
     ],
     "e2e/h5/camera/discard.spec.ts": [
       "discard hides a frozen photo in a restoring tab before the progress reply arrives",
@@ -270,7 +272,9 @@
       "pending map range=false point=true",
       "pending map range=false point=false",
       "pending map keeps the marker usable near the projection edge without a place name",
-      "pending map returns focus to the visible card map after rotation"
+      "pending map returns focus to the visible card map after rotation",
+      "a range without attribution keeps both layers and omits the separator",
+      "keyboard focus brings a panned discovery marker back into view"
     ],
     "e2e/h5/camera/quota.spec.ts": [
       "an open camera and profile pick up daily grants without restarting the stream",
@@ -319,7 +323,9 @@
       "backgrounding releases the stream and a fresh view resets the torch",
       "session change discards a late permission grant",
       "basic camera, interruption and large text in zh-CN",
-      "basic camera, interruption and large text in en"
+      "basic camera, interruption and large text in en",
+      "returning viewfinder leaves the camera clear in zh",
+      "returning viewfinder leaves the camera clear in en"
     ],
     "e2e/h5/capture.spec.ts": [
       "retake stays local, confirmation uploads only the second image and refresh restores the receipt",
@@ -346,7 +352,8 @@
       "share sends only the selected illustration PNG and cancel keeps the card",
       "poster generation retries and unsupported sharing downloads all five tiers",
       "deleting the selected card needs a separate confirmation for each holding",
-      "a deletion in another window closes only the matching private card"
+      "a deletion in another window closes only the matching private card",
+      "inline map touch gestures › pinching and dragging keeps the same individual until a tap restores the map"
     ],
     "e2e/h5/forest.spec.ts": [
       "the forest responds locally and stops while typing, reading or reducing motion",

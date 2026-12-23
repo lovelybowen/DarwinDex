@@ -72,9 +72,6 @@ dialog button.cancel {
   display: block;
   width: 100%;
 }
-.layout span[aria-hidden='true'] {
-  visibility: hidden;
-}
 .timer {
   display: grid;
   place-items: center;
@@ -95,8 +92,7 @@ dialog button.cancel {
     max-width: none;
   }
   .preview header,
-  .preview footer > span,
-  .layout span {
+  .preview footer > span {
     display: none;
   }
   .preview main > div {

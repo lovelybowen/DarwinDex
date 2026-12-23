@@ -125,12 +125,17 @@
 }
 .notice button[type] {
   padding-inline: 6px;
-  text-decoration: underline;
+  padding-block: 6px;
+  text-align: start;
+  font: inherit;
+}
+.notice button span {
+  color: var(--primary-top);
 }
 .notice button:focus-visible {
   outline-offset: -3px;
 }
-.notice:has(button) {
+.notice:has(button[aria-expanded='false']) {
   width: max-content;
   max-width: calc(100% - 52px);
   bottom: 28px;

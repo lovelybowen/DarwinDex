@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Handheld } from '../../_ui/handheld'
+import { Loading } from '../../_ui/loading'
 import { Icon } from '../../_ui/icon'
 import sheet from '../../_ui/card-sheet.module.css'
 import { drawPoster, type Poster } from '@darwindex/ui/poster'
@@ -68,8 +69,7 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
     }
   }, [attempt])
   const failed = result === 'failed'
-  const back = tr('返回卡片', 'BACK TO CARD')
-  const loading = <p role="status">{tr('正在生成卡面…', 'Preparing your card…')}</p>
+  const loading = <Loading>{tr('正在生成卡面…', 'Preparing your card…')}</Loading>
   const tryAgain = (
     <button
       className={preview ? s.retry : sheet.primary}
@@ -81,7 +81,7 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
       {tr('重试', 'TRY AGAIN')}
     </button>
   )
-  const title = tr('卡面预览', 'CARD PREVIEW')
+  const title = tr('预览', 'PREVIEW')
   return (
     <dialog
       ref={dialog}
@@ -96,8 +96,7 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
           secondary={<div className={s.timer}>{action.countdown}</div>}
           primary={
             <button data-key="neutral" onClick={action.close}>
-              <Icon name="back" />
-              {back}
+              {tr('关闭预览', 'CLOSE PREVIEW')}
             </button>
           }
         >
@@ -115,9 +114,6 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
                     onClick={() => setZoom(!zoom)}
                   />
                 </div>
-                <span aria-hidden={!action.countdown}>
-                  {tr('入鉴后即可分享这张卡片。', 'Save to your Dex to share this card.')}
-                </span>
               </>
             )}
           </div>

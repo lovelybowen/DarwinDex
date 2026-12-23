@@ -222,7 +222,7 @@ export function SurfaceView({
           <div className={shell.footer} data-secondary="true" inert>
             <div className={css.panel}>
               <button data-key="side" aria-current={dex ? 'page' : undefined}>
-                <Icon name="grid" /> {tr('DEX', '图鉴')}
+                <Icon name="paw" /> {tr('DEX', '图鉴')}
               </button>
               <span>
                 <b>{dex ? tr('SPECIES', '物种') : data.name}</b>

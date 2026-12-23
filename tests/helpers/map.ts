@@ -24,33 +24,36 @@ export const range: components['schemas']['SpeciesRange'] = {
   },
 }
 
-export async function checkMap(page: Page, layers: Layers, credit: string) {
-  const open = page.getByRole('button', { name: 'Enlarge map' })
-  const panel = page.getByRole('dialog', { name: 'MAP' })
+export async function checkMap(page: Page, layers: Layers, date: string) {
   const article = page.locator('article')
+  const open = article.getByRole('button', { name: 'Enlarge map' })
   await expect(article.getByText('Scout', { exact: true })).toBeVisible()
+  await expect(article.locator('time')).toHaveText(date)
   if (!layers.range && !layers.discovery) {
     await expect(open).toHaveCount(0)
     return
   }
-  const path = 'svg[viewBox="-180 -90 360 180"] path'
-  await expect(open.locator(path)).toHaveCount(layers.range ? 1 : 0)
+  const paths = article.locator('svg[viewBox="-180 -90 360 180"] path')
+  await expect(paths).toHaveCount(layers.range ? 1 : 0)
+  const height = (await open.boundingBox())!.height
   await open.click()
-  await expect(panel).toContainText(credit)
-  await expect(panel.locator(path)).toHaveCount(layers.range ? 1 : 0)
+  const reset = article.getByRole('button', { name: 'Reset map' })
+  await expect(reset).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect((await reset.boundingBox())!.height).toBeCloseTo(height * 2, 0)
+  await expect(paths).toHaveCount(layers.range ? 1 : 0)
   if (layers.range) {
-    await expect(panel).toContainText('Fixture atlas · Predicted overview')
-    await expect(panel.locator(path)).toHaveAttribute('d', 'M0,0 10,0 0,-10 0,0Z')
-  } else await expect(panel).toContainText('No range data')
-  const pin = panel.getByRole('button', { name: 'Your discovery' })
-  if (layers.discovery) {
-    await pin.click()
-    await expect(panel.getByText('Singapore', { exact: true })).toBeVisible()
-    await expect(panel.locator('section:focus')).toContainText('Only you')
-  } else {
-    await expect(pin).toHaveCount(0)
-    await expect(panel).toContainText('No location was recorded')
+    await expect(article).toContainText('Fixture atlas · Predicted overview')
+    await expect(paths).toHaveAttribute('d', 'M0,0 10,0 0,-10 0,0Z')
   }
-  await panel.getByRole('button', { name: 'BACK TO CARD' }).click()
+  const pin = article.getByRole('button', { name: 'Your discovery' })
+  if (layers.discovery) {
+    await expect(article.getByText('Singapore')).toHaveCount(0)
+    await pin.click()
+    await expect(article.getByText('Singapore', { exact: true })).toBeVisible()
+  } else await expect(pin).toHaveCount(0)
+  await reset.click({ position: { x: 15, y: 15 } })
   await expect(open).toBeFocused()
+  await expect(pin).toHaveCount(0)
+  expect((await open.boundingBox())!.height).toBe(height)
 }

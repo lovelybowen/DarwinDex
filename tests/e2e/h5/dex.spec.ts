@@ -237,11 +237,13 @@ test('Dex browser displays the latest individual first, follows a swipe and read
   await page.getByText('View original photo').click()
   const panel = page.getByRole('dialog')
   await expect(panel.locator('img')).toHaveJSProperty('naturalWidth', 70)
-  await panel.getByText('BACK TO CARD').click()
+  await panel.getByRole('button', { name: 'CLOSE', exact: true }).click()
   await page.getByText('Ask Dr. Lin').click()
-  await expect(panel).toContainText('Watch the golden coat.')
-  await panel.getByText('Close', { exact: true }).click()
+  const guide = page.getByRole('region', { name: 'Dr. Lin' })
+  await expect(guide).toContainText('Watch the golden coat.')
   await page.getByRole('button', { name: 'Previous card' }).click()
+  await expect(guide).toHaveCount(0)
+  await expect(page.getByText('Ask Dr. Lin')).toBeVisible()
   await expect(page.getByText('Short legs')).toBeVisible()
   await expect(dex).not.toHaveAttribute('aria-description', 'New collection')
   await dex.click()
@@ -332,12 +334,16 @@ test('Dex browser does not reuse a private photo after access is revoked', async
   await original.click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
-  await dialog.getByRole('button', { name: 'PIXEL ART' }).click()
+  await dialog.getByRole('button', { name: 'CLOSE' }).click()
+  await expect(original).toBeFocused()
+  await page.getByRole('button', { name: 'PIXEL ART' }).click()
   await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 129)
+  await expect(dialog).toHaveText('CLOSE')
+  await page.keyboard.press('Escape')
   await page.route('**/cards/' + latest + '/original', (r) =>
     r.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } }),
   )
-  await dialog.getByRole('button', { name: 'ORIGINAL' }).click()
+  await original.click()
   await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Short legs')).toHaveCount(0)
@@ -409,11 +415,7 @@ for (const distribution of [true, false]) {
       if (!newest) await page.getByRole('button', { name: 'Next card' }).click()
       await expect(page.getByText(newest ? 'Short legs' : 'Golden coat')).toBeVisible()
       await expect(page.locator('article')).toContainText('Collected 2 times')
-      await checkMap(
-        page,
-        layers(newest),
-        'Found by Scout · Dec ' + (newest ? '16' : '15') + ', 2026 · Collected 2 times',
-      )
+      await checkMap(page, layers(newest), 'Dec ' + (newest ? '16' : '15') + ', 2026')
     }
   })
 }
@@ -446,7 +448,7 @@ test('share sends only the selected illustration PNG and cancel keeps the card',
   await page.getByRole('button', { name: 'Next card' }).click()
   await page.getByText('View original photo').click()
   await expect(page.getByRole('dialog').locator('img')).toHaveJSProperty('naturalWidth', 70)
-  await page.getByText('BACK TO CARD').click()
+  await page.getByRole('button', { name: 'CLOSE', exact: true }).click()
   await page.evaluate(() => {
     navigator.canShare = () => true
     navigator.share = async (data) => {
@@ -594,4 +596,38 @@ test('a deletion in another window closes only the matching private card', async
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Short legs')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'SHARE' })).toHaveCount(0)
+})
+
+test.describe('inline map touch gestures', () => {
+  test.use({ hasTouch: true })
+
+  test('pinching and dragging keeps the same individual until a tap restores the map', async ({ page }) => {
+    await openDex(page, false, () => ({ range, discovery: point }))
+    await page.locator('article button').first().click()
+    const open = page.getByRole('button', { name: 'Enlarge map' })
+    await open.tap()
+    const reset = page.getByRole('button', { name: 'Reset map' })
+    const frame = (await reset.boundingBox())!
+    const layer = page.locator('article svg[viewBox="-180 -90 360 180"]')
+    const initial = (await layer.boundingBox())!
+    const session = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', xs: number[]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: xs.map((x, id) => ({ x: frame.x + x, y: frame.y + 80, id })),
+      })
+    await touch('touchStart', [105, 205])
+    await touch('touchMove', [55, 255])
+    await touch('touchEnd', [])
+    await expect.poll(async () => (await layer.boundingBox())!.width).toBeGreaterThan(initial.width * 1.5)
+    const zoomed = (await layer.boundingBox())!
+    await touch('touchStart', [210])
+    await touch('touchMove', [115])
+    await touch('touchEnd', [])
+    await expect.poll(async () => (await layer.boundingBox())!.x).toBeLessThan(zoomed.x - 70)
+    await expect(page.getByText('Short legs')).toBeVisible()
+    await reset.tap({ position: { x: 25, y: 25 } })
+    await expect(open).toBeVisible()
+    await expect(page.getByText('Short legs')).toBeVisible()
+  })
 })

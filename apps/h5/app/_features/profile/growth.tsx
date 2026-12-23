@@ -156,6 +156,7 @@ export function Streak({
       title={tr('连续探索', 'EXPLORATION STREAK')}
       primary={
         <button data-key="neutral" type="button" onClick={back}>
+          <Icon name="back" />
           {tr('返回个人资料', 'BACK TO PROFILE')}
         </button>
       }
