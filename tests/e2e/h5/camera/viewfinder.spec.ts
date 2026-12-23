@@ -130,7 +130,7 @@ test('session change discards a late permission grant', mock, async ({ page }) =
     r.fulfill({ status: 401, json: { code: 'unauthorized' } }),
   )
   await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
-  await expect(page.getByLabel('Email address')).toBeVisible()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('grant')))
   await expect(page.locator('html')).toHaveAttribute('data-released', '"ended"')
   await expect(page.locator('video')).toHaveCount(0)

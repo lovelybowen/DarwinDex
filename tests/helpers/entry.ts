@@ -35,8 +35,10 @@ export async function checkEntry(
     await expect(heading).toHaveText(
       admin ? (zh ? '管理员登录' : 'Admin sign-in') : zh ? '开始探索' : 'Start exploring',
     )
-    const email = admin ? (zh ? '邮箱' : 'Email') : zh ? '邮箱地址' : 'Email address'
-    await expect(page.getByLabel(email, { exact: true })).toHaveValue('')
+    const email = zh ? '邮箱' : 'Email'
+    const address = page.getByLabel(email, { exact: true })
+    await expect(address).toHaveValue('')
+    if (!admin) await expect(address).toHaveAttribute('placeholder', email)
     await expect(action).toBeDisabled()
     if (!admin) await expect(page.getByRole('checkbox')).not.toBeChecked()
   }

@@ -1,17 +1,17 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { navigate, showCard, useCardLocation } from '../../_lib/player-page'
+import { useLayoutEffect, useRef } from 'react'
 import { playerApi as api } from '../auth'
 import { Handheld } from '../../_ui/handheld'
 import { Icon } from '../../_ui/icon'
 import { DexReader } from '../dex'
 import { rarity, readIllustration } from '../cards'
 import { PrivateImage } from '../../_ui/private-image'
-import { useProfile, type Identity, type ProfileData } from '../profile-data'
+import { useProfile, type Identity } from '../profile-data'
 import { calendar } from './growth'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './profile.module.css'
 
 type Base = Identity & { english: boolean; back: () => void }
-type Card = ProfileData['cards'][number]
 
 function readAvatar(playerId: string, version: string, signal: AbortSignal) {
   return api.GET('/v1/player/profile/avatar/{version}', {
@@ -67,7 +67,7 @@ export function RareCards(
   const tr = (zh: string, en: string) => (english ? en : zh)
   const list = useProfile(props, { section: 'rare' })
   const { data } = list
-  const [opened, open] = useState<Card>()
+  const opened = useCardLocation()
   const content = useRef<HTMLDivElement>(null)
   const origin = useRef<{ id: string; scrollTop: number } | null>(null)
   useLayoutEffect(() => {
@@ -83,12 +83,13 @@ export function RareCards(
         signIn={signIn}
         slot={opened.speciesId}
         initialId={opened.id}
+        onSelect={(id) => showCard(opened.speciesId, id, true)}
         unread={props.unread}
         updateUnread={refresh}
         english={english}
         scan={scan}
         back={props.dex}
-        returnToRare={() => open(undefined)}
+        returnToRare={() => navigate('rare')}
       />
     )
   return (
@@ -138,7 +139,7 @@ export function RareCards(
                     id={'rare-' + card.id}
                     onClick={() => {
                       origin.current = { id: card.id, scrollTop: content.current!.scrollTop }
-                      open(card)
+                      showCard(card.speciesId, card.id)
                     }}
                   >
                     <ProfileImage {...props} cardId={card.id} />

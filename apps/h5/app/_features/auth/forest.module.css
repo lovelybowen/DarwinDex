@@ -1,0 +1,155 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Keep the full width of the painting. Both banks of the stream contain animals. */
+.vista {
+  position: relative;
+  isolation: isolate;
+}
+.painting {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vista::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--canvas),
+    color-mix(in srgb, var(--canvas) 42%, transparent) 7%,
+    transparent 17%,
+    transparent 55%,
+    color-mix(in srgb, var(--canvas) 22%, transparent) 78%,
+    var(--canvas)
+  );
+}
+.brand {
+  position: absolute;
+  z-index: 1;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(64%, 246px);
+  height: auto;
+  filter: drop-shadow(0 3px 0 var(--brand-outline));
+}
+.entry {
+  position: relative;
+  min-height: 100%;
+  align-content: end;
+}
+.panel {
+  position: relative;
+}
+@media (min-height: 560px) {
+  form.entry:not([data-verifying='true']) {
+    /* Reserve the upper half of the 2:3 illustration, including both banks. */
+    padding-top: calc(min(80vw, 362px) + 12px);
+  }
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font: var(--action-zh);
+  text-shadow:
+    0 2px var(--edge),
+    0 0 6px var(--edge);
+}
+.title:lang(en) {
+  font: var(--stage-en);
+  font-size: min(0.6875rem, 3.4vw);
+  gap: 8px;
+  letter-spacing: 0;
+}
+.title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+  filter: drop-shadow(0 2px var(--edge));
+}
+@media (max-height: 559px) {
+  .brand {
+    display: none;
+  }
+  .vista::after {
+    background: color-mix(in srgb, var(--canvas) 70%, transparent);
+  }
+}
+
+.panel input[type='email']:focus {
+  border-color: var(--gold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel > [data-entering] {
+    animation: reveal 200ms ease-out;
+  }
+  .panel input[type='email'] {
+    transition: border-color 150ms;
+  }
+  .panel input[type='checkbox']:checked {
+    animation: checkPress 160ms steps(4);
+  }
+  .send:enabled {
+    animation: illuminate 180ms ease-out;
+  }
+  .title svg {
+    animation: glint 12s ease-in-out infinite;
+  }
+  .title svg:last-child {
+    animation-delay: 0.38s;
+  }
+  main:has(.entry input[type='email']:focus, .entry dialog[open]) .title svg {
+    animation-play-state: paused;
+  }
+}
+@keyframes checkPress {
+  40% {
+    transform: scale(0.86);
+  }
+  75% {
+    transform: scale(1.08);
+  }
+}
+@keyframes illuminate {
+  from {
+    filter: brightness(0.77);
+  }
+  65% {
+    filter: brightness(1.12);
+  }
+  to {
+    filter: brightness(1);
+  }
+}
+@keyframes glint {
+  0%,
+  5%,
+  100% {
+    transform: scale(1);
+  }
+  2.5% {
+    transform: scale(1.15);
+    filter: brightness(1.3) drop-shadow(0 0 3px var(--gold));
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.5;
+    transform: translateY(10px);
+    clip-path: inset(16px 0 0 round var(--panel));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 -4px round var(--panel));
+  }
+}

@@ -37,6 +37,8 @@
   "apps/admin/app/_features/players/details.tsx": {"FieldPixel":{"列":1}},
   "apps/admin/app/_ui/list-pager.tsx": {"FieldPixel":{"–":1}},
   "apps/admin/app/page.tsx": {"FieldPixel": {"工": 1, "话": 1}},
+  "apps/h5/app/_features/auth/login-code.tsx": { "FieldPixel": { "第": 1 } },
+  "apps/h5/app/_features/auth/sign-in-content.tsx": { "FieldPixel": { "《": 2, "》": 2 } },
   "apps/h5/app/_features/cards/card-details.tsx": { "FieldPixel": { "\u00a0": 1, "\u3000": 1 } },
   "apps/h5/app/_features/collection/collection-saved.tsx": { "FieldPixel": { "\u00a0": 5, "—": 1, "！": 2 } },
   "apps/h5/app/_features/dex/dex-filters.tsx": { "FieldPixel": { "×": 1 } },

@@ -1,5 +1,7 @@
+import { navigate } from '../../_lib/player-page'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
+import { saveChallenge } from './login-challenge'
 import { authApi } from './client'
 
 type Session = components['schemas']['PlayerSession']
@@ -28,6 +30,8 @@ export function usePlayerTabs() {
   const reset = useCallback(() => {
     mutation.current?.abort()
     discardSubmissions()
+    saveChallenge()
+    navigate('scanner', true)
     refresh((n) => n + 1)
   }, [])
   useEffect(() => {
@@ -125,6 +129,7 @@ export function usePlayerSession() {
           return
         }
         if (Date.parse(data.expiresAt) <= Date.now()) return expire()
+        saveChallenge()
         discardSubmissions(data.player.id)
         setSession(data)
         deadline(Date.parse(data.expiresAt))

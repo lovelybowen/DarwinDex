@@ -120,7 +120,7 @@ test('growth retries an unavailable read and conceals the old account after revo
     r.fulfill({ status: 403, json: { code: 'forbidden', retryable: false } }),
   )
   await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toHaveCount(0)
 })
 

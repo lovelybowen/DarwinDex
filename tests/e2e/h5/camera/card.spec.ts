@@ -121,7 +121,7 @@ test('card details recheck pending photo access for every visit and drop a revok
   await panel.getByRole('button', { name: 'PIXEL ART' }).click()
   await expect(panel.getByText('1/2')).toBeVisible()
   await panel.getByRole('button', { name: 'ORIGINAL' }).click()
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(panel).toHaveCount(0)
   expect(opens).toBe(2)
   expect(writes).toEqual([])
@@ -190,7 +190,7 @@ test('card details release the visible original when a foreground permission che
     return r.fulfill({ status: 401, json: { code: 'unauthorized', retryable: false } })
   })
   await page.clock.fastForward(11000)
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   await expect(viewer).toHaveCount(0)
   await expect
     .poll(() =>

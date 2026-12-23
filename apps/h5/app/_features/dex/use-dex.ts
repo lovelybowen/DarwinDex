@@ -6,7 +6,7 @@ import type { Filters } from './dex-filters'
 type Page = components['schemas']['DexPage']
 export type Entry = Page['entries'][number]
 
-export function useDex(playerId: string, signIn: () => void, collected: boolean) {
+export function useDex(playerId: string, signIn: () => void, collected: boolean, paused: boolean) {
   const [page, setPage] = useState<Page>()
   const [failed, setFailed] = useState(false)
   const [filters, setFilters] = useState<Filters>(collected ? { collection: 'collected' } : {})
@@ -29,11 +29,6 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean)
   function apply(next: Filters) {
     setFilters(next)
     resetPages()
-  }
-  const [paused, setPaused] = useState(false)
-  function switchSection() {
-    resetPages()
-    setPaused((v) => !v)
   }
   const [after, setAfter] = useState<string>()
   const [revision, refresh] = useState(0)
@@ -118,8 +113,6 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean)
     failed,
     filters,
     filtered,
-    paused,
-    switchSection,
     apply,
     reload,
     updateUnread,

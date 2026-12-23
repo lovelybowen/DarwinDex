@@ -1,3 +1,4 @@
+import { navigate, usePlayerPage } from '../../_lib/player-page'
 import { About, Documents, type DocumentReturn } from './about'
 import { AccountDeletion, useDeletionCode, type DeletionChallenge } from './account-deletion'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
@@ -105,17 +106,35 @@ export function Profile({
   const growth = useGrowth(player.id, signIn)
   const { data, failed, reload } = growth
   const balance = useScanBalance(player.id, data, signIn)
-  const [history, setHistory] = useState(false)
-  const [account, setAccount] = useState(!!challenge)
-  const [editing, edit] = useState<'name' | 'avatar' | 'rare' | 'today' | 'about' | undefined>(
-    documentReturn?.source === 'about' ? 'about' : undefined,
-  )
-  useLayoutEffect(() => setDocumentReturn(), [setDocumentReturn])
+  const page = usePlayerPage()
+  const account = page === 'account' || page === 'account-avatar'
+  const [nameOpen, setNameOpen] = useState(false)
+  const editing = page === 'account-avatar' ? 'avatar' : page
+  useLayoutEffect(() => setNameOpen(false), [page])
+  function edit(target?: 'name' | 'avatar' | 'rare' | 'today' | 'about') {
+    setNameOpen(target === 'name')
+    if (target === 'name' || nameOpen) return
+    if (account) navigate(target ? 'account-avatar' : 'account')
+    else navigate(target ?? 'profile')
+  }
+  const sameSession = documentReturn?.owner === player.id && documentReturn.tag === sessionTag
+  const restore = sameSession ? documentReturn.path : undefined
+  useLayoutEffect(() => {
+    if (!documentReturn) return
+    if (!sameSession) navigate('profile', true)
+    setDocumentReturn()
+  }, [documentReturn, sameSession, setDocumentReturn])
   function remember(source: DocumentReturn['source'], path: string) {
     if (sessionTag) setDocumentReturn({ owner: player.id, tag: sessionTag, source, path })
   }
   const identity = { playerId: player.id, signIn }
-  const delivery = useDeletionCode(identity, english, sessionTag, setChallenge)
+  const delivery = useDeletionCode(identity, english, sessionTag, (value) => {
+    setChallenge(value)
+    navigate('verify-deletion')
+  })
+  useLayoutEffect(() => {
+    if (page === 'verify-deletion' && !challenge) navigate('account', true)
+  }, [page, challenge])
   const busy = pending || delivery.sending
   const info = useProfile(identity)
   const profile = info.data
@@ -128,30 +147,30 @@ export function Profile({
       edit(undefined)
     },
   }
-  const nameEditor = editing === 'name' && profile ? <Nickname {...editor} profile={profile} /> : null
+  const nameEditor = nameOpen && profile ? <Nickname {...editor} profile={profile} /> : null
   const avatar = profile && <Avatar {...identity} english={english} avatar={profile.avatar} />
-  if (challenge)
+  if (
+    ((account || editing === 'avatar') && !profile && !info.failed) ||
+    ((page === 'today' || page === 'streak') && !data && !failed)
+  )
+    return <ReadFeedback state="loading">{tr('正在加载…', 'Loading…')}</ReadFeedback>
+  if (challenge && page === 'verify-deletion')
     return (
       <AccountDeletion
         {...identity}
         english={english}
         email={player.email}
         deleted={deleted}
-        back={() => setChallenge()}
+        back={() => {
+          setChallenge()
+          navigate('account', true)
+        }}
         challenge={challenge}
         delivery={delivery}
       />
     )
   if (editing === 'about')
-    return (
-      <About
-        tr={tr}
-        english={english}
-        back={editor.back}
-        remember={remember}
-        restore={documentReturn?.path}
-      />
-    )
+    return <About tr={tr} english={english} back={editor.back} remember={remember} restore={restore} />
   if (editing === 'avatar' && profile) return <AvatarPicker {...editor} profile={profile} />
   if (editing === 'rare')
     return (
@@ -163,7 +182,7 @@ export function Profile({
         english={english}
         title={tr('账号', 'ACCOUNT')}
         primary={
-          <button data-key="neutral" type="button" onClick={() => setAccount(false)} disabled={busy}>
+          <button data-key="neutral" type="button" onClick={() => navigate('profile')} disabled={busy}>
             {tr('返回个人资料', 'BACK TO PROFILE')}
           </button>
         }
@@ -225,8 +244,8 @@ export function Profile({
       />
     )
   }
-  if (history && data)
-    return <Streak data={data} tr={tr} english={english} back={() => setHistory(false)} />
+  if (page === 'streak' && data)
+    return <Streak data={data} tr={tr} english={english} back={() => navigate('profile')} />
   return (
     <Handheld
       english={english}
@@ -313,7 +332,7 @@ export function Profile({
               </button>
             </div>
             <div className={s.panel}>
-              <button className={s.row} type="button" onClick={() => setHistory(true)}>
+              <button className={s.row} type="button" onClick={() => navigate('streak')}>
                 <Icon name="spark" />
                 {tr('连续探索', 'Streak')}
                 <span>{days(data.streak, tr)}</span>›
@@ -354,13 +373,13 @@ export function Profile({
           <button
             className={s.row + ' ' + s.accountLink}
             type="button"
-            onClick={() => setAccount(true)}
+            onClick={() => navigate('account')}
             disabled={busy || !profile}
           >
             {tr('账号', 'Account')}
             <span>{player.email}</span>›
           </button>
-          <Documents tr={tr} remember={remember} restore={documentReturn?.path} />
+          <Documents tr={tr} remember={remember} restore={restore} />
           <button type="button" className={s.row} onClick={() => edit('about')}>
             {tr('关于 DarwinDex', 'About DarwinDex')}
             {next}

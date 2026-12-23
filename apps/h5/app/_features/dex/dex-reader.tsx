@@ -13,6 +13,7 @@ type Options = {
   playerId: string
   slot: string
   initialId?: string
+  onSelect?: (id: string) => void
   returnToRare?: () => void
   english: boolean
   unread: boolean
@@ -23,7 +24,9 @@ type Options = {
 }
 
 export function DexReader(props: Options) {
-  const [selected, select] = useState<string | undefined>(props.initialId)
+  const [localId, setLocalId] = useState(props.initialId)
+  const selected = props.onSelect ? props.initialId : localId
+  const select = props.onSelect ?? setLocalId
   return <Individual key={selected ?? 'latest'} {...props} selected={selected} select={select} />
 }
 

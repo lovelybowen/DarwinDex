@@ -48,7 +48,7 @@ test('foreground checks hide private details and discard an invalid session and 
   await expect(page.getByText(first.email)).toHaveCount(0)
   await page.route(session, (route) => route.fulfill({ status: 401, json: { code: 'unauthorized' } }))
   await visibility(page, false)
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual(['unrelated'])
 })
 
@@ -103,7 +103,7 @@ test('the local deadline conceals an idle profile without extending it by pollin
   await page.clock.fastForward(5 * day)
   await expect(page.getByText(first.email)).toBeVisible()
   await page.clock.fastForward(5 * day)
-  await expect(page.getByLabel('Email address')).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
   expect(reads).toBe(0)
   await expect(page.getByText(first.email)).toHaveCount(0)
 })
@@ -120,12 +120,11 @@ test('without BroadcastChannel, signing out and changing account clears both tab
   async function login() {
     const email = randomUUID() + '@example.test'
     localSql("insert into public.player_admissions(email) values (:'email')", { email })
-    await page.getByLabel('Email address').fill(email)
+    await page.getByLabel('Email', { exact: true }).fill(email)
     await page.getByRole('checkbox').check()
     await page.getByRole('button', { name: 'Email me a code' }).click()
-    await expect(page.getByLabel('Email code')).toBeVisible()
-    await page.getByLabel('Email code').fill(await playerCode(email))
-    await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
+    await expect(page.getByLabel('Digit 1 of 6')).toBeVisible()
+    await page.getByLabel('Digit 1 of 6').fill(await playerCode(email))
     return email
   }
   await page.goto('/')
@@ -139,8 +138,8 @@ test('without BroadcastChannel, signing out and changing account clears both tab
   }
   await page.getByRole('button', { name: 'Sign out' }).click()
   for (const tab of [page, other]) {
-    await expect(tab.getByLabel('Email address')).toBeEnabled()
-    await expect(tab.getByLabel('Email address')).toHaveValue('')
+    await expect(tab.getByLabel('Email', { exact: true })).toBeEnabled()
+    await expect(tab.getByLabel('Email', { exact: true })).toHaveValue('')
     expect(await tab.evaluate(() => sessionStorage.length)).toBe(0)
   }
   const next = await login()
@@ -180,15 +179,15 @@ test('two tabs cannot race to set the shared sign-in cookie', async ({ page, con
   )
   for (const tab of [page, other]) {
     await tab.goto('/')
-    await tab.getByLabel('Email address').fill(tab === page ? first.email : second.email)
+    await tab.getByLabel('Email', { exact: true }).fill(tab === page ? first.email : second.email)
     await tab.getByRole('checkbox').check()
     await tab.getByRole('button', { name: 'Email me a code' }).click()
-    await tab.getByLabel('Email code').fill('123456')
+    await expect(tab.getByLabel('Digit 1 of 6')).toBeVisible()
   }
-  await page.getByRole('button', { name: 'VERIFY EMAIL' }).click()
+  await page.getByLabel('Digit 1 of 6').fill('123456')
   await started.promise
   try {
-    await other.getByRole('button', { name: 'VERIFY EMAIL' }).click()
+    await other.getByLabel('Digit 1 of 6').fill('123456')
     await expect(other.getByRole('main').getByRole('alert')).toBeVisible()
     expect(attempts).toBe(1)
   } finally {

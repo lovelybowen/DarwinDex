@@ -1,30 +1,3 @@
-.art {
-  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
-  height: clamp(124px, 29vh, 268px);
-  position: relative;
-}
-.art img {
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  object-position: 50% 33%;
-}
-.art:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 62%, var(--canvas));
-}
-.intro h1 {
-  margin: 5px 0 9px;
-  font: var(--action-zh);
-}
-.intro h1:lang(en) {
-  font: var(--section-en);
-}
-.intro > p {
-  margin-bottom: 18px;
-}
 .label {
   display: block;
   margin-bottom: 6px;
@@ -45,11 +18,16 @@
   box-shadow: inset 0 2px var(--edge);
   padding: 10px 12px;
 }
+.field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 .form .sub {
   color: var(--muted);
 }
 .sub:lang(en) {
   font-size: 1.1875rem;
+  font-size-adjust: ch-width 0.4;
 }
 .agreement {
   display: flex;
@@ -57,17 +35,47 @@
   gap: 10px;
   min-height: var(--tap-min);
   margin-top: 8px;
-  cursor: pointer;
   color: var(--body-copy);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.agreement:lang(zh) {
+  font-size: 0.875rem;
+  letter-spacing: -0.02em;
+}
+@media (min-width: 440px) {
+  .agreement:lang(zh) {
+    font-size: 1rem;
+  }
 }
 .agreement:lang(en) {
   font: var(--caption-en);
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  font-size-adjust: ch-width 0.4;
 }
-.agreement span {
-  max-width: 25ch;
-  text-wrap: balance;
+@media (min-width: 420px) {
+  .agreement:lang(en) {
+    font-size: 1.125rem;
+  }
+}
+.agreement label,
+.agreement a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.agreement label:lang(en) {
+  margin-right: 0.4em;
+}
+.lastTerm {
+  white-space: nowrap;
 }
 .agreement input {
+  cursor: pointer;
   appearance: none;
   flex: none;
   margin: 0;
@@ -123,7 +131,12 @@
   display: flex;
   align-items: center;
   padding: 0 5px;
+}
+.policies a,
+.agreement a {
   color: var(--policy-link);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .policies a:lang(en) {
   font: var(--caption-en);
@@ -134,15 +147,6 @@
   background: var(--policy-dot);
 }
 @media (max-height: 760px) {
-  .art {
-    height: clamp(108px, calc(100svh - 486px), 191px);
-  }
-  .art img {
-    object-position: 50% 24%;
-  }
-  .intro > p {
-    margin-block: 5px 8px;
-  }
   .agreement {
     margin-top: 4px;
   }
@@ -160,24 +164,53 @@
   background: var(--surface);
   border: var(--outline);
   border-radius: var(--panel);
-  width: min(420px, 95vw);
-  max-height: 94dvh;
-  padding: 12px var(--inset);
+  width: min(420px, calc(100vw - 40px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
   margin: auto;
   text-align: left;
-  overflow: auto;
+  overflow: hidden;
+}
+.legal[open] {
+  display: flex;
+  flex-direction: column;
 }
 .legal::backdrop {
   background: color-mix(in srgb, var(--edge) 80%, transparent);
 }
-.legal > div:first-child {
-  max-height: calc(94dvh - 84px);
+.legalTitle {
+  flex: none;
+  padding: 6px var(--inset);
+  border-bottom: 2px solid var(--panel-highlight);
+  text-align: center;
+}
+.legalActions {
+  flex: none;
+  padding: 10px var(--inset) 14px;
+  border-top: 2px solid var(--panel-highlight);
+}
+.legalActions button[type='button'] {
+  width: 100%;
+  min-height: var(--action-min);
+  color: var(--ink);
+  font: var(--action-zh);
+  border: var(--outline);
+  border-radius: var(--key);
+  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
+  box-shadow:
+    inset 0 2px var(--key-highlight),
+    0 3px var(--edge);
+  text-decoration: none;
+}
+.legalActions button:lang(en) {
+  font: var(--action-en);
+}
+.reading {
+  padding: 12px var(--inset);
+  outline-offset: -3px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-}
-.legal small {
-  color: var(--gold);
 }
 .legal h1 {
   margin: 8px 0;
@@ -211,10 +244,6 @@
 .legal section p:lang(en) {
   font: var(--caption-en);
   line-height: 1.15;
-}
-.legal button[type='button'] {
-  color: var(--info);
-  text-decoration: underline;
 }
 .digits {
   display: grid;
@@ -269,15 +298,4 @@ nav.policies:has(a:only-child) {
 }
 .policies a:only-child {
   color: var(--ink);
-}
-
-.actions {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  column-gap: var(--gap);
-}
-.policies a,
-.legal button[type='button'] {
-  text-decoration-thickness: 1px;
 }
