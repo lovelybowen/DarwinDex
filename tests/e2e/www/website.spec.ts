@@ -197,7 +197,8 @@ test('www and H5 share only the language choice, replacing an older app-only val
     )
   await page.getByRole('button', { name: /About DarwinDex/ }).click()
   for (const link of ['Privacy Policy', 'Terms of Use', 'Credits & Attribution']) {
-    const trigger = page.locator('a[target="_blank"]').filter({ hasText: link })
+    const trigger = page.getByRole('link', { name: link, exact: true })
+    await expect(trigger).toHaveAttribute('target', '_blank')
     const [doc] = await Promise.all([context.waitForEvent('page'), trigger.click()])
     await expect(doc.locator('h1')).toHaveText(link)
     expect(await doc.evaluate(() => [document.referrer, window.opener])).toEqual(['', null])
