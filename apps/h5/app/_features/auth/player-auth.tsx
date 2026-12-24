@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type ComponentType, type ReactNode } 
 import type { components } from '@darwindex/contracts/player'
 import { navigate, usePlayerPage } from '../../_lib/player-page'
 import { Loading } from '../../_ui/loading'
-import { AuthNotice } from './auth-notice'
+import { Recovery } from '../../_ui/recovery'
+import { Toast } from '../../_ui/toast'
 import { authApi } from './client'
 import { usePlayerSession, type usePlayerTabs } from './player-session'
 import { SignIn } from './sign-in'
@@ -36,7 +37,7 @@ export function PlayerAuth({
   }>
   children: (access: PlayerAccess) => ReactNode
 }) {
-  const { session, checking, unavailable, expire, retry } = usePlayerSession()
+  const { session, checking, unavailable, expire, retry, sessionExpired } = usePlayerSession()
   const page = usePlayerPage()
   const privatePage = page && page !== 'verify-email'
   useEffect(() => {
@@ -50,10 +51,10 @@ export function PlayerAuth({
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
   const busy = checking || signingOut
+  const clearError = useCallback(() => setError(''), [])
   useEffect(() => {
-    if (unavailable) setError('unavailable')
-    else setError((current) => (current === 'unavailable' ? '' : current))
-  }, [unavailable])
+    if (sessionExpired) setError('session_expired')
+  }, [sessionExpired])
 
   const signIn = useCallback(() => {
     expire()
@@ -62,6 +63,7 @@ export function PlayerAuth({
 
   async function logout() {
     if (busy || !session) return
+    setError('')
     setSigningOut(true)
     const signal = tabs.beginMutation()
     try {
@@ -85,10 +87,12 @@ export function PlayerAuth({
       english={english}
       session={session}
       checking={checking}
-      retrySession={unavailable ? retry : undefined}
+      retrySession={unavailable && !checking ? retry : undefined}
       signIn={signIn}
     >
-      {checking && privatePage ? (
+      {unavailable ? (
+        <Recovery kind="connection" english={english} retry={retry} busy={checking} />
+      ) : checking && privatePage ? (
         <Loading placement="page">{english ? 'Loading…' : '正在加载…'}</Loading>
       ) : !session ? (
         <SignIn tabs={tabs} english={english} pending={busy} error={error} setError={setError} />
@@ -98,7 +102,22 @@ export function PlayerAuth({
           player: session.player,
           signIn,
           busy,
-          notice: <AuthNotice english={english} busy={busy} notice={error} />,
+          notice: (
+            <>
+              {busy && <Loading placement="page">{english ? 'Loading…' : '正在加载…'}</Loading>}
+              <Toast
+                tone="error"
+                clear={clearError}
+                message={
+                  error === 'logout'
+                    ? english
+                      ? 'Sign-out not confirmed. Retry.'
+                      : '未能确认退出，请重试。'
+                    : undefined
+                }
+              />
+            </>
+          ),
           logout,
         })
       )}

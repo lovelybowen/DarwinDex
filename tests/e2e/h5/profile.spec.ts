@@ -74,15 +74,62 @@ async function profile(page: Page, rareCount = 1) {
     })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /^(PROFILE|个人资料)$/ }).click()
-  await expect(page.getByText(player.email)).toBeVisible()
+  await page.getByRole('button', { name: /^(PROFILE|档案)$/ }).click()
+  await expect(page.locator('header')).toHaveText(/^(PROFILE|档案)$/)
+  await expect(page.getByRole('button', { name: /Edit nickname|修改昵称/ })).toBeVisible()
+  await expect(page.getByText(player.email)).toHaveCount(0)
   return { id: rare[0]?.id, requests, opened, reads, rare, session }
 }
+
+test('sign-out can be dismissed without ending the session and retried after failure', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await profile(page)
+  let attempts = 0
+  await page.route('**/v1/player/session', (route) => {
+    if (route.request().method() !== 'DELETE') {
+      return attempts < 2
+        ? route.fallback()
+        : route.fulfill({ status: 401, json: { code: 'unauthorized' } })
+    }
+    attempts++
+    return route.fulfill({ status: attempts === 1 ? 500 : 204 })
+  })
+  const open = page.getByRole('button', { name: 'Sign out', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+  for (const dismiss of [
+    () => dialog.getByRole('button', { name: 'Cancel' }).click(),
+    () => dialog.getByRole('button', { name: 'Close' }).click(),
+    () => page.keyboard.press('Escape'),
+    () => page.mouse.click(5, 5),
+  ]) {
+    await open.click()
+    await expect(dialog).toBeVisible()
+    await dismiss()
+    await expect(dialog).toHaveCount(0)
+    await expect(open).toBeFocused()
+  }
+  expect(attempts).toBe(0)
+  const confirm = dialog.getByRole('button', { name: 'Sign out' })
+  await open.click()
+  await confirm.click()
+  const error = page.getByRole('main').getByRole('alert')
+  await expect(error).toHaveText('Sign-out not confirmed. Retry.')
+  await page.clock.fastForward(4600)
+  await expect(error).toHaveCount(0)
+  await expect(open).toBeEnabled()
+  await open.click()
+  await confirm.dblclick()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
+  expect(attempts).toBe(2)
+})
 
 test('profile rare opens the selected older card and returns to its list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 884 })
   const { rare, opened, reads } = await profile(page, 20)
-  await page.getByRole('button', { name: /20 Rare/ }).click()
+  await page.goto('/profile/rare')
   const cards = page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ })
   await expect(cards).toHaveCount(20)
   const expected = rare.slice(14, 16).map((card) => card.id)
@@ -113,17 +160,76 @@ test('profile rare opens the selected older card and returns to its list', async
   expect(await top(15)).toBe(nextTop)
   await expect(cards.nth(15)).toBeFocused()
   await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
-  await expect(page.getByText('sam@example.test')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Edit nickname/ })).toBeVisible()
+})
+
+test('language picker shows the current language and only applies an explicit choice', async ({
+  page,
+}) => {
+  await profile(page)
+  const trigger = page.getByRole('button', { name: /Language.*English/ })
+  const dialog = page.getByRole('dialog')
+  await trigger.click()
+  await expect(dialog.getByRole('button', { name: 'English', pressed: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '简体中文', pressed: false })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(trigger).toBeFocused()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await trigger.click()
+  await dialog.getByRole('button', { name: '简体中文' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /语言.*简体中文/ })).toBeFocused()
+  await page.reload()
+  await page.getByRole('button', { name: /语言.*简体中文/ }).click()
+  await expect(dialog.getByRole('button', { name: '简体中文', pressed: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+})
+
+test('profile keeps documents in About and account details in the editor', async ({ page }) => {
+  const { session } = await profile(page)
+  await page.goto('/profile/account')
+  await expect(page).toHaveURL('/profile')
+  await expect(page.getByRole('button', { name: /^Account/ })).toHaveCount(0)
+  await expect(page.getByText('Game time zone')).toHaveCount(0)
+  await expect(page.getByRole('link')).toHaveCount(0)
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit profile' })
+  await expect(dialog.getByText(session.player.email)).toBeVisible()
+  await expect(dialog.locator('time')).toHaveAttribute('datetime', summary.joinedOn)
+  await expect(dialog.getByRole('textbox')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /About DarwinDex/ }).click()
+  await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+    'href',
+    /privacy#about$/,
+  )
+  await expect(page.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', /terms#about$/)
+  await expect(page.getByText('Version 1.0', { exact: true })).toBeVisible()
+  await expect(page.getByText(/For adults/i)).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Documents' }).getByRole('link')).toHaveCount(3)
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [640, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => document.fonts.ready)
+    const content = page.locator('main > div')
+    expect(await content.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+    await expect(page.getByRole('link', { name: 'Terms of Use' })).toBeInViewport({ ratio: 1 })
+  }
+  await page.locator('footer').getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await expect(page).toHaveURL(/\/profile$/)
 })
 
 test('profile account preserves the draft on failure and offers official choices without a collection', async ({
   page,
 }) => {
   const { requests } = await profile(page, 0)
-  await page.getByRole('button', { name: /0 Rare/ }).click()
+  await page.goto('/profile/rare')
   await expect(page.getByText('No rare cards yet')).toBeVisible()
   await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
-  await page.getByRole('button', { name: /Account/ }).click()
   await page.getByRole('button', { name: 'Edit nickname' }).click()
   const name = page.getByRole('textbox', { name: 'Nickname' })
   const save = page.getByRole('button', { name: 'SAVE NAME' })
@@ -141,7 +247,7 @@ test('profile account preserves the draft on failure and offers official choices
   await expect(page.locator('input[type=file]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Pixel rabbit' }).click()
   await page.getByRole('button', { name: 'SAVE AVATAR' }).click()
-  await expect(page.locator('header')).toHaveText('ACCOUNT')
+  await expect(page.locator('header')).toHaveText('PROFILE')
   await expect(page.getByRole('img', { name: 'Pixel rabbit' })).toBeVisible()
   expect(requests).toEqual([{ nickname: 'Sunny' }, { avatar: { official: 'rabbit' } }])
 })
@@ -160,14 +266,14 @@ for (const english of [true, false])
         [320, 290],
       ] as const) {
         await page.setViewportSize({ width, height })
-        const trigger = page.getByRole('button', { name: /Edit profile|编辑资料/ })
+        const trigger = page.getByRole('button', { name: /Edit nickname|修改昵称/ })
         await trigger.focus()
         await page.keyboard.press('Enter')
         const modal = page.getByRole('dialog')
         const input = modal.getByRole('textbox')
         await expect(input).toBeFocused()
         await input.fill('选中后取消')
-        const cancel = modal.getByRole('button', { name: /Cancel|取消/ })
+        const cancel = modal.getByRole('button', { name: /Close|关闭/ })
         await cancel.scrollIntoViewIfNeeded()
         await expect(cancel).toBeInViewport({ ratio: 1 })
         await cancel.click()
@@ -178,11 +284,25 @@ for (const english of [true, false])
     },
   )
 
+test('avatar links open over the original screen and Escape discards the preview', async ({ page }) => {
+  const { requests } = await profile(page)
+  for (const origin of ['/profile', '/profile/account']) {
+    await page.goto(origin + '/avatar')
+    const dialog = page.getByRole('dialog', { name: 'Choose avatar' })
+    await dialog.getByRole('button', { name: 'Pixel rabbit' }).click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL('/profile')
+    await expect(page.getByRole('img', { name: 'Pixel fox' })).toBeVisible()
+  }
+  expect(requests).toEqual([])
+})
+
 test('profile never offers the previous session name or a default avatar as current while retrying', async ({
   page,
 }) => {
   const { requests } = await profile(page)
-  await page.getByRole('button', { name: /Edit profile/ }).click()
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
   await page.getByRole('textbox', { name: 'Nickname' }).fill('Willow')
   await page.getByRole('button', { name: 'SAVE NAME' }).click()
   await expect(page.getByRole('heading', { name: 'Willow' })).toBeVisible()
@@ -194,11 +314,11 @@ test('profile never offers the previous session name or a default avatar as curr
   const retry = page.getByText('Retry profile')
   await expect(retry).toBeVisible()
   await expect(page.getByText('Scout')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Edit profile|Choose avatar/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Edit nickname|Choose avatar/ })).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Pixel fox' })).toHaveCount(0)
   await page.unroute('**/v1/player/profile', offline)
   await retry.click()
-  await page.getByRole('button', { name: /Edit profile/ }).click()
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
   await expect(page.getByRole('textbox', { name: 'Nickname' })).toHaveValue('Willow')
   expect(requests).toEqual([{ nickname: 'Willow' }])
 })
@@ -217,19 +337,25 @@ for (const english of [true, false])
         [640, 320],
       ] as const) {
         await page.setViewportSize({ width, height })
-        await page.getByRole('button', { name: /Choose avatar|选择头像/ }).click()
+        await page.getByRole('button', { name: /Choose avatar|更换头像/ }).click()
         const save = page.getByRole('button', { name: /SAVE AVATAR|保存头像/ })
         await expect(save).toBeDisabled()
-        await expect(page.getByText(/Choose an avatar to save|先选择一个头像再保存/)).toBeVisible()
+        const dialog = page.getByRole('dialog', { name: /Choose avatar|更换头像/ })
+        await expect(dialog.locator('strong')).toHaveText(/Pixel fox|像素狐狸/)
         const animal = page.getByRole('button', { name: /Pixel rabbit|像素兔子/ })
+        await animal.click()
+        await expect(dialog.locator('strong')).toHaveText(/Pixel rabbit|像素兔子/)
+        await dialog.getByRole('button', { name: /Pixel fox|像素狐狸/ }).click()
+        await expect(save).toBeDisabled()
         await animal.click()
         await page.route('**/v1/player/profile', (r) => r.abort(), { times: 1 })
         await save.click()
-        await expect(page.locator('footer [role=alert]')).toBeInViewport({ ratio: 1 })
+        await expect(dialog.getByRole('alert')).toBeInViewport({ ratio: 1 })
         await expect(animal).toHaveAttribute('aria-pressed', 'true')
         await expect(save).toBeEnabled()
         await expect(save).toBeInViewport({ ratio: 1 })
-        await page.getByRole('button', { name: /Cancel|取消/ }).click()
+        await dialog.getByRole('button', { name: /Close|关闭/ }).click()
+        await expect(page.getByRole('button', { name: /Choose avatar|更换头像/ })).toBeFocused()
       }
     },
   )
@@ -238,7 +364,7 @@ test('profile releases rare thumbnails and rechecks avatar candidates on access 
   page,
 }) => {
   const { id } = await profile(page)
-  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.goto('/profile/rare')
   const thumb = page.getByRole('button', { name: /Open card/ }).locator('img')
   await expect(thumb).toBeVisible()
   const src = await thumb.evaluate((img: HTMLImageElement) => img.src)
@@ -269,7 +395,7 @@ test('a late rare thumbnail denial cannot sign out the next player', async ({ pa
     hold = resolve
   })
   await page.route(path, hold)
-  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.goto('/profile/rare')
   const pending = await held
   const player = { id: randomUUID(), nickname: 'Robin', email: 'robin@example.test', timeZone: 'UTC' }
   await page.route('**/v1/player/session', (route) => route.fulfill({ json: { player } }))
@@ -283,7 +409,9 @@ test('a late rare thumbnail denial cannot sign out the next player', async ({ pa
   )
   await page.evaluate(() => new BroadcastChannel('player-session').postMessage('changed'))
   await page.getByRole('button', { name: 'PROFILE', exact: true }).click()
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
   await expect(page.getByText(player.email)).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Choose avatar' }).locator('img')).toBeVisible()
   await pending.fulfill({ status: 403, json: { code: 'forbidden' } })
   await page.getByRole('button', { name: 'Choose avatar' }).click()
@@ -292,7 +420,7 @@ test('a late rare thumbnail denial cannot sign out the next player', async ({ pa
 
 test('nickname stays open while saving and accepts Escape after a failure', async ({ page }) => {
   await profile(page)
-  const edit = page.getByRole('button', { name: /Edit profile/ })
+  const edit = page.getByRole('button', { name: /Edit nickname/ })
   await edit.click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').fill('Willow')
@@ -303,7 +431,7 @@ test('nickname stays open while saving and accepts Escape after a failure', asyn
   await page.route('**/v1/player/profile', hold, { times: 1 })
   await dialog.getByRole('button', { name: 'SAVE NAME' }).click()
   const pending = await held
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeVisible()
   await pending.abort()
@@ -327,7 +455,7 @@ test('open profile lists release deleted cards and invalidate a pending avatar s
       json: { ...defaultProfile, cards, total: rare.length, next: after ? null : rare[0]?.id },
     })
   })
-  await page.getByRole('button', { name: /3 Rare/ }).click()
+  await page.goto('/profile/rare')
   const cards = page.getByRole('button', { name: /Open card/ })
   await page.getByRole('button', { name: 'Load more' }).click()
   await expect(cards).toHaveCount(3)
@@ -342,11 +470,43 @@ test('open profile lists release deleted cards and invalidate a pending avatar s
     .last()
     .click()
   await expect(save).toBeEnabled()
+  await expect(page.getByRole('dialog').locator('strong')).toHaveText('Domestic Cat')
   rare.pop()
   await page.clock.fastForward(61000)
   await expect(page.getByRole('button', { name: /Domestic Cat/ })).toHaveCount(1)
   await expect(save).toBeDisabled()
   expect(requests).toEqual([])
+})
+
+test('closing a feedback preview preserves the draft and closing the form returns to Profile', async ({
+  page,
+}) => {
+  await profile(page)
+  const trigger = page.getByRole('button', { name: /^Feedback/ })
+  await trigger.click()
+  const dialog = page.getByRole('dialog')
+  const close = dialog.getByRole('button', { name: 'Close' })
+  const message = dialog.getByRole('textbox', { name: 'Message' })
+  await message.fill('Keep this message')
+  await page.locator('input[type=file]').setInputFiles(Array(5).fill('tests/fixtures/01D.png'))
+  await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+  for (const [width, height] of [
+    [320, 568],
+    [640, 320],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await dialog.getByRole('button', { name: 'Image 5' }).click()
+    await expect(dialog.getByRole('heading')).toHaveText('Preview 5/5')
+    await dialog.getByRole('button', { name: 'Image 2' }).click()
+    await expect(dialog.getByRole('button', { name: 'Image 2', pressed: true })).toBeVisible()
+    await close.click()
+    await expect(dialog.getByRole('button', { name: 'Image 5' })).toBeFocused()
+    await expect(message).toHaveValue('Keep this message')
+    await expect(dialog.getByText('Images · 5/5')).toBeVisible()
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  await close.click()
+  await expect(trigger).toBeFocused()
 })
 
 test('profile feedback counts characters and submits only text without a card', async ({ page }) => {
@@ -368,10 +528,12 @@ test('profile feedback counts characters and submits only text without a card', 
   await expect(send).toBeDisabled()
   await message.fill(text)
   await send.click()
-  await expect(page.getByText('Thank you!')).toBeVisible()
+  await expect(page.getByText('Thanks for your feedback!')).toBeVisible()
   expect(posts).toEqual([{ requestId: expect.any(String), message: text, attachments: [] }])
-  await page.getByRole('button', { name: 'CLOSE' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Feedback/ })).toBeFocused()
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Edit profile' })).toBeVisible()
 })
 
 // Keep the reviewed card-feedback scenario. Its attachment flow now starts in
@@ -398,7 +560,7 @@ test('card feedback keeps chosen images through preview, replacement, removal an
       ? route.abort('internetdisconnected')
       : route.fulfill({ json: { sent: true } })
   })
-  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.goto('/profile/rare')
   await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
   await expect(page.getByText('White bib')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Card actions' })).toHaveCount(0)
@@ -448,9 +610,10 @@ test('card feedback keeps chosen images through preview, replacement, removal an
   await expect(page.getByRole('textbox')).toHaveValue(message)
   await expect(page.getByText('Images · 4/5')).toBeVisible()
   await button('TRY AGAIN').click()
-  await expect(page.getByText('Thank you!')).toBeVisible()
-  await button('CLOSE').click()
+  await expect(page.getByText('Thanks for your feedback!')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.clock.fastForward(2100)
+  await expect(page.getByText('Thanks for your feedback!')).toHaveCount(0)
   expect(ids).toHaveLength(4)
   expect(posts).toEqual([{ requestId: expect.any(String), message, attachments: ids }, posts[0]])
 })
@@ -485,7 +648,8 @@ test('gallery and failed feedback survive a foreground check only for the same s
   await expect(message).toHaveCount(0)
   await page.route('**/v1/player/session', (route) => route.abort('internetdisconnected'), { times: 1 })
   await hideFeedback(page, false)
-  await expect(page.getByLabel('Email', { exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'RECONNECT' })).toBeEnabled()
+  await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0)
   await expect(message).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(retry).toBeVisible()
@@ -505,7 +669,7 @@ test('a deleted card cannot reopen its draft after a gallery switch', async ({ p
   page.on('request', (request) => {
     if (request.url().endsWith('/feedback-source')) sources.push(request.url())
   })
-  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.goto('/profile/rare')
   await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
   await expect(page.getByText('White bib')).toBeVisible()
   const id = rare.pop()!.id
@@ -549,29 +713,67 @@ test('deletion keeps the verify target safe and requires a separate final click'
     await r.fulfill({ status: 204 })
   })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await page.getByRole('button', { name: /^Account/ }).click()
+  const entry = await button('Delete account').boundingBox()
+  expect(entry!.width).toBeLessThan(195)
+  expect(entry!.height).toBeGreaterThanOrEqual(44)
   await button('Delete account').click()
+  await expect(page.getByRole('dialog')).toContainText(session.player.email)
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await expect(button('Delete account')).toBeFocused()
+  await expect(page.getByLabel('Email code')).toHaveCount(0)
+  await button('Delete account').click()
+  await button('Cancel').click()
+  await expect(button('Delete account')).toBeFocused()
+  await button('Delete account').click()
+  await button('Send code').click()
+  await expect(page.getByLabel('Email code')).toBeVisible()
+  await expect(page.locator('[aria-current="step"]')).toHaveText('Verify email')
+  await button('Cancel').click()
+  await button('Delete account').click()
+  await button('Send code').click()
   await expect(page.getByLabel('Email code')).toBeVisible()
   await hideFeedback(page, true)
   await expect(page.getByLabel('Email code')).toHaveCount(0)
   await hideFeedback(page, false)
   const verify = async () => {
-    await page.getByLabel('Email code').fill('408627')
     const key = button('VERIFY CODE')
+    await expect(key).toBeDisabled()
+    const first = page.getByLabel('Digit 1 of 6')
+    await first.fill('4')
+    await expect(page.getByLabel('Digit 2 of 6')).toBeFocused()
+    const fields = page.getByRole('group', { name: 'Email code' }).getByRole('textbox')
+    const borders = await fields.evaluateAll((inputs) =>
+      inputs.map((input) => getComputedStyle(input).borderTopColor),
+    )
+    expect(borders).toHaveLength(6)
+    expect(borders.filter((color) => color === borders[1])).toHaveLength(1)
+    await page.keyboard.press('Backspace')
+    await expect(first).toBeFocused()
+    await first.fill('408627')
+    await expect(key).toBeEnabled()
     const box = await key.boundingBox()
     await key.click()
     await expect(button('KEEP MY ACCOUNT')).toBeFocused()
-    await expect(page.getByText(/online data within 24 hours/)).toBeVisible()
+    await expect(page.getByText(session.player.email)).toBeVisible()
+    await expect(page.getByText('Within 24 hours')).toBeVisible()
+    await expect(page.getByText('Within 7 days')).toBeVisible()
     const danger = await button('Delete account').boundingBox()
-    expect(box!.y + box!.height).toBeLessThanOrEqual(danger!.y)
+    const keep = await button('KEEP MY ACCOUNT').boundingBox()
+    expect(danger!.y + danger!.height).toBeLessThanOrEqual(Math.min(keep!.y, box!.y))
+    expect(danger!.x + danger!.width / 2).toBeCloseTo(keep!.x + keep!.width / 2, 0)
     return box!
   }
+  const cancel = await button('Cancel').boundingBox()
   const box = await verify()
+  expect(cancel!.x + cancel!.width).toBeLessThanOrEqual(box.x)
+  expect(cancel!.y).toBe(box.y)
+  expect(cancel!.height).toBe(box.height)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-  await expect(page.locator('header')).toHaveText('ACCOUNT')
+  await expect(page.locator('header')).toHaveText('PROFILE')
   expect(decisions).toEqual(['keep'])
   await page.setViewportSize({ width: 640, height: 320 })
   await button('Delete account').click()
+  await button('Send code').click()
   await verify()
   await hideFeedback(page, true)
   await expect(button('KEEP MY ACCOUNT')).toHaveCount(0)
@@ -586,4 +788,49 @@ test('deletion keeps the verify target safe and requires a separate final click'
   finish()
   await expect(page.locator('header')).toHaveText('Start exploring')
   expect(decisions).toEqual(['keep', 'delete'])
+})
+
+test('a failed second card page retries in place without losing the first page', async ({ page }) => {
+  const { rare } = await profile(page, 2)
+  const cursors: (string | null)[] = []
+  await page.route('**/profile?section=rare*', (route) => {
+    const after = new URL(route.request().url()).searchParams.get('after')
+    cursors.push(after)
+    if (cursors.length === 2) return route.abort()
+    const cards = after ? rare.slice(1) : rare.slice(0, 1)
+    return route.fulfill({ json: { ...defaultProfile, cards, total: 2, next: after ? null : 'next' } })
+  })
+  await page.goto('/profile/rare')
+  await page.getByRole('button', { name: 'Load more' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Could not load cards.')
+  const cards = page.getByRole('button', { name: /Open card/ })
+  await expect(cards).toHaveCount(1)
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(cards).toHaveCount(2)
+  expect(cursors).toEqual([null, 'next', 'next'])
+})
+
+test('unsaved profile edits survive foreground checks only for the same session', async ({ page }) => {
+  const { session } = await profile(page)
+  const nickname = page.getByRole('textbox', { name: 'Nickname' })
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
+  await nickname.fill('Unsent')
+  await hideFeedback(page, true)
+  await expect(nickname).toHaveCount(0)
+  await hideFeedback(page, false)
+  await expect(nickname).toHaveValue('Unsent')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Choose avatar' }).click()
+  const rabbit = page.getByRole('button', { name: 'Pixel rabbit' })
+  await rabbit.click()
+  await hideFeedback(page, true)
+  await expect(rabbit).toHaveCount(0)
+  await hideFeedback(page, false)
+  await expect(rabbit).toHaveAttribute('aria-pressed', 'true')
+  await hideFeedback(page, true)
+  await expect(rabbit).toHaveCount(0)
+  session.sessionTag = randomUUID()
+  await hideFeedback(page, false)
+  await expect(page.getByRole('button', { name: 'Choose avatar' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

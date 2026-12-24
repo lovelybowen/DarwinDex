@@ -84,7 +84,59 @@
   font: var(--caption-en);
   line-height: 1.15;
 }
-.retry {
-  min-height: var(--tap-min);
-  color: var(--info);
+
+.balance {
+  display: block;
+  color: var(--primary-top);
+  font: var(--heading-zh);
+  text-align: center;
+}
+.balance:lang(en) {
+  font: var(--heading-en);
+}
+.energy {
+  display: flex;
+  gap: var(--micro);
+  margin: var(--compact) 0;
+}
+.energy span {
+  flex: 1;
+  height: 20px;
+  background: var(--raised);
+  border: var(--outline);
+  border-radius: var(--micro);
+  overflow: hidden;
+}
+.energy i {
+  display: block;
+  height: 100%;
+  background: var(--primary-top);
+  box-shadow: inset 0 3px var(--key-highlight);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding-block: var(--micro);
+}
+.line span {
+  color: var(--gold);
+  font: var(--body-en);
+  flex: none;
+}
+.collection {
+  margin-top: var(--inset);
+  padding-top: var(--inset);
+  border-top: 1px solid var(--panel-highlight);
+}
+.collection .cards {
+  gap: var(--gap);
+}
+.collection .cards span {
+  width: 56px;
+  height: 56px;
+}
+.collection .cards > div {
+  width: 100%;
 }

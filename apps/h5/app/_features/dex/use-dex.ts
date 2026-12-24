@@ -115,6 +115,8 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean,
     reload,
     updateUnread,
     loadingMore,
+    failedMore: failed && !!after,
+    retryMore: () => refresh((n) => n + 1),
     more: setAfter,
   }
 }

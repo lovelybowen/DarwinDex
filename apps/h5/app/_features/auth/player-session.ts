@@ -66,12 +66,12 @@ export function usePlayerTabs() {
 
 export function usePlayerSession() {
   const [session, setSession] = useState<Session>()
+  const [authenticated, setAuthenticated] = useState(false)
   const [expired, setExpired] = useState(false)
   const [checking, setChecking] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const retry = useCallback(() => {
-    setUnavailable(false)
     setChecking(true)
     setAttempt((value) => value + 1)
   }, [])
@@ -79,6 +79,7 @@ export function usePlayerSession() {
   const expire = useCallback(() => {
     discardSubmissions()
     setSession(undefined)
+    setUnavailable(false)
     setExpired(true)
     setChecking(false)
   }, [])
@@ -131,6 +132,8 @@ export function usePlayerSession() {
         if (Date.parse(data.expiresAt) <= Date.now()) return expire()
         saveChallenge()
         discardSubmissions(data.player.id)
+        setAuthenticated(true)
+        setUnavailable(false)
         setSession(data)
         deadline(Date.parse(data.expiresAt))
       } catch {
@@ -155,5 +158,17 @@ export function usePlayerSession() {
       window.removeEventListener('pageshow', resume)
     }
   }, [expire, expired, attempt])
-  return { session, checking, unavailable, expire, retry }
+  useEffect(() => {
+    if (!unavailable || checking) return
+    function reconnect() {
+      if (!document.hidden && navigator.onLine) retry()
+    }
+    window.addEventListener('online', reconnect)
+    document.addEventListener('visibilitychange', reconnect)
+    return () => {
+      window.removeEventListener('online', reconnect)
+      document.removeEventListener('visibilitychange', reconnect)
+    }
+  }, [checking, unavailable, retry])
+  return { session, checking, unavailable, expire, retry, sessionExpired: expired && authenticated }
 }

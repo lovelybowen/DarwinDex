@@ -7,9 +7,6 @@
 .page h1:lang(en) {
   font: var(--heading-en);
 }
-.page .retry {
-  color: var(--danger);
-}
 .page .more {
   width: 100%;
   color: var(--info);

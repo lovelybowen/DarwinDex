@@ -81,7 +81,7 @@ export function Policy({ tr, privacyOnly = false, children }: PolicyProps) {
         [
           tr('免费次数与返还', 'Free scans and refunds'),
           tr(
-            '在个人资料查看今日免费扫描次数，按注册时区午夜重置。确认系统最终失败或物种暂停时返还一次，跨日确认时在确认日补发。丢弃不退次。',
+            '在档案查看今日免费扫描次数，按注册时区午夜重置。确认系统最终失败或物种暂停时返还一次，跨日确认时在确认日补发。丢弃不退次。',
             'Check Profile for your daily free scans. They reset at midnight in your registration time zone. A confirmed system failure or species suspension refunds one scan on the day of confirmation. Discarding does not refund a scan.',
           ),
         ],
@@ -156,7 +156,7 @@ export function Policy({ tr, privacyOnly = false, children }: PolicyProps) {
         [
           tr('反馈', 'Feedback'),
           tr(
-            '如遇问题，请通过个人资料或卡片菜单中的反馈联系我们。',
+            '如遇问题，请通过档案或卡片菜单中的反馈联系我们。',
             'Use Feedback in Profile or the card menu to let us know about a problem.',
           ),
         ],
@@ -254,46 +254,5 @@ export function Lock({ disabled = false }: { disabled?: boolean }) {
     <svg viewBox="0 0 20 20" aria-hidden data-disabled={disabled}>
       <path fillRule="evenodd" d="M6 1h8v2h2v5h2v11H2V8h2V3h2zM7 4v4h6V4ZM9 11v5h2v-5Z" />
     </svg>
-  )
-}
-
-export function EmailCode({
-  english,
-  disabled,
-  code,
-  change,
-}: {
-  english: boolean
-  disabled: boolean
-  code: string
-  change: (value: string) => void
-}) {
-  return (
-    <>
-      {' '}
-      <label className={s.label} htmlFor="code">
-        {english ? 'Email code' : '六位验证码'}
-      </label>
-      <div className={s.digits}>
-        <input
-          id="code"
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          required
-          value={code}
-          disabled={disabled}
-          onChange={(e) => {
-            change(e.target.value.replace(/\D/g, ''))
-          }}
-        />
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} aria-hidden>
-            {code[i]}
-          </span>
-        ))}
-      </div>
-    </>
   )
 }

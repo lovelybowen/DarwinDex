@@ -1,3 +1,4 @@
+import { InlineError } from '../../_ui/inline-error'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Exhausted } from '../profile'
 import { ScanDisplay } from '../scan-balance'
@@ -169,7 +170,7 @@ export function Scanner({
           <div className={s.info}>
             {paused
               ? tr(
-                  '剩余次数不变，仍可查看图鉴和个人资料。',
+                  '剩余次数不变，仍可查看图鉴和档案。',
                   remaining === 1
                     ? 'You still have 1 scan. You can still use your Dex and Profile.'
                     : `Your ${remaining} remaining scans are unchanged. You can still use your Dex and Profile.`,
@@ -252,9 +253,9 @@ export function Scanner({
         {live && (failed || success) && (
           <div className={s.notice}>
             {failed && (
-              <p role="alert">
+              <InlineError>
                 {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
-              </p>
+              </InlineError>
             )}
             {success}
           </div>
@@ -318,7 +319,7 @@ export function Scanner({
                   <h2 className={s.wait}>{tr('暂时无法取景？', 'While you wait')}</h2>
                   <p>
                     {tr(
-                      '仍可前往图鉴或查看个人资料。',
+                      '仍可前往图鉴或查看档案。',
                       'You can still open your Dex or check your profile.',
                     )}
                   </p>

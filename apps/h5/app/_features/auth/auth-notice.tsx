@@ -1,3 +1,4 @@
+import { InlineError } from '../../_ui/inline-error'
 import { Loading } from '../../_ui/loading'
 
 export function AuthNotice({
@@ -16,7 +17,7 @@ export function AuthNotice({
   if (!notice) return loading
 
   const messages: Record<string, string> = {
-    logout: tr('未能确认退出，请重试。', 'Sign-out not confirmed. Retry.'),
+    session_expired: tr('登录已过期，请重新登录。', 'Your session expired. Please sign in again.'),
     invalid_email: tr('请输入有效的邮箱地址。', 'Enter a valid email address.'),
     invalid_request: tr('请检查输入后重试。', 'Check your entry and try again.'),
     wrong_code: tr('验证码错误，请重新输入。', 'Incorrect code. Try again.'),
@@ -30,10 +31,14 @@ export function AuthNotice({
   return (
     <>
       {loading}
-      <p role="alert">
+      <InlineError>
         {expired && notice !== 'expired_code' && <>{messages.expired_code} </>}
-        {messages[notice] ?? tr('服务暂不可用，请稍后重试。', 'Service unavailable. Try again later.')}
-      </p>
+        {messages[notice] ??
+          tr(
+            '暂时无法完成操作，请检查网络后重试。',
+            'Service unavailable. Check your connection and try again.',
+          )}
+      </InlineError>
     </>
   )
 }

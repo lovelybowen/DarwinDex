@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { catSrc } from '../../_ui/animal-art'
 import { Icon } from '../../_ui/icon'
 import { Handheld } from '../../_ui/handheld'
-import s from './profile.module.css'
 import a from './about.module.css'
 
 type Text = (zh: string, en: string) => string
@@ -10,24 +8,23 @@ type Text = (zh: string, en: string) => string
 export type DocumentReturn = {
   owner: string
   tag: string
-  source: 'settings' | 'about'
   path: string
 }
 
 type Reading = {
   tr: Text
   restore?: string
-  remember: (source: DocumentReturn['source'], path: string) => void
+  remember: (path: string) => void
 }
 
-export function Documents({ tr, about = false, restore, remember }: Reading & { about?: boolean }) {
+function Documents({ tr, restore, remember }: Reading) {
   const target = useRef<HTMLAnchorElement>(null)
   const clicked = useRef<HTMLAnchorElement | null>(null)
   useLayoutEffect(() => {
     const link = target.current
     if (!link) return
     link.focus()
-    const panel = link.closest('section')
+    const panel = link.closest('nav')
     if (!panel) return
     const observer = new ResizeObserver(() => {
       if (document.activeElement === link) link.scrollIntoView({ block: 'nearest' })
@@ -36,11 +33,10 @@ export function Documents({ tr, about = false, restore, remember }: Reading & { 
     return () => observer.disconnect()
   }, [])
 
-  const source = about ? 'about' : 'settings'
   useEffect(() => {
     function hide() {
       const link = clicked.current
-      if (link && document.activeElement === link) remember(source, link.pathname.slice(1))
+      if (link && document.activeElement === link) remember(link.pathname.slice(1))
     }
     function visibility() {
       if (document.hidden) hide()
@@ -51,32 +47,36 @@ export function Documents({ tr, about = false, restore, remember }: Reading & { 
       window.removeEventListener('pagehide', hide, true)
       document.removeEventListener('visibilitychange', visibility, true)
     }
-  }, [remember, source])
+  }, [remember])
   const links = [
-    ['privacy', tr('隐私政策', 'Privacy Policy')],
-    ['terms', tr('用户协议', 'Terms of Use')],
-  ]
-  if (about) links.unshift(['credits', tr('来源与署名', 'Credits & Attribution')])
-  return links.map(([path, title]) => (
+    ['credits', 'paw', tr('来源与署名', 'Credits & Attribution')],
+    ['privacy', 'shield', tr('隐私政策', 'Privacy Policy')],
+    ['terms', 'book', tr('用户协议', 'Terms of Use')],
+  ] as const
+  return links.map(([path, icon, title]) => (
     <a
       key={path}
       ref={restore === path ? target : undefined}
       href={
         new URL(
-          '/' + path + '#' + source,
+          '/' + path + '#about',
           process.env.NEXT_PUBLIC_WEBSITE_URL || 'https://www.darwindex.app/',
         ).href
       }
       target="_blank"
       rel="noopener noreferrer"
-      className={s.row + ' ' + a.link}
+      aria-label={title}
       onClick={(e) => {
         clicked.current = e.currentTarget
         e.currentTarget.focus({ preventScroll: true })
       }}
     >
-      {title}
-      <span aria-hidden="true" />
+      <Icon name={icon} />
+      {path === 'credits'
+        ? tr('署名', 'Credits')
+        : path === 'privacy'
+          ? tr('隐私政策', 'Privacy')
+          : tr('用户协议', 'Terms')}
     </a>
   ))
 }
@@ -94,24 +94,33 @@ export function About({
       primary={
         <button type="button" data-key="neutral" onClick={back}>
           <Icon name="back" />
-          {tr('返回个人资料', 'BACK TO PROFILE')}
+          {tr('返回档案', 'BACK TO PROFILE')}
         </button>
       }
     >
       <div className={a.about}>
-        <img className={a.cat} src={catSrc} alt="" />
-        <img className={a.brand} src="/brand.svg" alt="DarwinDex" />
-        <p>{tr('发现真实动物，建立你的像素图鉴。', 'Discover real animals. Build your pixel Dex.')}</p>
-        <div className={s.panel}>
-          <Documents tr={tr} about {...reading} />
+        <div className={a.cover}>
+          <img className={a.forest} src="/forest-encounter.webp" width="1024" height="1536" alt="" />
+          <img className={a.brand} src="/brand.svg" width="246" height="52" alt="DarwinDex" />
+          <span className={a.version}>{tr('版本 1.0', 'Version 1.0')}</span>
         </div>
-        <small>{tr('版本 1.0 · 仅限成年人', 'Version 1.0 · For adults')}</small>
-        <small>
-          {tr(
-            '物种识别结果仅供参考。游戏评分表示收集难度，与物种保护等级无关。',
-            'Species identifications are estimates. Game ratings describe collection difficulty, not conservation status.',
-          )}
-        </small>
+        <div className={a.intro}>
+          <p>
+            {tr(
+              '拍下身边的动物，收集像素卡片。把每一次相遇都收进图鉴。',
+              'Photograph animals and collect pixel cards for your Dex.',
+            )}
+          </p>
+          <p>
+            {tr(
+              '物种识别结果仅供参考。游戏评分反映收集难度，与物种保护等级无关。',
+              'IDs are estimates. Ratings reflect collection difficulty, not conservation status.',
+            )}
+          </p>
+        </div>
+        <nav aria-label={tr('相关文档', 'Documents')}>
+          <Documents tr={tr} {...reading} />
+        </nav>
       </div>
     </Handheld>
   )

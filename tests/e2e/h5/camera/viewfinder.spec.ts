@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mock, player, scannerState } from '../../../fixtures/camera'
+import { mock, scannerState } from '../../../fixtures/camera'
 import { camera } from '../../../helpers/camera'
 
 test('denied access keeps both exits, retry opens only the rear view, never uploads or stores a shot', mock, async ({
@@ -21,7 +21,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await expect(page.locator('header')).toHaveText('MY DEX')
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await page.getByRole('button', { name: 'PROFILE' }).click()
-  await expect(page.getByText(player.email)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByRole('button', { name: 'TRY AGAIN' })).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('allow')))
@@ -162,7 +162,7 @@ for (const locale of ['zh-CN', 'en'])
     ] as const) {
       await page.setViewportSize({ width, height })
       await expect(video).toBeInViewport()
-      await expect(page.getByRole('button', { name: /^(PROFILE|个人资料)$/ })).toBeInViewport({
+      await expect(page.getByRole('button', { name: /^(PROFILE|档案)$/ })).toBeInViewport({
         ratio: 1,
       })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

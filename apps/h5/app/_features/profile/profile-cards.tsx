@@ -42,13 +42,12 @@ export function ProfileImage(
 export function Paging({ list, english }: { list: ReturnType<typeof useProfile>; english: boolean }) {
   if (list.failed)
     return (
-      <ReadFeedback
-        state="error"
-        className={s.retry}
-        retry={list.reload}
-        label={english ? 'Cannot load cards. Retry' : '卡片读取失败，重试'}
-      />
+      <ReadFeedback state="error" retry={list.retry} label={english ? 'Retry' : '重试'}>
+        {english ? 'Could not load cards.' : '暂时无法读取卡片。'}
+      </ReadFeedback>
     )
+  if (list.loadingMore)
+    return <ReadFeedback state="loading">{english ? 'Loading more…' : '正在加载更多…'}</ReadFeedback>
   if (!list.data)
     return <ReadFeedback state="loading">{english ? 'Loading…' : '正在读取…'}</ReadFeedback>
   const { next } = list.data
@@ -100,7 +99,7 @@ export function RareCards(
       primary={
         <button data-key="neutral" type="button" onClick={back}>
           <Icon name="back" />
-          {tr('返回个人资料', 'BACK TO PROFILE')}
+          {tr('返回档案', 'BACK TO PROFILE')}
         </button>
       }
     >

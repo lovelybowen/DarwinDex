@@ -41,12 +41,19 @@ export function Dex({
   signIn: () => void
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { page, failed, filters, filtered, apply, reload, updateUnread, more, loadingMore } = useDex(
-    playerId,
-    signIn,
-    collected,
-    paused,
-  )
+  const {
+    page,
+    failed,
+    filters,
+    filtered,
+    apply,
+    reload,
+    updateUnread,
+    more,
+    loadingMore,
+    failedMore,
+    retryMore,
+  } = useDex(playerId, signIn, collected, paused)
   const [clue, setClue] = useState<Entry>()
   const detail = useCardLocation()
   const slot = detail?.speciesId
@@ -117,13 +124,10 @@ export function Dex({
             {tr('正在加载图鉴…', 'Loading your Dex…')}
           </Loading>
         )}
-        {failed && (
-          <ReadFeedback
-            state="error"
-            retry={reload}
-            className={s.retry}
-            label={tr('无法读取图鉴，点击重试。', 'Cannot load your Dex. Tap to retry.')}
-          />
+        {failed && !failedMore && (
+          <ReadFeedback state="error" retry={reload} label={tr('重试', 'Retry')}>
+            {tr('暂时无法读取图鉴。', 'Could not load your Dex.')}
+          </ReadFeedback>
         )}
         {page && (
           <>
@@ -269,7 +273,11 @@ export function Dex({
                 )}
               </p>
             )}
-            {loadingMore ? (
+            {failedMore ? (
+              <ReadFeedback state="error" retry={retryMore} label={tr('重试', 'Retry')}>
+                {tr('暂时无法加载更多物种。', 'Could not load more species.')}
+              </ReadFeedback>
+            ) : loadingMore ? (
               <Loading placement="page" className={s.moreLoading}>
                 {tr('正在加载更多…', 'Loading more…')}
               </Loading>

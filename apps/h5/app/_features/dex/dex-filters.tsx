@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { filterCount, type Filters } from './filters'
 import { rarity, rarityOptions } from '../cards'
-import { Dialog } from '../../_ui/dialog'
+import { Dialog, DialogHeading } from '../../_ui/dialog'
 import s from './dex-filters.module.css'
 
 const categories: Record<NonNullable<Filters['category']>, [string, string]> = {
@@ -28,7 +28,6 @@ const symbols = {
     'M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2z M5 3v1H4v1H3v6h1v1h1v1h6v-1h1v-1h1V5h-1V4h-1V3z M7 4h2v4h2v2H7z',
   rarity: 'M7 1h2v3h2v2h2v1h2v2h-2v1h-2v2H9v3H7v-3H5v-2H3V9H1V7h2V6h2V4h2z',
   ovr: 'M1 9h3v5H1z M6 6h3v8H6z M11 2h3v12h-3z',
-  close: 'M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z',
   check: 'M1 7h3v2h2v2h1V9h2V7h2V5h2V3h2v4h-2v2h-2v2H9v2H7v1H5v-2H3v-2H1z',
 }
 function Glyph({ name }: { name: keyof typeof symbols }) {
@@ -186,15 +185,10 @@ export function DexFilters({
           apply(draft)
         }}
       >
-        <div className={s.heading}>
-          <h2 id="filters-title">
-            <Glyph name="filter" />
-            {tr('筛选', 'Filters')}
-          </h2>
-          <button type="button" onClick={close} aria-label={tr('关闭', 'Close')}>
-            <Glyph name="close" />
-          </button>
-        </div>
+        <DialogHeading id="filters-title" english={english} close={close}>
+          <Glyph name="filter" />
+          {tr('筛选', 'Filters')}
+        </DialogHeading>
         <div className={s.groups}>
           <Choices
             label={tr('收集状态', 'Collection')}

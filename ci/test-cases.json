@@ -300,7 +300,8 @@
       "a delayed save with an automatic receipt keeps the current card open",
       "unconfirmed receipt stays pending while away and is looked up before any retry",
       "signing back in on the same browser restores the long wait without replaying a closed guide",
-      "disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload"
+      "disconnect during PUT keeps the frozen frame and reconnect checks the slot without another upload",
+      "scanner recovery allows one check and never resubmits a photo"
     ],
     "e2e/h5/camera/results.spec.ts": [
       "scan result no_animal releases the camera and Scan Again never submits",
@@ -363,7 +364,8 @@
       "deleting the selected card needs a separate confirmation for each holding",
       "my card keeps sharing without a card actions menu",
       "a deletion in another window closes only the matching private card",
-      "inline map touch gestures › pinching and dragging keeps the same individual until a tap restores the map"
+      "inline map touch gestures › pinching and dragging keeps the same individual until a tap restores the map",
+      "failed Dex pagination retries the same cursor and keeps the current cards"
     ],
     "e2e/h5/forest.spec.ts": [
       "the forest responds locally and stops while typing, reading or reducing motion",
@@ -387,7 +389,11 @@
       "the local deadline conceals an idle profile without extending it by polling",
       "without BroadcastChannel, signing out and changing account clears both tabs",
       "two tabs cannot race to set the shared sign-in cookie",
-      "a late sign-out cannot clear the next account’s pending submission"
+      "a late sign-out cannot clear the next account’s pending submission",
+      "an unavailable session can reconnect without showing a login form or losing the current page",
+      "offline entry automatically checks the session when back online",
+      "unknown paths offer a way home without a session request",
+      "a render failure shows a safe reload action without exposing the bad response"
     ],
     "e2e/h5/profile.spec.ts": [
       "profile rare opens the selected older card and returns to its list",
@@ -405,7 +411,14 @@
       "card feedback keeps chosen images through preview, replacement, removal and offline retry",
       "gallery and failed feedback survive a foreground check only for the same session",
       "a deleted card cannot reopen its draft after a gallery switch",
-      "deletion keeps the verify target safe and requires a separate final click"
+      "deletion keeps the verify target safe and requires a separate final click",
+      "sign-out can be dismissed without ending the session and retried after failure",
+      "language picker shows the current language and only applies an explicit choice",
+      "profile keeps documents in About and account details in the editor",
+      "avatar links open over the original screen and Escape discards the preview",
+      "closing a feedback preview preserves the draft and closing the form returns to Profile",
+      "a failed second card page retries in place without losing the first page",
+      "unsaved profile edits survive foreground checks only for the same session"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [
       "the initial HTML follows the saved language before browser scripts run",

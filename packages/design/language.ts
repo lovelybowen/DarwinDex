@@ -7,7 +7,9 @@ function savedLanguage() {
   return document.cookie.match(/(?:^|;\s*)darwindex_language=(zh|en)(?:;|$)/)?.[1]
 }
 
-export function saveLanguage(language: 'zh' | 'en') {
+export type LanguageCode = 'zh' | 'en'
+
+export function saveLanguage(language: LanguageCode) {
   const domain = sharedDomain() ? '; Domain=darwindex.app; Secure' : ''
   document.cookie = `darwindex_language=${language}; Path=/; Max-Age=31536000; SameSite=Lax${domain}`
 }

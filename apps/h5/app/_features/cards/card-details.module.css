@@ -26,8 +26,3 @@ dialog.viewer {
   min-height: 0;
   object-fit: contain;
 }
-.image button.retryPhoto {
-  color: var(--info);
-  text-decoration: underline;
-  margin-inline: var(--pad);
-}

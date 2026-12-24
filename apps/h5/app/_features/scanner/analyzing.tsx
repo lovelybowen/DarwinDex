@@ -164,7 +164,7 @@ export function Analyzing({
                 {tr('图鉴', 'Dex')}
               </button>
               <button type="button" onClick={() => navigate('profile', false)}>
-                {tr('个人资料', 'Profile')}
+                {tr('档案', 'Profile')}
               </button>
             </div>
           </section>

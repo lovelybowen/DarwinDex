@@ -105,7 +105,7 @@ export function PlayerNavigation({
         aria-current={current === 'profile' ? 'page' : undefined}
       >
         <Icon name="profile" />
-        {english ? 'PROFILE' : '个人资料'}
+        {english ? 'PROFILE' : '档案'}
       </button>
     </ControlPanel>
   )
