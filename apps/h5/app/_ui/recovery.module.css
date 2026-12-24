@@ -1,0 +1,39 @@
+.screen {
+  min-height: 100%;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  padding-bottom: clamp(12px, 6dvh, 56px);
+  text-align: center;
+  text-wrap: balance;
+}
+.screen svg {
+  width: 100%;
+  max-height: 42dvh;
+  mask-image: linear-gradient(to right, transparent, black 14% 86%, transparent);
+}
+.screen div {
+  padding: var(--gap) var(--pad);
+}
+.screen h1 {
+  margin: 0;
+  font: var(--action-zh);
+}
+.screen h1:lang(en) {
+  font: var(--section-en);
+}
+.screen p {
+  margin: var(--gap) 0 0;
+  color: var(--muted);
+}
+.screen p:lang(en) {
+  font: var(--caption-en);
+}
+@media (max-height: 500px) {
+  .screen {
+    padding-bottom: 0;
+  }
+  .screen svg {
+    max-height: 36dvh;
+  }
+}

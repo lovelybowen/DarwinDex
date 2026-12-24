@@ -44,8 +44,7 @@
 .sort button {
   width: 100%;
 }
-.tools button svg,
-.heading h2 svg {
+.tools button svg {
   color: var(--info);
   flex-shrink: 0;
 }
@@ -121,46 +120,6 @@
 .dialog::backdrop {
   background: color-mix(in srgb, var(--edge) 84%, transparent);
 }
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(var(--raised), var(--surface));
-  border-bottom: 2px solid var(--edge);
-}
-.heading h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.heading h2 svg {
-  width: 22px;
-  height: 22px;
-}
-.heading button {
-  width: var(--tap-min);
-  height: var(--tap-min);
-  display: grid;
-  place-items: center;
-  border: var(--outline);
-  border-radius: var(--key);
-  background: var(--raised);
-  color: var(--ink);
-  box-shadow:
-    inset 0 2px var(--panel-highlight),
-    0 2px var(--edge);
-}
-.heading button svg {
-  width: 24px;
-  height: 24px;
-}
-.dialog h2 {
-  font: var(--action-zh);
-  margin: var(--gap) 0;
-}
-.dialog h2:lang(en) {
-  font: var(--section-en);
-}
 .dialog.sheet {
   width: min(440px, calc(100% - 40px));
   --available: calc(
@@ -174,7 +133,6 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   max-height: var(--available);
 }
-.sheet .heading,
 .actions {
   margin: 0;
   padding: var(--gap) var(--pad);
@@ -206,8 +164,7 @@
   color: var(--on-primary);
   font-weight: bold;
 }
-.actions button:active,
-.heading button:active {
+.actions button:active {
   transform: translateY(2px);
   box-shadow: none;
 }

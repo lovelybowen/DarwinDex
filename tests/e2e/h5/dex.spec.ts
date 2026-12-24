@@ -436,7 +436,7 @@ test('card details replace a corrupt original with a working retry', async ({ pa
   )
   await page.getByText('View original photo').click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+  await dialog.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', 71)
 })
 
@@ -702,4 +702,19 @@ test.describe('inline map touch gestures', () => {
     await expect(open).toBeVisible()
     await expect(page.getByText('Short legs')).toBeVisible()
   })
+})
+
+test('failed Dex pagination retries the same cursor and keeps the current cards', async ({ page }) => {
+  const { requests } = await openDex(page, false, undefined, true)
+  await page.route('**/dex?*', (route) => route.fulfill({ status: 502, body: 'Bad Gateway' }), {
+    times: 1,
+  })
+  await page.getByRole('button', { name: 'Load more' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Could not load more species.')
+  await expect(page.locator('article')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(() => requests.at(-1)?.get('after')).toBe('next')
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('article')).toHaveCount(2)
 })

@@ -1,10 +1,12 @@
+import { InlineError } from './inline-error'
+import s from './inline-error.module.css'
 import { Loading } from './loading'
 import type { ReactNode } from 'react'
 
 type Props =
   | { state: 'loading'; children: string; className?: string }
   | { state: 'empty'; children: ReactNode; className?: string }
-  | { state: 'error'; children?: string; retry: () => void; label: string; className?: string }
+  | { state: 'error'; children: string; retry: () => void; label: string }
 
 export function ReadFeedback(props: Props) {
   if (props.state === 'loading') return <Loading className={props.className}>{props.children}</Loading>
@@ -17,11 +19,11 @@ export function ReadFeedback(props: Props) {
     )
   }
   return (
-    <>
-      {props.children && <p role="alert">{props.children}</p>}
-      <button type="button" className={props.className} onClick={props.retry}>
+    <div className={s.failure}>
+      <InlineError>{props.children}</InlineError>
+      <button type="button" className={s.retry} onClick={props.retry}>
         {props.label}
       </button>
-    </>
+    </div>
   )
 }

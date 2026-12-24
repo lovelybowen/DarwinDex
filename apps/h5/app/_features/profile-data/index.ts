@@ -30,6 +30,7 @@ export function useProfile(
   const [data, setData] = useState<ProfileData>()
   const [failed, setFailed] = useState(false)
   const [revision, refresh] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [after, more] = useState<string>()
   const depth = useRef(1)
   const request = useRef<AbortController | null>(null)
@@ -74,12 +75,16 @@ export function useProfile(
       setFailed(false)
     }
     function update() {
+      setLoadingMore(!!after)
+      setFailed(false)
       void read()
         .catch(() => {
           if (!signal.aborted) setFailed(true)
         })
         .finally(() => {
-          if (!signal.aborted) timer = window.setTimeout(reload, 60000)
+          if (signal.aborted) return
+          setLoadingMore(false)
+          timer = window.setTimeout(reload, 60000)
         })
     }
     if (initial || revision || after) update()
@@ -107,5 +112,5 @@ export function useProfile(
     announceProfileChange(playerId)
     reload()
   }
-  return { data, failed, reload, more, changed }
+  return { data, failed, reload, more, changed, loadingMore, retry: () => refresh((n) => n + 1) }
 }

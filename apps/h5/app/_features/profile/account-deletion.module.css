@@ -1,42 +1,135 @@
-.content > div:first-child {
-  padding: 15px 0 0;
+.content {
+  align-content: start;
+  gap: var(--inset);
+  padding-top: clamp(var(--pad), 6dvh, 60px);
 }
-.content > div:first-child svg {
-  width: 59px;
-  height: 59px;
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding-bottom: var(--inset);
+  border-bottom: 1px solid var(--panel-highlight);
 }
-.content > div:first-child h1 {
-  margin: 12px 0 6px;
+.heading svg {
+  width: 40px;
+  height: 34px;
+  color: var(--danger);
+  flex: none;
 }
-.content h2 {
+.heading h1 {
   font: var(--action-zh);
-  margin: 0 0 12px;
+  margin: 0;
 }
-.content h2:lang(en) {
+.heading h1:lang(en) {
   font: var(--section-en);
 }
-.content p.sub {
+.heading span {
+  margin-left: auto;
+  white-space: nowrap;
   color: var(--muted);
 }
-.info,
-.warning {
-  border: 1px solid var(--field-border);
-  background: color-mix(in srgb, var(--info) 7%, var(--canvas));
-  color: var(--body-copy);
-  padding: 12px;
-  border-radius: var(--key);
+.content p.sent {
+  margin: var(--section) 0 0;
+  color: var(--muted);
 }
-.warning {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger-key) 10%, var(--canvas));
+.email {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--info);
+  margin: var(--inset) 0;
 }
-.content :is(.sub, .info, .warning):lang(en) {
-  font-size: 1.1875rem;
-  line-height: 1.15;
+.sent + .email {
+  margin: var(--micro) 0 var(--inset);
 }
-.content button.resend {
+.content p.warning {
+  color: var(--danger);
+  margin-bottom: var(--inset);
+}
+.code {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.code strong:lang(en) {
+  font: var(--stage-en);
+}
+.code > div {
+  grid-column: 1 / -1;
+  margin: var(--compact) 0 var(--gap);
+}
+.code .countdown,
+.code button.resend {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin: 0;
+  color: var(--muted);
+}
+.code button.resend {
   color: var(--info);
   text-decoration: underline;
+}
+.content h2 {
+  font: inherit;
+  color: var(--muted);
+  margin: 0;
+}
+.timeline {
+  margin: var(--inset) 0 0;
+  border-top: 1px solid var(--panel-highlight);
+}
+.timeline div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding-top: var(--gap);
+}
+.timeline dt {
+  color: var(--muted);
+}
+.timeline dd {
+  margin: 0;
+  text-align: right;
+}
+.content p.note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--compact);
+  color: var(--muted);
+  margin: 0;
+}
+.note svg {
+  color: var(--info);
+  flex: none;
+  width: 20px;
+}
+.content :is(.note, .code, .timeline, .heading span):lang(en) {
+  font: var(--caption-en);
+}
+@media (max-height: 740px) {
+  .content {
+    padding-top: var(--pad);
+    gap: var(--gap);
+  }
+  .heading {
+    padding-bottom: var(--gap);
+  }
+  .timeline,
+  .content p.sent {
+    margin-top: var(--gap);
+  }
+  .email,
+  .content p.warning {
+    margin-block: var(--gap);
+  }
+}
+.verifyActions {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
 }
 main:has(.content) footer button.danger {
   color: var(--danger);
@@ -48,8 +141,43 @@ main:has(.content) footer button:not([data-key]) {
   min-width: var(--tap-min);
 }
 @media (min-height: 550px) {
-  main:has(.content) footer {
+  main:has(.content) footer:has(.danger) {
     min-height: calc(var(--console-footer-secondary) + env(safe-area-inset-bottom));
     gap: 14px;
+  }
+}
+@media (max-height: 640px) {
+  .content {
+    padding-block: var(--gap);
+    gap: var(--compact);
+    line-height: 1.25;
+  }
+  .content:lang(en),
+  .content :is(.note, .code, .timeline):lang(en) {
+    font: var(--caption-en);
+    font-size: 1.125rem;
+    line-height: 1.06;
+  }
+  .heading svg {
+    width: 30px;
+    height: 26px;
+  }
+  .timeline div {
+    padding-top: var(--compact);
+  }
+  .sent + .email {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 540px) {
+  .verifyActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 360px) {
+  main footer .verifyActions button[data-key='main']:lang(en) {
+    letter-spacing: 0;
+    padding-inline: var(--micro);
   }
 }

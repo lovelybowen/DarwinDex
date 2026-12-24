@@ -46,7 +46,7 @@ function Navigation({ english, state }: Example) {
     )
   const title =
     section === 'profile'
-      ? tr('个人资料', 'PROFILE')
+      ? tr('档案', 'PROFILE')
       : section === 'dex'
         ? tr('我的图鉴', 'MY DEX')
         : tr('扫描器', 'SCANNER')

@@ -38,9 +38,17 @@ test('growth shows the account calendar, progress and remaining XP across both l
     return r.fulfill({ json: summary })
   })
   await openProfile(page)
+  await expect(page.getByRole('button', { name: /Edit nickname/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Species|Rare|Cards|Edit profile/ })).toHaveCount(0)
+  await expect(page.locator('time')).toHaveCount(0)
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
   await expect(page.locator('time[datetime="2026-12-10"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
   for (const english of [true, false]) {
-    if (!english) await page.getByRole('button', { name: '简体中文' }).click()
+    if (!english) {
+      await page.getByRole('button', { name: /Language/ }).click()
+      await page.getByRole('dialog').getByRole('button', { name: '简体中文' }).click()
+    }
     for (const [width, height] of [
       [320, 568],
       [640, 320],
@@ -54,13 +62,28 @@ test('growth shows the account calendar, progress and remaining XP across both l
       await expect(dialog).toContainText('190 XP')
       await expect(dialog).toContainText('110 XP')
       await expect(dialog).toContainText('50 XP')
-      await expect(dialog).toContainText('10 · 20')
-      await expect(dialog).toContainText('40 · 80 · 150')
+      await expect(dialog.locator('dt')).toHaveText(
+        english
+          ? ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary']
+          : ['普通', '不常见', '稀有', '史诗', '传说'],
+      )
+      await expect(dialog.locator('dd')).toHaveText(['+10 XP', '+20 XP', '+40 XP', '+80 XP', '+150 XP'])
+      const close = dialog.getByRole('button', { name: english ? 'Close' : '关闭' })
+      const position = await close.boundingBox()
+      await dialog.locator('dd').last().scrollIntoViewIfNeeded()
+      await expect(dialog.locator('dd').last()).toBeInViewport()
+      expect(await close.boundingBox()).toEqual(position)
       await expect(dialog.getByRole('button')).toBeFocused()
       await expect(dialog.getByRole('button')).toBeInViewport({ ratio: 1 })
       await page.keyboard.press('Escape')
       await expect(trigger).toBeFocused()
-      await page.getByRole('button', { name: /Streak|连续探索/ }).click()
+      const streak = page.getByRole('button', { name: /Streak|连续探索/ })
+      await streak.click()
+      await expect(dialog).toHaveAccessibleName(english ? 'Exploration streak' : '连续探索')
+      await expect(dialog.locator('li[aria-current="date"] b')).toHaveText('15')
+      await expect(dialog.getByRole('status')).toHaveText(
+        english ? 'Exploration complete for today!' : '今天已完成探索！',
+      )
       await expect(page.getByRole('heading', { name: /4 days in a row|连续探索 4 天/ })).toBeVisible()
       await expect(page.getByText(english ? '9 days' : '9 天')).toBeVisible()
       await expect(page.locator('time')).toHaveCount(7)
@@ -73,7 +96,9 @@ test('growth shows the account calendar, progress and remaining XP across both l
         'scrollWidth',
         await page.locator('main').evaluate((el) => el.clientWidth),
       )
-      await page.getByRole('button', { name: /BACK TO PROFILE|返回个人资料/ }).click()
+      await expect(close).toBeInViewport({ ratio: 1 })
+      await close.click()
+      await expect(streak).toBeFocused()
     }
   }
 })
@@ -95,7 +120,7 @@ test('growth refreshes at the original auto-save deadline without replaying an u
   due = true
   await page.clock.fastForward(16000)
   await expect(page.getByRole('dialog')).toContainText('0 / 300 XP')
-  await page.getByRole('button', { name: 'CLOSE' }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.locator('header')).toHaveText('PROFILE')
   await expect(page.getByText(/FIRST DISCOVERY|LEVEL UP|CONTINUE/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(
@@ -148,10 +173,14 @@ test('growth picks up an auto-save from another device while the streak is open'
   await openProfile(page)
   await page.getByRole('button', { name: /Streak/ }).click()
   await expect(page.getByRole('heading', { name: '3 days in a row' })).toBeVisible()
+  const status = page.getByRole('dialog').getByRole('status')
+  await expect(status).toContainText('keep your streak going')
   committed = true
   await page.clock.fastForward(61000)
+  await expect(status).toContainText('complete for today')
   await expect(page.getByRole('heading', { name: '4 days in a row' })).toBeVisible()
-  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /90 \/ 200 XP/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'DEX', exact: true })).toHaveAttribute(
     'aria-description',
@@ -164,7 +193,8 @@ test('growth retry target meets the touch minimum in Chinese and the profile key
 }) => {
   await page.route('**/v1/player/growth', (r) => r.abort())
   await openProfile(page)
-  await page.getByRole('button', { name: '简体中文' }).click()
+  await page.getByRole('button', { name: /Language/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '简体中文' }).click()
   const retry = page.getByRole('button', { name: '重试' })
   await expect(retry).toBeVisible()
   const box = await retry.boundingBox()
@@ -178,7 +208,8 @@ test('growth retry target meets the touch minimum in Chinese and the profile key
     return r.fulfill({ status: 204 })
   })
   await page.getByRole('button', { name: '退出登录' }).click()
-  const profile = page.getByRole('button', { name: '个人资料' })
+  await page.getByRole('dialog').getByRole('button', { name: '退出登录' }).click()
+  const profile = page.getByRole('button', { name: '档案' })
   await expect(profile).toBeDisabled()
   expect(await profile.evaluate((el) => getComputedStyle(el).backgroundImage)).toEqual('none')
   finish()

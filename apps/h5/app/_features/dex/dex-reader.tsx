@@ -86,7 +86,6 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
         {failed ? (
           <ReadFeedback
             state="error"
-            className={s.more}
             label={tr('重试', 'Retry')}
             retry={() => {
               setFailed(false)
@@ -194,16 +193,16 @@ function Opened({
         </button>
       )}
       {failed && (
-        <button
-          type="button"
-          className={s.more}
-          onClick={() => {
+        <ReadFeedback
+          state="error"
+          label={tr('重试', 'Retry')}
+          retry={() => {
             setFailed(false)
             retry((n) => n + 1)
           }}
         >
-          {tr('未能标记已读，点此重试', 'Could not mark as read. Retry')}
-        </button>
+          {tr('未能标记已读。', 'Could not mark as read.')}
+        </ReadFeedback>
       )}
       <div
         className={s.swipe}

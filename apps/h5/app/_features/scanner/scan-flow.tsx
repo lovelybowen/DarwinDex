@@ -17,13 +17,15 @@ import {
   type CollectionView,
   useSavedNotice,
 } from '../collection'
+import { Recovery } from '../../_ui/recovery'
 import { Handheld } from '../../_ui/handheld'
 import { useScanBalance } from '../scan-balance'
 import { Scanner, type Props } from './scanner'
 import s from './scanner.module.css'
 
 type View =
-  | { kind: 'loading' | 'unavailable' }
+  | { kind: 'loading' }
+  | { kind: 'unavailable'; retrying?: boolean }
   | { kind: 'ready'; state: ScannerState; failed: boolean; outcome?: ScanOutcome; dismiss: () => void }
   | Waiting
   | CollectionView
@@ -284,6 +286,7 @@ export function ScanFlow({
       running = true
       clearTimeout(timer)
       try {
+        if (retryOnConnect) show({ kind: 'unavailable', retrying: true })
         retryOnConnect = false
         client ??= await scanClient(playerId, await browserId(), signal)
         collection ??= collectionFlow(client.session, {
@@ -462,22 +465,30 @@ export function ScanFlow({
     )
   if (view.kind === 'waiting')
     return <Analyzing Guide={Guide} english={english} navigate={props.navigate} {...view} />
-  const failed = view.kind === 'unavailable'
+  if (view.kind === 'unavailable')
+    return (
+      <Recovery
+        kind="scan"
+        english={english}
+        busy={view.retrying}
+        retry={() => {
+          setView({ kind: 'unavailable', retrying: true })
+          retry((n) => n + 1)
+        }}
+      />
+    )
   return (
     <Handheld
       english={english}
       title={tr('扫描器', 'SCANNER')}
-      blocked={failed}
       primary={
-        <button data-key="main" type="button" disabled={!failed} onClick={() => retry((n) => n + 1)}>
-          {failed ? tr('重试', 'TRY AGAIN') : tr('请稍候', 'PLEASE WAIT')}
+        <button data-key="main" type="button" disabled>
+          {tr('请稍候', 'PLEASE WAIT')}
         </button>
       }
     >
       <p className={s.prompt} role="status">
-        {failed
-          ? tr('暂时无法核对扫描，请联网后重试。', 'Can’t check your scan. Reconnect and retry.')
-          : tr('正在核对扫描…', 'Checking your scan…')}
+        {tr('正在核对扫描…', 'Checking your scan…')}
       </p>
     </Handheld>
   )

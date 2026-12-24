@@ -199,7 +199,7 @@ test(
     await original.click()
     const viewer = page.getByRole('dialog')
     await expect(viewer.locator('img')).toHaveCount(0)
-    await viewer.getByRole('button', { name: 'Original unavailable. Retry' }).click()
+    await viewer.getByRole('button', { name: 'Retry', exact: true }).click()
     await expect(viewer.locator('img')).toBeVisible()
     expect(attempts).toEqual(Array(2).fill('/v1/player/cards/' + cardId + '/original'))
     expect(writes).toEqual([])

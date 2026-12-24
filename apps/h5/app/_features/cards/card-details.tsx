@@ -9,6 +9,7 @@ import { useProfile } from '../profile-data'
 import { playerApi as api } from '../auth'
 import { CardGuide, type GuideData } from './guide'
 import { Loading } from '../../_ui/loading'
+import { ReadFeedback } from '../../_ui/read-feedback'
 import sheet from '../../_ui/card-sheet.module.css'
 import s from './card-details.module.css'
 
@@ -218,16 +219,16 @@ function Original({
   if (src) return <img src={src} alt={name} />
   if (failed)
     return (
-      <button
-        type="button"
-        className={s.retryPhoto}
-        onClick={() => {
+      <ReadFeedback
+        state="error"
+        label={english ? 'Retry' : '重试'}
+        retry={() => {
           setFailed(false)
           retry((n) => n + 1)
         }}
       >
-        {english ? 'Original unavailable. Retry' : '无法读取原图，点此重试'}
-      </button>
+        {english ? 'Original unavailable.' : '无法读取原图。'}
+      </ReadFeedback>
     )
   return <Loading>{english ? 'Loading original…' : '正在读取原图…'}</Loading>
 }

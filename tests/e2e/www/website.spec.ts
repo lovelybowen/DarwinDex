@@ -183,9 +183,10 @@ test('www and H5 share only the language choice, replacing an older app-only val
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByRole('button', { name: '简体中文' }).click()
   await page.goto(player)
-  await page.getByRole('button', { name: '个人资料' }).click()
+  await page.getByRole('button', { name: '档案' }).click()
   await expect(page.getByRole('button', { name: '退出登录' })).toBeVisible()
-  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: /语言/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'English' }).click()
   await page.reload()
   await page.getByRole('button', { name: 'PROFILE' }).click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
@@ -194,11 +195,8 @@ test('www and H5 share only the language choice, replacing an older app-only val
       (event) => window.dispatchEvent(new PageTransitionEvent(event, { persisted: true })),
       event,
     )
-  for (const [link, label] of [
-    ['Privacy Policy', 'Back to Settings'],
-    ['Credits & Attribution', 'Back to About'],
-  ] as const) {
-    if (label === 'Back to About') await page.getByRole('button', { name: /About DarwinDex/ }).click()
+  await page.getByRole('button', { name: /About DarwinDex/ }).click()
+  for (const link of ['Privacy Policy', 'Terms of Use', 'Credits & Attribution']) {
     const trigger = page.locator('a[target="_blank"]').filter({ hasText: link })
     const [doc] = await Promise.all([context.waitForEvent('page'), trigger.click()])
     await expect(doc.locator('h1')).toHaveText(link)
@@ -216,7 +214,7 @@ test('www and H5 share only the language choice, replacing an older app-only val
     await Promise.all([
       doc.waitForEvent('close'),
       doc
-        .getByRole('button', { name: new RegExp(label) })
+        .getByRole('button', { name: /Back to About/ })
         .last()
         .click(),
     ])
@@ -240,7 +238,7 @@ test('www and H5 share only the language choice, replacing an older app-only val
       await expect(about).toHaveCount(0)
     } else {
       await expect(about).toBeVisible()
-      await expect(page.getByRole('link', { name: 'Privacy Policy' })).not.toBeFocused()
+      await expect(page.getByRole('link', { name: 'Privacy Policy' })).toHaveCount(0)
       await about.click()
     }
   }

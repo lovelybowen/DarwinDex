@@ -1,0 +1,39 @@
+p.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--compact);
+  color: var(--danger);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.message svg {
+  flex: none;
+  width: 18px;
+  height: 1.35em;
+  max-height: 24px;
+}
+.failure {
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+  padding: var(--gap) 0;
+  grid-column: 1/-1;
+}
+.failure p.message {
+  margin: 0;
+  color: var(--body-copy);
+}
+.failure svg {
+  color: var(--gold);
+}
+.failure button.retry {
+  min-width: var(--tap-min);
+  padding: var(--compact) var(--inset);
+  border: var(--outline);
+  border-radius: var(--key);
+  color: var(--ink);
+  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
+  box-shadow:
+    inset 0 2px var(--key-highlight),
+    0 3px var(--edge);
+}

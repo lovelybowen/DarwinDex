@@ -49,7 +49,7 @@
 .slots input[aria-invalid='true'] {
   border-color: var(--danger);
 }
-.page .slots input:focus {
+.slots[role='group'] input:focus {
   outline: none;
   border-color: var(--gold);
   box-shadow:

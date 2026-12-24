@@ -132,5 +132,6 @@ test('a late identification cannot reveal the previous player’s guide after an
   await expect(page.getByText('Felis catus')).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Frozen photo' })).toHaveCount(0)
   await page.getByRole('button', { name: 'PROFILE' }).click()
+  await page.getByRole('button', { name: /Edit nickname/ }).click()
   await expect(page.getByText('two@example.test')).toBeVisible()
 })

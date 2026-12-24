@@ -102,7 +102,7 @@ test('waiting from the tap includes upload time and exits only at 60 seconds wit
   await expect(dex).toBeVisible()
   await expect(page.getByText('38%')).toBeVisible()
   await page.getByRole('button', { name: 'Profile', exact: true }).click()
-  await expect(page.getByText(player.email)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.getByText('KEEP WAITING')).toBeVisible()
   expect(writes).toEqual(['POST', 'PUT', 'POST'])
@@ -303,7 +303,7 @@ test('unconfirmed receipt stays pending while away and is looked up before any r
   for (const name of ['KEEP WAITING', 'Dex', 'Profile'])
     await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
   await page.getByText('Profile', { exact: true }).click()
-  await expect(page.getByText(player.email)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   recovered = true
   await page.route('**/v1/player/scanner?*', (r) =>
     r.fulfill({ json: scannerState({ active: receipt(), dailyRemaining: 4 }) }),
@@ -386,6 +386,7 @@ test('signing back in on the same browser restores the long wait without replayi
   await page.getByText('Wait options').click()
   await page.getByText('Profile', { exact: true }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
   await page.getByLabel('Email', { exact: true }).fill(player.email)
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Email me a code' }).click()
@@ -434,5 +435,35 @@ test('disconnect during PUT keeps the frozen frame and reconnect checks the slot
   await context.setOffline(false)
   await expect(page.locator('video')).toBeVisible()
   expect(uploads).toBe(1)
+  expect(writes).toBe(0)
+})
+
+test('scanner recovery allows one check and never resubmits a photo', mock, async ({ page }) => {
+  await camera(page, 'live')
+  let checks = 0
+  let writes = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  page.on('request', (request) => {
+    if (request.method() === 'POST') writes++
+  })
+  await page.route('**/v1/player/scanner?*', async (route) => {
+    if (++checks === 1) return route.fulfill({ status: 503, json: { code: 'unavailable' } })
+    await held
+    await route.fulfill({ json: scannerState({}) })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'TRY AGAIN' }).click()
+  try {
+    await expect(page.getByRole('button', { name: 'CONNECTING…' })).toBeDisabled()
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect.poll(() => checks).toBe(2)
+  } finally {
+    release()
+  }
+  await expect(page.locator('video')).toBeVisible()
+  expect(checks).toBe(2)
   expect(writes).toBe(0)
 })

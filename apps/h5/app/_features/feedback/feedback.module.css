@@ -2,86 +2,94 @@
   display: contents;
 }
 dialog.form {
-  --top: calc(18px + env(safe-area-inset-top));
-  --bottom: calc(18px + env(safe-area-inset-bottom));
+  --top: calc(var(--compact) + env(safe-area-inset-top));
+  --bottom: calc(var(--compact) + env(safe-area-inset-bottom));
   width: min(
-    358px,
-    calc(100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right))
+    400px,
+    calc(100vw - 2 * var(--compact) - env(safe-area-inset-left) - env(safe-area-inset-right))
   );
-  padding: 18px;
+  padding: 0;
   letter-spacing: normal;
-  scrollbar-width: none;
 }
-.form::backdrop {
-  background: color-mix(in srgb, var(--edge) 79%, transparent);
+dialog.form[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
 }
-.preview::backdrop {
-  background: var(--canvas);
+dialog.form h2 {
+  display: flex;
+  margin: 0;
+  font: var(--action-zh);
 }
-.form h2 {
-  margin: 0 0 9px;
-}
-.form h2:lang(en) {
+dialog.form h2:lang(en) {
   font: var(--section-en);
 }
-.form label,
-.form p {
-  display: block;
-  color: var(--body-copy);
+.content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: var(--inset);
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+.line span,
+.form .sub {
+  color: var(--muted);
+}
+.line span:lang(en),
+.form .sub:lang(en) {
+  font: var(--caption-en);
 }
 .form textarea {
   display: block;
   width: 100%;
-  margin: var(--gap) 0 5px;
+  margin: var(--gap) 0 var(--inset);
   resize: none;
-  padding: 10px 12px;
+  padding: var(--compact);
   background: var(--canvas);
   color: var(--ink);
-  height: 126px;
-  border-radius: 7px;
+  height: clamp(112px, 19dvh, 168px);
+  border-radius: var(--key);
   border: 2px solid var(--field-border);
   box-shadow: inset 0 2px var(--edge);
   font: inherit;
 }
-.form textarea:lang(en) {
-  font-size: 1.3125rem;
-}
 .form textarea::placeholder {
   color: var(--muted);
 }
-.form textarea:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 2px;
+.form textarea:focus {
+  border-color: var(--gold);
+  outline: none;
 }
-.line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap);
-}
-.form .sub,
-.pad .sub {
-  color: var(--muted);
-}
-.sub:lang(en) {
-  font-size: 1.1875rem;
-  line-height: 1.13;
+.form textarea[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 .images {
   display: grid;
-  grid-template-columns: repeat(5, minmax(var(--tap-min), 1fr));
-  gap: 6px;
-  margin: var(--gap) 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: var(--gap);
 }
 .images button {
   width: 100%;
   aspect-ratio: 1;
-  border: 2px solid var(--panel-highlight);
-  border-radius: 6px;
+  border: var(--outline);
+  border-radius: var(--key);
   overflow: hidden;
-  color: var(--muted);
   background: var(--canvas);
-  font-size: 1.625rem;
+}
+.images button.add {
+  display: grid;
+  place-items: center;
+  color: var(--info);
+  border: 2px dashed var(--field-border);
+}
+.images button[aria-pressed='true'] {
+  border-color: var(--primary-top);
 }
 .images button img {
   display: block;
@@ -89,90 +97,87 @@ dialog.form {
   height: 100%;
   object-fit: cover;
 }
-.form [role='alert'],
-.pad [role='alert'] {
+.form p.sub {
+  margin: var(--gap) 0 0;
+}
+.form [role='alert'] {
   color: var(--danger);
 }
-.form p[role='alert'] {
-  font-size: 1.25rem;
-  margin-top: 12px;
+.actions {
+  padding: var(--compact) var(--inset) var(--inset);
+  border-top: var(--outline);
 }
-.form > button[type='button']:not(.cancel) {
-  margin-top: 13px;
+.actions p {
+  margin: 0 0 var(--gap);
 }
-.form button.cancel {
-  display: block;
-  width: 100%;
-  margin: 18px auto 0;
-  min-height: 48px;
-  text-decoration: underline;
-  color: var(--muted);
-}
-.sent {
-  text-align: center;
-}
-.sent > svg {
-  display: block;
-  margin: 14px auto 21px;
-  padding: 12px;
-  width: 60px;
-  height: 60px;
-  color: var(--primary-top);
-  border: var(--outline);
-  border-radius: var(--panel);
-  box-shadow: 0 4px var(--edge);
-  fill: currentColor;
-}
-.sent button[type='button'] {
-  background: linear-gradient(var(--neutral-top), var(--neutral-bottom));
-  color: var(--ink);
+.form .actions > button {
+  margin: 0;
 }
 dialog.preview {
-  margin: auto;
-  border: none;
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  width: 100%;
-  background: var(--canvas);
-  text-align: left;
-  letter-spacing: normal;
-}
-.pad {
-  padding: var(--pad);
-}
-.pad .line {
-  min-height: var(--tap-min);
-}
-.pad .line span {
-  color: var(--gold);
+  width: min(
+    480px,
+    calc(100vw - 2 * var(--compact) - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
 }
 .media {
   display: block;
   width: 100%;
-  height: min(306px, 40dvh);
+  height: min(360px, 38dvh);
   object-fit: contain;
-  margin: 10px auto 22px;
+  background: var(--canvas);
+  border-radius: var(--key);
 }
-.pad button.remove {
-  color: var(--danger);
-  width: 100%;
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.tools button {
+  flex: 1;
   border: var(--outline);
   border-radius: var(--key);
   min-height: var(--action-min);
-  background: var(--surface);
-  margin-block: 14px var(--micro);
+  background: var(--raised);
   box-shadow:
     inset 0 2px var(--panel-highlight),
-    0 4px var(--edge);
-  font: var(--action-zh);
+    0 3px var(--edge);
 }
-.pad button.remove:lang(en) {
-  font: var(--action-en);
-  font-size: 0.75rem;
+.tools button.remove {
+  color: var(--danger);
+  background: var(--canvas);
 }
-@media (max-width: 360px) {
+@media (max-height: 420px) {
+  dialog.form[open] {
+    display: block;
+    overflow: auto;
+  }
+  .content {
+    overflow: visible;
+    padding-block: var(--compact);
+  }
+}
+
+@media (max-height: 480px) and (min-width: 600px) {
   dialog.form {
-    padding: 12px;
+    width: min(
+      720px,
+      calc(100vw - 2 * var(--compact) - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+  }
+  .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(252px, 1fr);
+    align-items: center;
+    gap: var(--inset);
+  }
+  .form textarea {
+    height: 96px;
+    margin-bottom: 0;
+  }
+  .preview .images {
+    margin-top: 0;
+  }
+  .media {
+    height: 40dvh;
   }
 }

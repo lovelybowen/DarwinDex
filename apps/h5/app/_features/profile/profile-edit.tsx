@@ -1,20 +1,29 @@
-import { useState } from 'react'
-import { Handheld } from '../../_ui/handheld'
+import { InlineError } from '../../_ui/inline-error'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '../../_ui/icon'
 import { catSrc } from '../../_ui/animal-art'
 import { ProfileImage, Paging } from './profile-cards'
 import { useProfile, type Identity, type ProfileData } from '../profile-data'
 import { useProfileEdit, type Change } from './profile-client'
-import { Dialog } from '../../_ui/dialog'
+import { Dialog, DialogHeading } from '../../_ui/dialog'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './profile.module.css'
 
 type Base = Identity & { english: boolean; back: () => void }
-type Edit = Base & { profile: ProfileData; saved: (value: ProfileData) => void }
+export type ProfileDraft = { kind: 'name'; value: string } | { kind: 'avatar'; value: Selection }
+type Edit = Base & {
+  draft?: ProfileDraft
+  remember: (draft: ProfileDraft) => void
+  profile: ProfileData
+  saved: (value: ProfileData) => void
+}
 type Selection = Extract<Change, { avatar: unknown }>['avatar']
 
-export function Nickname(props: Edit) {
+export function Nickname(props: Edit & { email: string; joined: ReactNode }) {
+  const input = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => input.current?.focus({ preventScroll: true }), [])
   const { profile, english, back, saved } = props
-  const [value, setValue] = useState(profile.nickname)
+  const [value, setValue] = useState(props.draft?.kind === 'name' ? props.draft.value : profile.nickname)
   const { busy, failed, save } = useProfileEdit(props, saved)
   const tr = (zh: string, en: string) => (english ? en : zh)
   return (
@@ -24,35 +33,41 @@ export function Nickname(props: Edit) {
       busy={busy}
       onDismiss={back}
     >
+      <DialogHeading id="rename-title" english={english} close={back} busy={busy}>
+        {tr('编辑档案', 'Edit profile')}
+      </DialogHeading>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           if (value.trim()) void save({ nickname: value.trim() })
         }}
       >
-        <h2 id="rename-title">{tr('修改昵称', 'Edit nickname')}</h2>
+        <label htmlFor="nickname">{tr('昵称', 'Nickname')}</label>
         <input
-          aria-label={tr('昵称', 'Nickname')}
+          id="nickname"
+          ref={input}
           autoComplete="nickname"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value)
+            props.remember({ kind: 'name', value: e.target.value })
+          }}
           disabled={busy}
         />
-        <p>
-          {tr(
-            '昵称会显示在你的卡片上。已分享的图片不会改变。',
-            'Your name appears on your cards. Images you’ve already shared won’t change.',
-          )}
-        </p>
+        <dl className={s.accountInfo}>
+          <dt>{tr('邮箱', 'Email')}</dt>
+          <dd>
+            <bdi>{props.email}</bdi>
+          </dd>
+          <dt>{tr('加入日期', 'Joined')}</dt>
+          <dd>{props.joined ?? '—'}</dd>
+        </dl>
         {failed && (
-          <p role="alert">{tr('未能保存昵称，请重试。', 'Could not save your name. Retry.')}</p>
+          <InlineError>{tr('未能保存昵称，请重试。', 'Could not save your name. Retry.')}</InlineError>
         )}
         {!value.trim() && <p role="status">{tr('请输入昵称后保存。', 'Enter a nickname to save.')}</p>}
         <button type="submit" className={s.save} disabled={busy || !value.trim()}>
           {busy ? tr('正在保存…', 'SAVING…') : tr('保存昵称', 'SAVE NAME')}
-        </button>
-        <button type="button" className={s.cancel} onClick={back} disabled={busy}>
-          {tr('取消', 'Cancel')}
         </button>
       </form>
     </Dialog>
@@ -92,55 +107,52 @@ export function AvatarPicker(props: Edit) {
   const { profile, english, back, saved } = props
   const tr = (zh: string, en: string) => (english ? en : zh)
   const list = useProfile(props, { section: 'cards' })
-  const [draft, select] = useState<Selection>()
-  const selection =
-    draft && 'cardId' in draft && !list.data?.cards.some((card) => card.id === draft.cardId)
-      ? undefined
-      : draft
+  const [draft, setDraft] = useState<Selection | undefined>(
+    props.draft?.kind === 'avatar' ? props.draft.value : undefined,
+  )
+  function select(value: Selection) {
+    setDraft(value)
+    props.remember({ kind: 'avatar', value })
+  }
+  const selectedCard =
+    draft && 'cardId' in draft ? list.data?.cards.find((card) => card.id === draft.cardId) : undefined
+  const selection = draft && ('official' in draft || selectedCard) ? draft : undefined
   const { busy, failed, save } = useProfileEdit(props, saved)
   const current = selection ?? profile.avatar
+  const unchanged =
+    'official' in current
+      ? 'official' in profile.avatar && current.official === profile.avatar.official
+      : 'cardId' in profile.avatar && current.cardId === profile.avatar.cardId
+  const label =
+    'official' in current
+      ? official[current.official][english ? 1 : 0]
+      : (list.data?.cards.find((card) => card.id === current.cardId)?.commonName[
+          english ? 'en' : 'zh'
+        ] ?? tr('当前头像', 'Current avatar'))
   return (
-    <Handheld
-      english={english}
-      title={tr('选择头像', 'CHOOSE AVATAR')}
-      secondary={
-        <>
-          {failed ? (
-            <span role="alert" className={s.saveError}>
-              {tr('未能保存头像，请重试。', 'Avatar not saved. Retry.')}
-            </span>
-          ) : (
-            !selection && (
-              <span className={s.selectHint}>
-                {tr('先选择一个头像再保存。', 'Choose an avatar to save.')}
-              </span>
-            )
-          )}
-          <button type="button" disabled={busy} onClick={back}>
-            {tr('取消', 'Cancel')}
-          </button>
-        </>
-      }
-      primary={
-        <button
-          type="button"
-          data-key="main"
-          onClick={() => selection && void save({ avatar: selection })}
-          disabled={busy || !selection}
-        >
-          {busy ? tr('正在保存…', 'SAVING…') : tr('保存头像', 'SAVE AVATAR')}
-        </button>
-      }
+    <Dialog
+      className={s.dialog + ' ' + s.avatarDialog}
+      aria-labelledby="avatar-title"
+      busy={busy}
+      onDismiss={back}
     >
-      <section className={s.picker}>
-        <div className={s.panel + ' ' + s.identity}>
-          <Avatar {...props} avatar={profile.avatar} />
-          <div>
-            <h1>{profile.nickname}</h1>
-            <span>{tr('当前头像', 'Current avatar')}</span>
-          </div>
+      <DialogHeading id="avatar-title" english={english} close={back} busy={busy}>
+        {tr('更换头像', 'Choose avatar')}
+      </DialogHeading>
+      <div className={s.preview} aria-live="polite">
+        <div aria-hidden="true">
+          {unchanged ? (
+            <Avatar {...props} avatar={profile.avatar} />
+          ) : 'official' in current ? (
+            <Animal animal={current.official} english={english} />
+          ) : (
+            selectedCard && <ProfileImage {...props} cardId={selectedCard.id} />
+          )}
         </div>
-        <h2>{tr('官方头像', 'Official avatars')}</h2>
+        <strong>{label}</strong>
+      </div>
+      <section className={s.picker}>
+        <h3>{tr('官方头像', 'Official avatars')}</h3>
         <div className={s.choices}>
           {(Object.keys(official) as (keyof typeof official)[]).map((animal) => (
             <button
@@ -151,10 +163,15 @@ export function AvatarPicker(props: Edit) {
               onClick={() => select({ official: animal })}
             >
               <Animal animal={animal} english={english} />
+              {'official' in current && animal === current.official && (
+                <span>
+                  <Icon name="check" />
+                </span>
+              )}
             </button>
           ))}
         </div>
-        <h2>{tr('来自我的图鉴', 'From your Dex')}</h2>
+        <h3>{tr('我的图鉴', 'My Dex')}</h3>
         {list.data?.total === 0 && (
           <ReadFeedback state="empty">
             {tr('收藏卡片后，可以在这里选择插画。', 'Save a card to choose its illustration here.')}
@@ -174,18 +191,32 @@ export function AvatarPicker(props: Edit) {
                 onClick={() => select({ cardId: card.id })}
               >
                 <ProfileImage {...props} cardId={card.id} />
+                {'cardId' in current && current.cardId === card.id && (
+                  <span>
+                    <Icon name="check" />
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
         <Paging list={list} english={english} />
-        <p>
-          {tr(
-            '头像会单独保存。删除原卡片不会移除头像。',
-            'We save a separate copy. Deleting the original card won’t remove your avatar.',
-          )}
-        </p>
       </section>
-    </Handheld>
+      <div className={s.avatarActions}>
+        {failed && (
+          <div className={s.saveError}>
+            <InlineError>{tr('未能保存头像，请重试。', 'Avatar not saved. Retry.')}</InlineError>
+          </div>
+        )}
+        <button
+          type="button"
+          className={s.save}
+          disabled={busy || !selection || unchanged}
+          onClick={() => selection && void save({ avatar: selection })}
+        >
+          {busy ? tr('正在保存…', 'SAVING…') : tr('保存头像', 'SAVE AVATAR')}
+        </button>
+      </div>
+    </Dialog>
   )
 }
