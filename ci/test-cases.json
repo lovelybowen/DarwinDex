@@ -360,6 +360,7 @@
       "share sends only the selected illustration PNG and cancel keeps the card",
       "poster generation retries and unsupported sharing downloads all five tiers",
       "opening a card keeps navigation in place while the illustration loads",
+      "deleting the selected card needs a separate confirmation for each holding",
       "my card keeps sharing without a card actions menu",
       "a deletion in another window closes only the matching private card",
       "inline map touch gestures › pinching and dragging keeps the same individual until a tap restores the map"
@@ -401,8 +402,9 @@
       "nickname stays open while saving and accepts Escape after a failure",
       "open profile lists release deleted cards and invalidate a pending avatar selection",
       "profile feedback counts characters and submits only text without a card",
-      "profile feedback keeps chosen images through preview, replacement, removal and offline retry",
+      "card feedback keeps chosen images through preview, replacement, removal and offline retry",
       "gallery and failed feedback survive a foreground check only for the same session",
+      "a deleted card cannot reopen its draft after a gallery switch",
       "deletion keeps the verify target safe and requires a separate final click"
     ],
     "e2e/h5/sign-in-layout.spec.ts": [

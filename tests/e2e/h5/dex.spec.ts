@@ -600,6 +600,41 @@ test('opening a card keeps navigation in place while the illustration loads', as
   expect(await share.boundingBox()).toEqual(position)
 })
 
+// The H5 menu is gone. Verify the confirmation boundary with the signed-in browser's
+// API session and two disposable holdings, independently of the no-menu UI check.
+test('deleting the selected card needs a separate confirmation for each holding', async ({ page }) => {
+  const { localSql } = await import('../../fixtures/services')
+  const { collectedCard } = await import('../../fixtures/collection')
+  const { playerCode } = await import('../../helpers/mail')
+  const email = randomUUID() + '@example.test'
+  localSql("insert into public.player_admissions(email) values (:'email')", { email })
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  const digit = page.getByLabel('Digit 1 of 6')
+  await expect(digit).toBeVisible()
+  await digit.fill(await playerCode(email))
+  await expect(page.getByRole('button', { name: 'DEX', exact: true })).toBeVisible()
+  const api = process.env.NEXT_PUBLIC_API_URL + '/v1/player/'
+  const session = await page.request.get(api + 'session')
+  expect(session.status()).toBe(200)
+  const owner = { id: (await session.json()).player.id, instanceId: randomUUID() }
+  const first = collectedCard(owner)
+  const second = collectedCard(owner)
+  for (const [id, copies, remaining] of [
+    [first, 2, second],
+    [second, 1, null],
+  ] as const) {
+    const url = api + 'cards/' + id + '?copies=' + copies + '&requestId=' + randomUUID()
+    const headers = { 'x-player-id': owner.id }
+    expect((await page.request.delete(url, { headers })).status()).toBe(400)
+    const confirmed = await page.request.delete(url + '&confirm=delete', { headers })
+    expect(confirmed.status()).toBe(200)
+    expect(await confirmed.json()).toMatchObject({ remaining })
+  }
+})
+
 test('my card keeps sharing without a card actions menu', async ({ page }) => {
   await openDex(page)
   await page.locator('article button').first().click()

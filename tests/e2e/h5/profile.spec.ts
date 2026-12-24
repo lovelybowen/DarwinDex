@@ -374,7 +374,9 @@ test('profile feedback counts characters and submits only text without a card', 
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('profile feedback keeps chosen images through preview, replacement, removal and offline retry', async ({
+// Keep the reviewed card-feedback scenario. Its attachment flow now starts in
+// Profile after viewing a card, and must never attach the last viewed card ID.
+test('card feedback keeps chosen images through preview, replacement, removal and offline retry', async ({
   page,
 }) => {
   await page.clock.install()
@@ -396,6 +398,12 @@ test('profile feedback keeps chosen images through preview, replacement, removal
       ? route.abort('internetdisconnected')
       : route.fulfill({ json: { sent: true } })
   })
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
+  await expect(page.getByText('White bib')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Card actions' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to rare cards' }).click()
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
   await page.getByRole('button', { name: /^Feedback/ }).click()
   const file = 'tests/fixtures/01D.png'
   const input = page.locator('input[type=file]')
@@ -489,6 +497,30 @@ test('gallery and failed feedback survive a foreground check only for the same s
   await page.getByRole('button', { name: /^Feedback/ }).click()
   await expect(message).toHaveValue('')
   await expect(page.getByText('Images · 0/5')).toBeVisible()
+})
+
+test('a deleted card cannot reopen its draft after a gallery switch', async ({ page }) => {
+  const { rare, opened } = await profile(page)
+  const sources: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/feedback-source')) sources.push(request.url())
+  })
+  await page.getByRole('button', { name: /1 Rare/ }).click()
+  await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
+  await expect(page.getByText('White bib')).toBeVisible()
+  const id = rare.pop()!.id
+  await hideFeedback(page, true)
+  await expect(page.getByText('White bib')).toHaveCount(0)
+  await page.route('**/dex/*/cards*', (r) => r.fulfill({ status: 404, json: { code: 'not_found' } }))
+  await hideFeedback(page, false)
+  await expect(page.getByRole('button', { name: 'Back to rare cards' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to rare cards' }).click()
+  await page.getByRole('button', { name: 'BACK TO PROFILE' }).click()
+  await page.getByRole('button', { name: /^Feedback/ }).click()
+  await expect(page.getByRole('textbox')).toHaveValue('')
+  await expect(page.getByRole('dialog')).not.toContainText('Domestic Cat')
+  expect(opened).toEqual([id])
+  expect(sources).toEqual([])
 })
 
 test('deletion keeps the verify target safe and requires a separate final click', async ({ page }) => {
