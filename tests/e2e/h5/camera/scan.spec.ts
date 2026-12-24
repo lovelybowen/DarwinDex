@@ -189,7 +189,13 @@ for (const lost of [false, true])
           256,
         )
         await page.getByRole('button', { name: /Species/ }).click()
-        await expect(page.getByText('Clear filters')).toBeVisible()
+        await page.getByRole('button', { name: 'Filters (1)' }).click()
+        const filters = page.getByRole('dialog', { name: 'Filters' })
+        await expect(filters.getByRole('button', { name: 'Collected', exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        )
+        await filters.getByRole('button', { name: 'Close' }).click()
       } else await page.getByRole('button', { name: 'DEX', exact: true }).click()
       const collected = page.locator('article').getByRole('button', { name: /Domestic cat/ })
       await expect(collected.getByText('NEW')).toBeVisible()

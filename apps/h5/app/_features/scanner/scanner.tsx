@@ -18,7 +18,6 @@ export type Props = {
 
 export function Scanner({
   english,
-  returning,
   navigate,
   playerId,
   signIn,
@@ -49,8 +48,6 @@ export function Scanner({
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest' })
   }, [link])
-  const firstScan = !returning && !stateInfo.returning && !failed
-  const [details, setDetails] = useState(false)
   const [online, setOnline] = useState(true)
   const pinch = useRef<{ distance: number; zoom: number } | null>(null)
 
@@ -135,7 +132,7 @@ export function Scanner({
         english={english}
         blocked
         secondary={navigation}
-        title={tr('取景器', 'SCANNER')}
+        title={tr('扫描器', 'SCANNER')}
         primary={
           <button data-key="main" type="button" disabled>
             {paused ? (
@@ -189,7 +186,7 @@ export function Scanner({
   return (
     <Handheld
       english={english}
-      title={live ? tr('取景器', 'SCANNER') : tr('相机权限', 'CAMERA ACCESS')}
+      title={live ? tr('扫描器', 'SCANNER') : tr('相机权限', 'CAMERA ACCESS')}
       blocked={!opening && !live}
       secondary={navigation}
       primary={
@@ -252,35 +249,14 @@ export function Scanner({
             </svg>
           </button>
         )}
-        {live && (firstScan || failed || success) && (
-          <div className={s.notice} tabIndex={firstScan && details ? 0 : undefined}>
+        {live && (failed || success) && (
+          <div className={s.notice}>
             {failed && (
               <p role="alert">
                 {tr('未能提交照片，请重新扫描。', 'Photo not submitted. Please scan again.')}
               </p>
             )}
-            {success ||
-              (firstScan && (
-                <>
-                  <button type="button" aria-expanded={details} onClick={() => setDetails(!details)}>
-                    {details
-                      ? tr('收起说明', 'Hide details')
-                      : tr(
-                          '扫描上传一张照片用于识别和绘图。原照保留至丢弃、失败、删卡或注销，授权管理员可查看。',
-                          'SCAN sends a photo for ID and art. Authorized admins can view it until discard, final failure, card or account deletion.',
-                        )}
-                    <span aria-hidden>{details ? ' -' : ' +'}</span>
-                  </button>
-                  {details && (
-                    <p>
-                      {tr(
-                        '照片用于识别和绘图。待收藏时保留原照，丢弃或最终未成卡时清理。入鉴后保留至删卡或删号。授权管理员可查看尚存原照，访问会留痕。定位可选，仅为你保存发现地点，不用于识别。',
-                        'Your photo is used for identification and illustration. We keep pending originals, deleting them on discard or final failure. Saved originals stay until card or account deletion. Authorized admins can view any retained photo. Access is logged. Location is optional, saved only for you and not used for identification.',
-                      )}
-                    </p>
-                  )}
-                </>
-              ))}
+            {success}
           </div>
         )}
       </div>

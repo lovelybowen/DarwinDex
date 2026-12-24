@@ -117,29 +117,8 @@
   padding: 9px 12px;
   text-wrap: pretty;
 }
-.notice:focus-visible {
-  outline: 3px solid var(--gold);
-}
 .notice:lang(en) {
   font: var(--caption-en);
-}
-.notice button[type] {
-  padding-inline: 6px;
-  padding-block: 6px;
-  text-align: start;
-  font: inherit;
-}
-.notice button span {
-  color: var(--primary-top);
-}
-.notice button:focus-visible {
-  outline-offset: -3px;
-}
-.notice:has(button[aria-expanded='false']) {
-  width: max-content;
-  max-width: calc(100% - 52px);
-  bottom: 28px;
-  padding: 0 6px;
 }
 @media (max-height: 500px) and (min-width: 540px) {
   .notice {

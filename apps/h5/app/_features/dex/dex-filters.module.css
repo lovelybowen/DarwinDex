@@ -1,0 +1,290 @@
+.tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: -8px 0 5px;
+}
+.tools::after {
+  content: '';
+  position: absolute;
+  inset: 5px 0;
+  pointer-events: none;
+  border: 2px solid var(--field-border);
+  background: var(--surface);
+  border-radius: var(--key);
+}
+.tools > *,
+.tools::before {
+  position: relative;
+  z-index: 1;
+}
+.tools::before {
+  content: '';
+  order: 1;
+  height: 18px;
+  width: 1px;
+  background: var(--field-border);
+}
+.sort {
+  order: 2;
+}
+.tools > button,
+.sort {
+  flex: 1 1 0;
+}
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--tap-min);
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.sort button {
+  width: 100%;
+}
+.tools button svg,
+.heading h2 svg {
+  color: var(--info);
+  flex-shrink: 0;
+}
+.tools button[aria-expanded='true'] {
+  color: var(--info);
+}
+.tools button:lang(en) {
+  font: var(--caption-en);
+}
+.sort .orders {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: max(100%, 160px);
+  max-height: min(50dvh, 220px);
+  overflow: auto;
+  padding: 5px;
+  background: var(--surface);
+  border: var(--outline);
+  border-radius: var(--key);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 4px var(--edge),
+    0 10px 20px color-mix(in srgb, var(--edge) 40%, transparent);
+}
+.orders button {
+  justify-content: flex-start;
+  padding-inline: 12px;
+  gap: 10px;
+  border-radius: 5px;
+}
+.orders button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--primary-top);
+}
+.orders button[aria-pressed='true'] svg {
+  color: inherit;
+}
+.orders button svg:nth-child(2) {
+  margin-left: auto;
+}
+.orders button:active {
+  background: var(--canvas);
+}
+@media (max-width: 360px) {
+  .tools button:lang(en) {
+    font-size: 1.1rem;
+  }
+}
+
+.dialog {
+  width: min(
+    356px,
+    calc(100vw - 2 * var(--pad) - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-padding: var(--pad);
+  overscroll-behavior: contain;
+  background: var(--surface);
+  padding: var(--inset);
+  color: var(--ink);
+  border: var(--outline);
+  border-radius: var(--panel);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 5px var(--edge);
+  font: inherit;
+}
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--edge) 84%, transparent);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(var(--raised), var(--surface));
+  border-bottom: 2px solid var(--edge);
+}
+.heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.heading h2 svg {
+  width: 22px;
+  height: 22px;
+}
+.heading button {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  border: var(--outline);
+  border-radius: var(--key);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 2px var(--edge);
+}
+.heading button svg {
+  width: 24px;
+  height: 24px;
+}
+.dialog h2 {
+  font: var(--action-zh);
+  margin: var(--gap) 0;
+}
+.dialog h2:lang(en) {
+  font: var(--section-en);
+}
+.dialog.sheet {
+  width: min(440px, calc(100% - 40px));
+  --available: calc(
+    100dvh - 2 * var(--pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px
+  );
+  padding: 0;
+  overflow: hidden;
+}
+.sheet form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: var(--available);
+}
+.sheet .heading,
+.actions {
+  margin: 0;
+  padding: var(--gap) var(--pad);
+}
+.groups {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--pad);
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  background: var(--canvas);
+  border-top: 2px solid var(--edge);
+  padding-block: 12px 16px;
+}
+.actions button {
+  border: var(--outline);
+  border-radius: var(--key);
+  background: var(--raised);
+  box-shadow:
+    inset 0 2px var(--panel-highlight),
+    0 3px var(--edge);
+  color: var(--ink);
+}
+.actions button.apply {
+  background: linear-gradient(var(--primary-top), var(--primary) 41%, var(--primary-bottom));
+  color: var(--on-primary);
+  font-weight: bold;
+}
+.actions button:active,
+.heading button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orders,
+  .sheet[open] {
+    animation: appear 150ms ease-out;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.dialog fieldset {
+  border: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  min-width: 0;
+}
+.dialog legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--gap);
+}
+.groups fieldset:last-child {
+  margin-bottom: 0;
+}
+.groups legend {
+  color: var(--body-copy);
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--tap-min);
+  justify-content: center;
+  border: 1px solid var(--panel-highlight);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--body-copy);
+  padding: 4px 10px;
+  font-size: 0.875rem;
+}
+.choices button span {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.choices button:lang(en) {
+  font: var(--caption-en);
+}
+.choices button[aria-pressed='true'] {
+  color: var(--ink);
+  background: linear-gradient(var(--function-top), var(--function-bottom) 20%);
+  border-color: var(--info);
+  box-shadow: inset 0 0 0 1px var(--info);
+}
+.actions button:lang(en) {
+  font: var(--action-en);
+}
+.tools button[data-active='true'] svg,
+.tools button[data-active='true'] span {
+  color: var(--primary-top);
+}
+@media (max-width: 360px) {
+  .choices button:lang(en) {
+    font-size: 1.0625rem;
+  }
+}

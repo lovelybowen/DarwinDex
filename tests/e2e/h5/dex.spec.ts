@@ -12,6 +12,7 @@ async function openDex(
   page: Page,
   paused = false,
   layers?: (newest: boolean) => Layers & { rarity?: Card['rarity'] },
+  paginate = false,
 ) {
   const player = {
     id: randomUUID(),
@@ -29,7 +30,6 @@ async function openDex(
   const reads: string[] = []
   const requests: URLSearchParams[] = []
   const pending = new Set([older, latest])
-  const held = new Set([latest, older])
   const base = {
     available: !paused,
     rarity: 'rare',
@@ -64,22 +64,27 @@ async function openDex(
     const q = new URL(r.request().url()).searchParams
     requests.push(q)
     const showPaused = q.get('section') === 'paused'
-    const dog = held.size
-      ? { ...base, copies: held.size, unread: pending.size > 0 }
-      : { ...hidden, key: slot }
+    const dog = { ...base, unread: pending.size > 0 }
     return r.fulfill({
       json: {
         serverTime: new Date().toISOString(),
         section: showPaused ? 'paused' : 'open',
         nextDeadline: null,
-        next: null,
+        next: paginate && !q.has('after') ? 'next' : null,
         openSpecies: paused ? 1 : 2,
-        collectedSpecies: paused || !held.size ? 0 : 1,
+        collectedSpecies: paused ? 0 : 1,
         pausedSpecies: paused ? 1 : 0,
         unread: pending.size > 0,
         order: 'recent',
         restart: false,
-        entries: q.get('q') ? [] : showPaused ? [dog] : paused ? [hidden] : [dog, hidden],
+        entries:
+          q.has('after') || q.get('category') === 'birds'
+            ? []
+            : showPaused
+              ? [dog]
+              : paused
+                ? [hidden]
+                : [dog, hidden],
       } satisfies Grid,
     })
   })
@@ -93,10 +98,10 @@ async function openDex(
         ...layers?.(newest),
         foundOn: newest ? '2026-12-16' : '2026-12-15',
         nickname: 'Scout',
-        copies: held.size,
+        copies: 2,
         position: newest ? 1 : 2,
-        previous: held.size === 1 ? null : newest ? older : latest,
-        next: held.size === 1 ? null : newest ? older : latest,
+        previous: newest ? older : latest,
+        next: newest ? older : latest,
         stats: [58, 62, 44, 86, 65, 72],
         introduction: commonName,
         fact: { en: 'Look closer.', zh: '仔细看。' },
@@ -138,45 +143,100 @@ async function openDex(
   await page.goto('/')
   await page.getByRole('button', { name: /^(DEX|图鉴)$/ }).click()
   await expect(page.locator('article').first()).toBeVisible()
-  return { slot, older, latest, reads, requests, pending, held, player }
+  return { slot, older, latest, reads, requests, pending, player }
 }
+
+test('Dex shows shared tracks for list and pagination waits without replacing existing cards', async ({
+  page,
+}) => {
+  await openDex(page, false, undefined, true)
+  const tracks = page.getByRole('status').filter({ hasText: 'Loading' })
+  await whileHeld(async (release) => {
+    await page.route(
+      '**/dex?*',
+      async (route) => {
+        await release
+        await route.fallback()
+      },
+      { times: 1 },
+    )
+    await page.getByRole('button', { name: /^Sort by/ }).click()
+    await page.getByRole('group', { name: 'Sort by' }).getByRole('button', { name: 'OVR' }).click()
+    await expect(tracks).toBeVisible()
+    await expect(tracks.locator('svg').first()).toBeVisible()
+  })
+  await expect(page.locator('article')).toHaveCount(2)
+  await expect(tracks).toHaveCount(0)
+  await whileHeld(async (release) => {
+    await page.route(
+      '**/dex?*',
+      async (route) => {
+        await release
+        await route.fallback()
+      },
+      { times: 1 },
+    )
+    await page.getByRole('button', { name: 'Load more' }).click()
+    await expect(tracks).toBeVisible()
+    await expect(page.locator('article')).toHaveCount(2)
+  })
+  await expect(tracks).toHaveCount(0)
+})
 
 test('Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card', async ({
   page,
 }) => {
   const { requests, reads } = await openDex(page)
   await expect(page.getByText('NEW')).toBeVisible()
-  await page.getByRole('button', { name: /All species/ }).click()
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  const sort = page.getByRole('button', { name: /^Sort by/ })
+  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await sort.click()
+  const orders = page.getByRole('group', { name: 'Sort by' })
+  await expect(orders.getByRole('button', { name: 'Recent' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(orders).toHaveCount(0)
+  await expect(sort).toBeFocused()
+  await sort.click()
+  await orders.getByRole('button', { name: 'OVR' }).click()
+  await expect(orders).toHaveCount(0)
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
   const panel = page.getByRole('dialog')
-  await panel.getByRole('searchbox').fill('Golden eagle')
-  for (const name of ['Collected', 'Rare', 'OVR'])
+  await expect(panel.getByRole('combobox')).toHaveCount(0)
+  for (const name of ['Collected', 'Rare', 'Birds'])
     await panel.getByRole('button', { name, exact: true }).click()
-  await panel.getByRole('combobox').selectOption('birds')
   await panel.getByRole('button', { name: 'APPLY' }).click()
-  await expect(page.getByRole('heading', { name: 'No matches' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No matching species' })).toBeVisible()
   expect(Object.fromEntries(requests.at(-1)!)).toMatchObject({
     collection: 'collected',
-    q: 'Golden eagle',
     category: 'birds',
     rarity: 'rare',
     sort: 'ovr',
   })
-  const query = page.getByRole('button', { name: 'Golden eagle' })
+  await expect(page.getByRole('button', { name: 'CLEAR FILTERS' })).toHaveCount(0)
+  const query = page.getByRole('button', { name: 'Filters (3)' })
   await query.click()
-  await panel.getByRole('button', { name: 'Reset filters' }).click()
+  await panel.getByRole('button', { name: 'Reset' }).click()
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(query).toBeFocused()
   await query.click()
-  await expect(panel.getByRole('searchbox')).toHaveValue('Golden eagle')
-  await expect(panel.getByRole('combobox')).toHaveValue('birds')
-  await panel.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'CLEAR FILTERS' }).click()
+  await expect(panel.getByRole('button', { name: 'Birds' })).toHaveAttribute('aria-pressed', 'true')
+  await panel.getByRole('button', { name: 'Reset' }).click()
+  await panel.getByRole('button', { name: 'APPLY' }).click()
+  await expect(sort).toHaveText('OVR')
   await page.locator('article button').nth(1).click()
-  await expect(panel.locator('img[alt=""]').first()).toHaveAttribute('src', /^data:image\/png;base64,/)
+  await expect(panel.locator('img')).toHaveAttribute('src', '/lin.webp')
+  await expect(panel).not.toContainText('???')
+  await panel.getByRole('button', { name: 'Show all' }).click()
   await expect(panel).toContainText('Watch the reeds.')
   await expect(panel).not.toContainText(/Dog|eagle|Canis/)
-  await panel.getByRole('button', { name: 'Show all' }).click()
+  await expect(page.locator('article button').nth(1)).toHaveAttribute('aria-expanded', 'true')
   await panel.getByRole('button', { name: 'Close' }).click()
+  const silhouette = page.locator('article button').nth(1)
+  await expect(silhouette).toBeFocused()
+  await silhouette.click()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
   await expect(page.getByText('NEW')).toBeVisible()
   expect(reads).toEqual([])
 })
@@ -276,7 +336,7 @@ test('Dex browser keeps failed opens unread and returns a paused card to the pau
   await page.getByRole('button', { name: 'DEX', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Paused species' })).toBeVisible()
   await page.getByRole('button', { name: 'BACK TO DEX' }).click()
-  await expect(page.getByRole('button', { name: /All species/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Filters$/ })).toBeVisible()
 })
 
 for (const english of [true, false])
@@ -292,14 +352,15 @@ for (const english of [true, false])
         [640, 320],
       ] as const) {
         await page.setViewportSize({ width, height })
-        const open = page.getByRole('button', { name: /Recent|最近发现/ })
+        const open = page.getByRole('button', { name: /^(Filters|筛选)$/ })
         await open.focus()
         await page.keyboard.press('Enter')
         const panel = page.getByRole('dialog')
         await expect(panel).toBeVisible()
-        await panel.getByRole('searchbox').fill('bird')
-        await panel.getByRole('button', { name: /Reset filters|重置筛选/ }).click()
-        await expect(panel.getByRole('searchbox')).toHaveValue('')
+        const birds = panel.getByRole('button', { name: /Birds|鸟类/ })
+        await birds.click()
+        await panel.getByRole('button', { name: /Reset|重置/ }).click()
+        await expect(birds).toHaveAttribute('aria-pressed', 'false')
         expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
         await page.keyboard.press('Escape')
         await expect(panel).toHaveCount(0)
@@ -414,7 +475,8 @@ for (const distribution of [true, false]) {
     for (const newest of [true, false]) {
       if (!newest) await page.getByRole('button', { name: 'Next card' }).click()
       await expect(page.getByText(newest ? 'Short legs' : 'Golden coat')).toBeVisible()
-      await expect(page.locator('article')).toContainText('Collected 2 times')
+      await expect(page.locator('article')).not.toContainText('Collected 2 times')
+      await expect(page.getByText(newest ? '1/2' : '2/2', { exact: true })).toBeVisible()
       await checkMap(page, layers(newest), 'Dec ' + (newest ? '16' : '15') + ', 2026')
     }
   })
@@ -468,7 +530,15 @@ test('share sends only the selected illustration PNG and cancel keeps the card',
       throw new DOMException('Cancelled', 'AbortError')
     }
   })
-  await page.getByRole('button', { name: 'SHARE' }).click()
+  await whileHeld(async (release) => {
+    await page.route('**/homepage.png', async (route) => {
+      await release
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'SHARE' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Preparing your card…' })).toBeVisible()
+    await expect(page.getByRole('dialog').locator('button, img')).toHaveCount(0)
+  })
   await expect(page.locator('body')).toHaveAttribute(
     'data-sent',
     JSON.stringify([['files'], 1, 'DarwinDex.png', 'image/png', 1200, 1600, 239, 36, 130, 255]),
@@ -507,72 +577,70 @@ test('poster generation retries and unsupported sharing downloads all five tiers
   await expect(page.getByText('Short legs')).toBeVisible()
 })
 
-test('deleting the selected card needs a separate confirmation for each holding', async ({ page }) => {
-  const { older, latest, held } = await openDex(page)
-  await page.locator('article button').first().click()
-  await page.getByRole('button', { name: 'Next card' }).click()
-  const actions = page.getByRole('button', { name: 'Card actions' })
-  const sheet = page.getByRole('dialog')
-  const remove = sheet.getByRole('button', { name: 'Delete card' })
-  const keep = sheet.getByRole('button', { name: 'KEEP CARD' })
-  const writes: string[] = []
-  for (const id of [older, latest]) {
-    const last = id === latest
-    await expect(page.getByText(last ? 'Short legs' : 'Golden coat')).toBeVisible()
-    await actions.click()
-    await sheet.getByRole('button', { name: 'Cancel' }).click()
-    await expect(actions).toBeFocused()
-    for (const [width, height, scale] of [
-      [390, 884, 100],
-      [320, 568, 125],
-      [640, 320, 125],
-    ] as const) {
-      await page.setViewportSize({ width, height })
-      await page.evaluate((n) => (document.documentElement.style.fontSize = n + '%'), scale)
-      await actions.click()
-      await expect(sheet).toContainText(last ? 'Canis familiaris' : '2/2')
-      await remove.scrollIntoViewIfNeeded()
-      const box = (await remove.boundingBox())!
-      await remove.click()
-      await expect(keep).toBeFocused()
-      await expect(sheet).toContainText(last ? 'silhouette' : 'other cards')
-      await expect(sheet).toContainText('avatar copy')
-      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-      expect(
-        await remove.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), center),
-      ).toBe(false)
-      await page.mouse.click(center.x, center.y)
-      await keep.click()
-      await expect(actions).toBeFocused()
-      expect(writes).toEqual(last ? [older] : [])
-    }
-    await actions.click()
-    await remove.click()
-    await whileHeld(async (release) => {
-      await page.route('**/cards/' + id + '?*', async (route) => {
-        expect(route.request().method()).toBe('DELETE')
-        const query = new URL(route.request().url()).searchParams
-        expect(Object.fromEntries(query)).toEqual({
-          confirm: 'delete',
-          copies: last ? '1' : '2',
-          requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
-        })
-        writes.push(id)
-        await release
-        held.delete(id)
-        await route.fulfill({ json: { remaining: last ? null : latest } })
-      })
-      await remove.dblclick()
-      await expect(remove.or(sheet.getByText('Deleting…'))).toBeDisabled()
-      await expect(keep).toBeDisabled()
-      await page.keyboard.press('Escape')
-      await expect(sheet).toBeVisible()
-      await expect.poll(() => writes).toEqual(last ? [older, latest] : [older])
+test('opening a card keeps navigation in place while the illustration loads', async ({ page }) => {
+  const { latest, reads } = await openDex(page)
+  const tile = page.locator('article button').first()
+  await expect(tile.locator('img')).toBeVisible()
+  const share = page.getByRole('button', { name: 'SHARE' })
+  const loading = page.getByRole('status').filter({ hasText: 'Loading card…' })
+  const position = await whileHeld(async (release) => {
+    await page.route('**/cards/' + latest + '/illustration', async (route) => {
+      await release
+      await route.fallback()
     })
-    await expect(sheet).toHaveCount(0)
+    await tile.click()
+    await expect(loading).toBeVisible()
+    await expect(loading.locator('svg').first()).toBeVisible()
+    await expect(share).toBeDisabled()
+    expect(reads).toEqual([])
+    return share.boundingBox()
+  })
+  await expect(share).toBeEnabled()
+  await expect(loading).toHaveCount(0)
+  expect(await share.boundingBox()).toEqual(position)
+})
+
+// The H5 menu is gone. Verify the confirmation boundary with the signed-in browser's
+// API session and two disposable holdings, independently of the no-menu UI check.
+test('deleting the selected card needs a separate confirmation for each holding', async ({ page }) => {
+  const { localSql } = await import('../../fixtures/services')
+  const { collectedCard } = await import('../../fixtures/collection')
+  const { playerCode } = await import('../../helpers/mail')
+  const email = randomUUID() + '@example.test'
+  localSql("insert into public.player_admissions(email) values (:'email')", { email })
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  const digit = page.getByLabel('Digit 1 of 6')
+  await expect(digit).toBeVisible()
+  await digit.fill(await playerCode(email))
+  await expect(page.getByRole('button', { name: 'DEX', exact: true })).toBeVisible()
+  const api = process.env.NEXT_PUBLIC_API_URL + '/v1/player/'
+  const session = await page.request.get(api + 'session')
+  expect(session.status()).toBe(200)
+  const owner = { id: (await session.json()).player.id, instanceId: randomUUID() }
+  const first = collectedCard(owner)
+  const second = collectedCard(owner)
+  for (const [id, copies, remaining] of [
+    [first, 2, second],
+    [second, 1, null],
+  ] as const) {
+    const url = api + 'cards/' + id + '?copies=' + copies + '&requestId=' + randomUUID()
+    const headers = { 'x-player-id': owner.id }
+    expect((await page.request.delete(url, { headers })).status()).toBe(400)
+    const confirmed = await page.request.delete(url + '&confirm=delete', { headers })
+    expect(confirmed.status()).toBe(200)
+    expect(await confirmed.json()).toMatchObject({ remaining })
   }
-  await expect(page.locator('article').first()).toContainText('???')
-  expect(writes).toEqual([older, latest])
+})
+
+test('my card keeps sharing without a card actions menu', async ({ page }) => {
+  await openDex(page)
+  await page.locator('article button').first().click()
+  await expect(page.getByRole('button', { name: 'SHARE' })).toBeEnabled()
+  await expect(page.locator('header button')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Card actions|Delete card|Feedback/ })).toHaveCount(0)
 })
 
 test('a deletion in another window closes only the matching private card', async ({ page, context }) => {
@@ -601,7 +669,9 @@ test('a deletion in another window closes only the matching private card', async
 test.describe('inline map touch gestures', () => {
   test.use({ hasTouch: true })
 
-  test('pinching and dragging keeps the same individual until a tap restores the map', async ({ page }) => {
+  test('pinching and dragging keeps the same individual until a tap restores the map', async ({
+    page,
+  }) => {
     await openDex(page, false, () => ({ range, discovery: point }))
     await page.locator('article button').first().click()
     const open = page.getByRole('button', { name: 'Enlarge map' })
@@ -619,7 +689,9 @@ test.describe('inline map touch gestures', () => {
     await touch('touchStart', [105, 205])
     await touch('touchMove', [55, 255])
     await touch('touchEnd', [])
-    await expect.poll(async () => (await layer.boundingBox())!.width).toBeGreaterThan(initial.width * 1.5)
+    await expect
+      .poll(async () => (await layer.boundingBox())!.width)
+      .toBeGreaterThan(initial.width * 1.5)
     const zoomed = (await layer.boundingBox())!
     await touch('touchStart', [210])
     await touch('touchMove', [115])

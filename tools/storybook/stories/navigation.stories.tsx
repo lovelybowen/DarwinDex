@@ -49,7 +49,7 @@ function Navigation({ english, state }: Example) {
       ? tr('个人资料', 'PROFILE')
       : section === 'dex'
         ? tr('我的图鉴', 'MY DEX')
-        : tr('取景器', 'SCANNER')
+        : tr('扫描器', 'SCANNER')
   return (
     <Handheld
       english={english}

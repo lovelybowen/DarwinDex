@@ -1,3 +1,13 @@
+.preparing,
+.preparing::backdrop {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+}
+.shade {
+  background: color-mix(in srgb, var(--edge) 60%, transparent);
+}
 dialog.exportSheet {
   --bottom: calc(10px + env(safe-area-inset-bottom));
 }

@@ -195,3 +195,25 @@
 .inline .copy span.rest:lang(zh) {
   font: inherit;
 }
+.guide.inline.clue {
+  max-height: inherit;
+  margin: 0;
+}
+.clue .bubble {
+  padding-block: 9px 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.guide.clue img {
+  top: 12px;
+  width: 32px;
+  height: 32px;
+}
+.clue .bubble b {
+  min-height: 32px;
+  margin: 0 0 5px 44px;
+}
+.clue .bubble button.copy {
+  min-height: 0;
+  margin-bottom: 0;
+}

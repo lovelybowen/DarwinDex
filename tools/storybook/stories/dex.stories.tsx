@@ -6,7 +6,7 @@ import { ReadFeedback } from '../../../apps/h5/app/_ui/read-feedback'
 import appCss from '../../../apps/h5/app/global.css?inline'
 
 function DexExample({ english }: { english: boolean }) {
-  const [filters, apply] = useState<Filters>({ q: 'Cat' })
+  const [filters, apply] = useState<Filters>({ category: 'birds' })
   const [editing, edit] = useState(false)
   const [failed, fail] = useState(true)
   return (
@@ -15,7 +15,7 @@ function DexExample({ english }: { english: boolean }) {
       title={english ? 'MY DEX' : '我的图鉴'}
       primary={
         <button data-key="neutral" onClick={() => edit(true)}>
-          {english ? 'Filter & sort' : '筛选和排序'}
+          {english ? 'Filters' : '筛选'}
         </button>
       }
     >
@@ -24,10 +24,9 @@ function DexExample({ english }: { english: boolean }) {
           <ReadFeedback state="error" label={english ? 'Retry' : '重试'} retry={() => fail(false)}>
             {english ? 'Could not load this card.' : '无法读取这张卡片。'}
           </ReadFeedback>
-        ) : filters.q ? (
+        ) : filters.category ? (
           <ReadFeedback state="empty">
             <h1>{english ? 'No matches' : '没有匹配结果'}</h1>
-            <p>{filters.q}</p>
           </ReadFeedback>
         ) : (
           <ReadFeedback state="loading">{english ? 'Loading…' : '正在加载…'}</ReadFeedback>

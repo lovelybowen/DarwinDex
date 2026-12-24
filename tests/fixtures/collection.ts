@@ -4,7 +4,7 @@ import type { player } from './player.js'
 import type { components } from '@darwindex/contracts/player'
 
 export function collectedCard(
-  owner: ReturnType<typeof player>,
+  owner: Pick<ReturnType<typeof player>, 'id' | 'instanceId'>,
   {
     species = 'f883c440-473b-4983-80a0-c04a13095108',
     trait = 'Stripes',

@@ -1,3 +1,4 @@
+import { decodePrivateImage } from '../../_lib/private-image'
 import { CardFace, CardIcon } from '@darwindex/ui/card'
 export { CardIcon }
 import { PosterDialog, type PosterAction } from './poster-dialog'
@@ -48,12 +49,6 @@ export function CardContent({
   })
   const by = tr('发现者', 'Found by')
   const nickname = credit?.nickname ?? card.nickname
-  const count = copies
-    ? tr(
-        '已收藏 ' + copies + '\u00a0次',
-        copies === 1 ? 'Collected once' : 'Collected ' + copies + ' times',
-      )
-    : ''
   const face = {
     english,
     by,
@@ -93,7 +88,6 @@ export function CardContent({
           </>
         }
         disclosure={{ expanded, trigger, toggle: toggleGuide }}
-        count={count}
         collectedInPlace={pending && !!copies}
         onOpen={setPanel}
         onIllustrated={onIllustrated}
@@ -156,12 +150,10 @@ function Original({
   const [revision, retry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    let url: string | undefined
     let timer: number | undefined
     function release() {
       controller.abort()
       clearTimeout(timer)
-      if (url) URL.revokeObjectURL(url)
     }
     function unavailable() {
       release()
@@ -201,10 +193,7 @@ function Original({
       if (!result.response.ok) return unavailable()
       if (!verify) {
         if (!result.data) return unavailable()
-        url = URL.createObjectURL(result.data)
-        const image = new Image()
-        image.src = url
-        await image.decode()
+        const url = await decodePrivateImage(result.data, controller.signal)
         if (controller.signal.aborted) return
         setSrc(url)
       }

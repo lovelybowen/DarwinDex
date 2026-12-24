@@ -1,6 +1,13 @@
 {
   "migration": ["clean-install", "guest-upgrade"],
   "node": {
+    "tests/h5/dex.test.ts": [
+      "Dex counts active filters independently of ordering and defaults",
+      "clue tips follow each column while the panel stays inside the screen",
+      "clues flip above the last row and constrain long text on short screens",
+      "cancelled private images never allocate a URL or start decoding",
+      "private image URLs are released on decode failure and on access loss"
+    ],
     "tests/h5/edit-code.test.ts": [
       "code edits preserve empty positions and allow correcting a single digit",
       "a complete pasted code replaces partial input without losing leading zeroes"
@@ -336,6 +343,7 @@
       "journal updates in place and failed artwork loads do not restart progress"
     ],
     "e2e/h5/dex.spec.ts": [
+      "Dex shows shared tracks for list and pagination waits without replacing existing cards",
       "Dex browser filters, resets an empty result and presents an anonymous clue without acknowledging any card",
       "Dex browser displays the latest individual first, follows a swipe and reads only the displayed card",
       "Dex browser keeps failed opens unread and returns a paused card to the paused list",
@@ -351,7 +359,9 @@
       "Dex keeps a revoked cover unavailable without signing out or marking it read",
       "share sends only the selected illustration PNG and cancel keeps the card",
       "poster generation retries and unsupported sharing downloads all five tiers",
+      "opening a card keeps navigation in place while the illustration loads",
       "deleting the selected card needs a separate confirmation for each holding",
+      "my card keeps sharing without a card actions menu",
       "a deletion in another window closes only the matching private card",
       "inline map touch gestures › pinching and dragging keeps the same individual until a tap restores the map"
     ],

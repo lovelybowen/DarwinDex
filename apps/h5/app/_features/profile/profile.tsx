@@ -5,7 +5,7 @@ import { useLayoutEffect, useState, type ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { useFeedback } from '../feedback'
 import { Handheld } from '../../_ui/handheld'
-import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
+import { MetricDisplay, PlayerNavigation, ScanKey } from '../../_ui/navigation'
 import { Today } from './today'
 import { ScanDisplay, useScanBalance, useResetClock } from '../scan-balance'
 import { useGrowth, Level, Streak, days, calendar } from './growth'
@@ -261,10 +261,9 @@ export function Profile({
           profile={reload}
           busy={busy}
         >
-          <StatusDisplay>
-            {tr('等级', 'LEVEL')}
-            <strong>{data ? 'LV.\u00a0' + data.level : '—'}</strong>
-          </StatusDisplay>
+          <MetricDisplay label={tr('等级', 'LEVEL')} pending={!data && !failed}>
+            {data ? 'LV.\u00a0' + data.level : '—'}
+          </MetricDisplay>
         </PlayerNavigation>
       }
       primary={<ScanKey english={english} scan={scan} busy={busy} />}

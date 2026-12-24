@@ -28,6 +28,25 @@ export function StatusDisplay({
   )
 }
 
+export function MetricDisplay({
+  label,
+  pending,
+  children,
+}: {
+  label: string
+  pending: boolean
+  children: ReactNode
+}) {
+  return (
+    <StatusDisplay className={s.metric}>
+      <div key={pending ? 'waiting' : 'ready'} aria-busy={pending}>
+        <span>{label}</span>
+        <strong>{pending ? '…' : children}</strong>
+      </div>
+    </StatusDisplay>
+  )
+}
+
 type Navigation = {
   english: boolean
   unread?: boolean

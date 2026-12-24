@@ -21,25 +21,24 @@ export function useAsset(asset: Blob) {
 
 export function useCollectedAccess(
   playerId: string,
-  cardId: string,
-  revoked: (offline?: boolean) => void,
+  cardId: string | undefined,
+  revoked: () => void,
   signIn: () => void,
 ) {
-  const channel = useRef<BroadcastChannel | null>(null)
   const onRevoked = useRef(revoked)
   useEffect(() => {
     onRevoked.current = revoked
   }, [revoked])
   useEffect(() => {
+    if (!cardId) return
     const controller = new AbortController()
     const events = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
-    channel.current = events
     if (events)
       events.onmessage = ({ data }) => {
         if (data?.deleted === cardId) onRevoked.current()
       }
     let timer: number
-    async function verify() {
+    const verify = async () => {
       try {
         const { response } = await playerApi.GET('/v1/player/cards/{id}/original', {
           params: { header: { 'x-player-id': playerId }, path: { id: cardId }, query: { verify: '1' } },
@@ -48,10 +47,10 @@ export function useCollectedAccess(
         })
         if (controller.signal.aborted) return
         if (response.status === 401 || response.status === 403) return signIn()
-        if (!response.ok) return onRevoked.current(response.status >= 500)
+        if (!response.ok) return onRevoked.current()
         timer = window.setTimeout(verify, 10000)
       } catch {
-        if (!controller.signal.aborted) onRevoked.current(true)
+        if (!controller.signal.aborted) onRevoked.current()
       }
     }
     timer = window.setTimeout(verify, 10000)
@@ -59,9 +58,6 @@ export function useCollectedAccess(
       controller.abort()
       clearTimeout(timer)
       events?.close()
-      channel.current = null
     }
   }, [playerId, cardId, signIn])
-
-  return () => channel.current?.postMessage({ deleted: cardId })
 }

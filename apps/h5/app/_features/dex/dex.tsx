@@ -1,88 +1,25 @@
+import { Clue } from './clue'
 import { navigate, showCard, useCardLocation } from '../../_lib/player-page'
 import { Tile, Silhouette } from '@darwindex/ui/tile'
 import tileStyles from '@darwindex/ui/tile.module.css'
 import { useEffect, useRef, useState } from 'react'
 import { useDex, type Entry } from './use-dex'
 import { Handheld } from '../../_ui/handheld'
-import { PlayerNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
-import { ClueGuide, rarity, readIllustration } from '../cards'
+import { MetricDisplay, PlayerNavigation, ScanKey } from '../../_ui/navigation'
+import { readIllustration } from '../cards'
 import { PrivateImage } from '../../_ui/private-image'
 import { DexReader } from './dex-reader'
-import { DexFilters, orderNames } from './dex-filters'
+import { DexTools } from './dex-filters'
 import { Icon } from '../../_ui/icon'
-import { Dialog } from '../../_ui/dialog'
+import { Loading } from '../../_ui/loading'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
-
-function Badge({ entry, english }: { entry: Entry; english: boolean }) {
-  const tier = rarity(entry.rarity, english)
-  return (
-    <span className={tileStyles.badge} style={{ backgroundColor: tier.backgroundColor }}>
-      {tier.label}
-    </span>
-  )
-}
-
-// Reviewed category hints for catalog entries that predate discovery clues.
-const hints: Record<Entry['silhouette'], [string, string]> = {
-  fish: [
-    '看看池塘水面下，芦苇丛边也许有鳞片闪光。',
-    'Look just below the surface of a pond. Watch for a flash of scales near the reeds.',
-  ],
-  bird: [
-    '清晨听听树梢的声音，看看枝头有没有轻轻晃动。',
-    'Listen at dawn. Watch for a branch trembling high in a tree.',
-  ],
-  quadruped: [
-    '留意安静角落里轻轻移动的耳朵和脚印。',
-    'Look for twitching ears and little tracks in a quiet corner.',
-  ],
-  turtle: [
-    '远远观察晒暖的石头，留意缓慢移动的身影。',
-    'Watch a sunlit rock from a distance. Look for slow movement.',
-  ],
-  butterfly: [
-    '看看花瓣间，留意随风轻轻摆动的翅膀。',
-    'Look among the petals for wings moving in the breeze.',
-  ],
-  spider: [
-    '看看树枝间是否有一根反光的细丝。',
-    'Watch for a fine thread catching the light between twigs.',
-  ],
-  frog: [
-    '雨后听听水边的声音，留意叶子下的动静。',
-    'Listen near water after rain. Look for movement beneath the leaves.',
-  ],
-  animal: [
-    '在安静的地方停一停，留意周围细小的动静。',
-    'Pause in a quiet place and watch for tiny movements.',
-  ],
-}
 
 function HiddenCover({ entry }: { entry: Entry }) {
   return entry.silhouettePng ? (
     <img src={'data:image/png;base64,' + entry.silhouettePng} alt="" />
   ) : (
     <Silhouette shape={entry.silhouette} />
-  )
-}
-
-function Clue({ entry, english, close }: { entry: Entry; english: boolean; close: () => void }) {
-  const [zh, en] = hints[entry.silhouette]
-  return (
-    <Dialog
-      className={s.dialog + ' ' + s.clue + ' ' + tileStyles.clue}
-      onDismiss={close}
-      scroll="top"
-      aria-label={english ? 'Discovery clue' : '发现线索'}
-    >
-      <div className={tileStyles.image}>
-        <HiddenCover entry={entry} />
-      </div>
-      <h2>???</h2>
-      <Badge entry={entry} english={english} />
-      <ClueGuide className={s.hint} english={english} guide={entry.clue ?? { zh, en }} close={close} />
-    </Dialog>
   )
 }
 
@@ -104,13 +41,12 @@ export function Dex({
   signIn: () => void
 }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
-  const { page, failed, filters, filtered, apply, reload, updateUnread, more } = useDex(
+  const { page, failed, filters, filtered, apply, reload, updateUnread, more, loadingMore } = useDex(
     playerId,
     signIn,
     collected,
     paused,
   )
-  const [editing, edit] = useState(false)
   const [clue, setClue] = useState<Entry>()
   const detail = useCardLocation()
   const slot = detail?.speciesId
@@ -155,13 +91,10 @@ export function Dex({
             dex={reload}
             profile={profile}
           >
-            <StatusDisplay className={s.species}>
-              {tr('物种', 'SPECIES')}
-              <strong>
-                <Icon name="paw" />
-                {page?.openSpecies ? page.collectedSpecies + '/' + page.openSpecies : '—'}
-              </strong>
-            </StatusDisplay>
+            <MetricDisplay label={tr('物种', 'SPECIES')} pending={!page && !failed}>
+              <Icon name="paw" />
+              {page?.openSpecies ? page.collectedSpecies + '/' + page.openSpecies : '—'}
+            </MetricDisplay>
           </PlayerNavigation>
         )
       }
@@ -177,8 +110,13 @@ export function Dex({
       }
     >
       <section className={s.page}>
-        {!page && <h1>{tr('图鉴', 'Dex')}</h1>}
-        {!page && !failed && <ReadFeedback state="loading">{tr('正在加载…', 'Loading…')}</ReadFeedback>}
+        {!paused && <DexTools english={english} filters={filters} apply={apply} />}
+        {paused && !page && <h1>{tr('图鉴', 'Dex')}</h1>}
+        {!page && !failed && (
+          <Loading placement="page" className={s.listLoading}>
+            {tr('正在加载图鉴…', 'Loading your Dex…')}
+          </Loading>
+        )}
         {failed && (
           <ReadFeedback
             state="error"
@@ -203,38 +141,32 @@ export function Dex({
               <>
                 {filtered && page.entries.length === 0 ? (
                   <ReadFeedback state="empty" className={s.none}>
-                    <button className={s.query} onClick={() => edit(true)}>
-                      {filters.q ?? tr('筛选和排序', 'Filter & sort')}
-                    </button>
-                    <Icon name="grid" />
-                    <h1>{tr('没有匹配结果', 'No matches')}</h1>
-                    <p>
-                      {tr(
-                        '名称搜索只匹配已收集的物种。请更换名称或清除筛选条件。',
-                        'Name search only finds animals already in your Dex. Try a different name or clear the filters.',
-                      )}
-                    </p>
-                    <button className={s.clear} onClick={() => apply({})}>
-                      {tr('清除筛选', 'CLEAR FILTERS')}
-                    </button>
+                    <svg aria-hidden="true" viewBox="0 0 36 36" shapeRendering="crispEdges">
+                      <path fill="var(--edge)" d="M20 24l4-4 11 11v2l-2 2h-2z" />
+                      <path fill="var(--function-top)" d="M22 24l2-2 10 9-3 3z" />
+                      <path
+                        fill="var(--info)"
+                        d="M22 22h4v2h-2v2h-2zM10 3h10v2h4v4h2v12h-2v3h-4v2H10v-2H6v-3H4V9h2V5h4z"
+                      />
+                      <path
+                        fill="var(--raised)"
+                        d="M10 5h10v2h3v3h1v10h-2v2h-3v2h-8v-2H8v-2H6V10h1V7h3z"
+                      />
+                      <path fill="var(--ink)" d="M7 7h3V5h5v1h-5v2H8v3H7z" />
+                      <path
+                        fill="var(--gold)"
+                        d="M11 10h3v4h-3zM16 10h3v4h-3zM8 14h2v3H8zM20 14h2v3h-2zM13 15h4v2h2v4h-3v-1h-2v1h-3v-4h2z"
+                      />
+                      <path
+                        fill="var(--primary-top)"
+                        d="M30 2h1v2h2v1h-2v2h-1V5h-2V4h2zM4 26h1v2h2v1H5v2H4v-2H2v-1h2z"
+                      />
+                    </svg>
+                    <h1>{tr('没有找到匹配的物种', 'No matching species')}</h1>
+                    <p>{tr('试试其他筛选条件吧', 'Try different filters.')}</p>
                   </ReadFeedback>
                 ) : (
                   <>
-                    <div className={s.tools}>
-                      <button aria-haspopup="dialog" onClick={() => edit(true)}>
-                        <Icon name="filter" />
-                        {filtered ? tr('筛选条件', 'Filters') : tr('全部物种', 'All species')}
-                      </button>
-                      <button aria-haspopup="dialog" onClick={() => edit(true)}>
-                        {orderNames[filters.sort ?? 'recent'][english ? 1 : 0]} ↓
-                      </button>
-                    </div>
-                    {filtered && (
-                      <button className={s.more} onClick={() => apply({})}>
-                        {tr('清除筛选', 'Clear filters')}
-                        {filters.q ? ' · ' + filters.q : ''}
-                      </button>
-                    )}
                     {!page.collectedSpecies && !filtered && (
                       <ReadFeedback state="empty">
                         {tr(
@@ -252,21 +184,37 @@ export function Dex({
                 )}
               </>
             )}
-            <div className={paused ? s.paused + ' ' + tileStyles.paused : tileStyles.grid}>
-              {page.entries.map((entry) => {
+            <div
+              className={paused ? s.paused + ' ' + tileStyles.paused : tileStyles.grid + ' ' + s.catalog}
+            >
+              {page.entries.map((entry, index) => {
                 const cover = entry.coverId ? (
                   <PrivateImage
                     key={playerId + ':' + entry.coverId}
                     read={readIllustration}
+                    timeout={20000}
+                    placeholder={
+                      <i className={s.paw} aria-hidden>
+                        <Icon name="paw" />
+                      </i>
+                    }
                     playerId={playerId}
                     id={entry.coverId}
                   />
                 ) : (
                   <HiddenCover entry={entry} />
                 )
-                const open = () => (entry.coverId ? showCard(entry.key, entry.coverId) : setClue(entry))
+                const open = () =>
+                  entry.coverId
+                    ? showCard(entry.key, entry.coverId)
+                    : setClue(clue?.key === entry.key ? undefined : entry)
                 return (
-                  <article key={entry.key} id={'entry-' + entry.key}>
+                  <article
+                    style={{ animationDelay: Math.min(index, 8) * 35 + 'ms' }}
+                    data-hidden={!entry.coverId}
+                    key={entry.key}
+                    id={'entry-' + entry.key}
+                  >
                     {paused && entry.coverId ? (
                       <>
                         <div className={tileStyles.image}>
@@ -296,6 +244,7 @@ export function Dex({
                         type="button"
                         className={tileStyles.tile}
                         onClick={open}
+                        aria-expanded={entry.coverId ? undefined : clue?.key === entry.key}
                         aria-haspopup={entry.coverId ? undefined : 'dialog'}
                       >
                         <Tile
@@ -320,23 +269,18 @@ export function Dex({
                 )}
               </p>
             )}
-            {page.next && (
-              <button type="button" className={s.more} onClick={() => more(page.next!)}>
-                {tr('加载更多', 'Load more')}
-              </button>
+            {loadingMore ? (
+              <Loading placement="page" className={s.moreLoading}>
+                {tr('正在加载更多…', 'Loading more…')}
+              </Loading>
+            ) : (
+              page.next && (
+                <button type="button" className={s.more} onClick={() => more(page.next!)}>
+                  {tr('加载更多', 'Load more')}
+                </button>
+              )
             )}
           </>
-        )}
-        {editing && (
-          <DexFilters
-            english={english}
-            filters={filters}
-            apply={(next) => {
-              edit(false)
-              apply(next)
-            }}
-            close={() => edit(false)}
-          />
         )}
         {clue && <Clue entry={clue} english={english} close={() => setClue(undefined)} />}
       </section>

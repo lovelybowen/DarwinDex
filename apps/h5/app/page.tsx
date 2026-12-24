@@ -3,11 +3,11 @@
 import { prefersChinese, saveLanguage } from '@darwindex/design/language'
 import { navigate, usePlayerPage } from './_lib/player-page'
 import { EntryLanguage } from './_ui/entry-language'
-import { useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
+import { useContext, useEffect, useState, useCallback } from 'react'
 import { PlayerAuth, usePlayerTabs } from './_features/auth'
-import { FeedbackScope, useFeedback } from './_features/feedback'
+import { FeedbackScope } from './_features/feedback'
 import { Guide } from './_features/cards'
-import { Dex, DexReader } from './_features/dex'
+import { Dex } from './_features/dex'
 import { Profile, type DeletionChallenge, type DocumentReturn } from './_features/profile'
 import { ScanFlow } from './_features/scanner'
 
@@ -53,19 +53,8 @@ function PlayerApp({
   return (
     <PlayerAuth scope={FeedbackScope} tabs={tabs} english={english} onExpire={resetNavigation}>
       {({ player, sessionTag, signIn, busy, notice, logout }) => {
-        const source = (children: ReactNode) => (
-          <CardReturn
-            playerId={player.id}
-            english={english}
-            signIn={signIn}
-            scan={() => navigate('scanner')}
-            dex={() => navigate('dex')}
-          >
-            {children}
-          </CardReturn>
-        )
         if (screen === 'scanner')
-          return source(
+          return (
             <ScanFlow
               Guide={Guide}
               playerId={player.id}
@@ -76,10 +65,10 @@ function PlayerApp({
                 if (live) setReturning(true)
                 navigate(destination)
               }}
-            />,
+            />
           )
         if (screen === 'dex' || screen === 'collected' || screen === 'paused')
-          return source(
+          return (
             <Dex
               key={screen}
               paused={screen === 'paused'}
@@ -89,9 +78,9 @@ function PlayerApp({
               scan={() => navigate('scanner')}
               profile={() => navigate('profile')}
               signIn={signIn}
-            />,
+            />
           )
-        return source(
+        return (
           <Profile
             deleted={tabs.sessionChanged}
             challenge={
@@ -111,49 +100,9 @@ function PlayerApp({
             collected={() => navigate('collected')}
             logout={logout}
             changeLanguage={changeLanguage}
-          />,
+          />
         )
       }}
     </PlayerAuth>
-  )
-}
-
-function CardReturn({
-  children,
-  playerId,
-  english,
-  signIn,
-  scan,
-  dex,
-}: {
-  children: ReactNode
-  playerId: string
-  english: boolean
-  signIn: () => void
-  scan: () => void
-  dex: () => void
-}) {
-  const { restore } = useFeedback()
-  const [source, setSource] = useState(restore)
-  const [unread, updateUnread] = useState(false)
-  if (!source) return children
-  return (
-    <DexReader
-      playerId={playerId}
-      slot={source.slot}
-      initialId={source.id}
-      english={english}
-      signIn={signIn}
-      unread={unread}
-      updateUnread={updateUnread}
-      back={() => {
-        setSource(undefined)
-        dex()
-      }}
-      scan={() => {
-        setSource(undefined)
-        scan()
-      }}
-    />
   )
 }
