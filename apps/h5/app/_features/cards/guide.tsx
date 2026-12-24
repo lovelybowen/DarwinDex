@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import s from './guide.module.css'
 
@@ -49,11 +49,8 @@ export function Guide({
       <Speech
         english={english}
         data={introduction ? guide.identification : { guide: guide.identification.guide }}
-        close={
-          <button type="button" ref={button} onClick={switchGuide}>
-            {english ? 'Close' : '关闭'}
-          </button>
-        }
+        close={switchGuide}
+        closeRef={button}
       />
     </section>
   )
@@ -83,41 +80,23 @@ export function CardGuide({
         if (event.key === 'Escape') collapse()
       }}
     >
-      <Speech
-        english={english}
-        data={{ guide }}
-        close={
-          <button type="button" onClick={collapse}>
-            {english ? 'Collapse' : '收起'}
-          </button>
-        }
-      />
+      <Speech english={english} data={{ guide }} close={collapse} collapsible />
     </section>
   )
 }
 
 export function ClueGuide({
-  className,
   english,
   guide,
   close,
 }: {
-  className?: string
   english: boolean
   guide: GuideData['identification']['guide']
   close: () => void
 }) {
   return (
-    <div className={[className, s.guide].join(' ')}>
-      <Speech
-        english={english}
-        data={{ guide }}
-        close={
-          <button type="button" onClick={close}>
-            {english ? 'Close' : '关闭'}
-          </button>
-        }
-      />
+    <div className={[s.guide, s.inline, s.clue].join(' ')}>
+      <Speech english={english} data={{ guide }} close={close} />
     </div>
   )
 }
@@ -126,11 +105,15 @@ function Speech({
   english,
   data,
   close,
+  closeRef,
+  collapsible,
 }: {
   english: boolean
   data: Pick<GuideData['identification'], 'guide'> &
     Partial<Pick<GuideData['identification'], 'commonName' | 'scientificName'>>
-  close: React.ReactNode
+  close: () => void
+  closeRef?: Ref<HTMLButtonElement>
+  collapsible?: boolean
 }) {
   const [initialEnglish] = useState(english)
   const [count, reveal] = useState(0)
@@ -203,7 +186,9 @@ function Speech({
           <button type="button" onClick={all}>
             {english ? 'Show all' : '显示全文'}
           </button>
-          {close}
+          <button type="button" ref={closeRef} onClick={close}>
+            {collapsible ? (english ? 'Collapse' : '收起') : english ? 'Close' : '关闭'}
+          </button>
         </div>
       </div>
     </>

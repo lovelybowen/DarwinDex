@@ -15,7 +15,6 @@ dialog.form {
 .form::backdrop {
   background: color-mix(in srgb, var(--edge) 79%, transparent);
 }
-.hiddenCard::backdrop,
 .preview::backdrop {
   background: var(--canvas);
 }
@@ -24,21 +23,6 @@ dialog.form {
 }
 .form h2:lang(en) {
   font: var(--section-en);
-}
-.form .card {
-  grid-template-columns: 66px minmax(0, 1fr);
-  gap: 12px;
-  color: var(--info);
-  margin-bottom: var(--gap);
-}
-.form b {
-  color: var(--ink);
-}
-.form b:lang(en) {
-  font: var(--stage-en);
-}
-.form .card img {
-  width: 66px;
 }
 .form label,
 .form p {

@@ -7,24 +7,15 @@ import { playerApi } from '../auth'
 import { compress, type Attachment } from './images'
 import s from './feedback.module.css'
 
-export type FeedbackCard = {
-  id: string
-  name?: string
-  art?: string
-  foundOn?: string
-  revoked?: () => void
-}
-
 type Props = {
   playerId: string
   english: boolean
   signIn: () => void
   back: () => void
-  card?: FeedbackCard
   suspended: boolean
 }
 
-export function Feedback({ playerId, english, signIn, back, card, suspended }: Props) {
+export function Feedback({ playerId, english, signIn, back, suspended }: Props) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const [message, setMessage] = useState('')
   const [images, setImages] = useState<Attachment[]>([])
@@ -98,7 +89,7 @@ export function Feedback({ playerId, english, signIn, back, card, suspended }: P
       request.current ||= crypto.randomUUID()
       const { data, error } = await playerApi.POST('/v1/player/feedback', {
         ...options(),
-        body: { message, attachments, requestId: request.current, cardId: card?.id },
+        body: { message, attachments, requestId: request.current },
       })
       if (!data) {
         if (error?.code === 'invalid_request') uploaded.current = new WeakMap()
@@ -109,10 +100,6 @@ export function Feedback({ playerId, english, signIn, back, card, suspended }: P
       if (lifetimeSignal.aborted) return setPhase('failed')
       if (error && typeof error === 'object' && 'code' in error) {
         if (error.code === 'unauthorized' || error.code === 'forbidden') return signIn()
-        if (error.code === 'not_found' && card) {
-          card.revoked?.()
-          return back()
-        }
       }
       setPhase('failed')
     }
@@ -147,7 +134,7 @@ export function Feedback({ playerId, english, signIn, back, card, suspended }: P
   ) : phase === 'preparing' ? (
     <p role="status">{tr('正在处理图片…', 'Preparing images…')}</p>
   ) : null
-  const dialog = sheet.sheet + ' ' + s.form + (card && !card.art ? ' ' + s.hiddenCard : '')
+  const dialog = sheet.sheet + ' ' + s.form
   if (phase === 'sent')
     return suspended ? null : (
       <Dialog className={dialog + ' ' + s.sent} aria-label={title} onDismiss={back} scroll="keyboard">
@@ -238,22 +225,6 @@ export function Feedback({ playerId, english, signIn, back, card, suspended }: P
           scroll="keyboard"
         >
           <h2>{title}</h2>
-          {card && (
-            <div className={card.art ? sheet.summary + ' ' + s.card : undefined}>
-              {card.art && <img src={card.art} alt="" />}
-              <div>
-                {card.art && <b>{card.name}</b>}
-                {card.art &&
-                  new Date(card.foundOn!).toLocaleDateString(english ? 'en-US' : 'zh-CN', {
-                    month: 'short',
-                    day: 'numeric',
-                    timeZone: 'UTC',
-                  })}
-                {card.art ? ' · ' : ''}
-                {tr('卡片反馈', 'Card feedback')}
-              </div>
-            </div>
-          )}
           <label>
             {tr('有需要改进的地方吗？', 'What can we improve?')}
             <textarea

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import {
   type PendingSlot,
-  CardActions,
+  useCollectedAccess,
   CardContent,
   CardIcon as Icon,
   useAsset,
@@ -104,6 +104,7 @@ export function PendingCard({
   }
   const lang = english ? 'en' : 'zh'
   const tr = (zh: string, en: string) => (english ? en : zh)
+  useCollectedAccess(playerId, copies ? card.id : undefined, dex, signIn)
   const art = useAsset(view.art)
   const name = identification.commonName[lang]
   const title = copies ? tr('我的卡片', 'MY CARD') : tr('卡片已生成', 'CARD READY')
@@ -111,18 +112,6 @@ export function PendingCard({
     <Handheld
       english={english}
       title={title}
-      headerAction={
-        copies && (
-          <CardActions
-            card={{ ...card, identification, copies }}
-            art={art}
-            english={english}
-            playerId={playerId}
-            signIn={signIn}
-            back={dex}
-          />
-        )
-      }
       secondary={
         copies ? (
           <CardNavigation

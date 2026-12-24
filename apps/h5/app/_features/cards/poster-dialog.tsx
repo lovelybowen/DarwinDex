@@ -69,7 +69,16 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
     }
   }, [attempt])
   const failed = result === 'failed'
-  const loading = <Loading>{tr('正在生成卡面…', 'Preparing your card…')}</Loading>
+  const preparing = tr('正在生成卡面…', 'Preparing your card…')
+  if (!preview && result === 'drawing') {
+    return (
+      <dialog ref={dialog} className={s.preparing} aria-label={preparing} onCancel={action.close}>
+        <Loading placement="page" className={s.shade}>
+          {preparing}
+        </Loading>
+      </dialog>
+    )
+  }
   const tryAgain = (
     <button
       className={preview ? s.retry : sheet.primary}
@@ -105,7 +114,7 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
               tryAgain
             ) : (
               <>
-                {result === 'drawing' && loading}
+                {result === 'drawing' && <Loading>{preparing}</Loading>}
                 <div className={s.viewport} hidden={result !== 'ready'}>
                   <button
                     ref={artwork}
@@ -139,29 +148,31 @@ export function PosterDialog({ data, action }: { data: Poster; action: PosterAct
               <p>{tr('重试不扣扫描次数。', 'Try again without using another scan.')}</p>
               {tryAgain}
             </>
-          ) : result instanceof File ? (
-            <>
-              <h2>{tr('保存卡片', 'Save your card')}</h2>
-              <p>
-                {tr(
-                  '无法直接分享图片。请先保存 PNG，再到相册发送。',
-                  'This browser can’t share images directly. Save the PNG, then send it from your photos.',
-                )}
-              </p>
-              <p>{tr('1200 x 1600 · 不含原照或位置', '1200 x 1600 · No original photo or location')}</p>
-              <button
-                className={sheet.primary}
-                onClick={() => {
-                  save(result)
-                  action.close()
-                }}
-              >
-                <Icon name="download" />
-                {tr('保存图片', 'SAVE IMAGE')}
-              </button>
-            </>
           ) : (
-            loading
+            result instanceof File && (
+              <>
+                <h2>{tr('保存卡片', 'Save your card')}</h2>
+                <p>
+                  {tr(
+                    '无法直接分享图片。请先保存 PNG，再到相册发送。',
+                    'This browser can’t share images directly. Save the PNG, then send it from your photos.',
+                  )}
+                </p>
+                <p>
+                  {tr('1200 x 1600 · 不含原照或位置', '1200 x 1600 · No original photo or location')}
+                </p>
+                <button
+                  className={sheet.primary}
+                  onClick={() => {
+                    save(result)
+                    action.close()
+                  }}
+                >
+                  <Icon name="download" />
+                  {tr('保存图片', 'SAVE IMAGE')}
+                </button>
+              </>
+            )
           )}
           <button className={s.cancel} onClick={action.close}>
             {failed ? tr('返回卡片', 'Back to card') : tr('取消', 'Cancel')}

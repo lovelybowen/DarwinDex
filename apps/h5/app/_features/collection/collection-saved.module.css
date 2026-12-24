@@ -1,36 +1,53 @@
 .congrats {
-  min-height: 100%;
-  padding: 30px var(--pad);
+  height: 100%;
+  container-type: size;
   text-align: center;
-  background:
-    radial-gradient(
-      ellipse at 50% 42%,
-      color-mix(in srgb, var(--gold) 16%, transparent),
-      transparent 54%
-    ),
-    repeating-conic-gradient(
-      from 4deg at 50% 41%,
-      color-mix(in srgb, var(--surface) 47%, transparent) 0 12deg,
-      transparent 12deg 24deg
-    );
 }
-.congrats h1 {
-  margin: 0 0 16px;
+.layout {
+  --space: clamp(6px, 2.4cqh, 20px);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space);
+  min-height: 100%;
+  padding: var(--space) var(--pad);
+  overflow: clip;
+  background: radial-gradient(ellipse at 50% 35%, var(--raised), transparent 63%);
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+.hero h1 {
+  margin: 0 0 var(--space);
   color: var(--gold);
   font: var(--heading-zh);
   font-weight: bold;
   text-shadow: 0 4px var(--edge);
 }
-.congrats h1:lang(en) {
+.hero h1:lang(en) {
   font: var(--heading-en);
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   line-height: 1.5;
 }
 .prize {
-  width: min(283px, 90%);
+  width: min(80%, 300px, clamp(100px, 100cqh - 16rem - 6cqh, 49cqh));
   position: relative;
   margin: auto;
   aspect-ratio: 1;
+}
+.prize::before {
+  content: '';
+  position: absolute;
+  inset: -105%;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    from 4deg,
+    color-mix(in srgb, var(--gold) 9%, transparent) 0 10deg,
+    transparent 10deg 24deg
+  );
+  mask-image: radial-gradient(closest-side, black 30%, transparent 90%);
 }
 .prize img {
   display: block;
@@ -44,75 +61,97 @@
     0 0 35px color-mix(in srgb, var(--gold) 33%, transparent);
 }
 .prize svg {
-  width: 25px;
-  height: 25px;
+  width: clamp(16px, 10%, 30px);
   position: absolute;
+  translate: -25% -25%;
   color: var(--gold);
   filter: drop-shadow(0 2px var(--edge));
 }
-@media (prefers-reduced-motion: no-preference) {
-  .prize svg {
-    animation: gleam 550ms ease-out 2 alternate;
-  }
+.prize svg:nth-of-type(even) {
+  color: var(--ink);
 }
-@keyframes gleam {
-  from {
-    transform: scale(0.65);
-  }
-  to {
-    transform: scale(1);
-  }
+.info {
+  position: relative;
+  width: min(100%, 340px);
+  min-width: 0;
+  display: grid;
+  gap: var(--space);
 }
-.congrats h2 {
-  margin: 25px 0 10px;
+.identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.identity h2 {
+  margin: 0;
   font: var(--heading-zh);
   font-weight: bold;
+  overflow-wrap: anywhere;
 }
-.congrats h2:lang(en) {
+.identity h2:lang(en) {
   font: var(--heading-en);
-  line-height: 1.15;
+  font-size: 1.0625rem;
+  line-height: 1.4;
 }
 .tier {
-  padding: 1px 8px;
+  padding: 2px 8px;
   border-radius: 4px;
   color: var(--edge);
+  line-height: 1.2;
 }
-.tier:lang(en) {
+.tier:lang(en),
+.panel:lang(en) {
   font: var(--caption-en);
-  font-size: 1.1875rem;
-  line-height: 1.1;
+}
+.panel {
+  padding: clamp(6px, 2cqh, 16px) 14px;
+  border: var(--outline);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 2px var(--edge),
+    0 2px var(--raised);
 }
 .reward {
-  margin: 18px auto 9px;
   font: var(--heading-en);
-  font-size: 1.4375rem;
-  line-height: 1;
+  font-size: 1.375rem;
+  line-height: 1.25;
   color: var(--gold);
 }
-.congrats p {
-  text-wrap: balance;
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 0 8px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.breakdown b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.panel p {
   margin: 4px 0;
+  text-wrap: balance;
   color: var(--muted);
 }
-.congrats p:lang(en) {
-  font: var(--caption-en);
-}
-.upgrade {
-  color: var(--gold);
-}
 .progress {
-  margin: 16px auto;
-  width: min(100%, 280px);
-}
-.progress:lang(en) {
-  font-size: 1.1875rem;
+  margin-top: clamp(4px, 1.5cqh, 12px);
+  padding-top: clamp(4px, 1.5cqh, 12px);
+  border-top: 2px dashed var(--raised);
 }
 .progress > div:first-child {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+}
+.upgrade {
+  color: var(--primary-top);
 }
 .track {
-  margin-top: 6px;
+  margin-top: 5px;
   border: var(--outline);
   height: 13px;
   border-radius: 4px;
@@ -122,6 +161,153 @@
 .track div {
   height: 100%;
   background: var(--primary-top);
+  transform-origin: left;
+}
+@container (height < 475px) {
+  .hero h1,
+  .identity h2 {
+    font-size: 1.2rem;
+    line-height: 1.25;
+  }
+  .hero h1:lang(en),
+  .identity h2:lang(en) {
+    font-size: 0.875rem;
+  }
+  .reward {
+    font-size: 1rem;
+  }
+  .panel {
+    padding: 6px 8px;
+  }
+  .layout {
+    --space: 8px;
+  }
+  .prize {
+    width: min(70%, clamp(96px, 100cqh - 14.25rem, 220px));
+  }
+}
+@container (width > 360px) and (height < 410px) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    padding-inline: 10px;
+    gap: 12px;
+  }
+  .prize {
+    width: min(85%, 100cqh - 5rem);
+  }
+  .hero h1:lang(en) {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .congrats[data-first='true'] .prize img {
+    animation: reveal 620ms ease-out both;
+  }
+  .congrats[data-first='true'] .prize::before {
+    animation:
+      rays 1.6s ease-out both,
+      spin 60s linear 1.6s infinite;
+  }
+  .prize svg:nth-of-type(even) {
+    animation-delay: 320ms;
+  }
+  .prize svg {
+    animation: spark 950ms 180ms ease-out both;
+  }
+  .congrats[data-first='true'] .prize svg {
+    animation: twinkle 2s ease-in-out infinite;
+  }
+  .congrats[data-first='true'] .prize svg:nth-of-type(2) {
+    animation-delay: -1s;
+  }
+  .congrats[data-first='true'] .prize svg:nth-of-type(3) {
+    animation-delay: -0.5s;
+  }
+  .congrats[data-first='true'] .prize svg:nth-of-type(4) {
+    animation-delay: -1.5s;
+  }
+  .congrats[data-first='true'] .reward {
+    animation: bonus 480ms 440ms ease-out both;
+  }
+  .congrats[data-first='true'] .track div {
+    animation: fill 640ms 660ms ease-out both;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.58) rotate(-6deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.055) rotate(1deg);
+  }
+  82% {
+    transform: scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rays {
+  from {
+    transform: rotate(-28deg) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.55);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+@keyframes spark {
+  from {
+    transform: scale(0) rotate(-45deg);
+  }
+  45% {
+    transform: scale(1.55) rotate(0);
+  }
+  75% {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes bonus {
+  from {
+    transform: translateY(6px) scale(0.8);
+  }
+  55% {
+    transform: scale(1.16);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
 }
 .nav {
   width: min(100%, 174px);

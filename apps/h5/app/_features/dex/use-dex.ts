@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from '../auth'
-import type { Filters } from './dex-filters'
+import { filterCount, type Filters } from './filters'
 
 type Page = components['schemas']['DexPage']
 export type Entry = Page['entries'][number]
@@ -11,25 +11,18 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean,
   const [failed, setFailed] = useState(false)
   const [filters, setFilters] = useState<Filters>(collected ? { collection: 'collected' } : {})
   const depth = useRef(1)
-  const filtered = !!(
-    filters.q ||
-    filters.category ||
-    filters.rarity ||
-    (filters.collection && filters.collection !== 'all')
-  )
+  const filtered = filterCount(filters) > 0
   const updateUnread = useCallback(
     (unread: boolean) => setPage((current) => current && { ...current, unread }),
     [],
   )
-  function resetPages() {
+  const apply = useCallback((next: Filters) => {
+    setFilters(next)
     depth.current = 1
     setPage(undefined)
     setAfter(undefined)
-  }
-  function apply(next: Filters) {
-    setFilters(next)
-    resetPages()
-  }
+  }, [])
+  const [loadingMore, setLoadingMore] = useState(false)
   const [after, setAfter] = useState<string>()
   const [revision, refresh] = useState(0)
   const reload = () => {
@@ -53,6 +46,7 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean,
       return data
     }
     async function read() {
+      setLoadingMore(!!after)
       setFailed(false)
       const data = await fetchPage(after)
       if (!data || signal.aborted) return
@@ -81,9 +75,13 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean,
       depth.current = pages
       setPage(fresh)
     }
-    void read().catch(() => {
-      if (!signal.aborted) setFailed(true)
-    })
+    void read()
+      .catch(() => {
+        if (!signal.aborted) setFailed(true)
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingMore(false)
+      })
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel('scan.' + playerId) : null
     if (channel)
       channel.onmessage = (event) => {
@@ -116,6 +114,7 @@ export function useDex(playerId: string, signIn: () => void, collected: boolean,
     apply,
     reload,
     updateUnread,
+    loadingMore,
     more: setAfter,
   }
 }

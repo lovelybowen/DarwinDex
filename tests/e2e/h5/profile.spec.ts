@@ -42,7 +42,6 @@ async function profile(page: Page, rareCount = 1) {
     const cards = url.searchParams.has('section') ? rare : []
     return r.fulfill({ json: { ...info, total: cards.length, cards } })
   })
-  await page.route('**/cards/*/feedback-source', (r) => r.fulfill({ json: { slot: speciesId } }))
   await page.route('**/cards/*/illustration', (r) => r.fulfill({ path: 'tests/fixtures/01D.png' }))
   await page.route('**/cards/*/read', (r) => {
     reads.push(new URL(r.request().url()).pathname.split('/').at(-2)!)
@@ -375,11 +374,11 @@ test('profile feedback counts characters and submits only text without a card', 
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('card feedback keeps chosen images through preview, replacement, removal and offline retry', async ({
+test('profile feedback keeps chosen images through preview, replacement, removal and offline retry', async ({
   page,
 }) => {
   await page.clock.install()
-  const { rare, opened } = await profile(page, 3)
+  await profile(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const posts: Record<string, unknown>[] = []
   const ids: string[] = []
@@ -397,14 +396,7 @@ test('card feedback keeps chosen images through preview, replacement, removal an
       ? route.abort('internetdisconnected')
       : route.fulfill({ json: { sent: true } })
   })
-  await page.route('**/cards/*/original?verify=1', (route) => route.fulfill({ status: 204 }))
-  await page.getByRole('button', { name: /3 Rare/ }).click()
-  await page
-    .getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ })
-    .nth(1)
-    .click()
-  await button('Card actions').click()
-  await button('Feedback').click()
+  await page.getByRole('button', { name: /^Feedback/ }).click()
   const file = 'tests/fixtures/01D.png'
   const input = page.locator('input[type=file]')
   await input.setInputFiles(Array(6).fill(file))
@@ -436,7 +428,7 @@ test('card feedback keeps chosen images through preview, replacement, removal an
   await hideFeedback(page, true)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await hideFeedback(page, false)
-  await expect(page.getByRole('dialog').getByText('Domestic Cat')).toBeVisible()
+  await expect(page.getByText('Images · 5/5')).toBeVisible()
   await button('Image 2').click()
   await button('REMOVE IMAGE').click()
   await expect(page.getByText('Images · 4/5')).toBeVisible()
@@ -450,14 +442,9 @@ test('card feedback keeps chosen images through preview, replacement, removal an
   await button('TRY AGAIN').click()
   await expect(page.getByText('Thank you!')).toBeVisible()
   await button('CLOSE').click()
-  await expect(button('Card actions')).toBeVisible()
-  await expect(page.getByText('2/3', { exact: true })).toBeVisible()
-  expect(opened).toEqual([rare[1]!.id, rare[1]!.id])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(ids).toHaveLength(4)
-  expect(posts).toEqual([
-    { requestId: expect.any(String), message, cardId: rare[1]!.id, attachments: ids },
-    posts[0],
-  ])
+  expect(posts).toEqual([{ requestId: expect.any(String), message, attachments: ids }, posts[0]])
 })
 
 async function hideFeedback(page: Page, hidden: boolean) {
@@ -502,23 +489,6 @@ test('gallery and failed feedback survive a foreground check only for the same s
   await page.getByRole('button', { name: /^Feedback/ }).click()
   await expect(message).toHaveValue('')
   await expect(page.getByText('Images · 0/5')).toBeVisible()
-})
-
-test('a deleted card cannot reopen its draft after a gallery switch', async ({ page }) => {
-  await profile(page)
-  await page.getByRole('button', { name: /1 Rare/ }).click()
-  await page.getByRole('button', { name: /Domestic Cat.*EPIC.*Open card/ }).click()
-  await page.getByRole('button', { name: 'Card actions' }).click()
-  await page.getByRole('button', { name: 'Feedback', exact: true }).click()
-  await page.getByRole('textbox').fill('old card')
-  await hideFeedback(page, true)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.route('**/cards/*/feedback-source', (route) => route.fulfill({ status: 404 }))
-  const checked = page.waitForResponse('**/cards/*/feedback-source')
-  await hideFeedback(page, false)
-  await checked
-  await page.getByRole('button', { name: /^Feedback/ }).click()
-  await expect(page.getByRole('textbox')).toHaveValue('')
 })
 
 test('deletion keeps the verify target safe and requires a separate final click', async ({ page }) => {

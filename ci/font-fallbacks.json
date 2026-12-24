@@ -39,13 +39,10 @@
   "apps/admin/app/page.tsx": {"FieldPixel": {"工": 1, "话": 1}},
   "apps/h5/app/_features/auth/login-code.tsx": { "FieldPixel": { "第": 1 } },
   "apps/h5/app/_features/auth/sign-in-content.tsx": { "FieldPixel": { "《": 2, "》": 2 } },
-  "apps/h5/app/_features/cards/card-details.tsx": { "FieldPixel": { "\u00a0": 1 } },
-  "apps/h5/app/_features/collection/collection-saved.tsx": { "FieldPixel": { "\u00a0": 5, "—": 1, "！": 2 } },
-  "apps/h5/app/_features/dex/dex-filters.tsx": { "FieldPixel": { "×": 1 } },
-  "apps/h5/app/_features/dex/dex-reader.tsx": { "FieldPixel": { "‹": 1, "›": 1 } },
+  "apps/h5/app/_features/collection/collection-saved.tsx": { "FieldPixel": { "\u00a0": 1, "—": 1, "！": 2 } },
+  "apps/h5/app/_features/dex/dex-reader.tsx": { "FieldPixel": { "‹": 1, "›": 1, "—": 1 } },
   "apps/h5/app/_features/dex/dex.tsx": {
-    "FieldPixel": { "\u00a0": 1, "×": 1, "—": 1, "›": 1, "↓": 1 },
-    "VT323": { "↓": 1 }
+    "FieldPixel": { "\u00a0": 1, "×": 1, "—": 1, "›": 1 }
   },
   "apps/h5/app/_features/cards/guide.tsx": { "FieldPixel": { "！": 1 } },
   "apps/h5/app/_features/collection/pending-card.tsx": { "FieldPixel": { "\u00a0": 1 } },

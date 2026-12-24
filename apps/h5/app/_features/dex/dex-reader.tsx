@@ -1,15 +1,16 @@
+import { decodePrivateImage } from '../../_lib/private-image'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/player'
 import { playerApi as api } from '../auth'
-import { Icon } from '../../_ui/icon'
+import { Loading } from '../../_ui/loading'
 import { Handheld } from '../../_ui/handheld'
 import { CardNavigation, ScanKey, StatusDisplay } from '../../_ui/navigation'
-import { CardActions, CardContent, readIllustration, useAsset } from '../cards'
+import { useCollectedAccess, CardContent, readIllustration } from '../cards'
 import { ReadFeedback } from '../../_ui/read-feedback'
 import s from './dex.module.css'
 
 type Card = components['schemas']['DexCard']
-type Item = { card: Card; art: Blob }
+type Item = { card: Card; art: string }
 type Options = {
   playerId: string
   slot: string
@@ -50,7 +51,9 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       if (selected && card.id !== selected) throw new Error('Unexpected card')
       const art = await readIllustration(playerId, card.id, signal)
       if (!art.data) throw art.error
-      if (!signal.aborted) setItem({ card, art: art.data })
+      if (controller.signal.aborted) return
+      const url = await decodePrivateImage(art.data, controller.signal)
+      if (!controller.signal.aborted) setItem({ card, art: url })
     }
     void read().catch((error) => {
       if (controller.signal.aborted) return
@@ -65,12 +68,14 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
       title={tr('我的卡片', 'MY CARD')}
       english={english}
       blocked={failed}
-      primary={
-        <button type="button" data-key="neutral" onClick={back}>
-          <Icon name="back" />
-          {tr('返回图鉴', 'BACK TO DEX')}
-        </button>
+      secondary={
+        <CardNavigation english={english} unread={props.unread} dex={back}>
+          <StatusDisplay className={s.position}>
+            <strong>{failed ? '—' : '…'}</strong>
+          </StatusDisplay>
+        </CardNavigation>
       }
+      primary={<ScanKey english={english} scan={props.scan} again />}
     >
       <div className={s.page}>
         {props.returnToRare && (
@@ -91,7 +96,9 @@ function Individual(props: Options & { selected?: string; select: (id: string) =
             {tr('无法读取这张卡片。', 'Could not load this card.')}
           </ReadFeedback>
         ) : (
-          <ReadFeedback state="loading">{tr('正在读取卡片…', 'Loading card…')}</ReadFeedback>
+          <Loading placement="page" className={s.listLoading}>
+            {tr('正在读取卡片…', 'Loading card…')}
+          </Loading>
         )}
       </div>
     </Handheld>
@@ -112,7 +119,8 @@ function Opened({
 }: Options & { item: Item; select: (id: string) => void }) {
   const tr = (zh: string, en: string) => (english ? en : zh)
   const { card } = item
-  const art = useAsset(item.art)
+  useCollectedAccess(playerId, card.id, back, signIn)
+  const art = item.art
   const [sharing, setSharing] = useState(false)
   const [failed, setFailed] = useState(false)
   const start = useRef<{ x: number; y: number } | undefined>(undefined)
@@ -148,24 +156,8 @@ function Opened({
     <Handheld
       english={english}
       title={tr('我的卡片', 'MY CARD')}
-      headerAction={
-        <CardActions
-          card={card}
-          art={art}
-          english={english}
-          playerId={playerId}
-          signIn={signIn}
-          back={back}
-          select={select}
-        />
-      }
       secondary={
-        <CardNavigation
-          share={art ? () => setSharing(true) : undefined}
-          english={english}
-          unread={unread}
-          dex={back}
-        >
+        <CardNavigation share={() => setSharing(true)} english={english} unread={unread} dex={back}>
           <StatusDisplay className={s.position}>
             <span>{name}</span>
             {card.next && card.previous ? (
@@ -238,7 +230,6 @@ function Opened({
           art={art}
           playerId={playerId}
           signIn={signIn}
-          copies={card.copies}
           poster={sharing ? { mode: 'share', close: () => setSharing(false) } : undefined}
           onIllustrated={() => setDisplayed(true)}
         />

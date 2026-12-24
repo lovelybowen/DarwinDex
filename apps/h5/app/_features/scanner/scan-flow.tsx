@@ -466,7 +466,7 @@ export function ScanFlow({
   return (
     <Handheld
       english={english}
-      title={tr('取景器', 'SCANNER')}
+      title={tr('扫描器', 'SCANNER')}
       blocked={failed}
       primary={
         <button data-key="main" type="button" disabled={!failed} onClick={() => retry((n) => n + 1)}>

@@ -396,10 +396,9 @@ for (const [reader, entry] of [
     await expect(opener).toBeFocused()
     const afterClose = await readerPane.evaluate((el) => el.scrollTop)
     await expect(share).toBeEnabled()
-    await expect(page.getByText('Collected 2 times')).toBeVisible()
-    await actions.click()
-    await modal.getByRole('button', { name: 'Delete card' }).click()
-    await modal.getByRole('button', { name: 'KEEP CARD' }).click()
+    await expect(page.getByText('Collected 2 times')).toHaveCount(0)
+    await expect(page.getByText('2 CARDS', { exact: true })).toBeVisible()
+    await expect(actions).toHaveCount(0)
     await expect(page.getByRole('button', { name: /SAVE TO DEX|DISCARD/ })).toHaveCount(0)
     expect(await readerPane.evaluate((el) => el.scrollTop)).toBe(afterClose)
     await expect(modal).toHaveCount(0)
@@ -464,7 +463,10 @@ test(
     await expect(photo).toHaveText('关闭')
     const close = photo.getByRole('button')
     await expect(close).toHaveAccessibleName('关闭')
-    for (const [width, height] of [[320, 568], [640, 320]] as const) {
+    for (const [width, height] of [
+      [320, 568],
+      [640, 320],
+    ] as const) {
       await page.setViewportSize({ width, height })
       await expect(photo.getByRole('img')).toBeInViewport({ ratio: 1 })
       await expect(close).toBeInViewport({ ratio: 1 })

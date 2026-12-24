@@ -74,3 +74,55 @@
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--edge);
 }
+
+.nav button[data-key='side'][aria-current='page']:enabled {
+  background: linear-gradient(
+    color-mix(in srgb, var(--gold) 65%, var(--ink)),
+    var(--gold) 24%,
+    color-mix(in srgb, var(--gold) 90%, var(--edge))
+  );
+  color: var(--edge);
+  box-shadow:
+    inset 0 2px var(--key-highlight),
+    0 2px var(--edge);
+}
+.nav button[data-key='side']:enabled:active {
+  filter: brightness(0.85);
+  box-shadow: inset 0 3px color-mix(in srgb, var(--edge) 30%, transparent);
+}
+
+.metric {
+  overflow: hidden;
+  --entry-offset: -12px;
+}
+.nav:has(.metric + [aria-current='page']) .metric {
+  --entry-offset: 12px;
+}
+.metric > div {
+  display: grid;
+  gap: var(--micro);
+}
+.metric strong {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--micro);
+}
+.metric strong svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric > div {
+    animation: revealMetric 200ms ease-out backwards;
+  }
+  .metric > div[aria-busy='true'] {
+    animation-delay: 180ms;
+  }
+}
+@keyframes revealMetric {
+  from {
+    opacity: 0;
+    transform: translateX(var(--entry-offset));
+  }
+}

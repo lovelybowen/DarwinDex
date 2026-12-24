@@ -30,12 +30,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
     'data-request',
     JSON.stringify({ video: { facingMode: { exact: 'environment' } }, audio: false }),
   )
-  const summary = page.getByRole('button', { name: /Authorized admins/ })
-  await expect(summary).toHaveAttribute('aria-expanded', 'false')
-  await summary.click()
-  await expect(page.getByText(/Access is logged/)).toBeVisible()
-  await page.getByRole('button', { name: 'Hide details' }).click()
-  await expect(summary).toBeVisible()
+  await expect(page.getByText(/SCAN sends a photo/)).toHaveCount(0)
   await expect(page.locator('video')).toHaveJSProperty('paused', false)
   await expect(html).not.toHaveAttribute('data-location-requested')
   await expect(html).toHaveAttribute('data-settings', /continuous/)
@@ -70,7 +65,7 @@ test('denied access keeps both exits, retry opens only the rear view, never uplo
   await context.setOffline(false)
   await page.getByRole('button', { name: 'SCAN', exact: true }).click()
   await expect(page.locator('video')).toBeVisible()
-  await expect(summary).toHaveCount(0)
+  await expect(page.getByText(/Authorized admins/)).toHaveCount(0)
   await expect(page.getByText(/SCAN takes and sends/)).toHaveCount(0)
   expect(await page.evaluate(() => [Object.keys(localStorage), sessionStorage.length])).toEqual([[], 0])
   expect(writes).toEqual([])
@@ -153,8 +148,8 @@ for (const locale of ['zh-CN', 'en'])
     await expect(video).toBeVisible()
     await expect(page.getByRole('button', { name: /Flash|闪光灯/ })).toHaveCount(0)
     await expect(page.getByText(/×/)).toHaveCount(0)
-    const notice = page.getByText(locale === 'en' ? /Authorized admins/ : /授权管理员/).locator('..')
-    await expect(notice).toBeVisible()
+    await expect(page.locator('header')).toContainText(locale === 'en' ? 'SCANNER' : '扫描器')
+    await expect(page.getByText(/SCAN sends a photo|扫描上传一张照片/)).toHaveCount(0)
     await page.addStyleTag({ content: 'html{font-size:125%}' })
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of [
@@ -166,21 +161,10 @@ for (const locale of ['zh-CN', 'en'])
       [844, 390],
     ] as const) {
       await page.setViewportSize({ width, height })
-      await expect(notice).toBeInViewport({ ratio: 1 })
-      const frame = (await video.boundingBox())!
-      const hint = (await notice.boundingBox())!
-      expect(hint.y).toBeGreaterThan(frame.y + frame.height * 0.51 + 12)
-      expect(hint.y + hint.height).toBeLessThan(frame.y + frame.height - 19)
-      expect(hint.x).toBeGreaterThan(frame.x + 19)
+      await expect(video).toBeInViewport()
       await expect(page.getByRole('button', { name: /^(PROFILE|个人资料)$/ })).toBeInViewport({
         ratio: 1,
       })
-      expect(
-        await notice.evaluate((el) => {
-          el.scrollTop = el.scrollHeight
-          return el.scrollHeight - el.clientHeight - el.scrollTop
-        }),
-      ).toBeLessThan(1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
     await video.evaluate((el) =>
