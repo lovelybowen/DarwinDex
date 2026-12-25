@@ -1,19 +1,9 @@
-.site {
-  --bar: calc(68px + env(safe-area-inset-top));
+.scene {
+  --forest: none;
+}
+.scene[data-ready='true'] {
   --forest: url('/valley.webp');
-  --shade: color-mix(in srgb, var(--edge) 65%, transparent);
-  --inset-x: max(5%, env(safe-area-inset-left), env(safe-area-inset-right));
-  font-size: 1.5rem;
 }
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--canvas);
-  border-bottom: 2px solid var(--edge);
-  padding-top: env(safe-area-inset-top);
-}
-.header nav,
 .world {
   margin: auto;
   width: min(1500px, 100% - 2 * var(--inset-x));
@@ -21,130 +11,93 @@
   display: flex;
   align-items: center;
 }
-.header nav,
-.links {
-  gap: clamp(20px, 2.7vw, 50px);
-}
-.header nav {
-  min-height: 66px;
-}
-.header a,
-.links,
-.popup > span {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
-.header nav > a {
-  margin-right: auto;
-  flex-shrink: 0;
-}
-.header img {
-  width: 180px;
-}
-.links a {
-  min-width: var(--tap-min);
-  justify-content: center;
-}
-.header a:hover {
-  color: var(--primary-top);
-}
-.header button {
-  white-space: nowrap;
-  background: var(--surface);
-  border: 1px solid var(--neutral-top);
-  border-radius: 7px;
-  padding: 6px 12px;
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  font: var(--body-en);
-}
-.header button:lang(zh),
-.header nav:lang(zh) {
-  font: var(--body-zh);
-  font-size: 1.125rem;
-}
-.header button span {
-  font-size: 0.8em;
-}
-.header .toggle {
-  display: none;
-  padding: 0;
-}
-.popup {
-  position: absolute;
-  top: calc(100% + 7px);
-  right: 0;
-  max-height: calc(100svh - var(--bar) - 22px);
-  overflow: auto;
-  background: var(--canvas);
-  border: 2px solid var(--edge);
-  border-radius: 10px;
-  box-shadow:
-    0 5px var(--edge),
-    0 15px 28px var(--shade);
-  padding: 6px;
-  min-width: 185px;
-}
-.popup :is(button, a, span) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  padding: 6px 12px;
-}
-.popup :is(button, a):hover {
-  background: var(--surface);
-}
-.popup button[aria-pressed='true'] {
-  color: var(--primary-top);
-}
-.popup button[aria-pressed='true']::after {
-  content: '✓';
-}
-.popup a::after {
-  content: '↓';
-  color: var(--info);
-}
 .hero {
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--brand-outline) 94%, transparent),
-      var(--shade) 25%,
-      transparent 57%
-    ),
-    linear-gradient(0deg, color-mix(in srgb, var(--canvas) 44%, transparent), transparent 35%),
-    var(--forest) center/cover;
+  position: relative;
   isolation: isolate;
   overflow: clip;
+  margin-top: calc(-1 * var(--bar));
+  padding-top: var(--bar);
+}
+/* Extend only the treetops behind the bar, keeping the interactive scene in place. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--bar) + 12vw);
+  z-index: -2;
+  background: url('/forest-rest.webp') right top / min(100%, 214svh) 850% no-repeat;
+  mask-image: linear-gradient(black var(--bar), transparent);
+}
+.forest {
+  overflow: clip;
+  container-type: size;
+  position: absolute;
+  z-index: -1;
+  top: calc(50% + var(--bar) / 2);
+  right: 0;
+  transform: translateY(-50%);
+  width: min(100%, 214svh);
+  aspect-ratio: 1672 / 941;
+  background: url('/forest-rest.webp') center / cover;
+  mask-image:
+    linear-gradient(transparent, black 9%, black 89%, transparent),
+    linear-gradient(90deg, transparent, black 9%);
+  mask-composite: intersect;
+}
+.forest::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(90deg, var(--brand-outline), var(--shade) 20%, transparent 39%);
+}
+.forest canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+.world {
+  pointer-events: none;
+}
+.copy > :not(.masthead),
+.down {
+  pointer-events: auto;
+}
+html:has(.home) {
+  scroll-snap-type: y mandatory;
+}
+.home > * {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.home > :not(.hero) {
   scroll-margin-top: var(--bar);
 }
 .hero:focus {
   outline: none;
 }
 .world {
-  min-height: clamp(610px, 100svh - var(--bar), 1170px);
-  justify-content: space-between;
-  padding-bottom: 2vh;
+  min-height: calc(100dvh - var(--bar));
+  padding-block: 3svh 6svh;
 }
 .copy {
-  width: 48%;
+  width: 31%;
   text-shadow:
-    2px 2px 2px var(--edge),
-    0 0 7px var(--edge);
+    0 2px 2px var(--edge),
+    0 0 8px var(--edge);
 }
-.copy > img {
+.masthead img {
   display: block;
-  width: min(38vw, 59vh, 620px);
+  width: min(100%, 56svh, 510px);
+  height: auto;
   filter: drop-shadow(0 4px var(--edge));
 }
 .copy h1 {
   font: var(--heading-en);
-  font-size: clamp(1.1875rem, min(2.18vw, 3.45vh), 2.25rem);
+  font-size: clamp(0.875rem, 1.4vw, 1.5rem);
   line-height: 1.52;
   margin: clamp(20px, 3vh, 36px) 0 16px;
   letter-spacing: -0.055em;
@@ -158,7 +111,13 @@
   max-width: 19.3em;
   margin: 0 0 clamp(20px, 3.6vh, 44px);
   line-height: 1.13;
-  text-wrap: pretty;
+  text-wrap: balance;
+  color: var(--body-copy);
+}
+.copy p strong {
+  color: var(--brand-gold);
+  font-weight: inherit;
+  white-space: nowrap;
 }
 .qr,
 .direct {
@@ -167,6 +126,38 @@
 }
 .qr {
   gap: clamp(14px, 1.8vw, 34px);
+}
+@media (min-width: 961px) and (orientation: landscape) and (min-height: 511px) {
+  .copy .qr {
+    gap: clamp(12px, 1.3vw, 22px);
+    width: fit-content;
+    max-width: 100%;
+    padding: 12px 16px 12px 12px;
+    background: color-mix(in srgb, var(--brand-outline) 90%, transparent);
+    border: 2px solid var(--panel-highlight);
+    border-radius: var(--panel);
+    box-shadow:
+      0 0 0 3px var(--edge),
+      0 7px var(--edge),
+      inset 0 2px var(--key-highlight);
+  }
+  .copy .qr img {
+    flex: none;
+    box-shadow: 0 0 0 2px var(--edge);
+  }
+  .copy .qr b:lang(en) {
+    font-size: clamp(0.6875rem, 0.9vw, 1rem);
+  }
+  .copy .qr b {
+    color: var(--brand-gold);
+    max-width: 15em;
+    margin-bottom: 6px;
+    text-wrap: balance;
+  }
+  .copy .qr span {
+    font-size: 1.25rem;
+    color: var(--body-copy);
+  }
 }
 .qr img {
   width: clamp(160px, 18.5vh, 180px);
@@ -232,70 +223,42 @@
   height: 44px;
   display: grid;
   place-items: center;
+  color: var(--brand-gold);
 }
-.down::after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  transform: rotate(45deg);
-  border: solid var(--gold);
-  border-width: 0 5px 5px 0;
-  filter: drop-shadow(3px 3px var(--edge));
+.down svg {
+  filter: drop-shadow(0 3px var(--edge));
 }
-.rabbit,
-.duck,
-.world i {
-  position: absolute;
-  z-index: -1;
+.down path:first-child {
+  opacity: 0.55;
 }
-.rabbit {
-  width: 5.6%;
-  bottom: 3%;
-  left: 7%;
-}
-.duck {
-  width: 4%;
-  bottom: 4.2%;
-  left: 65%;
-  animation: drift 7s ease-in-out infinite alternate;
-}
-.world i {
-  background: var(--speech);
-  width: 5px;
-  height: 5px;
-  box-shadow: 0 0 10px 2px var(--gold);
-  top: 77%;
-  left: 43%;
-  animation: glow 4s ease-in-out infinite alternate;
-}
-.world i:nth-of-type(2) {
-  top: 68%;
-  left: 47%;
-  animation-delay: -2s;
-}
-.world i:nth-of-type(3) {
-  top: 17%;
-  left: 97%;
-}
-.world i:nth-of-type(4) {
-  top: 90%;
-  left: 23%;
-  animation-delay: -1s;
-}
-@keyframes glow {
-  from {
-    opacity: 0.12;
-  }
-  to {
-    transform: translate(15px, -28px);
-  }
-}
-@keyframes drift {
-  to {
-    transform: translateX(28%);
-  }
+.down:is(:hover, :focus-visible) {
+  color: var(--speech);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .down svg {
+    animation: descend 2.6s steps(6) infinite;
+  }
+  .down:is(:hover, :focus-visible) svg {
+    animation-duration: 1.25s;
+  }
+}
+@keyframes descend {
+  0%,
+  50%,
+  100% {
+    transform: translateY(-3px);
+  }
+  22% {
+    transform: translateY(5px);
+  }
+  34% {
+    transform: translateY(1px);
+  }
+  41% {
+    transform: translateY(3px);
+  }
+}
 .again {
   width: clamp(350px, 30.1vw, 420px);
   max-width: 100%;
@@ -367,7 +330,6 @@
 .copy p:lang(zh),
 .qr span:lang(zh) {
   font: var(--body-zh);
-  font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
   max-width: 22em;
   line-height: 1.45;
 }
@@ -376,79 +338,97 @@
 .qr b:lang(zh) {
   font: var(--action-zh);
 }
+.copy p:lang(zh),
+.qr span:lang(zh),
+.copy .qr b:lang(zh) {
+  font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
+}
+.copy .qr b:lang(zh) {
+  line-height: 1.25;
+}
 .direct a:lang(zh) {
   font-size: 1.375rem;
   min-width: min(230px, 100%);
 }
 
 @media (max-width: 1160px) {
-  .copy > img {
+  .masthead img {
     width: 100%;
   }
   .copy p {
     max-width: 94%;
   }
 }
-@media (max-width: 960px) {
-  .header nav,
-  .links {
-    gap: 18px;
-  }
-  .header img {
-    width: 140px;
+@media (orientation: landscape) and (max-width: 1160px) {
+  .copy .qr {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
   }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 510px) {
-  .site {
-    --bar: calc(58px + env(safe-area-inset-top));
-  }
-  .header nav {
-    width: calc(100% - 2 * max(16px, env(safe-area-inset-left), env(safe-area-inset-right)));
-    gap: 10px;
-    min-height: 56px;
-  }
-  .links {
+@media (orientation: landscape) {
+  .site[data-direct='true'] .hero::before {
     display: none;
   }
-  .header .toggle {
-    display: grid;
-    place-items: center;
+  .site[data-direct='true'] .forest {
+    top: 50%;
+    width: 64%;
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent, black 18%);
+    --crop: 21%;
+    background: url('/forest-portrait-rest.webp') right var(--crop) / cover;
   }
-  .header nav > button:not(.toggle) {
-    font-size: 1.25rem;
-    padding-inline: 9px;
+  .site[data-direct='true'] .forest::after {
+    background: linear-gradient(0deg, var(--canvas), transparent 15%);
   }
-  .header nav > button:lang(zh):not(.toggle) {
-    font-size: 1.125rem;
-  }
-  .header img {
-    width: clamp(118px, 36vw, 160px);
+  .site[data-direct='true'] .copy {
+    width: 38%;
   }
 }
 @media (orientation: portrait) {
   .hero {
-    background:
-      linear-gradient(
-        180deg,
-        var(--shade),
-        color-mix(in srgb, var(--canvas) 50%, transparent) 34%,
-        transparent 67%,
-        var(--shade)
-      ),
-      var(--forest) 49% center/cover;
+    --painting: min(125vw, 54svh, 640px);
+    --footer-space: 66px;
+  }
+  .hero::before {
+    background-image: url('/forest-portrait-rest.webp');
+    background-size: cover;
+  }
+  .forest {
+    top: var(--bar);
+    width: 100%;
+    height: var(--forest-height, calc(var(--painting) + 10svh));
+    transform: none;
+    mask-image: linear-gradient(transparent, black 9%, black 61%, transparent 98%);
+    background: url('/forest-portrait-rest.webp') center var(--crop, 0%) / cover;
+  }
+  .forest::after {
+    display: none;
   }
   .world {
     flex-direction: column;
-    justify-content: center;
-    gap: clamp(19px, 3.5svh, 38px);
-    padding: max(20px, 3.2svh) 0 calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--footer-space) + env(safe-area-inset-bottom));
+    padding-top: 0;
   }
   .copy {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     width: 100%;
     text-align: center;
   }
-  .copy > img {
-    width: min(90%, 435px);
+  .masthead {
+    position: relative;
+    flex: var(--grow, 0);
+    min-height: var(--painting);
+    padding-top: clamp(16px, 3svh, 40px);
+  }
+  .masthead img {
+    width: min(66%, 360px);
     margin: auto;
   }
   .copy h1 {
@@ -476,29 +456,55 @@
     font-size: 1.125rem;
     line-height: 1.32;
   }
-  .duck {
-    left: 80%;
-    bottom: 1%;
-  }
-  .rabbit {
-    width: 10%;
-    left: 1%;
-  }
   .down {
     bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+}
+/* Match the cover crop exactly so hit targets and sprites share the painting coordinates. */
+@media (orientation: portrait) {
+  .forest canvas {
+    width: max(100cqw, 100cqh * 2 / 3);
+    height: auto;
+    aspect-ratio: 2 / 3;
+    left: 50%;
+    top: var(--crop, 0%);
+    transform: translate(-50%, calc(-1 * var(--crop, 0%)));
+  }
+}
+@media (orientation: landscape) {
+  .site[data-direct='true'] .forest canvas {
+    width: max(100cqw, 100cqh * 2 / 3);
+    height: auto;
+    aspect-ratio: 2 / 3;
+    left: auto;
+    top: var(--crop);
+    transform: translateY(calc(-1 * var(--crop)));
+  }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 3/5) {
+  .masthead {
+    padding-top: 1.5svh;
+  }
+  .forest {
+    --crop: 19%;
+  }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  .hero {
+    --painting: 42svh;
+  }
+  .forest {
+    --crop: 16%;
   }
 }
 @media (max-width: 760px) and (max-height: 745px),
   (max-width: 360px),
   (orientation: landscape) and (max-height: 510px) {
-  .long,
-  .down,
-  .duck,
-  .rabbit {
-    display: none;
+  .hero {
+    --arrow-space: 24px;
   }
-  .copy p:lang(zh)::after {
-    content: '。';
+  .down {
+    display: none;
   }
   .copy h1 {
     margin: 13px 0 8px;
@@ -513,18 +519,6 @@
   }
 }
 @media (max-width: 360px) {
-  .header nav {
-    width: calc(100% - 22px);
-    gap: 8px;
-  }
-  .header img {
-    width: min(34vw, 115px);
-  }
-  .header nav > button:not(.toggle),
-  .header nav > button:lang(zh):not(.toggle) {
-    font-size: 1rem;
-    padding-inline: 6px;
-  }
   .copy .direct a {
     width: min(88vw, 300px);
     padding-inline: 8px;
@@ -535,26 +529,42 @@
   }
 }
 @media (max-height: 610px) and (orientation: portrait) {
-  .world {
-    min-height: calc(100svh - var(--bar));
-    padding-block: 12px calc(10px + env(safe-area-inset-bottom));
-    gap: 14px;
+  .hero {
+    --footer-space: 32px;
+    --painting: 38svh;
   }
-  .copy > img {
+  .masthead img {
     width: min(70%, 215px);
+  }
+}
+/* Reserve space for the action and safe area, then give the forest the remaining height.
+   Coarse pointers use the same layout before device detection finishes. */
+@media (orientation: portrait) {
+  .site[data-direct='true'] .hero {
+    --grow: 1;
+    --painting: min(36svh, 100vw);
+    --forest-height: min(150vw, 100dvh - var(--bar) - 180px - env(safe-area-inset-bottom));
+    --footer-space: var(--arrow-space, 56px);
+  }
+}
+@media (orientation: portrait) and (pointer: coarse) and (hover: none) {
+  .site:not([data-direct]) .hero {
+    --grow: 1;
+    --painting: min(36svh, 100vw);
+    --forest-height: min(150vw, 100dvh - var(--bar) - 180px - env(safe-area-inset-bottom));
+    --footer-space: var(--arrow-space, 56px);
   }
 }
 @media (orientation: landscape) and (max-width: 960px),
   (orientation: landscape) and (max-height: 510px) {
   .world {
     padding-block: 20px;
-    min-height: calc(100svh - var(--bar));
   }
-  .copy > img {
+  .masthead img {
     width: min(90%, 45svh);
   }
   .copy h1 {
-    font-size: clamp(0.75rem, 2.15vw, 1.25rem);
+    font-size: clamp(0.625rem, 1.78vw, 1rem);
   }
   .copy h1:lang(zh) {
     font-size: 1.5rem;
@@ -572,9 +582,7 @@
   .copy .qr {
     flex-direction: column;
   }
-  .down,
-  .rabbit,
-  .duck {
+  .down {
     display: none;
   }
 }
@@ -582,7 +590,7 @@
   .world {
     padding-block: 10px;
   }
-  .copy > img,
+  .masthead img,
   .copy p {
     display: none;
   }
@@ -628,9 +636,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .world i,
-  .duck {
-    animation: none;
+  .forest canvas {
+    display: none;
   }
   .direct a {
     transition: none;

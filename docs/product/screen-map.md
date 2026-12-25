@@ -178,7 +178,7 @@ W105–W107 在 W103 手机稿右侧。分别检查官网、登录、设置和 A
 
 | 区域与行号 | 从左至右的画布标签 | 核对要点 |
 | --- | --- | --- |
-| 官网桌面 | [W101 Home Desktop](screens-1.0.md#w101) · [W105 Privacy Policy](screens-1.0.md#w105) · [W106 Terms of Use](screens-1.0.md#w106) · [W107 Credits & Attribution](screens-1.0.md#w107) · 下方 [W103 Featured Card Desktop](screens-1.0.md#w103) | 桌面常驻 H5 码。下滚看三只家猫、五档样卡、成长与线索、FAQ 及页尾。样卡不带分享二维码。 |
+| 官网桌面 | [W101 Home Desktop](screens-1.0.md#w101) · [W105 Privacy Policy](screens-1.0.md#w105) · [W106 Terms of Use](screens-1.0.md#w106) · [W107 Credits & Attribution](screens-1.0.md#w107) · 下方 [W103 Featured Card Desktop](screens-1.0.md#w103) | 桌面常驻 H5 码。下滚看五档样卡、林博士讲解、FAQ 及页尾。样卡不带分享二维码。 |
 | 官网手机 | [W101 Home Phone](screens-1.0.md#w101) · [W103 Featured Card](screens-1.0.md#w103) · [W105 Privacy Policy](screens-1.0.md#w105) · [W106 Terms of Use](screens-1.0.md#w106) · [W107 Credits & Attribution](screens-1.0.md#w107) | W101 和 W105–W107 为 r22，W103 为 r20。检查页脚进入、三份文档切换及返回。 |
 | 玩家 6 | [H101 Email Sign-in](screens-1.0.md#h101) · [H101 Registration Closed](screens-1.0.md#h101) · [H101 Account Disabled](screens-1.0.md#h101) · [H102 Verify Email](screens-1.0.md#h102) · [H102 Code Expired](screens-1.0.md#h102) | 确认成年人说明和首次提交前的照片告知，再看验证码过期与禁用。 |
 | 玩家 7 | [H104 Camera Access](screens-1.0.md#h104) · [H104 Unsupported Browser](screens-1.0.md#h104) · [H106 Long Wait](screens-1.0.md#h106) · [H106 Connection Lost](screens-1.0.md#h106) · [H106 Guide Closed](screens-1.0.md#h106) | 拒绝相机仍可进 Dex 和 Profile。核对等待满 60 秒与断网停止增长。 |

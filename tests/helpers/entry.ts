@@ -29,7 +29,7 @@ export async function checkEntry(
         exact: true,
       })
   if (website) {
-    await expect(heading).toContainText(zh ? '真实的动物，' : 'Real animals.')
+    await expect(heading).toContainText(zh ? '出发吧！' : 'Let’s Go,')
     await expect(action).toHaveAttribute('href', 'https://app.darwindex.app/')
   } else {
     await expect(heading).toHaveText(

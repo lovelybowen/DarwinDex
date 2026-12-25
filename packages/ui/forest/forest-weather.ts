@@ -1,11 +1,18 @@
 import { blossom, grass, visitor } from './understory'
-const mushrooms = [
+const woodlandMushrooms = [
   [940, 886, 81],
   [815, 941, 39],
   [128, 1263, 102],
 ] as const
 
-export function forestWeather(ctx: CanvasRenderingContext2D, base: HTMLImageElement) {
+export function forestWeather(ctx: CanvasRenderingContext2D, base: HTMLImageElement, panorama = false) {
+  // The desktop canopy and sun are 515px right and 100px above the portrait ones.
+  const mushrooms = panorama
+    ? ([
+        [174, 895, 77],
+        [1033, 798, 68],
+      ] as const)
+    : woodlandMushrooms
   const raccoon = visitor(ctx)
   const wing = new Path2D('M1-4h4v-5h6v-4h9v9h-3v5h-5v3h3v6h-4v3H5V9H1z')
   const blue = new Path2D('M3-3h4v-4h6v-3h4v6h-4v3H8v3H3zM4 4h7v5H6V7H4z')
@@ -17,24 +24,24 @@ export function forestWeather(ctx: CanvasRenderingContext2D, base: HTMLImageElem
     speed: 0.4 + Math.random() * 0.86,
     size: 2 + (i % 5),
   }))
-  let flash = -Infinity
-  let patch = 0
+  const flashes = mushrooms.map(() => -Infinity)
   let flutter = -Infinity
   let butterflyX = 0
   let butterflyY = 0
 
+  function hit(x: number, y: number) {
+    return mushrooms.findIndex(([cx, cy, radius]) => Math.hypot(x - cx, y - cy) < Math.max(63, radius))
+  }
+
   function touch(x: number, y: number, time: number) {
-    if (raccoon.touch(x, y, time)) return true
+    if (!panorama && raccoon.touch(x, y, time)) return true
     if (Math.hypot(x - butterflyX, y - butterflyY) < 49) {
       flutter = time
       return true
     }
-    const hit = mushrooms.findIndex(
-      ([cx, cy, radius]) => Math.hypot(x - cx, y - cy) < Math.max(63, radius),
-    )
-    if (hit < 0) return false
-    flash = time
-    patch = hit
+    const index = hit(x, y)
+    if (index < 0) return false
+    flashes[index] = time
     return true
   }
 
@@ -146,39 +153,43 @@ export function forestWeather(ctx: CanvasRenderingContext2D, base: HTMLImageElem
 
   function foreground(time: number, drift: number) {
     ctx.save()
-    raccoon.draw(time, drift)
-    // Follow the tips of the ferns, keeping their stems fixed to the banks.
-    for (const [x, y, w, h] of [
-      [12, 824, 312, 92],
-      [942, 524, 107, 70],
-      [60, 1128, 275, 104],
-    ] as const) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI)
-      ctx.clip()
-      const breeze = Math.sin(time * 1.8 + y) * (1 + Math.sin(time * 0.66 + x))
-      ctx.translate(x, y + h)
-      ctx.rotate(0.014 * breeze + 0.027 * drift)
-      ctx.drawImage(base, x - 12, y - 20, w + 24, h + 40, -12, -h - 20, w + 24, h + 40)
-      ctx.restore()
+    if (!panorama) {
+      raccoon.draw(time, drift)
+      // Follow the tips of the ferns, keeping their stems fixed to the banks.
+      for (const [x, y, w, h] of [
+        [12, 824, 312, 92],
+        [942, 524, 107, 70],
+        [60, 1128, 275, 104],
+      ] as const) {
+        ctx.save()
+        ctx.beginPath()
+        ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI)
+        ctx.clip()
+        const breeze = Math.sin(time * 1.8 + y) * (1 + Math.sin(time * 0.66 + x))
+        ctx.translate(x, y + h)
+        ctx.rotate(0.014 * breeze + 0.027 * drift)
+        ctx.drawImage(base, x - 12, y - 20, w + 24, h + 40, -12, -h - 20, w + 24, h + 40)
+        ctx.restore()
+      }
+      grass(ctx, 99, 846, 4 * Math.sin(time * 1.6) + 9 * drift)
+      grass(ctx, 131, 849, 6 * Math.sin(time * 1.6 + 0.4) + 11 * drift)
     }
-    grass(ctx, 99, 846, 4 * Math.sin(time * 1.6) + 9 * drift)
-    grass(ctx, 131, 849, 6 * Math.sin(time * 1.6 + 0.4) + 11 * drift)
     ctx.globalCompositeOperation = 'screen'
-    const age = time - flash
     mushrooms.forEach(([x, y, r], i) => {
       const pulse = 0.31 + 0.18 * Math.sin(time * 1.65 + i)
       glow(x, y, r * 1.45, '#ff990f', pulse)
-      if (i !== patch || age >= 2) return
-      glow(x, y, r * 1.8, '#ffe06f', Math.max(0, 1 - age))
+      const age = time - flashes[i]!
+      if (age >= 2.35) return
+      glow(x, y, r * 1.8, '#ffe06f', Math.min(1, age * 7) * Math.max(0, 1 - age / 1.25))
       for (let j = 0; j < 7; j++) {
-        const angle = j * 2.4 + age * 3
+        const life = (age - j * 0.075) / 1.85
+        if (life <= 0 || life >= 1) continue
+        const angle = j * 2.4 + life * 3
         spark(
-          x + Math.cos(angle) * (12 + age * 49),
-          y - age * (47 + 11 * j) + 14 * Math.sin(angle),
-          6,
-          1 - age / 2,
+          x + Math.cos(angle) * (12 + life * 58) + drift * 15,
+          y - life * (80 + 12 * j) + 7 * Math.sin(angle),
+          3 + (j % 4),
+          Math.sin(Math.PI * life),
         )
       }
     })
@@ -214,5 +225,5 @@ export function forestWeather(ctx: CanvasRenderingContext2D, base: HTMLImageElem
     }
     butterfly(time, drift)
   }
-  return { touch, distance, foreground }
+  return { touch, distance, foreground, hit }
 }

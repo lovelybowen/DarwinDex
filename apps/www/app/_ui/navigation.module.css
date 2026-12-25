@@ -1,0 +1,216 @@
+.site {
+  --bar: calc(68px + env(safe-area-inset-top));
+  --shade: color-mix(in srgb, var(--edge) 65%, transparent);
+  --inset-x: max(5%, env(safe-area-inset-left), env(safe-area-inset-right));
+  font-size: 1.5rem;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: env(safe-area-inset-top) 2px;
+  background-color: color-mix(in srgb, var(--canvas) 60%, transparent);
+  text-shadow: 0 1px 3px var(--edge);
+}
+.header[data-solid='true'] {
+  background-color: color-mix(in srgb, var(--canvas) 95%, transparent);
+}
+.header nav {
+  margin: auto;
+  width: min(1500px, 100% - 2 * var(--inset-x));
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.links {
+  gap: clamp(20px, 2.7vw, 50px);
+}
+.header nav {
+  min-height: 66px;
+  column-gap: clamp(12px, 1.2vw, 22px);
+}
+.header a,
+.links {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+.header nav > a {
+  margin-right: auto;
+  flex-shrink: 0;
+}
+.header img {
+  width: 180px;
+}
+.links::after {
+  content: '';
+  width: 2px;
+  height: 20px;
+  background: var(--neutral-top);
+}
+.links a {
+  min-width: var(--tap-min);
+  justify-content: center;
+  position: relative;
+}
+.links a::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  width: 100%;
+  height: 3px;
+  background: var(--gold);
+  transform: scaleX(0);
+}
+.links a:is(:hover, :focus-visible, [aria-current])::after {
+  transform: scaleX(1);
+}
+.header a[aria-current] {
+  color: var(--brand-gold);
+}
+.header a:hover {
+  color: var(--primary-top);
+}
+.header button {
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 0;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: var(--body-en);
+}
+.header button:lang(zh),
+.header nav:lang(zh) {
+  font: var(--body-zh);
+  font-size: 1.125rem;
+}
+.header nav > button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+.header nav > button:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--surface);
+  color: var(--brand-gold);
+}
+.header nav > .toggle {
+  display: none;
+}
+.popup {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  max-height: calc(100svh - var(--bar) - 22px);
+  overflow: auto;
+  background: var(--canvas);
+  border: 2px solid var(--edge);
+  border-radius: 10px;
+  box-shadow:
+    0 5px var(--edge),
+    0 15px 28px var(--shade);
+  padding: 6px;
+  outline: 1px solid var(--panel-highlight);
+  outline-offset: -3px;
+  width: max-content;
+  max-width: 100%;
+}
+.popup :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  gap: 10px;
+}
+.popup :is(button, a):is(:hover, :focus-visible) {
+  background: var(--surface);
+}
+.popup button[aria-pressed='true'] {
+  color: var(--primary-top);
+}
+.popup button[aria-pressed='false'] svg {
+  visibility: hidden;
+}
+.popup button svg {
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header {
+    transition: background-color 250ms ease;
+  }
+  .links a::after {
+    transition: transform 160ms steps(5);
+  }
+  .header nav > button,
+  .links a {
+    transition:
+      color 140ms ease-out,
+      background-color 140ms ease-out;
+  }
+  .popup:not([hidden]) {
+    animation: unfold 160ms ease-out;
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0.35;
+    transform: translateY(-7px);
+  }
+}
+@media (max-width: 960px) {
+  .header nav,
+  .links {
+    gap: 18px;
+  }
+  .header img {
+    width: 140px;
+  }
+}
+@media (max-width: 760px), (orientation: landscape) and (max-height: 510px) {
+  .site {
+    --bar: calc(58px + env(safe-area-inset-top));
+  }
+  .header nav {
+    width: calc(100% - 2 * max(16px, env(safe-area-inset-left), env(safe-area-inset-right)));
+    gap: 10px;
+    min-height: 56px;
+  }
+  .links {
+    display: none;
+  }
+  .header nav > .toggle {
+    display: grid;
+  }
+  .header img {
+    width: clamp(118px, 36vw, 160px);
+  }
+}
+@media (max-width: 360px) {
+  .header nav {
+    width: calc(100% - 22px);
+    gap: 8px;
+  }
+  .header img {
+    width: min(34vw, 115px);
+  }
+}
+@media (max-height: 410px) and (max-width: 960px) {
+  .header[data-home='false'] {
+    position: static;
+  }
+}
+@media (min-height: 411px), (min-width: 961px) {
+  .header[data-home='false'] .popup {
+    position: fixed;
+    top: calc(var(--bar) + 5px);
+    right: max(var(--inset-x), (100% - 1500px) / 2);
+    max-width: calc(100% - 2 * var(--inset-x));
+  }
+}

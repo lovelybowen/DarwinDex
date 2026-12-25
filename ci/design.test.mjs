@@ -12,6 +12,7 @@ function project(t) {
     'DESIGN.md',
     'ci/font-fallbacks.json',
     'packages/design',
+    'packages/ui',
     ...['h5', 'admin', 'www'].flatMap((app) => [`apps/${app}/app`, `apps/${app}/public/licenses`]),
   ])
     cpSync(path, join(cwd, path), { recursive: true })
@@ -75,9 +76,11 @@ test('reusing a missing character in the same file needs review', (t) => {
 
 test('removing a repeated symbol leaves a stale occurrence', (t) => {
   const fixture = project(t)
-  const path = 'apps/www/app/_features/demo/index.tsx'
-  fixture.write(path, readFileSync(path, 'utf8').replace('Recent ↓', 'Recent'))
-  fixture.rejects(/apps\/www\/app\/_features\/demo\/index\.tsx: VT323-Regular\.ttf.*expected.*"↓":2/)
+  const path = 'apps/www/app/_features/documents/credits.tsx'
+  fixture.write(path, readFileSync(path, 'utf8').replace('{children} ↗', '{children}'))
+  fixture.rejects(
+    /apps\/www\/app\/_features\/documents\/credits\.tsx: PressStart2P-Regular\.ttf.*expected.*"↗":2/,
+  )
 })
 
 test('cannot import both Chinese subsets in one app', (t) => {

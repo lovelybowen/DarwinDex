@@ -1,67 +1,57 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { prefersChinese, saveLanguage } from '@darwindex/design/language'
+import { Icon } from '@darwindex/ui/icon'
+import { Navigation } from '../../_ui/navigation'
+import { Footer } from '../../_ui/footer'
+import site from '../../_ui/navigation.module.css'
+import { useLanguage } from '../../_ui/language'
 import { pages, type Page } from '../../_lib/documents'
 import { Contact } from '../../_ui/contact'
 import { documents } from './copy.data'
 import { Credits, type License } from './credits'
 import s from './reader.module.css'
 
-type Source = 'settings' | 'about' | 'home' | 'direct'
-
-function readSource(): Source {
-  if (history.length === 1) {
-    if (location.hash === '#settings') return 'settings'
-    if (location.hash === '#about') return 'about'
-  }
-  if (
-    location.hash === '#home' &&
-    history.length > 1 &&
-    (history.state?.fromFooter || document.referrer.startsWith(location.origin + '/'))
-  ) {
-    history.replaceState({ ...history.state, fromFooter: true }, '')
-    return 'home'
-  }
-  return 'direct'
-}
+const symbols = { privacy: 'shield', terms: 'book', credits: 'pencil' } as const
 
 function number(i: number) {
   return String(i).padStart(2, '0')
 }
 
 export function Reader({ page, licenses }: { page: Page; licenses?: License[] }) {
-  const [zh, setZh] = useState(false)
-  const [source, setSource] = useState<Source>('direct')
+  const { zh, choose } = useLanguage()
+  const [source, setSource] = useState<'settings' | 'about'>()
   const [current, setCurrent] = useState(0)
   const sheet = useRef<HTMLDialogElement>(null)
   const bar = useRef<HTMLButtonElement>(null)
   const article = useRef<HTMLElement>(null)
-  const header = useRef<HTMLElement>(null)
+  const progress = useRef<HTMLDivElement>(null)
+  const readingPosition = useRef<{ anchor: Element; gap: number } | null>(null)
   const lang = zh ? 1 : 0
-  const { sections, intro } = documents[page]
+  const { sections } = documents[page]
   const title = pages.find((p) => p.path === page)!.title[lang]
   function offset() {
     return bar.current!.offsetHeight
       ? bar.current!.getBoundingClientRect().height +
           (parseFloat(getComputedStyle(bar.current!).top) || 0)
-      : header.current!.offsetHeight
+      : document.querySelector('header')!.offsetHeight
   }
   function headings() {
     return Array.from(article.current!.querySelectorAll('h2'))
   }
   useEffect(() => {
-    setSource(readSource())
-    const sync = () => setZh(prefersChinese())
-    sync()
-    window.addEventListener('pageshow', sync)
-    return () => window.removeEventListener('pageshow', sync)
+    if (history.length !== 1) return
+    if (location.hash === '#settings') setSource('settings')
+    if (location.hash === '#about') setSource('about')
   }, [])
   useEffect(() => {
-    document.documentElement.lang = zh ? 'zh-CN' : 'en'
     document.title = title + ' | DarwinDex'
     function update() {
       const top = offset() + 28
+      const body = article.current!.getBoundingClientRect()
+      const length = Math.max(1, body.height + top - innerHeight)
+      const fraction = Math.min(1, Math.max(0, (top - body.top) / length))
+      progress.current!.style.transform = 'scaleX(' + fraction + ')'
       let active = 0
       const titles = headings()
       titles.forEach((el, i) => {
@@ -86,25 +76,38 @@ export function Reader({ page, licenses }: { page: Page; licenses?: License[] })
       observer.disconnect()
     }
   }, [zh, title])
-  function translate() {
+  useEffect(() => {
+    const position = readingPosition.current
+    if (!position) return
+    readingPosition.current = null
+    const { anchor, gap } = position
+    function restore() {
+      window.scrollBy(0, anchor.getBoundingClientRect().top - offset() - gap)
+    }
+    restore()
+    // The new language can load a different pixel font after the first layout.
+    const restoredY = window.scrollY
+    let cancelled = false
+    void document.fonts.ready.then(() => {
+      if (!cancelled && Math.abs(window.scrollY - restoredY) < 2) restore()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [zh])
+
+  function translate(chinese: boolean) {
+    if (chinese === zh) return
     const top = offset()
     const anchor = Array.from(article.current!.querySelectorAll('h2,p,summary,pre')).find(
       (el) => el.getBoundingClientRect().bottom > top,
     )
-    const y = anchor?.getBoundingClientRect().top
-    saveLanguage(zh ? 'en' : 'zh')
-    setZh(!zh)
-    if (anchor && y !== undefined && scrollY > top)
-      requestAnimationFrame(() => {
-        window.scrollBy(0, anchor.getBoundingClientRect().top - y + top - offset())
-      })
+    if (anchor && scrollY > top) {
+      readingPosition.current = { anchor, gap: anchor.getBoundingClientRect().top - top }
+    }
+    choose(chinese)
   }
-  function back() {
-    if (source === 'home') history.back()
-    else if (source === 'direct') location.replace('/#footer')
-    else window.close()
-  }
-  const label =
+  const returnLabel =
     source === 'about'
       ? zh
         ? '返回关于'
@@ -113,9 +116,7 @@ export function Reader({ page, licenses }: { page: Page; licenses?: License[] })
         ? zh
           ? '返回设置'
           : 'Back to Settings'
-        : zh
-          ? '返回首页'
-          : 'Back to home'
+        : undefined
   const contents = zh ? '章节目录' : 'On this page'
   const links = sections.map(({ title }, i) => (
     <button
@@ -126,7 +127,10 @@ export function Reader({ page, licenses }: { page: Page; licenses?: License[] })
         const heading = headings()[i]!
         heading.focus({ preventScroll: true })
         setCurrent(i)
-        window.scrollBy(0, heading.getBoundingClientRect().top - offset() - 18)
+        window.scrollBy({
+          top: heading.getBoundingClientRect().top - offset() - 18,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        })
       }}
     >
       <span>{number(i + 1)}</span>
@@ -134,127 +138,89 @@ export function Reader({ page, licenses }: { page: Page; licenses?: License[] })
     </button>
   ))
   return (
-    <div className={s.reader} lang={zh ? 'zh-CN' : 'en'}>
-      <header ref={header}>
-        <div className={s.top}>
-          <button className={s.back} onClick={back}>
-            ← <span>{label}</span>
-            <span>{zh ? '返回' : 'Back'}</span>
-          </button>
-          <img src="/brand.svg" alt="DarwinDex" />
-          <button className={s.language} onClick={translate}>
-            {zh ? 'EN' : '简中'}
-          </button>
+    <div className={site.site} lang={zh ? 'zh-CN' : 'en'}>
+      <Navigation zh={zh} choose={translate} returnLabel={returnLabel} />
+      <div className={s.reader}>
+        <div className={s.track} aria-hidden="true">
+          <div ref={progress} />
         </div>
-      </header>
-      <nav className={s.tabs}>
-        {pages.map((p) => (
-          <a
-            key={p.path}
-            href={'/' + p.path}
-            aria-current={page === p.path ? 'page' : undefined}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-              e.preventDefault()
-              if (p.path === page) window.scrollTo(0, 0)
-              else location.replace(e.currentTarget.href + (source === 'direct' ? '' : '#' + source))
-            }}
-          >
-            <span>{p.title[lang]}</span>
-            <span>{p.short[lang]}</span>
-          </a>
-        ))}
-      </nav>
-      <div className={s.banner}>
-        <div>
-          <small>{zh ? '评审稿' : 'DRAFT FOR REVIEW'}</small>
-          <h1 tabIndex={-1}>{title}</h1>
-          <p>{intro[lang]}</p>
+        <div className={s.title}>
+          <h1 tabIndex={-1}>
+            <Icon name={symbols[page]} />
+            {title}
+          </h1>
         </div>
-      </div>
-      <button
-        ref={bar}
-        className={s.bar}
-        aria-haspopup="dialog"
-        onClick={() => {
-          sheet.current!.showModal()
-          sheet.current!.querySelector<HTMLButtonElement>('[aria-current]')!.focus()
-        }}
-      >
-        <span>
-          {number(current + 1)} / {number(sections.length)}
-        </span>
-        <strong>
-          {sections.map(({ title }, i) => (
-            <span aria-hidden={current !== i} key={i}>
-              {title[lang]}
-            </span>
-          ))}
-        </strong>
-        <svg width="20" height="16" fill="currentColor" aria-hidden>
-          <path d="M0 0h3v3H0zm5 0h15v3H5zM0 6h3v3H0zm5 0h15v3H5zM0 12h3v3H0zm5 0h15v3H5z" />
-        </svg>
-      </button>
-      <dialog
-        ref={sheet}
-        aria-label={contents}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.current!.close()
-        }}
-      >
-        <div>
-          <b>{contents}</b>
-          <button aria-label={zh ? '关闭' : 'Close'} onClick={() => sheet.current!.close()}>
-            <svg width="14" height="14" aria-hidden fill="currentColor">
-              <path d="M0 0h2v2H0zm2 2h2v2H2zm2 2h2v2H4zm2 2h2v2H6zm2 2h2v2H8zm2 2h2v2h-2zm2 2h2v2h-2zM12 0h2v2h-2zm-2 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zm-2 2h2v2H2zm-2 2h2v2H0z" />
-            </svg>
-          </button>
-        </div>
-        <nav className={s.list}>{links}</nav>
-      </dialog>
-      <main className={s.grid}>
-        <aside>
-          <small>{contents}</small>
-          <nav className={s.list}>{links}</nav>
-        </aside>
-        <article ref={article}>
-          {sections.map(({ title, paragraphs }, i) => (
-            <section key={i}>
-              <h2 tabIndex={-1}>{title[lang]}</h2>
-              {paragraphs.map((p, j) => (
-                <p key={j}>{p[lang]}</p>
-              ))}
-              {licenses && <Credits part={i} zh={zh} licenses={licenses} />}
-              {i === sections.length - 1 && (
-                <div className={s.contact}>
-                  <Contact zh={zh} />
-                </div>
-              )}
-            </section>
-          ))}
-          <div className={s.note}>
-            <b>{zh ? '评审稿说明' : 'Draft status'}</b>
-            {zh
-              ? '运营主体、首发地区与准入、服务商的数据处理、保留与清理能力、适用条款和联系方式均待核定。'
-              : 'The operator, launch regions, eligibility checks, provider data handling, retention, deletion capabilities, applicable terms and contact details are under review.'}
-            {licenses &&
-              (zh
-                ? '正式来源、版本、素材授权与字体覆盖仍待核对。'
-                : ' Final sources, editions, asset permissions and font coverage still need review.')}
-          </div>
-        </article>
-      </main>
-      <footer>
-        <button onClick={back}>← {label}</button>
         <button
+          ref={bar}
+          className={s.bar}
+          aria-haspopup="dialog"
           onClick={() => {
-            document.querySelector('h1')!.focus({ preventScroll: true })
-            window.scrollTo(0, 0)
+            sheet.current!.showModal()
+            sheet.current!.querySelector<HTMLButtonElement>('[aria-current]')!.focus()
           }}
         >
-          {zh ? '返回顶部' : 'Back to top'} ↑
+          <span>
+            {number(current + 1)} / {number(sections.length)}
+          </span>
+          <strong>
+            {sections.map(({ title }, i) => (
+              <span aria-hidden={current !== i} key={i}>
+                {title[lang]}
+              </span>
+            ))}
+          </strong>
+          <svg width="20" height="16" fill="currentColor" aria-hidden>
+            <path d="M0 0h3v3H0zm5 0h15v3H5zM0 6h3v3H0zm5 0h15v3H5zM0 12h3v3H0zm5 0h15v3H5z" />
+          </svg>
         </button>
-      </footer>
+        <dialog
+          ref={sheet}
+          aria-label={contents}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) sheet.current!.close()
+          }}
+        >
+          <div>
+            <b>{contents}</b>
+            <button aria-label={zh ? '关闭' : 'Close'} onClick={() => sheet.current!.close()}>
+              <svg width="14" height="14" aria-hidden fill="currentColor">
+                <path d="M0 0h2v2H0zm2 2h2v2H2zm2 2h2v2H4zm2 2h2v2H6zm2 2h2v2H8zm2 2h2v2h-2zm2 2h2v2h-2zM12 0h2v2h-2zm-2 2h2v2h-2zM8 4h2v2H8zM4 8h2v2H4zm-2 2h2v2H2zm-2 2h2v2H0z" />
+              </svg>
+            </button>
+          </div>
+          <nav aria-label={contents} className={s.list}>
+            {links}
+          </nav>
+        </dialog>
+        <main className={s.grid}>
+          <aside aria-label={contents}>
+            <small>{contents}</small>
+            <nav aria-label={contents} className={s.list}>
+              {links}
+            </nav>
+          </aside>
+          <article ref={article}>
+            {sections.map(({ title, paragraphs }, i) => (
+              <section key={i}>
+                <h2 tabIndex={-1}>
+                  <span aria-hidden="true">{number(i + 1)}</span>
+                  {title[lang]}
+                </h2>
+                {paragraphs.map((p, j) => (
+                  <p key={j}>{p[lang]}</p>
+                ))}
+                {licenses && <Credits part={i} zh={zh} licenses={licenses} />}
+                {i === sections.length - 1 && (
+                  <div className={s.contact}>
+                    <Contact zh={zh} />
+                  </div>
+                )}
+              </section>
+            ))}
+          </article>
+        </main>
+      </div>
+      <Footer zh={zh} current={page} />
     </div>
   )
 }

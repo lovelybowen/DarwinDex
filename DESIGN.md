@@ -49,6 +49,20 @@ colors:
   brand-violet: "#bf91ff"
   brand-gold: "#ffc439"
   brand-orange: "#ff9942"
+  night: "#090f1c"
+  film: "#132639"
+  film-light: "#224453"
+  foil: "#a9efff"
+  guide-accent: "#106344"
+  paper-shadow: "#dccdaf"
+  film-gold: "#ae8741"
+  film-bronze: "#443323"
+  film-mint: "#96dccc"
+  film-number: "#415973"
+  guide-ink: "#46596a"
+  glow: "#ffe6a0"
+  film-edge: "#629e9d"
+  film-amber: "#edbd6b"
 typography:
   document-body:
     fontFamily: system-ui

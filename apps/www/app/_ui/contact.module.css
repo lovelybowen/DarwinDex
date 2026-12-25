@@ -1,0 +1,38 @@
+.mail {
+  position: relative;
+  min-width: var(--tap-min);
+}
+.flap {
+  transform-origin: 50% 7px;
+}
+.mail span {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  right: 0;
+  max-width: 70vw;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  background: var(--surface);
+  border: 1px solid var(--panel-highlight);
+  border-radius: 6px;
+  padding: 6px 12px;
+  box-shadow: 0 3px var(--edge);
+  color: var(--ink);
+  width: max-content;
+  font-size: 1.125rem;
+}
+.mail:is(:hover, :focus-visible) {
+  color: var(--gold);
+}
+.mail:is(:hover, :focus-visible) .flap {
+  transform: scaleY(-1);
+}
+.mail:is(:hover, :focus-visible) span {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flap {
+    transition: transform 180ms steps(4);
+  }
+}

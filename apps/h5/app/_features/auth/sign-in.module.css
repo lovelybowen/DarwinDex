@@ -205,6 +205,7 @@
   font: var(--action-en);
 }
 .reading {
+  overflow-wrap: anywhere;
   padding: 12px var(--inset);
   outline-offset: -3px;
   overflow: auto;

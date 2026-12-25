@@ -1,0 +1,178 @@
+.footer:lang(zh) {
+  font: var(--body-zh);
+  font-size: 1.125rem;
+}
+.footer nav a[id]:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--primary-top);
+}
+.footer {
+  container-type: inline-size;
+
+  --spacing: clamp(16px, 2.4vw, 36px);
+  background: var(--night);
+  text-align: center;
+  color: var(--body-copy);
+  font-size: 1.3125rem;
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+  scroll-margin-top: var(--bar);
+}
+.footer:focus {
+  outline: none;
+}
+.footer nav,
+.footer nav > div,
+.footer a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.footer nav,
+.footer nav > div {
+  flex-wrap: wrap;
+  column-gap: var(--spacing);
+}
+.footer nav {
+  margin: 4px auto 2px;
+  padding-inline: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.footer a {
+  position: relative;
+  min-height: var(--tap-min);
+  scroll-margin-top: var(--bar);
+}
+.footer a:first-child::after,
+.footer a[href='/terms']::after {
+  content: '';
+  position: absolute;
+  right: calc(-0.5 * var(--spacing) - 2px);
+  width: 4px;
+  height: 4px;
+  background: var(--film-gold);
+}
+.footer a[id]::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 5px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.footer a[id]:is(:hover, :focus-visible)::before {
+  transform: scaleX(1);
+}
+.footer small {
+  display: block;
+  color: var(--check-border);
+  font-size: 0.8em;
+  padding-inline: 12px;
+  text-wrap: balance;
+}
+.dusk {
+  position: relative;
+  height: clamp(80px, 8vw, 120px);
+  background: url('/forest-dusk.svg') center / 100% 100%;
+  overflow: hidden;
+}
+.dusk :where(i:not(.lights)) {
+  position: absolute;
+  aspect-ratio: 1;
+  background: var(--night);
+  mask: url('/wildlife.webp') 0 0 / 600% 600% no-repeat;
+  translate: -50% 0;
+}
+.dusk .deer {
+  left: 15%;
+  height: 79%;
+  bottom: 5%;
+}
+.dusk i.rabbit {
+  left: 49%;
+  height: 43%;
+  bottom: 5%;
+  mask-position: 40% 0;
+}
+.dusk i.fox {
+  left: 82%;
+  height: 66%;
+  bottom: 7%;
+  mask-position: 20% 0;
+  scale: -1 1;
+}
+.lights,
+.lights::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  left: 0;
+  top: 50%;
+  color: var(--glow);
+  box-shadow:
+    7vw 8px,
+    20vw -6px,
+    38vw 10px,
+    57vw -4px,
+    73vw 6px,
+    91vw -5px;
+  filter: drop-shadow(0 0 4px var(--frame-legendary));
+}
+.lights::after {
+  left: 4vw;
+  top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .footer a[id]::before {
+    transition: transform 180ms steps(6);
+  }
+  .lights,
+  .lights::after {
+    animation: glimmer 4.3s ease-in-out infinite alternate;
+  }
+  .lights::after {
+    animation-duration: 2.7s;
+    animation-delay: -2s;
+  }
+}
+@keyframes glimmer {
+  from {
+    opacity: 0.25;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 760px) {
+  .dusk {
+    height: clamp(50px, 15vw, 70px);
+  }
+  .footer:lang(zh) {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 380px) {
+  .footer {
+    --spacing: 12px;
+  }
+  .footer:lang(zh) {
+    font-size: 0.9375rem;
+  }
+}
+
+@container (max-width: 29em) {
+  .footer:lang(en) nav {
+    flex-direction: column;
+  }
+  .footer:lang(en) a[href='/terms']::after {
+    display: none;
+  }
+}
+@container (max-width: 20.5em) {
+  .footer:lang(zh) nav {
+    flex-direction: column;
+  }
+  .footer:lang(zh) a[href='/terms']::after {
+    display: none;
+  }
+}

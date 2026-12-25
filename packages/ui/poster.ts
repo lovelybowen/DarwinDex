@@ -16,6 +16,13 @@ export type Poster = {
   date: string
 }
 
+// Public samples omit player identity and the share link.
+type Sample = Omit<Poster, 'nickname' | 'date' | 'by'> & {
+  sample: true
+  credit?: Pick<Poster, 'by' | 'nickname' | 'date'>
+  artRegion?: readonly [x: number, y: number, size: number]
+}
+
 const stars = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 }
 const pixel = '"Press Start 2P"'
 const latin = 'VT323'
@@ -68,12 +75,18 @@ function frame(ctx: CanvasRenderingContext2D, tone: string, ink: string, count: 
   }
 }
 
-export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
-  const { english, tier, stats } = data
+type Mystery = Pick<Sample, 'sample' | 'english' | 'art'> & {
+  tier: 'legendary'
+  mystery: true
+  artRegion: readonly [x: number, y: number, size: number]
+}
+
+export async function drawPoster(data: Poster | Sample | Mystery): Promise<HTMLCanvasElement> {
+  const { english, tier } = data
   const [art, brand, qr] = await Promise.all([
     image(data.art),
     image('/brand.svg'),
-    image('/homepage.png'),
+    'sample' in data ? null : image('/homepage.png'),
     ...[pixel, latin, chinese].map(async (face) => {
       const loaded = await document.fonts.load('32px ' + face)
       if (!loaded.length) throw new Error('Missing poster font ' + face)
@@ -159,6 +172,38 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
     'center',
   )
 
+  if ('mystery' in data) {
+    // Keep only the opaque outline. Never paint the original sprite on the poster.
+    const [x, y, size] = data.artRegion
+    const mask = document.createElement('canvas')
+    mask.width = mask.height = size
+    const layer = mask.getContext('2d')!
+    layer.drawImage(art, x, y, size, size, 0, 0, size, size)
+    const pixels = layer.getImageData(0, 0, size, size)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      pixels.data[i] = 8
+      pixels.data[i + 1] = 13
+      pixels.data[i + 2] = 25
+      pixels.data[i + 3] = pixels.data[i + 3]! >= 128 ? 255 : 0
+    }
+    layer.putImageData(pixels, 0, 0)
+    const halo = ctx.createRadialGradient(600, 810, 60, 600, 810, 545)
+    halo.addColorStop(0, tone)
+    halo.addColorStop(0.6, '#e28b2770')
+    halo.addColorStop(1, '#e28b2700')
+    ctx.fillStyle = halo
+    ctx.fillRect(40, 254, 1120, 1100)
+    ctx.save()
+    ctx.shadowColor = gold
+    ctx.shadowBlur = 22
+    ctx.shadowOffsetY = -5
+    ctx.drawImage(mask, 114, 308, 972, 972)
+    ctx.restore()
+    text('?', pixel, 114, [500, 775, 200, 150], gold, 'center')
+    text('???', pixel, 62, [108, 1320, 984, 80], gold, 'center')
+    return canvas
+  }
+  const { stats } = data
   text(data.name, heading, english ? 46 : 58, [108, 230, 790, 74])
   text(data.scientificName, 'italic', 44, [108, 306, 790, 54], muted)
   text('OVR', latin, 34, [930, 237, 162, 42], ink, 'center')
@@ -174,7 +219,12 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
   const scale = 618 / Math.max(art.naturalWidth, art.naturalHeight)
   const w = art.naturalWidth * scale
   const h = art.naturalHeight * scale
-  ctx.drawImage(art, 433 - w / 2, 783 - h / 2, w, h)
+  if ('sample' in data && data.artRegion) {
+    const [x, y, size] = data.artRegion
+    ctx.drawImage(art, x, y, size, size, 124, 474, 618, 618)
+  } else {
+    ctx.drawImage(art, 433 - w / 2, 783 - h / 2, w, h)
+  }
 
   axes.forEach((axis, i) => {
     const value = stats[i]
@@ -211,9 +261,26 @@ export async function drawPoster(data: Poster): Promise<HTMLCanvasElement> {
 
   ctx.fillStyle = color('panel-highlight')
   ctx.fillRect(108, 1362, 984, 3)
+  if ('sample' in data) {
+    const { credit } = data
+    if (credit) {
+      text(credit.by + ' ' + credit.nickname, heading, english ? 25 : 35, [108, 1382, 540, 132])
+      text(credit.date, body, english ? 44 : 35, [662, 1382, 430, 132], muted, 'right')
+    } else {
+      text(
+        english ? 'OFFICIAL EXAMPLE' : '官方样例',
+        heading,
+        english ? 30 : 40,
+        [108, 1382, 984, 132],
+        muted,
+        'center',
+      )
+    }
+    return canvas
+  }
   text(data.by + ' ' + data.nickname, heading, english ? 25 : 35, [108, 1374, 470, 70])
   text(data.date, body, english ? 44 : 32, [108, 1449, 470, 58], muted)
   text('www.darwindex.app', latin, 42, [610, 1382, 320, 132], ink, 'right')
-  ctx.drawImage(qr, 960, 1382, 132, 132)
+  ctx.drawImage(qr!, 960, 1382, 132, 132)
   return canvas
 }

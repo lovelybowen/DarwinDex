@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { pages } from '../../_lib/documents'
-import { Contact } from '../../_ui/contact'
+import { Footer } from '../../_ui/footer'
 import { questions } from './questions.data'
 import s from './faq.module.css'
 
@@ -41,7 +40,7 @@ export function Faq({ zh, children }: { zh: boolean; children: ReactNode }) {
       })
   }
   return (
-    <>
+    <div className={s.end}>
       <section ref={root} id="faq" tabIndex={-1} className={s.faq}>
         <div>
           <small>FAQ</small>
@@ -59,34 +58,7 @@ export function Faq({ zh, children }: { zh: boolean; children: ReactNode }) {
         </div>
         {children}
       </section>
-      <footer id="footer" tabIndex={-1} className={s.footer}>
-        <nav>
-          {pages.map(({ path, title }) => (
-            <a
-              key={path}
-              id={path}
-              href={'/' + path}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                e.preventDefault()
-                history.replaceState({ ...history.state, faq: { open, y: scrollY, link: path } }, '')
-                location.assign(e.currentTarget.href + '#home')
-              }}
-            >
-              {title[lang]}
-            </a>
-          ))}
-        </nav>
-        <div>
-          <Contact zh={zh} />
-          <a href="#how">
-            {zh ? '返回顶部' : 'Back to top'} <span aria-hidden="true">↑</span>
-          </a>
-        </div>
-        <div>
-          © 2026 DarwinDex. <span>{zh ? '保留所有权利。' : 'All rights reserved.'}</span>
-        </div>
-      </footer>
-    </>
+      <Footer zh={zh} open={open} />
+    </div>
   )
 }
