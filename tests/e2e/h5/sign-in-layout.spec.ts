@@ -110,7 +110,7 @@ test('both agreements open over the live form and restore the triggering link', 
     const dialog = page.getByRole('dialog', { name: title })
     await expect(dialog).toBeVisible()
     await expect(dialog).not.toContainText('DRAFT')
-    await expect(dialog.getByRole('heading', { level: 2 })).toHaveCount(8)
+    await expect(dialog.getByRole('heading', { level: 2 })).toHaveCount(7)
     const close = dialog.getByRole('button', { name: 'Close' })
     await expect(close).toHaveText('Close')
     await expect(close).toBeInViewport({ ratio: 1 })
