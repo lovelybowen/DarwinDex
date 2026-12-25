@@ -107,7 +107,7 @@ try {
         Promise.all(items.map((img) => (img as HTMLImageElement).decode())),
       )
       const photo = page.getByRole('img', { name: en ? /capybara/ : /水豚/ })
-      await expect(photo.locator('../..')).not.toHaveCSS('box-shadow', 'none')
+      await expect(photo.locator('xpath=ancestor::div[2]')).not.toHaveCSS('box-shadow', 'none')
       await open('h5-h101-handheld--' + lang, en ? 'SIGN IN' : '登录')
       await expect(
         page.getByRole('button', { name: en ? 'EMAIL ME A CODE' : '发送验证码' }),

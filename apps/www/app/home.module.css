@@ -4,6 +4,14 @@
 .scene[data-ready='true'] {
   --forest: url('/valley.webp');
 }
+@supports (background-image: image-set(url('x') type('image/avif'))) {
+  .scene[data-ready='true'] {
+    --forest: image-set(
+      url('./_art/valley.avif') type('image/avif'),
+      url('/valley.webp') type('image/webp')
+    );
+  }
+}
 .world {
   margin: auto;
   width: min(1500px, 100% - 2 * var(--inset-x));
@@ -19,14 +27,25 @@
   padding-top: var(--bar);
 }
 /* Extend only the treetops behind the bar, keeping the interactive scene in place. */
-.hero::before {
-  content: '';
+.treetops {
   position: absolute;
   inset: 0 0 auto;
   height: calc(var(--bar) + 12vw);
   z-index: -2;
-  background: url('/forest-rest.webp') right top / min(100%, 214svh) 850% no-repeat;
+  overflow: hidden;
   mask-image: linear-gradient(black var(--bar), transparent);
+}
+.treetops img {
+  position: absolute;
+  right: 0;
+  width: min(100%, 214svh);
+  height: 850%;
+}
+.forest img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .forest {
   overflow: clip;
@@ -38,7 +57,6 @@
   transform: translateY(-50%);
   width: min(100%, 214svh);
   aspect-ratio: 1672 / 941;
-  background: url('/forest-rest.webp') center / cover;
   mask-image:
     linear-gradient(transparent, black 9%, black 89%, transparent),
     linear-gradient(90deg, transparent, black 9%);
@@ -371,7 +389,7 @@ html:has(.home) {
   }
 }
 @media (orientation: landscape) {
-  .site[data-direct='true'] .hero::before {
+  .site[data-direct='true'] .treetops {
     display: none;
   }
   .site[data-direct='true'] .forest {
@@ -380,7 +398,9 @@ html:has(.home) {
     height: 100%;
     mask-image: linear-gradient(90deg, transparent, black 18%);
     --crop: 21%;
-    background: url('/forest-portrait-rest.webp') right var(--crop) / cover;
+  }
+  .site[data-direct='true'] .forest img {
+    object-position: right var(--crop);
   }
   .site[data-direct='true'] .forest::after {
     background: linear-gradient(0deg, var(--canvas), transparent 15%);
@@ -394,9 +414,11 @@ html:has(.home) {
     --painting: min(125vw, 54svh, 640px);
     --footer-space: 66px;
   }
-  .hero::before {
-    background-image: url('/forest-portrait-rest.webp');
-    background-size: cover;
+  .treetops img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right top;
   }
   .forest {
     top: var(--bar);
@@ -404,7 +426,9 @@ html:has(.home) {
     height: var(--forest-height, calc(var(--painting) + 10svh));
     transform: none;
     mask-image: linear-gradient(transparent, black 9%, black 61%, transparent 98%);
-    background: url('/forest-portrait-rest.webp') center var(--crop, 0%) / cover;
+  }
+  .forest img {
+    object-position: center var(--crop, 0%);
   }
   .forest::after {
     display: none;

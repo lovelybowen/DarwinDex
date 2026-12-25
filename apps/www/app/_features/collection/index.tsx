@@ -5,6 +5,25 @@ import { Guide } from './guide'
 import s from './collection.module.css'
 import d from './details.module.css'
 
+import commonZH from '../../_art/cards/common-zh.webp'
+import commonEN from '../../_art/cards/common-en.webp'
+import uncommonZH from '../../_art/cards/uncommon-zh.webp'
+import uncommonEN from '../../_art/cards/uncommon-en.webp'
+import rareZH from '../../_art/cards/rare-zh.webp'
+import rareEN from '../../_art/cards/rare-en.webp'
+import epicZH from '../../_art/cards/epic-zh.webp'
+import epicEN from '../../_art/cards/epic-en.webp'
+import legendaryZH from '../../_art/cards/legendary-zh.webp'
+import legendaryEN from '../../_art/cards/legendary-en.webp'
+
+const thumbnails = {
+  common: [commonEN, commonZH],
+  uncommon: [uncommonEN, uncommonZH],
+  rare: [rareEN, rareZH],
+  epic: [epicEN, epicZH],
+  legendary: [legendaryEN, legendaryZH],
+} as const
+
 type Selection = {
   index: number
   trigger: HTMLButtonElement
@@ -344,7 +363,18 @@ export function Collection({ zh }: { zh: boolean }) {
               }}
             >
               <span className={s.face}>
-                {ready && <img draggable={false} alt="" src={faces[i]} width={840} height={1120} />}
+                {ready && (
+                  <img
+                    draggable={false}
+                    alt=""
+                    src={faces[i]}
+                    srcSet={`${thumbnails[card.tier][lang].src} 420w, ${faces[i]} 840w`}
+                    sizes="(max-width: 900px) and (orientation: portrait) min(68vw, 440px), (max-width: 580px) min(68vw, 440px), min(26vw, 490px)"
+                    fetchPriority={center ? 'high' : 'low'}
+                    width={840}
+                    height={1120}
+                  />
+                )}
                 {center && (
                   <span aria-hidden="true" className={s.finish}>
                     {Array.from({ length: [0, 0, 2, 5, 8][i]! }, (_, n) => (

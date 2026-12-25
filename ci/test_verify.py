@@ -232,7 +232,7 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("test_issue_queue", plan["baseline_modules"])
 
     def test_website_style_and_player_links_keep_both_builds_and_entry_evidence(self):
-        for path in ("apps/www/app/home.module.css", "apps/www/app/page.tsx"):
+        for path in ("apps/www/app/home.module.css", "apps/www/app/[lang]/page.tsx"):
             with self.subTest(path=path):
                 self.git("restore", "--source", self.base, "--staged", "--worktree", ".")
                 plan = self.preview(path)
@@ -240,7 +240,7 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(set(plan["checks"]), {"build", "browser"})
                 browser = plan["checks"]["browser"]
                 self.assertCountEqual(browser["phases"], ["Website build", "H5 build", "Browser tests"])
-                self.assertEqual(browser["count"], 18)
+                self.assertEqual(browser["count"], 20)
                 self.assertEqual(len(browser["screens"]), 6)
                 self.assertTrue(all(name.startswith("W101-") for name in browser["screens"]))
 

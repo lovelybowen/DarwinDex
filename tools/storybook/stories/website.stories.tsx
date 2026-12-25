@@ -4,7 +4,7 @@ import { Demo } from '../../../apps/www/app/_features/demo'
 import home from '../../../apps/www/app/home.module.css'
 import appCss from '../../../apps/www/app/global.css?inline'
 
-// W101 · apps/www/app/page.tsx
+// W101 · apps/www/app/[lang]/page.tsx
 const meta = {
   title: 'Website/W101 Demo',
   component: Demo,

@@ -1,18 +1,27 @@
 import '@darwindex/design/tokens.css'
 import '@darwindex/design/fonts/www.css'
 import '@darwindex/design/fonts/latin.css'
-import './global.css'
-import { cookies, headers } from 'next/headers'
-import { LanguageProvider } from './_ui/language'
+import '../global.css'
+import { LanguageProvider } from '../_ui/language'
 import type { ReactNode } from 'react'
 
 export const viewport = { viewportFit: 'cover' }
 export const metadata = { title: 'DarwinDex' }
 
-export default async function Layout({ children }: { children: ReactNode }) {
-  const saved = (await cookies()).get('darwindex_language')?.value
-  const chinese =
-    saved === 'zh' || (saved !== 'en' && /^zh/i.test((await headers()).get('accept-language') ?? ''))
+export const dynamicParams = false
+
+export function generateStaticParams() {
+  return [{ lang: 'zh' }, { lang: 'en' }]
+}
+
+export default async function Layout({
+  children,
+  params,
+}: {
+  children: ReactNode
+  params: Promise<{ lang: string }>
+}) {
+  const chinese = (await params).lang === 'zh'
   return (
     <html lang={chinese ? 'zh-CN' : 'en'}>
       <body>
