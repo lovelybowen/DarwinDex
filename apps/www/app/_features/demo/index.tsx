@@ -156,6 +156,11 @@ function CapybaraCard({ zh }: { zh: boolean }) {
   )
 }
 
+// Storybook's Vite build imports a URL, while Next provides image metadata.
+function photoUrl(photo: string | typeof bird) {
+  return typeof photo === 'string' ? photo : photo.src
+}
+
 function Encounter({ zh, step }: { zh: boolean; step: number }) {
   // Localized captures from the H5 scanner using the camera fixture and the demo photo.
   if (step === 1)
@@ -190,10 +195,16 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
       ) : (
         <div className={s.stack}>
           <div className={s.bird}>
-            <Artwork src={bird.src} preview={bird.blurDataURL} width={640} height={640} alt="" />
+            <Artwork src={photoUrl(bird)} preview={bird.blurDataURL} width={640} height={640} alt="" />
           </div>
           <div className={s.rabbit}>
-            <Artwork src={rabbit.src} preview={rabbit.blurDataURL} width={640} height={640} alt="" />
+            <Artwork
+              src={photoUrl(rabbit)}
+              preview={rabbit.blurDataURL}
+              width={640}
+              height={640}
+              alt=""
+            />
           </div>
           <div className={s.frame}>
             <div className={s.picture}>
