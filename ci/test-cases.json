@@ -246,7 +246,9 @@
       "mobile contents, independent original licenses and a rotated return preserve the reader’s place",
       "direct access at large text keeps the last short chapter selected and returns to the footer",
       "privacy text and dates match the H5 sign-in dialog in both languages",
-      "terms text and dates match the H5 sign-in dialog in both languages"
+      "terms text and dates match the H5 sign-in dialog in both languages",
+      "touch samples › short vertical swipes reach adjacent sections without reversing",
+      "delayed demo photos and collection cards keep their previews and recover from failed sources"
     ]
   },
   "h5": {

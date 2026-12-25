@@ -32,6 +32,7 @@ export function useSectionScroll() {
     }
 
     function wheel(event: WheelEvent) {
+      if (stopTurn) reset()
       if (
         event.defaultPrevented ||
         event.ctrlKey ||
@@ -65,37 +66,101 @@ export function useSectionScroll() {
       go(target)
     }
 
-    let swipe: { x: number; y: number; from: ReturnType<typeof position> } | undefined
-    function start(event: TouchEvent) {
+    const main = document.querySelector('main')!
+    let swipe: { x: number; y: number; origin: number; from: ReturnType<typeof position> } | undefined
+    let stopTurn: (() => void) | undefined
+
+    function reset() {
       swipe = undefined
+      stopTurn?.()
+      stopTurn = undefined
+      main.removeAttribute('data-turning')
+    }
+
+    function turn(target: HTMLElement) {
+      if (reduced.matches) {
+        go(target)
+        return reset()
+      }
+      const offset = () =>
+        target.getBoundingClientRect().top -
+        (target === sections[0] ? 0 : header.getBoundingClientRect().bottom)
+      const distance = offset()
+      const started = performance.now()
+      let frame = requestAnimationFrame(advance)
+
+      // Keep the remaining distance relative to the section as mobile browser bars resize the viewport.
+      function advance() {
+        cancelAnimationFrame(frame)
+        const remaining = Math.max(0, 1 - (performance.now() - started) / 320)
+        window.scrollBy({ top: offset() - distance * remaining ** 3, behavior: 'instant' })
+        if (remaining > 0) frame = requestAnimationFrame(advance)
+        else reset()
+      }
+      window.addEventListener('resize', advance)
+      stopTurn = () => {
+        cancelAnimationFrame(frame)
+        window.removeEventListener('resize', advance)
+      }
+    }
+
+    function start(event: TouchEvent) {
+      reset()
       if (
+        !main.contains(event.target as Node) ||
         event.touches.length !== 1 ||
         document.querySelector('dialog[open]') ||
         window.visualViewport?.scale !== 1
       )
         return
       const touch = event.touches[0]!
-      swipe = { x: touch.clientX, y: touch.clientY, from: position() }
-    }
-    function end(event: TouchEvent) {
-      if (!swipe) return
-      const touch = event.changedTouches[0]!
-      const dy = swipe.y - touch.clientY
-      const target = destination(swipe.from, dy)
-      if (target && Math.abs(dy) > Math.max(60, Math.abs(swipe.x - touch.clientX))) {
-        requestAnimationFrame(() => go(target))
-      }
-      swipe = undefined
+      swipe = { x: touch.clientX, y: touch.clientY, origin: scrollY, from: position() }
     }
 
-    const main = document.querySelector('main')!
-    main.addEventListener('touchstart', start, { passive: true })
+    function move(event: TouchEvent) {
+      if (!swipe) return
+      const touch = event.touches[0]!
+      const dy = swipe.y - touch.clientY
+      if (!main.hasAttribute('data-turning')) {
+        // Leave horizontal gestures and scrolling inside tall sections to their existing handlers.
+        if (
+          !event.cancelable ||
+          Math.abs(dy) <= Math.abs(swipe.x - touch.clientX) ||
+          !destination(swipe.from, dy)
+        )
+          return reset()
+        main.setAttribute('data-turning', '')
+      }
+      // A native fling or snap would otherwise compete with the turn after release.
+      event.preventDefault()
+      window.scrollTo({ top: swipe.origin + dy, behavior: 'instant' })
+    }
+
+    function end(event: TouchEvent) {
+      if (!swipe || !main.hasAttribute('data-turning')) return reset()
+      const touch = event.changedTouches[0]!
+      const dy = swipe.y - touch.clientY
+      const target =
+        Math.abs(dy) > Math.max(60, Math.abs(swipe.x - touch.clientX))
+          ? destination(swipe.from, dy)
+          : undefined
+      swipe = undefined
+      if (target) turn(target)
+      else reset()
+    }
+
+    window.addEventListener('touchstart', start, { passive: true })
+    main.addEventListener('touchmove', move, { passive: false })
     main.addEventListener('touchend', end, { passive: true })
+    main.addEventListener('touchcancel', reset)
     window.addEventListener('wheel', wheel, { passive: false })
     return () => {
+      reset()
       window.removeEventListener('wheel', wheel)
-      main.removeEventListener('touchstart', start)
+      window.removeEventListener('touchstart', start)
+      main.removeEventListener('touchmove', move)
       main.removeEventListener('touchend', end)
+      main.removeEventListener('touchcancel', reset)
     }
   }, [])
 }

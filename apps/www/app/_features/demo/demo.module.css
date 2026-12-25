@@ -245,10 +245,6 @@
   aspect-ratio: 1;
   overflow: hidden;
 }
-.picture img {
-  display: block;
-  width: 100%;
-}
 .focus {
   position: absolute;
   inset: 6%;

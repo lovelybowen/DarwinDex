@@ -1,0 +1,18 @@
+.art {
+  display: block;
+  background: var(--surface) center / cover no-repeat;
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+.art img[data-loaded='true'] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art img[data-loaded='true'] {
+    transition: opacity 180ms ease-out;
+  }
+}
