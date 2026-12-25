@@ -5,13 +5,15 @@ export function useNearby<T extends HTMLElement>(margin = 400) {
   const ref = useRef<T>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    const distance = connection?.saveData ? -1 : margin
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return
         setReady(true)
         observer.disconnect()
       },
-      { rootMargin: margin + 'px 0px' },
+      { rootMargin: distance + 'px 0px' },
     )
     observer.observe(ref.current!)
     return () => observer.disconnect()

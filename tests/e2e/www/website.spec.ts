@@ -11,7 +11,7 @@ test('one wheel gesture moves one section and leaves the footer reachable', asyn
   await expect(page.locator('main').locator('..')).toHaveAttribute('data-direct', 'false')
   await page.evaluate(() => document.fonts.ready)
   const bar = await page.locator('header').evaluate((el) => el.getBoundingClientRect().bottom)
-  for (const id of ['how', 'collection', 'faq']) {
+  for (const id of ['how', 'secrets', 'collection', 'parents', 'faq']) {
     await page.mouse.wheel(0, id === 'how' ? 100 : 2400)
     await expect
       .poll(() => page.locator('#' + id).evaluate((el) => el.getBoundingClientRect().top))
@@ -19,11 +19,14 @@ test('one wheel gesture moves one section and leaves the footer reachable', asyn
     // Separate gestures from the preceding wheel's inertial tail.
     await page.waitForTimeout(210)
   }
-  await page.mouse.wheel(0, 2400)
   await expect(page.locator('#footer')).toBeInViewport({ ratio: 1 })
+  await page.locator('#faq button').last().click()
+  await expect(page.locator('#footer')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#faq')).toBeInViewport({ ratio: 1 })
+  await page.mouse.move(1100, 250)
   await page.mouse.wheel(0, -2400)
   await expect
-    .poll(() => page.locator('#faq').evaluate((el) => el.getBoundingClientRect().top))
+    .poll(() => page.locator('#parents').evaluate((el) => el.getBoundingClientRect().top))
     .toBe(bar)
 })
 
@@ -154,6 +157,26 @@ test('desktop demo uses only local assets, needs no permissions and keeps both c
     await expect(codes).toHaveCount(2)
   }
   await page.setViewportSize({ width: 1280, height: 720 })
+  await page.getByRole('link', { name: 'Animal Secrets' }).click()
+  const quiz = page.locator('#secrets')
+  await quiz.getByRole('button', { name: 'Reveal answer' }).click()
+  await expect(quiz.locator('#answer')).toContainText('headfirst')
+  await expect(quiz.locator('#answer [data-done]')).toHaveAttribute('data-done', 'true')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await quiz.getByRole('button', { name: 'Next secret' }).click()
+  await expect(quiz.locator('#answer')).toBeHidden()
+  await expect(quiz.getByRole('heading', { level: 3 })).toContainText('fox')
+  const question = quiz.locator('h3 [data-done]')
+  await expect(question).toHaveAttribute('data-talking', 'true')
+  await question.click()
+  await expect(question).toHaveAttribute('data-done', 'true')
+  await quiz.getByRole('button', { name: 'Reveal answer' }).click()
+  const answer = quiz.locator('#answer [data-done]')
+  await expect(answer).toHaveAttribute('data-talking', 'true')
+  await answer.click()
+  await expect(answer).toHaveAttribute('data-done', 'true')
+  await expect(answer).toHaveAttribute('data-talking', 'false')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('link', { name: 'Collection', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Collection', exact: true })).toBeInViewport()
   await codes.last().scrollIntoViewIfNeeded()
@@ -173,6 +196,13 @@ test.describe('phone and tablet', () => {
     const languages = page.getByRole('button', { name: /切换语言/ })
     const menu = page.getByRole('button', { name: '导航菜单' })
     await expect(page.getByRole('link', { name: '开始探索' })).toHaveCount(2)
+    const resting = await menu.evaluate((button) => getComputedStyle(button).backgroundColor)
+    await expect(menu).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+    await menu.tap()
+    await expect(menu).not.toHaveCSS('background-color', resting)
+    await menu.tap()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(menu).toHaveCSS('background-color', resting)
     await menu.click()
     await expect(page.getByRole('link', { name: '玩法介绍' })).toBeFocused()
     await page.keyboard.press('ArrowUp')
@@ -510,7 +540,17 @@ test.describe('touch samples', () => {
     await page.evaluate(() => document.fonts.ready)
     const session = await context.newCDPSession(page)
     const bar = await page.locator('header').evaluate((el) => el.getBoundingClientRect().bottom)
-    for (const id of ['how', 'collection', 'faq', 'collection', 'how']) {
+    for (const id of [
+      'how',
+      'secrets',
+      'collection',
+      'parents',
+      'faq',
+      'parents',
+      'collection',
+      'secrets',
+      'how',
+    ]) {
       const section = page.locator('#' + id)
       const direction = Math.sign((await section.boundingBox())!.y - bar)
       const trace = await page.evaluateHandle(() => {
@@ -607,7 +647,7 @@ test('FAQ selection and the original footer link survive a round trip through al
   await page.getByRole('link', { name: 'FAQ' }).click()
   const questions = page.locator('#faq button')
   const expanded = page.locator('#faq [aria-expanded=true]')
-  await expect(questions).toHaveCount(4)
+  await expect(questions).toHaveCount(8)
   const footer = page.locator('#footer')
   const contact = footer.getByRole('link', { name: 'Contact Us' })
   const tooltip = footer.getByRole('tooltip')
@@ -845,14 +885,17 @@ test('delayed demo photos and collection cards keep their previews and recover f
   const pending = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route(/discovery-|capybara\.|\/samples\/collection\/|\/rare-en\./, async (route) => {
-    await pending
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith('.avif') || path.includes('/samples/collection/rare-en.')) return route.abort()
-    return route.continue()
-  })
+  await page.route(
+    /discovery-|capybara\.|\/samples\/collection\/|\/rare-en\.|kingfisher-walk|forest-bank|valley\.|moonlit/,
+    async (route) => {
+      await pending
+      const path = new URL(route.request().url()).pathname
+      if (path.endsWith('.avif') || path.includes('/samples/collection/rare-en.')) return route.abort()
+      return route.continue()
+    },
+  )
   await page.goto(website)
-  const photos = page.locator('#how picture')
+  const photos = page.locator('#how [data-step] picture')
   const center = page.locator('#collection [aria-current=true] picture')
   try {
     await page.getByRole('link', { name: 'Scroll down' }).click()
@@ -862,6 +905,20 @@ test('delayed demo photos and collection cards keep their previews and recover f
       await expect(photo.locator('img')).toHaveCSS('opacity', '0')
       expect((await photo.boundingBox())!.height).toBeGreaterThan(100)
     }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const progress = page.locator('#how [aria-pressed=true] > span').last()
+    await expect(progress).toHaveCSS('animation-play-state', 'paused')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const id of ['how', 'secrets', 'collection', 'parents', 'faq']) {
+      await page.locator('#' + id).evaluate((node) => node.scrollIntoView())
+      const section = page.locator('#' + id)
+      const background = (id === 'faq' ? section.locator('..') : section)
+        .locator('picture[data-scene]')
+        .first()
+      await expect(background).toHaveCSS('background-image', /url\(/)
+      await expect(background.locator('img')).toHaveCSS('opacity', '0')
+      expect((await background.boundingBox())!.height).toBeGreaterThan(100)
+    }
     await page.locator('#collection').scrollIntoViewIfNeeded()
     await expect(center).toHaveCSS('background-image', /url\(/)
     await expect(center.locator('img')).toHaveCSS('opacity', '0')
@@ -869,6 +926,10 @@ test('delayed demo photos and collection cards keep their previews and recover f
     release()
   }
   await expect(photos.locator('img[data-loaded=true]')).toHaveCount(3)
+  await expect(page.locator('#parents img[data-loaded=true]')).toHaveAttribute(
+    'src',
+    '/kingfisher-walk.webp',
+  )
   await expect(center.locator('img')).toHaveCSS('opacity', '1')
   const preview = await center.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)
   await center.click()

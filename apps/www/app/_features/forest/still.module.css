@@ -1,0 +1,14 @@
+.still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--preview-forest-rest) center / cover;
+}
+.still[data-direct='true'] {
+  background-image: var(--preview-forest-portrait-rest);
+}
+@media (orientation: portrait), (pointer: coarse) and (hover: none) {
+  .still {
+    background-image: var(--preview-forest-portrait-rest);
+  }
+}

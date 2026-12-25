@@ -1,3 +1,4 @@
+import { Scenery } from '../../_ui/scenery'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { discoveryCredit, tiers } from './cards.data'
 import { Artwork } from '../../_ui/artwork'
@@ -16,6 +17,9 @@ import epicZH from '../../_art/cards/epic-zh.webp'
 import epicEN from '../../_art/cards/epic-en.webp'
 import legendaryZH from '../../_art/cards/legendary-zh.webp'
 import legendaryEN from '../../_art/cards/legendary-en.webp'
+
+export { Portrait, Speech } from './guide'
+export const sampleAnimals = { mallard: tiers[0], rabbit: tiers[1], kingfisher: tiers[2], fox: tiers[3] }
 
 const thumbnails = {
   common: [commonEN, commonZH],
@@ -170,6 +174,7 @@ function Details({
         >
           <Artwork
             preview={selection.previews[index]}
+            failureLabel={zh ? '卡面暂不可用' : 'Card unavailable'}
             thumbnail={thumbnails[card.tier][lang].src}
             src={faces[index]!}
             aria-description={
@@ -283,6 +288,7 @@ export function Collection({ zh }: { zh: boolean }) {
         slide(step)
       }}
     >
+      {ready && <Scenery name="moonlit" />}
       <div className={s.motes} aria-hidden="true">
         {Array.from({ length: 16 }, (_, i) => (
           <i
@@ -375,6 +381,7 @@ export function Collection({ zh }: { zh: boolean }) {
                 {ready && (
                   <Artwork
                     key={faces[i]}
+                    failureLabel={card.name[lang]}
                     preview={thumbnails[card.tier][lang].blurDataURL}
                     thumbnail={thumbnails[card.tier][lang].src}
                     draggable={false}

@@ -2,6 +2,14 @@ import { Icon } from '@darwindex/ui/icon'
 import { useEffect, useRef, useState } from 'react'
 import s from './navigation.module.css'
 
+const destinations = [
+  ['how', 'How It Works', '玩法介绍'],
+  ['secrets', 'Animal Secrets', '动物小秘密'],
+  ['collection', 'Collection', '精选收藏'],
+  ['parents', 'For Parents', '给家长的话'],
+  ['faq', 'FAQ', '常见问题'],
+] as const
+
 type Menu = 'language' | 'sections'
 
 export function Navigation({
@@ -24,7 +32,7 @@ export function Navigation({
   const sections = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const targets = home ? ['faq', 'collection', 'how'].map((id) => document.getElementById(id)!) : []
+    const targets = home ? destinations.map(([id]) => document.getElementById(id)!).reverse() : []
     function trackSection() {
       setScrolled(window.scrollY > 8)
       const line = nav.current!.getBoundingClientRect().bottom + 24
@@ -62,31 +70,16 @@ export function Navigation({
   }, [menu])
 
   const languageLabel = zh ? '切换语言（当前为简体中文）' : 'Change language (currently English)'
-  const links = (
-    <>
-      <a
-        href={prefix + '#how'}
-        aria-current={active === 'how' ? 'location' : undefined}
-        onClick={() => setMenu(undefined)}
-      >
-        {zh ? '玩法介绍' : 'How It Works'}
-      </a>
-      <a
-        href={prefix + '#collection'}
-        aria-current={active === 'collection' ? 'location' : undefined}
-        onClick={() => setMenu(undefined)}
-      >
-        {zh ? '精选收藏' : 'Collection'}
-      </a>
-      <a
-        href={prefix + '#faq'}
-        aria-current={active === 'faq' ? 'location' : undefined}
-        onClick={() => setMenu(undefined)}
-      >
-        {zh ? '常见问题' : 'FAQ'}
-      </a>
-    </>
-  )
+  const links = destinations.map(([id, en, cn]) => (
+    <a
+      key={id}
+      href={prefix + '#' + id}
+      aria-current={active === id ? 'location' : undefined}
+      onClick={() => setMenu(undefined)}
+    >
+      {zh ? cn : en}
+    </a>
+  ))
   return (
     <header className={s.header} data-home={home} data-solid={scrolled || !!menu}>
       <nav

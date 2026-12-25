@@ -23,7 +23,7 @@
   align-items: center;
 }
 .links {
-  gap: clamp(20px, 2.7vw, 50px);
+  gap: clamp(15px, 2vw, 44px);
 }
 .header nav {
   min-height: 66px;
@@ -49,6 +49,7 @@
   background: var(--neutral-top);
 }
 .links a {
+  white-space: nowrap;
   min-width: var(--tap-min);
   justify-content: center;
   position: relative;
@@ -62,14 +63,26 @@
   background: var(--gold);
   transform: scaleX(0);
 }
-.links a:is(:hover, :focus-visible, [aria-current])::after {
+.links a:is(:focus-visible, [aria-current])::after {
   transform: scaleX(1);
 }
 .header a[aria-current] {
   color: var(--brand-gold);
 }
-.header a:hover {
-  color: var(--primary-top);
+@media (hover: hover) {
+  .header a:hover {
+    color: var(--primary-top);
+  }
+  .links a:hover::after {
+    transform: scaleX(1);
+  }
+  .header nav > button:hover {
+    background: var(--surface);
+    color: var(--brand-gold);
+  }
+  .popup :is(button, a):hover {
+    background: var(--surface);
+  }
 }
 .header button {
   white-space: nowrap;
@@ -91,7 +104,7 @@
   place-items: center;
   color: inherit;
 }
-.header nav > button:is(:hover, :focus-visible, [aria-expanded='true']) {
+.header nav > button:is(:active, :focus-visible, [aria-expanded='true']) {
   background: var(--surface);
   color: var(--brand-gold);
 }
@@ -128,7 +141,7 @@
   border-radius: 6px;
   gap: 10px;
 }
-.popup :is(button, a):is(:hover, :focus-visible) {
+.popup :is(button, a):is(:active, :focus-visible) {
   background: var(--surface);
 }
 .popup button[aria-pressed='true'] {
@@ -150,6 +163,7 @@
   }
   .header nav > button,
   .links a {
+    white-space: nowrap;
     transition:
       color 140ms ease-out,
       background-color 140ms ease-out;
@@ -164,7 +178,7 @@
     transform: translateY(-7px);
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .header nav,
   .links {
     gap: 18px;
@@ -173,7 +187,7 @@
     width: 140px;
   }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 510px) {
+@media (max-width: 64rem), (orientation: landscape) and (max-height: 510px) {
   .site {
     --bar: calc(58px + env(safe-area-inset-top));
   }

@@ -31,10 +31,17 @@ export function useSectionScroll() {
       target.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' })
     }
 
+    function canScrollList(target: EventTarget | null, delta: number) {
+      const list = target instanceof Element ? target.closest('[data-faq-list]') : null
+      if (!list) return false
+      return delta < 0 ? list.scrollTop > 1 : list.scrollTop + list.clientHeight < list.scrollHeight - 1
+    }
+
     function wheel(event: WheelEvent) {
       if (stopTurn) reset()
       if (
         event.defaultPrevented ||
+        canScrollList(event.target, event.deltaY) ||
         event.ctrlKey ||
         event.shiftKey ||
         Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
@@ -57,7 +64,16 @@ export function useSectionScroll() {
       }
 
       const delta = event.deltaY * [1, 16, innerHeight][event.deltaMode]!
-      const target = destination(position(), delta)
+      const from = position()
+      // An expanded answer can make a section taller than the viewport. Stop at
+      // its bottom before a large wheel delta carries us across later sections.
+      if (from && from.below > 1 && delta >= from.below && from.index < sections.length - 1) {
+        event.preventDefault()
+        turned = true
+        window.scrollBy({ top: from.below, behavior: 'instant' })
+        return
+      }
+      const target = destination(from, delta)
       if (!target) return
       event.preventDefault()
       distance += event.deltaMode === 0 ? Math.abs(event.deltaY) : 24
@@ -125,6 +141,7 @@ export function useSectionScroll() {
         // Leave horizontal gestures and scrolling inside tall sections to their existing handlers.
         if (
           !event.cancelable ||
+          canScrollList(event.target, dy) ||
           Math.abs(dy) <= Math.abs(swipe.x - touch.clientX) ||
           !destination(swipe.from, dy)
         )

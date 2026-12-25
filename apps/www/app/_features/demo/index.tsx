@@ -1,8 +1,11 @@
+import { Scenery } from '../../_ui/scenery'
 import { useEffect, useRef, useState } from 'react'
 import { useNearby } from '../../_ui/use-nearby'
 import { Artwork } from '../../_ui/artwork'
-import bird from '../../../public/discovery-bird.webp'
-import rabbit from '../../../public/discovery-rabbit.webp'
+import bird from '../../_art/discovery-bird.avif'
+import rabbit from '../../_art/discovery-rabbit.avif'
+import scannerEN from '../../_art/scanner-en.avif'
+import scannerZH from '../../_art/scanner-zh.avif'
 import capybaraArt from '../../_art/capybara.avif'
 import s from './demo.module.css'
 
@@ -16,8 +19,8 @@ const story = [
   [
     'Scan.',
     '扫描',
-    'Scan a photo to identify the animal and its features.',
-    '拍照扫描，识别物种和外形特征。',
+    'Stay back and take a photo to identify your find.',
+    '保持距离，拍张照片，认认它是谁。',
   ],
   [
     'Collect.',
@@ -87,7 +90,7 @@ function Wildlife({ collected }: { collected: boolean }) {
 
 function CapybaraCard({ zh }: { zh: boolean }) {
   const face = useRef<HTMLDivElement>(null)
-  const [failed, setFailed] = useState(false)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   useEffect(() => {
     let current = true
     import('@darwindex/ui/poster')
@@ -107,10 +110,13 @@ function CapybaraCard({ zh }: { zh: boolean }) {
         }),
       )
       .then((canvas) => {
-        if (current) face.current?.replaceChildren(canvas)
+        if (current) {
+          face.current?.replaceChildren(canvas)
+          setStatus('ready')
+        }
       })
       .catch(() => {
-        if (current) setFailed(true)
+        if (current) setStatus('failed')
       })
     return () => {
       current = false
@@ -132,8 +138,25 @@ function CapybaraCard({ zh }: { zh: boolean }) {
       role="img"
       aria-label={zh ? '水豚稀有收藏卡，官方样例' : 'Rare capybara card, official example'}
     >
-      <div ref={face}>{failed && (zh ? '水豚 · 官方样例' : 'Capybara · Official example')}</div>
-      {!failed && (
+      <div ref={face} />
+      {status !== 'ready' && (
+        <div
+          className={s.developing}
+          data-pending={status === 'loading'}
+          style={{ backgroundImage: `url("${capybaraArt.blurDataURL}")` }}
+        >
+          <span>
+            {status === 'loading'
+              ? zh
+                ? '正在绘制水豚卡片…'
+                : 'Drawing your capybara…'
+              : zh
+                ? '水豚 · 官方样例'
+                : 'Capybara · Official example'}
+          </span>
+        </div>
+      )}
+      {status === 'ready' && (
         <div className={s.finish} aria-hidden="true">
           <span className={s.foil} />
           <span className={s.reflection} />
@@ -156,12 +179,8 @@ function CapybaraCard({ zh }: { zh: boolean }) {
   )
 }
 
-// Storybook's Vite build imports a URL, while Next provides image metadata.
-function photoUrl(photo: string | typeof bird) {
-  return typeof photo === 'string' ? photo : photo.src
-}
-
 function Encounter({ zh, step }: { zh: boolean; step: number }) {
+  const scanner = zh ? scannerZH : scannerEN
   // Localized captures from the H5 scanner using the camera fixture and the demo photo.
   if (step === 1)
     return (
@@ -170,7 +189,13 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
           <div className={s.phone}>
             <div className={s.glass}>
               <div className={s.screen}>
-                <img
+                <Artwork
+                  key={scanner.src}
+                  avif={scanner.src}
+                  preview={scanner.blurDataURL}
+                  width={390}
+                  height={744}
+                  failureLabel={zh ? '扫描示例暂不可用' : 'Scan preview unavailable'}
                   src={zh ? '/scanner-zh.webp' : '/scanner-en.webp'}
                   alt={
                     zh
@@ -195,11 +220,19 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
       ) : (
         <div className={s.stack}>
           <div className={s.bird}>
-            <Artwork src={photoUrl(bird)} preview={bird.blurDataURL} width={640} height={640} alt="" />
+            <Artwork
+              avif={bird.src}
+              src="/discovery-bird.webp"
+              preview={bird.blurDataURL}
+              width={640}
+              height={640}
+              alt=""
+            />
           </div>
           <div className={s.rabbit}>
             <Artwork
-              src={photoUrl(rabbit)}
+              avif={rabbit.src}
+              src="/discovery-rabbit.webp"
               preview={rabbit.blurDataURL}
               width={640}
               height={640}
@@ -212,6 +245,7 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
                 avif={capybaraArt.src}
                 preview={capybaraArt.blurDataURL}
                 src="/capybara.webp"
+                failureLabel={zh ? '水豚照片暂不可用' : 'Photo unavailable'}
                 width={1254}
                 height={1254}
                 alt={zh ? '溪边叼着青草的水豚' : 'A capybara eating grass by a stream'}
@@ -259,7 +293,14 @@ export function Demo({ zh }: { zh: boolean }) {
   }
 
   return (
-    <div className={s.demo} ref={demo} data-running={visible && !paused} data-still={still}>
+    <div
+      className={s.demo}
+      ref={demo}
+      data-ready={ready}
+      data-running={visible && !paused}
+      data-still={still}
+    >
+      {ready && <Scenery name="valley" />}
       {ready && <Wildlife collected={step === 2} />}
       <h2>{zh ? '玩法介绍' : 'How It Works'}</h2>
       <div

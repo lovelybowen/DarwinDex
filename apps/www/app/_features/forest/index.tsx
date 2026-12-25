@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import s from './still.module.css'
 import landscape from '../../_art/forest-rest.avif'
 import portraitArt from '../../_art/forest-portrait-rest.avif'
 
@@ -12,7 +13,7 @@ export function Still({
   const [fallback, setFallback] = useState(false)
   const media = direct ? 'all' : '(orientation: portrait), (pointer: coarse) and (hover: none)'
   return (
-    <picture>
+    <picture className={s.still} data-direct={direct}>
       {!fallback && <source media={media} type="image/avif" srcSet={portraitArt.src} />}
       <source media={media} srcSet="/forest-portrait-rest.webp" />
       {!fallback && <source type="image/avif" srcSet={landscape.src} />}
@@ -20,12 +21,21 @@ export function Still({
         ref={(image) => {
           if (imageRef) imageRef.current = image
           // A failed preload can fire its error before React attaches the handler.
-          if (!fallback && image?.complete && !image.naturalWidth) setFallback(true)
+          if (image?.complete && !image.naturalWidth) {
+            if (!fallback) setFallback(true)
+            else image.style.visibility = 'hidden'
+          }
         }}
         alt=""
         fetchPriority="high"
         src="/forest-rest.webp"
-        onError={() => setFallback(true)}
+        onLoad={(e) => {
+          e.currentTarget.style.visibility = ''
+        }}
+        onError={(e) => {
+          if (!fallback) setFallback(true)
+          else e.currentTarget.style.visibility = 'hidden'
+        }}
       />
     </picture>
   )
