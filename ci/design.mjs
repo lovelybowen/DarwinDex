@@ -144,12 +144,14 @@ for (const path of ts.sys.readDirectory(
     )
     const counts = {}
     for (const char of missing) counts[char] = (counts[char] ?? 0) + 1
-    const known = fallbacks[path]?.[family] ?? {}
+    // Shared text must pass both FieldPixel subsets, whose glyph coverage differs.
+    const face = entry === 'www' && path.startsWith('packages/') ? file : family
+    const known = fallbacks[path]?.[face] ?? {}
     if (!isDeepStrictEqual(counts, known))
       throw new Error(
         `${path}: ${file} missing ${JSON.stringify(counts)}, expected ${JSON.stringify(known)}`,
       )
-    if (missing.length) delete fallbacks[path][family]
+    if (missing.length) delete fallbacks[path][face]
   }
   if (!Object.keys(fallbacks[path] ?? {}).length) delete fallbacks[path]
 }

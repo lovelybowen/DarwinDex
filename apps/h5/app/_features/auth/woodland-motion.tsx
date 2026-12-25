@@ -1,7 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { woodlandAnimals } from './woodland-animals'
-import { forestWeather } from './forest-weather'
-import { stream } from './stream'
+import { woodlandAnimals, forestWeather, stream } from '@darwindex/ui/forest'
 import s from './woodland-motion.module.css'
 
 export function WoodlandMotion({

@@ -1,0 +1,346 @@
+.guide {
+  --size: clamp(114px, 17dvh, 156px);
+  text-align: left;
+  position: relative;
+  padding-bottom: 5px;
+}
+.title {
+  min-height: calc(var(--size) * 0.9);
+  padding: 10px 0 18px var(--size);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.title h2 {
+  font: var(--heading-en);
+  font-size: clamp(0.85rem, 1.24vw, 1.125rem);
+  line-height: 1.42;
+  margin: 0;
+  text-wrap: balance;
+}
+.title h2:lang(zh) {
+  font: var(--heading-zh);
+  font-size: 1.7rem;
+}
+.title i {
+  font: var(--body-en);
+  font-style: italic;
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.bubble {
+  position: relative;
+  background: var(--speech);
+  color: var(--on-speech);
+  border-radius: var(--key);
+  border: 3px solid var(--edge);
+  padding: 18px 20px 10px;
+  box-shadow:
+    inset 0 -4px var(--paper-shadow),
+    0 3px var(--edge);
+}
+.portrait {
+  position: absolute;
+  bottom: 100%;
+  left: -6px;
+  width: var(--size);
+  height: calc(var(--size) * 0.9);
+  transform-origin: bottom;
+  pointer-events: none;
+}
+.portrait::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('/lin-guide.webp') 0 0 / 200% auto no-repeat;
+  image-rendering: pixelated;
+}
+.bubble strong {
+  display: block;
+  color: var(--speaker);
+  font: var(--section-en);
+  font-size: 0.875rem;
+}
+.bubble strong:lang(zh) {
+  font: var(--action-zh);
+  font-size: 1.2rem;
+}
+.bubble .speech {
+  margin: 10px 0;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: var(--body-en);
+  font-size: 1.48rem;
+  line-height: 1.15;
+  min-height: 6lh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.bubble .speech:lang(zh) {
+  font: var(--body-zh);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  min-height: 4lh;
+}
+.speech[aria-disabled='true'] {
+  cursor: default;
+}
+.speech > span > span:nth-child(2) {
+  color: var(--guide-accent);
+  font-weight: bold;
+  background: linear-gradient(
+    transparent 74%,
+    color-mix(in srgb, var(--primary-top) 40%, transparent) 74%
+  );
+}
+.speech > span > span:has(.rest:not(:empty)) {
+  background: none;
+}
+.rest {
+  visibility: hidden;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 2px dashed var(--paper-shadow);
+  color: var(--guide-ink);
+  font: var(--caption-en);
+  font-size: 1.375rem;
+}
+.actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--speaker);
+  min-height: 44px;
+  font: var(--action-en);
+  font-size: 0.75rem;
+}
+.actions button:lang(zh) {
+  font: var(--action-zh);
+  font-size: 1.125rem;
+}
+.actions button:hover {
+  color: var(--guide-accent);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: open 0.24s ease-out;
+  }
+  .portrait {
+    animation: arrive 0.3s ease-out;
+  }
+  .portrait::before {
+    animation: blink 4.7s steps(1) infinite;
+  }
+  .portrait[data-talking='true']::before {
+    animation: talk 1.52s steps(1) infinite;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes arrive {
+    from {
+      transform: translateY(6px) scale(0.9);
+    }
+    70% {
+      transform: scale(1.035);
+    }
+  }
+  @keyframes blink {
+    62% {
+      background-position: 0 91%;
+    }
+    65% {
+      background-position: 0 0;
+    }
+  }
+  @keyframes talk {
+    0%,
+    32%,
+    65% {
+      background-position: 95% 0;
+    }
+    16%,
+    43%,
+    80% {
+      background-position: 0 0;
+    }
+    51%,
+    88% {
+      background-position: 95% 91%;
+    }
+  }
+}
+@media (max-width: 1100px), (pointer: coarse), (max-height: 660px) {
+  .guide {
+    --size: 96px;
+  }
+  .title {
+    padding-block: 6px 10px;
+  }
+  .title h2:lang(zh) {
+    font-size: 1.25rem;
+  }
+  .title i {
+    font-size: 1.25rem;
+  }
+  .bubble {
+    padding: 12px 14px 5px;
+  }
+  .bubble .speech {
+    font-size: 1.3125rem;
+    min-height: 0;
+  }
+  .bubble .speech:lang(zh) {
+    font-size: 1rem;
+    line-height: 1.45;
+    min-height: 0;
+  }
+  .bubble strong:lang(zh) {
+    font-size: 1.0625rem;
+  }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .guide {
+    --size: clamp(76px, 10dvh, 94px);
+  }
+  .title h2 {
+    font-size: 0.74rem;
+  }
+  .title i {
+    font-size: 1.125rem;
+  }
+  .bubble .speech {
+    margin: 6px 0;
+  }
+  .actions button {
+    font-size: 0.68rem;
+  }
+}
+
+.guide button {
+  touch-action: manipulation;
+}
+@media (min-width: 1101px) and (min-height: 661px) and (max-height: 780px) {
+  .guide {
+    --size: 104px;
+  }
+  .bubble .speech {
+    font-size: 1.3125rem;
+    min-height: 5lh;
+  }
+  .bubble .speech:lang(zh) {
+    font-size: 1.0625rem;
+    min-height: 4lh;
+  }
+  .bubble {
+    padding-block: 12px 4px;
+  }
+}
+.speech > span > span:nth-child(2) {
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  color: var(--speaker);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skip {
+    animation: hint 1s ease-in-out infinite alternate;
+  }
+  @keyframes hint {
+    to {
+      transform: translateX(3px);
+      opacity: 0.6;
+    }
+  }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-height: 520px) {
+  .guide {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    --size: 56px;
+  }
+  .title {
+    display: none;
+  }
+  .bubble {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 8px 12px 4px;
+  }
+  .bubble strong {
+    margin-left: 52px;
+    min-height: 26px;
+    display: flex;
+    align-items: center;
+  }
+  .portrait {
+    bottom: auto;
+    top: -6px;
+    left: 2px;
+    clip-path: inset(0 0 14% 0);
+  }
+  .bubble .speech,
+  .bubble .speech:lang(zh) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 8px 0 4px;
+    scrollbar-width: thin;
+  }
+  .speech > span {
+    flex: none;
+  }
+  .actions {
+    flex: none;
+  }
+  .skip {
+    top: 14px;
+  }
+}
+@media (max-height: 710px) and (orientation: portrait), (max-height: 520px) {
+  .guide {
+    --size: 48px;
+  }
+  .bubble {
+    padding: 5px 10px 3px;
+  }
+  .bubble strong {
+    min-height: 22px;
+    margin-left: 43px;
+  }
+  .portrait {
+    top: -5px;
+  }
+  .actions button {
+    min-height: 38px;
+  }
+  .bubble .speech,
+  .bubble .speech:lang(zh) {
+    margin: 6px 0 3px;
+  }
+}

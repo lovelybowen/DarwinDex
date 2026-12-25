@@ -101,9 +101,13 @@ try {
     for (const lang of ['english', 'chinese']) {
       const en = lang === 'english'
       await open('website-w101-demo--' + lang, en ? 'Discover.' : '发现')
-      const photo = page.locator('#storybook-root img')
-      await photo.evaluate((image: HTMLImageElement) => image.decode())
-      await expect(photo.locator('..')).not.toHaveCSS('box-shadow', 'none')
+      const photos = page.locator('#storybook-root img')
+      await expect(photos).toHaveCount(3)
+      await photos.evaluateAll((items) =>
+        Promise.all(items.map((img) => (img as HTMLImageElement).decode())),
+      )
+      const photo = page.getByRole('img', { name: en ? /capybara/ : /水豚/ })
+      await expect(photo.locator('../..')).not.toHaveCSS('box-shadow', 'none')
       await open('h5-h101-handheld--' + lang, en ? 'SIGN IN' : '登录')
       await expect(
         page.getByRole('button', { name: en ? 'EMAIL ME A CODE' : '发送验证码' }),

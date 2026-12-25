@@ -2,6 +2,9 @@
   "name": "@darwindex/ui",
   "private": true,
   "exports": {
+    "./terms": "./terms.ts",
+    "./privacy": "./privacy.ts",
+    "./forest": "./forest/index.ts",
     "./action.module.css": "./action.module.css",
     "./handheld.module.css": "./handheld.module.css",
     "./icon": "./icon.tsx",

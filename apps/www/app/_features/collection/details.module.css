@@ -21,7 +21,7 @@
 }
 .dialog[open] {
   display: grid;
-  grid-template-columns: min(40vw, 59dvh, 540px) min(34vw, 420px);
+  grid-template-columns: min(40vw, 59dvh, 540px) min(39vw, 480px);
   grid-template-rows: 1fr auto auto auto 1fr;
   column-gap: 36px;
 }
@@ -37,48 +37,24 @@
   display: contents;
 }
 .card {
+  aspect-ratio: 3 / 4;
   grid-area: 1/1/-1;
   align-self: center;
   display: block;
   width: 100%;
   height: auto;
+  position: relative;
+  transform-origin: top left;
+  cursor: zoom-in;
   touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 .caption {
   grid-area: 3/2;
+  margin-block: 14px 24px;
 }
-.caption h2 {
-  margin: 14px 0 0;
-  font-size: clamp(1.1875rem, 1.7vw, 1.5625rem);
-}
-.caption i {
-  color: var(--muted);
-  font-size: 1.6875rem;
-}
-.caption section {
-  display: grid;
-  grid-template-columns: 66px 1fr;
-  gap: 15px;
-  padding: 18px;
-  margin: 26px 0;
-  border-radius: var(--key);
-  background: var(--speech);
-}
-.caption img {
-  width: 100%;
-  border-radius: 50%;
-}
-.caption b {
-  font: var(--section-en);
-  font-size: 0.875rem;
-  color: var(--speaker);
-}
-.caption p {
-  font-size: 1.4375rem;
-  color: var(--on-speech);
-  margin: 6px 0 0;
-  text-wrap: pretty;
+.dialog:lang(zh) {
+  font: var(--body-zh);
 }
 .dialog footer {
   grid-area: 4/2;
@@ -103,7 +79,7 @@
   clip-path: inset(50%);
 }
 .back {
-  grid-column: 1/-1;
+  display: none;
   min-height: var(--action-min);
   font: var(--action-en);
   font-size: 0.875rem;
@@ -113,7 +89,7 @@
     0 4px var(--edge);
   border-radius: var(--key);
 }
-.dialog:lang(zh) :is(.back, b) {
+.dialog:lang(zh) .back {
   font: var(--action-zh);
   font-size: 1.1875rem;
 }
@@ -147,13 +123,9 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding-block: calc(6px + env(safe-area-inset-top)) 6px;
     border-bottom: 2px solid var(--edge);
-  }
-  .dialog header small {
-    font-size: 0.6875rem;
-    max-width: calc(100% - 160px);
   }
   .dialog header button {
     position: static;
@@ -172,36 +144,18 @@
     overscroll-behavior: contain;
   }
   .card {
-    width: auto;
+    width: min(43vw, calc(75dvh - 130px), 388px);
+    flex: none;
     max-width: 47%;
     max-height: 100%;
     object-fit: contain;
   }
   .caption {
+    margin: 0;
     width: 49%;
     max-height: 100%;
     overflow: auto;
     padding: 0 3px;
-  }
-  .caption h2 {
-    font-size: 1.0625rem;
-    margin: 6px 0;
-  }
-  .caption i {
-    font-size: 1.4375rem;
-  }
-  .caption section {
-    grid-template-columns: 52px 1fr;
-    margin: 12px 0 4px;
-    gap: 12px;
-    padding: 14px;
-  }
-  .caption p {
-    font-size: 1.3125rem;
-    line-height: 1.12;
-  }
-  .caption b {
-    font-size: 0.75rem;
   }
   .dialog footer {
     grid-template-columns: 48px minmax(0, 380px) 48px;
@@ -215,12 +169,12 @@
   }
   .dialog output {
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    left: max(16px, env(safe-area-inset-left));
     top: calc(20px + env(safe-area-inset-top));
     font-size: 0.8125rem;
   }
   .back {
+    display: block;
     grid-area: 1/2;
     border: 2px solid var(--edge);
     font-size: clamp(0.625rem, 3vw, 0.8125rem);
@@ -236,13 +190,7 @@
     border: 0;
     border-radius: 0;
   }
-  .dialog header small {
-    font-size: 0.625rem;
-  }
   .dialog output {
-    left: auto;
-    right: calc(78px + env(safe-area-inset-right));
-    transform: none;
     font-size: 0.6875rem;
   }
 }
@@ -250,29 +198,22 @@
   .content {
     flex-direction: column;
     justify-content: start;
-    gap: 17px;
-    padding: 15px;
+    gap: 10px;
+    padding: 10px 14px;
   }
   .card {
     flex: none;
     max-height: none;
     max-width: none;
-    width: min(85vw, 41dvh, 410px);
+    width: min(84vw, max(73vw, 39dvh), 49dvh, 510px, max(200px, 75dvh - 222px));
   }
   .caption {
     flex: none;
-    max-width: 490px;
+    max-width: 560px;
     max-height: none;
     width: 100%;
     overflow: visible;
     text-align: center;
-  }
-  .caption section {
-    text-align: left;
-    margin: 16px 0 8px;
-  }
-  .caption h2 {
-    margin: 0 auto 4px;
   }
 }
 @media (max-height: 520px) and (min-width: 521px) {
@@ -281,22 +222,6 @@
   }
   .caption {
     width: 63%;
-  }
-  .caption h2 {
-    font-size: 0.875rem;
-    margin-top: 0;
-  }
-  .dialog:lang(zh) .caption h2 {
-    font-size: 1.1875rem;
-  }
-  .caption section {
-    padding: 10px;
-    grid-template-columns: 40px 1fr;
-    gap: 9px;
-    margin: 6px 0 0;
-  }
-  .caption p {
-    font-size: 1.1875rem;
   }
   .dialog footer {
     padding-block: 6px calc(8px + env(safe-area-inset-bottom));
@@ -308,5 +233,121 @@
 @media (max-width: 350px) {
   .back {
     font-size: 0.625rem;
+  }
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.mobileTitle {
+  display: none;
+}
+@media (max-width: 900px) and (orientation: portrait), (max-height: 520px) {
+  .mobileTitle {
+    display: block;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.25rem;
+    max-width: 42%;
+    line-height: 1;
+    text-align: center;
+  }
+  .mobileTitle:lang(zh) {
+    font-size: 1rem;
+  }
+  .dialog header {
+    padding-block: calc(2px + env(safe-area-inset-top)) 2px;
+  }
+  .dialog output {
+    top: calc(16px + env(safe-area-inset-top));
+  }
+  .dialog footer {
+    padding-block: 5px calc(8px + env(safe-area-inset-bottom));
+  }
+  .back {
+    min-height: 44px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .caption {
+    flex: 1 0 115px;
+    min-height: 0;
+    max-height: 340px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .dialog .content {
+    padding-block: 5px;
+    gap: 12px;
+  }
+  .dialog .card {
+    width: calc(75dvh - 94px);
+  }
+  .dialog .caption {
+    height: 100%;
+    width: 60%;
+  }
+}
+.dialog[data-solo='true'][open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--edge) 98%, transparent);
+}
+.dialog[data-solo='true'] .caption,
+.dialog[data-solo='true'] footer,
+.dialog[data-solo='true'] .mobileTitle {
+  display: none;
+}
+.dialog[data-solo='true'] header {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: 0;
+  z-index: 2;
+  padding: 6px;
+  background: none;
+  border: 0;
+}
+.dialog[data-solo='true'] header button {
+  position: static;
+}
+.dialog[data-solo='true'] .content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+}
+.dialog[data-solo='true'] .card {
+  cursor: zoom-out;
+  width: min(96vw, 72dvh, 1000px);
+  max-width: none;
+  max-height: none;
+  flex: none;
+}
+.dialog[data-solo='true'] .card svg {
+  right: 0;
+  bottom: 0;
+}
+@media (max-width: 360px) {
+  .mobileTitle {
+    left: 55%;
+    max-width: 40%;
+    font-size: 1rem;
+  }
+  .dialog output {
+    left: 9px;
+    font-size: 0.58rem;
   }
 }

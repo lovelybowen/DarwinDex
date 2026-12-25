@@ -16,6 +16,7 @@
       "deer ripples start on impact and restart when drinking resumes",
       "both birds land at the start of their return trip",
       "three quick water taps launch one fish and leave time for the landing",
+      "ambient fish vary by pool and defer to a triple tap",
       "the deer passes through all five full-body poses in both directions",
       "the twig dips after landing and settles before the next hop"
     ],
@@ -223,7 +224,14 @@
     ]
   },
   "www": {
+    "e2e/www/forest.spec.ts": [
+      "resting animals blink independently and the raised fawn closes both eyes",
+      "hover leaves the deer drinking, clicks track its head and the rabbit stays grounded",
+      "yellow bird watches the pointer, opens its wings and returns to its original perch",
+      "the fawn turns its ears in sequence while its face stays still"
+    ],
     "e2e/www/website.spec.ts": [
+      "one wheel gesture moves one section and leaves the footer reachable",
       "desktop demo uses only local assets, needs no permissions and keeps both codes visible",
       "www and H5 share only the language choice, replacing an older app-only value",
       "phone and tablet › language and navigation menus dismiss, return focus and remember an explicit choice",
@@ -234,7 +242,9 @@
       "touch samples › swiping the card keeps the original group and rotation preserves the return target",
       "FAQ selection and the original footer link survive a round trip through all three drafts",
       "mobile contents, independent original licenses and a rotated return preserve the reader’s place",
-      "direct access at large text keeps the last short chapter selected and returns to the footer"
+      "direct access at large text keeps the last short chapter selected and returns to the footer",
+      "privacy text and dates match the H5 sign-in dialog in both languages",
+      "terms text and dates match the H5 sign-in dialog in both languages"
     ]
   },
   "h5": {
