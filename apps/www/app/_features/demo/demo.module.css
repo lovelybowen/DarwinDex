@@ -352,7 +352,7 @@
 .screen {
   position: relative;
 }
-.screen > img {
+.screen img {
   width: 100%;
   aspect-ratio: 390/744;
   display: block;
@@ -711,6 +711,11 @@
     transform: translateX(-50%);
   }
 }
+/* Let the frames enter, but don't use up a step while its artwork is still decoding. */
+.demo[data-running='true']:has(.scene [data-pending='true']) :is(.frame, .bird, .rabbit) {
+  animation-play-state: running, paused;
+}
+.demo:has(.scene [data-pending='true']) :is(.progress, .focus, .beam, .guide, .guide span span),
 .demo[data-running='false'] :is(.progress, .reel, .scene *) {
   animation-play-state: paused;
 }
@@ -908,4 +913,48 @@
 }
 .demo[data-still='true'] :is(.guide, .guide span span) {
   animation: none;
+}
+
+.demo[data-ready='true'] {
+  --scene-shade: linear-gradient(90deg, var(--www-valley-left), var(--www-valley-right) 70%);
+}
+.demo .wildlife {
+  opacity: 0.14;
+}
+.demo .steps button {
+  color: var(--www-step);
+}
+.demo .steps button[aria-pressed='true'] {
+  color: var(--primary-top);
+}
+.demo .caption,
+.demo .description {
+  color: var(--ink);
+  text-shadow:
+    0 2px 3px var(--www-step-shadow),
+    0 0 8px var(--www-step-shadow);
+}
+@media (orientation: portrait) {
+  .demo[data-ready='true'] {
+    --scene-shade: linear-gradient(
+      var(--www-valley-top),
+      var(--www-valley-middle) 47%,
+      var(--www-valley-bottom) 90%
+    );
+  }
+}
+
+.developing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: center/cover;
+  box-shadow: inset 0 0 0 4px var(--frame-rare);
+}
+.developing span {
+  padding: 8px 12px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 1rem;
 }

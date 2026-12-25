@@ -11,7 +11,6 @@
   padding: clamp(18px, 5svh, 74px) 0 max(16px, 3svh, env(safe-area-inset-bottom));
   background: var(--canvas);
 }
-.collection::before,
 .collection::after,
 .motes {
   content: '';
@@ -20,26 +19,17 @@
   pointer-events: none;
   z-index: -1;
 }
-.collection[data-ready='true']::before {
-  background: url('/moonlit.webp') center 15% / cover;
-  background-image: image-set(
-    url('../../_art/moonlit.avif') type('image/avif'),
-    url('/moonlit.webp') type('image/webp')
-  );
+.collection {
+  --scene-position: center 15%;
 }
 @media (max-aspect-ratio: 4/5) {
-  .collection[data-ready='true']::before {
-    background-image: url('/moonlit-portrait.webp');
-    background-image: image-set(
-      url('../../_art/moonlit-portrait.avif') type('image/avif'),
-      url('/moonlit-portrait.webp') type('image/webp')
-    );
-    background-position: center 26%;
+  .collection {
+    --scene-position: center 26%;
   }
 }
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
-  .collection[data-ready='true']::before {
-    background-position: 61% center;
+  .collection {
+    --scene-position: 61% center;
   }
 }
 .collection::after {
@@ -187,6 +177,7 @@
   height: auto;
 }
 .face {
+  aspect-ratio: 3/4;
   position: relative;
   box-shadow:
     0 16px 30px color-mix(in srgb, var(--edge) 70%, transparent),

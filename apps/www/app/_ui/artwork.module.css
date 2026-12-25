@@ -1,18 +1,112 @@
-.art {
+.art,
+.backdrop {
   display: block;
   background: var(--surface) center / cover no-repeat;
 }
-.art img {
+.art {
+  position: relative;
+}
+.art img,
+.backdrop img {
   display: block;
   width: 100%;
   height: auto;
   opacity: 0;
 }
-.art img[data-loaded='true'] {
+.backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-position: var(--scene-position, center);
+}
+.backdrop img {
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--scene-position, center);
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--scene-shade, transparent);
+}
+.art img[data-loaded='true'],
+.backdrop img[data-loaded='true'] {
   opacity: 1;
 }
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 8%;
+  background: var(--www-notice);
+  text-align: center;
+  color: var(--ink);
+  font: var(--body-en);
+  font-size: 1.25rem;
+}
+.notice:lang(zh) {
+  font: var(--body-zh);
+  font-size: 1rem;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .art img[data-loaded='true'] {
-    transition: opacity 180ms ease-out;
+  .art img[data-loaded='true'],
+  .backdrop img[data-loaded='true'] {
+    transition: opacity 220ms ease-out;
+  }
+}
+
+/* Delay the cue so a cached photo never flashes a loading indicator. */
+.art:has(img[data-pending='true'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  background: var(--gold);
+  clip-path: polygon(
+    38% 0,
+    62% 0,
+    62% 25%,
+    75% 25%,
+    75% 38%,
+    100% 38%,
+    100% 62%,
+    75% 62%,
+    75% 75%,
+    62% 75%,
+    62% 100%,
+    38% 100%,
+    38% 75%,
+    25% 75%,
+    25% 62%,
+    0 62%,
+    0 38%,
+    25% 38%,
+    25% 25%,
+    38% 25%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art:has(img[data-pending='true'])::before {
+    animation: twinkle 0.9s 0.35s ease-in-out infinite alternate backwards;
+  }
+  @keyframes twinkle {
+    from {
+      opacity: 0;
+      transform: scale(0.45);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .backdrop:has(source[media]) {
+    --preview-moonlit: var(--preview-moonlit-portrait);
   }
 }

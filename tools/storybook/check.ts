@@ -101,7 +101,11 @@ try {
     for (const lang of ['english', 'chinese']) {
       const en = lang === 'english'
       await open('website-w101-demo--' + lang, en ? 'Discover.' : '发现')
-      const photos = page.locator('#storybook-root img')
+      const photos = page.locator('#storybook-root [data-step] img')
+      await expect(page.locator('#storybook-root [data-scene] img')).toHaveAttribute(
+        'data-loaded',
+        'true',
+      )
       await expect(photos).toHaveCount(3)
       await photos.evaluateAll((items) =>
         Promise.all(items.map((img) => (img as HTMLImageElement).decode())),

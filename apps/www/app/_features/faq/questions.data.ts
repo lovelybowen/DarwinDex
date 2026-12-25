@@ -21,6 +21,34 @@ export const questions = [
     ],
   },
   {
+    question: ['Can we explore as a family?', '可以和孩子一起探索吗？'],
+    answer: [
+      'Adults sign in and take photos. Children can spot animals, guess their names and look through the cards together with you.',
+      '目前由符合当地年龄要求的成年人登录和拍摄。孩子可以帮忙找动物、猜名字，再和你一起读卡片上的小知识。',
+    ],
+  },
+  {
+    question: ['What happens to my photos?', '拍摄的照片会被保存吗？'],
+    answer: [
+      'A live preview stays on your device. When you submit a scan, the photo is uploaded for identification and saved with the scan. See the Privacy Policy below for retention and deletion details.',
+      '仅取景不会上传照片。提交扫描后，原照会上传用于识别，并随扫描记录保存。保存和删除规则见页底的隐私政策。',
+    ],
+  },
+  {
+    question: ['Does a shared card show my location?', '分享卡片会公开我的位置吗？'],
+    answer: [
+      'The shared image shows your nickname and discovery date. It leaves out the original photo, map and coordinates. The QR code opens this website.',
+      '分享图会显示昵称和发现日期，不含原照、地图或坐标。扫描图上的二维码会打开官网。',
+    ],
+  },
+  {
+    question: ['How can we watch without disturbing wildlife?', '怎样观察才不会打扰动物？'],
+    answer: [
+      'Keep your distance. Never feed or chase an animal for a photo. If it moves away, let it go and talk about what you saw.',
+      '留在远处观察，不追赶、不投喂。它走远了，就放下手机，一起聊聊刚才看到了什么。',
+    ],
+  },
+  {
     question: ['Does an unsuccessful scan count?', '没识别出来也会扣次数吗？'],
     answer: [
       'Yes, if the photo is blurry, shows no clear animal or shows a species outside the catalog. Try a steady shot of one animal. You get the scan back if collection is paused for that species or a technical failure is confirmed.',

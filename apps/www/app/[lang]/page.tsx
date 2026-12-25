@@ -1,5 +1,7 @@
 'use client'
 
+import previews from '../_art/previews.module.css'
+import { Scenery } from '../_ui/scenery'
 import { useNearby } from '../_ui/use-nearby'
 import { Navigation } from '../_ui/navigation'
 import action from '@darwindex/ui/action.module.css'
@@ -9,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { Collection } from '../_features/collection'
 import { Faq } from '../_features/faq'
 import { Forest, Still } from '../_features/forest'
+import { Secrets, Parents } from '../_features/family'
 import { Demo } from '../_features/demo'
 import site from '../_ui/navigation.module.css'
 import s from '../home.module.css'
@@ -52,7 +55,7 @@ export default function Home() {
   return (
     <div className={`${site.site} ${s.site}`} data-direct={direct}>
       <Navigation home zh={zh} choose={choose} />
-      <main className={s.home}>
+      <main className={`${s.home} ${previews.scenes}`}>
         <section className={s.hero} id="top" tabIndex={-1}>
           <div aria-hidden="true" className={s.treetops}>
             <Still direct={direct} />
@@ -73,13 +76,15 @@ export default function Home() {
               <p>
                 {zh ? (
                   <>
-                    像收集<strong>宝可梦</strong>一样，
+                    孩子收藏的是一张张<strong>动物卡片</strong>，
                     <br />
-                    收集现实世界的动物。
+                    你收藏的是一段段<strong>童年时光</strong>。
                   </>
                 ) : (
                   <>
-                    Collect real-world animals just like you collect <strong>Pokémon</strong>.
+                    Your child collects <strong>animal cards</strong>.
+                    <br />
+                    You collect <strong>memories</strong> of them growing up.
                   </>
                 )}
               </p>
@@ -96,12 +101,16 @@ export default function Home() {
         <section className={s.guide} id="how" tabIndex={-1}>
           <Demo zh={zh} />
         </section>
+        <Secrets zh={zh} />
         <Collection zh={zh} />
+        <Parents zh={zh} />
         <Faq zh={zh}>
           <aside className={s.again} id="explore" tabIndex={-1}>
-            <div ref={valley.ref} data-ready={valley.ready} className={s.scene} />
+            <div ref={valley.ref} className={s.scene}>
+              {valley.ready && <Scenery name="valley" />}
+            </div>
             <div>
-              <h2>{zh ? '准备好探索了吗？' : 'Ready to explore?'}</h2>
+              <h2>{zh ? '一起去发现吧！' : 'Let’s explore together!'}</h2>
               <Entry zh={zh} />
             </div>
           </aside>

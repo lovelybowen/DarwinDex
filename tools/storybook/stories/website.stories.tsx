@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import fieldPixel from '@darwindex/design/fonts/www.css?inline'
 import { Demo } from '../../../apps/www/app/_features/demo'
+import previews from '../../../apps/www/app/_art/previews.module.css'
 import home from '../../../apps/www/app/home.module.css'
 import appCss from '../../../apps/www/app/global.css?inline'
 
@@ -11,7 +12,7 @@ const meta = {
   parameters: { appCss, fieldPixel },
   render: ({ zh }) => (
     <div
-      className={home.site}
+      className={`${home.site} ${previews.scenes}`}
       lang={zh ? 'zh-CN' : 'en'}
       style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}
     >

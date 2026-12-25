@@ -1,17 +1,3 @@
-.scene {
-  --forest: none;
-}
-.scene[data-ready='true'] {
-  --forest: url('/valley.webp');
-}
-@supports (background-image: image-set(url('x') type('image/avif'))) {
-  .scene[data-ready='true'] {
-    --forest: image-set(
-      url('./_art/valley.avif') type('image/avif'),
-      url('/valley.webp') type('image/webp')
-    );
-  }
-}
 .world {
   margin: auto;
   width: min(1500px, 100% - 2 * var(--inset-x));
@@ -281,8 +267,7 @@ html:has(.home:not([data-turning])) {
   width: clamp(350px, 30.1vw, 420px);
   max-width: 100%;
   margin: 0 auto;
-  position: sticky;
-  top: calc(var(--bar) + 16px);
+  position: relative;
   border: 3px solid var(--edge);
   border-radius: var(--panel);
   background: var(--surface);
@@ -293,9 +278,10 @@ html:has(.home:not([data-turning])) {
 }
 .scene {
   height: clamp(155px, 22vh, 234px);
-  background:
-    linear-gradient(0deg, var(--surface), transparent 21%),
-    var(--forest) 51% 58% / cover;
+  position: relative;
+  isolation: isolate;
+  --scene-shade: linear-gradient(0deg, var(--surface), transparent 21%);
+  --scene-position: 51% 58%;
 }
 .again > div:last-child {
   padding: 0 16px 26px;
@@ -624,7 +610,7 @@ html:has(.home:not([data-turning])) {
     width: min(470px, 100%);
   }
   .again .scene {
-    background-position: 50% 62%;
+    --scene-position: 50% 62%;
     height: clamp(135px, 43vw, 200px);
   }
   .again h2:lang(en) {
@@ -645,9 +631,8 @@ html:has(.home:not([data-turning])) {
   .site[data-direct='true'] .scene {
     height: auto;
     min-height: 192px;
-    background:
-      linear-gradient(270deg, var(--surface), transparent 22%),
-      var(--forest) center/cover;
+    --scene-shade: linear-gradient(270deg, var(--surface), transparent 22%);
+    --scene-position: center;
   }
   .site[data-direct='true'] .again > div:last-child {
     padding: 24px 12px;
@@ -676,5 +661,67 @@ html:has(.home:not([data-turning])) {
 @media (min-width: 961px) and (max-height: 760px) {
   .scene {
     height: 120px;
+  }
+}
+
+@media (min-width: 961px) and (max-height: 820px) {
+  .again .scene {
+    height: clamp(62px, calc(30dvh - 120px), 126px);
+  }
+  .again .qr {
+    gap: 14px;
+  }
+  .again > div:last-child {
+    padding-bottom: 16px;
+  }
+  .again h2 {
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 960px) and (max-height: 979px), (max-width: 519px) {
+  .site[data-direct='true'] .again {
+    display: block;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .site[data-direct='true'] .again :is(.scene, h2) {
+    display: none;
+  }
+  .site[data-direct='true'] .again > div:last-child {
+    padding: 0;
+  }
+  .again .direct {
+    gap: 8px;
+  }
+  .again .direct a:lang(zh) {
+    font-size: 1.125rem;
+  }
+}
+
+@media (max-width: 960px) {
+  .site[data-direct='false'] .again .scene,
+  .site[data-direct='false'] .again h2 {
+    display: none;
+  }
+  .site[data-direct='false'] .again > div:last-child {
+    padding: 10px;
+  }
+  .site[data-direct='false'] .again .qr {
+    flex-direction: row;
+    gap: 14px;
+  }
+  .site[data-direct='false'] .again .qr img {
+    width: clamp(100px, 16dvh, 150px);
+  }
+}
+@media (max-height: 500px) and (min-width: 961px) {
+  .again .scene,
+  .again h2 {
+    display: none;
+  }
+  .again .qr {
+    flex-direction: row;
+    padding-top: 16px;
   }
 }

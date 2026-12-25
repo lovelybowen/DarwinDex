@@ -17,6 +17,13 @@ a {
   cursor: pointer;
   text-decoration: none;
 }
+/* Touch feedback comes from the controls' own pressed and selected states. */
+button,
+a,
+summary,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
 :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;

@@ -50,13 +50,18 @@
   transform-origin: bottom;
   pointer-events: none;
 }
-.portrait::before {
+.portrait::before,
+.speaker {
   content: '';
   display: block;
   width: 100%;
   height: 100%;
-  background: url('/lin-guide.webp') 0 0 / 200% auto no-repeat;
+  background: var(--preview-lin-guide) 0 0 / 200% auto no-repeat;
   image-rendering: pixelated;
+}
+.portrait[data-sprite='true']::before,
+.speaker[data-sprite='true'] {
+  background-image: url('../../_art/lin-guide.webp');
 }
 .bubble strong {
   display: block;
@@ -144,10 +149,12 @@
   .portrait {
     animation: arrive 0.3s ease-out;
   }
-  .portrait::before {
+  .portrait::before,
+  [data-active='true'] .speaker {
     animation: blink 4.7s steps(1) infinite;
   }
-  .portrait[data-talking='true']::before {
+  .portrait[data-talking='true']::before,
+  [data-conversation]:has(.speech[data-talking='true']) .speaker {
     animation: talk 1.52s steps(1) infinite;
   }
   @keyframes open {

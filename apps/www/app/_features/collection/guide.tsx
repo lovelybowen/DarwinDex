@@ -1,5 +1,6 @@
 import { type MouseEvent, type PointerEvent, useEffect, useState, useRef } from 'react'
 import type { tiers } from './cards.data'
+import sprite from '../../_art/lin-guide.webp'
 import s from './guide.module.css'
 
 type Card = (typeof tiers)[number]
@@ -33,7 +34,35 @@ function useTap(action: () => void) {
   }
 }
 
-function Speech({ line, zh }: { line: string; zh: boolean }) {
+export function Portrait({ talking, inline = false }: { talking?: boolean; inline?: boolean }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let active = true
+    const image = new Image()
+    image.src = typeof sprite === 'string' ? sprite : sprite.src
+    void image
+      .decode()
+      .then(() => {
+        if (active) setReady(true)
+      })
+      .catch(() => {
+        /* Keep the embedded portrait. */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  return (
+    <span
+      className={inline ? s.speaker : s.portrait}
+      aria-hidden="true"
+      data-talking={talking}
+      data-sprite={ready}
+    />
+  )
+}
+
+export function Speech({ line, zh, inline = false }: { line: string; zh: boolean; inline?: boolean }) {
   const [count, setCount] = useState(0)
   const parts = line.split('*')
   const text = parts.join('')
@@ -66,10 +95,11 @@ function Speech({ line, zh }: { line: string; zh: boolean }) {
   let offset = 0
   return (
     <>
-      <span className={s.portrait} aria-hidden="true" data-talking={talking} />
+      {!inline && <Portrait talking={talking} />}
       <button
         type="button"
         className={s.speech}
+        data-talking={talking}
         {...showAll}
         aria-label={text}
         aria-disabled={done}
