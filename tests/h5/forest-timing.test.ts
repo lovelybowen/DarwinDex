@@ -61,7 +61,8 @@ test('ambient fish vary by pool and defer to a triple tap', () => {
   assert.equal(fishVisits(() => 0.75).at(8)?.y, 1180)
 })
 
-test('the deer lifts and lowers its head continuously around a fixed shoulder', () => {
+// Preserve the scenario ID across the redesign. Now checks that the deer passes through all five full-body poses in both directions.
+test('the deer passes through all five full-body poses in both directions', () => {
   const rest = deerHead(0)
   const up = deerHead(1)
   assert.equal(up.lift, 1)

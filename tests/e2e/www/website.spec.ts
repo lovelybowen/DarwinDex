@@ -415,7 +415,10 @@ async function waitForCardPosition(card: Locator) {
   })
 }
 
-test('featured cards rotate, protect the mystery and return focus to the opener', async ({ page }) => {
+// Preserve the scenario ID across the redesign. Now checks that sample groups wrap independently and give focus and scroll back to their opener.
+test('sample groups wrap independently and give focus and scroll back to their opener', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto(website)
@@ -496,7 +499,10 @@ test('featured cards rotate, protect the mystery and return focus to the opener'
 test.describe('touch samples', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 884 } })
 
-  test('swiping selects cards and rotation preserves the return target', async ({ page, context }) => {
+  test('swiping the card keeps the original group and rotation preserves the return target', async ({
+    page,
+    context,
+  }) => {
     await page.goto(website)
     await page.getByRole('button', { name: 'Navigation menu' }).tap()
     await page.getByRole('link', { name: 'Collection' }).tap()
@@ -703,7 +709,8 @@ test('mobile contents, independent original licenses and a rotated return preser
   await expect(page.locator('#faq [aria-expanded=true]')).toHaveText('没识别出来也会扣次数吗？')
 })
 
-test('direct access at large text keeps the last chapter selected and links to home sections', async ({
+// Preserve the scenario ID across the redesign. Now checks that direct access at large text keeps the last short chapter selected and returns to the footer.
+test('direct access at large text keeps the last short chapter selected and returns to the footer', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 884 })

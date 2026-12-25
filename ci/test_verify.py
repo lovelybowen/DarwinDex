@@ -240,7 +240,7 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(set(plan["checks"]), {"build", "browser"})
                 browser = plan["checks"]["browser"]
                 self.assertCountEqual(browser["phases"], ["Website build", "H5 build", "Browser tests"])
-                self.assertEqual(browser["count"], 11)
+                self.assertEqual(browser["count"], 18)
                 self.assertEqual(len(browser["screens"]), 6)
                 self.assertTrue(all(name.startswith("W101-") for name in browser["screens"]))
 
@@ -431,10 +431,10 @@ class PlanTests(unittest.TestCase):
             ("risk", [spec, "apps/www/app/login.ts"], {}),
             ("escalated", [spec], {}),
             ("other section", [spec], {"migration": [*cases["migration"], "extra migration"]}),
-            ("reordered", [spec], {"www": {name: titles[::-1]}}),
-            ("empty title", [spec], {"www": {name: [*titles, " "]}}),
-            ("duplicate title", [spec], {"www": {name: [*titles, titles[0]]}}),
-            ("new file", [spec, "tests/new.spec.ts"], {"www": {name: titles, "new.spec.ts": ["new test"]}}),
+            ("reordered", [spec], {"www": {**cases["www"], name: titles[::-1]}}),
+            ("empty title", [spec], {"www": {**cases["www"], name: [*titles, " "]}}),
+            ("duplicate title", [spec], {"www": {**cases["www"], name: [*titles, titles[0]]}}),
+            ("new file", [spec, "tests/new.spec.ts"], {"www": {**cases["www"], name: titles, "new.spec.ts": ["new test"]}}),
             ("duplicate owner", [spec], {"h5": {**cases["h5"], name: ["duplicate"]}}),
             ("duplicate key", [spec], {}),
         ]:

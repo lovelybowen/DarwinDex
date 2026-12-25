@@ -17,7 +17,7 @@
       "both birds land at the start of their return trip",
       "three quick water taps launch one fish and leave time for the landing",
       "ambient fish vary by pool and defer to a triple tap",
-      "the deer lifts and lowers its head continuously around a fixed shoulder",
+      "the deer passes through all five full-body poses in both directions",
       "the twig dips after landing and settles before the next hop"
     ],
     "tests/h5/player-path.test.ts": [
@@ -238,11 +238,11 @@
       "phone and tablet › both direct links survive rotation, large text and reduced motion",
       "W101 en-US › public entry translation and layout",
       "W101 zh-CN › public entry translation and layout",
-      "featured cards rotate, protect the mystery and return focus to the opener",
-      "touch samples › swiping selects cards and rotation preserves the return target",
+      "sample groups wrap independently and give focus and scroll back to their opener",
+      "touch samples › swiping the card keeps the original group and rotation preserves the return target",
       "FAQ selection and the original footer link survive a round trip through all three drafts",
       "mobile contents, independent original licenses and a rotated return preserve the reader’s place",
-      "direct access at large text keeps the last chapter selected and links to home sections",
+      "direct access at large text keeps the last short chapter selected and returns to the footer",
       "privacy text and dates match the H5 sign-in dialog in both languages",
       "terms text and dates match the H5 sign-in dialog in both languages"
     ]
