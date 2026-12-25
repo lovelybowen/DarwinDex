@@ -84,7 +84,7 @@
 .down {
   pointer-events: auto;
 }
-html:has(.home) {
+html:has(.home:not([data-turning])) {
   scroll-snap-type: y mandatory;
 }
 .home > * {

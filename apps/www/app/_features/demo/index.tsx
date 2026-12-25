@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNearby } from '../../_ui/use-nearby'
+import { Artwork } from '../../_ui/artwork'
+import bird from '../../../public/discovery-bird.webp'
+import rabbit from '../../../public/discovery-rabbit.webp'
 import capybaraArt from '../../_art/capybara.avif'
 import s from './demo.module.css'
 
@@ -186,17 +189,22 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
         <CapybaraCard key={String(zh)} zh={zh} />
       ) : (
         <div className={s.stack}>
-          <img className={s.bird} src="/discovery-bird.webp" alt="" />
-          <img className={s.rabbit} src="/discovery-rabbit.webp" alt="" />
+          <div className={s.bird}>
+            <Artwork src={bird.src} preview={bird.blurDataURL} width={640} height={640} alt="" />
+          </div>
+          <div className={s.rabbit}>
+            <Artwork src={rabbit.src} preview={rabbit.blurDataURL} width={640} height={640} alt="" />
+          </div>
           <div className={s.frame}>
             <div className={s.picture}>
-              <picture>
-                <source srcSet={capybaraArt.src} type="image/avif" />
-                <img
-                  src="/capybara.webp"
-                  alt={zh ? '溪边叼着青草的水豚' : 'A capybara eating grass by a stream'}
-                />
-              </picture>
+              <Artwork
+                avif={capybaraArt.src}
+                preview={capybaraArt.blurDataURL}
+                src="/capybara.webp"
+                width={1254}
+                height={1254}
+                alt={zh ? '溪边叼着青草的水豚' : 'A capybara eating grass by a stream'}
+              />
               <div className={s.focus} />
             </div>
           </div>

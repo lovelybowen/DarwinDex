@@ -503,6 +503,44 @@ test('sample groups wrap independently and give focus and scroll back to their o
 test.describe('touch samples', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 884 } })
 
+  test('short vertical swipes reach adjacent sections without reversing', async ({ page, context }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto(website)
+    await expect(page.locator('main').locator('..')).toHaveAttribute('data-direct', 'true')
+    await page.evaluate(() => document.fonts.ready)
+    const session = await context.newCDPSession(page)
+    const bar = await page.locator('header').evaluate((el) => el.getBoundingClientRect().bottom)
+    for (const id of ['how', 'collection', 'faq', 'collection', 'how']) {
+      const section = page.locator('#' + id)
+      const direction = Math.sign((await section.boundingBox())!.y - bar)
+      const trace = await page.evaluateHandle(() => {
+        const positions = [scrollY]
+        const record = () => positions.push(scrollY)
+        window.addEventListener('scroll', record)
+        return () => {
+          window.removeEventListener('scroll', record)
+          return positions
+        }
+      })
+      // Release below half a screen without fling velocity, where native snap prefers the origin.
+      for (let i = 0; i <= 5; i++) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: i === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: 180, y: 440 - direction * i * 40 }],
+        })
+      }
+      await page.waitForTimeout(120)
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await expect.poll(async () => (await section.boundingBox())!.y).toBe(bar)
+      await expect(page.locator('html')).toHaveCSS('scroll-snap-type', 'y mandatory')
+      const positions = await trace.evaluate((stop) => stop())
+      await trace.dispose()
+      for (let i = 1; i < positions.length; i++) {
+        expect((positions[i]! - positions[i - 1]!) * direction, id).toBeGreaterThanOrEqual(-1)
+      }
+    }
+  })
+
   test('swiping the card keeps the original group and rotation preserves the return target', async ({
     page,
     context,
@@ -798,3 +836,43 @@ for (const path of ['privacy', 'terms']) {
     }
   })
 }
+
+test('delayed demo photos and collection cards keep their previews and recover from failed sources', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/discovery-|capybara\.|\/samples\/collection\/|\/rare-en\./, async (route) => {
+    await pending
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('.avif') || path.includes('/samples/collection/rare-en.')) return route.abort()
+    return route.continue()
+  })
+  await page.goto(website)
+  const photos = page.locator('#how picture')
+  const center = page.locator('#collection [aria-current=true] picture')
+  try {
+    await page.getByRole('link', { name: 'Scroll down' }).click()
+    await expect(photos).toHaveCount(3)
+    for (const photo of await photos.all()) {
+      await expect(photo).toHaveCSS('background-image', /url\(/)
+      await expect(photo.locator('img')).toHaveCSS('opacity', '0')
+      expect((await photo.boundingBox())!.height).toBeGreaterThan(100)
+    }
+    await page.locator('#collection').scrollIntoViewIfNeeded()
+    await expect(center).toHaveCSS('background-image', /url\(/)
+    await expect(center.locator('img')).toHaveCSS('opacity', '0')
+  } finally {
+    release()
+  }
+  await expect(photos.locator('img[data-loaded=true]')).toHaveCount(3)
+  await expect(center.locator('img')).toHaveCSS('opacity', '1')
+  const preview = await center.locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)
+  await center.click()
+  const detail = page.getByRole('dialog').locator('[data-face] picture')
+  await expect(detail).toHaveCSS('background-image', `url("${preview}")`)
+  await expect(detail.locator('img')).toHaveCSS('opacity', '1')
+})

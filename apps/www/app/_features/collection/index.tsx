@@ -1,5 +1,6 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { discoveryCredit, tiers } from './cards.data'
+import { Artwork } from '../../_ui/artwork'
 import { useNearby } from '../../_ui/use-nearby'
 import { Guide } from './guide'
 import s from './collection.module.css'
@@ -27,6 +28,7 @@ const thumbnails = {
 type Selection = {
   index: number
   trigger: HTMLButtonElement
+  previews: (string | undefined)[]
   restore: () => void
 }
 
@@ -166,8 +168,10 @@ function Details({
             if (!e.detail || !suppressTap.current) setSolo(!solo)
           }}
         >
-          <img
-            src={faces[index]}
+          <Artwork
+            preview={selection.previews[index]}
+            thumbnail={thumbnails[card.tier][lang].src}
+            src={faces[index]!}
             aria-description={
               credit && 'fact' in card
                 ? [card.fact[lang], credit.by, credit.nickname, credit.date].join(' ')
@@ -243,6 +247,11 @@ export function Collection({ zh }: { zh: boolean }) {
     setSelection({
       index: current,
       trigger,
+      // Carry the visible card into the dialog while its full-size image downloads.
+      previews: tiers.map(({ tier }) => {
+        const image = ref.current?.querySelector<HTMLImageElement>(`[data-tier="${tier}"] img`)
+        return image?.naturalWidth ? image.currentSrc : thumbnails[tier][lang].blurDataURL
+      }),
       restore() {
         trigger.focus({ preventScroll: true })
         if (innerWidth === window.innerWidth && innerHeight === window.innerHeight) {
@@ -364,10 +373,13 @@ export function Collection({ zh }: { zh: boolean }) {
             >
               <span className={s.face}>
                 {ready && (
-                  <img
+                  <Artwork
+                    key={faces[i]}
+                    preview={thumbnails[card.tier][lang].blurDataURL}
+                    thumbnail={thumbnails[card.tier][lang].src}
                     draggable={false}
                     alt=""
-                    src={faces[i]}
+                    src={faces[i]!}
                     srcSet={`${thumbnails[card.tier][lang].src} 420w, ${faces[i]} 840w`}
                     sizes="(max-width: 900px) and (orientation: portrait) min(68vw, 440px), (max-width: 580px) min(68vw, 440px), min(26vw, 490px)"
                     fetchPriority={center ? 'high' : 'low'}
