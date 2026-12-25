@@ -77,7 +77,7 @@
   position: absolute;
   aspect-ratio: 1;
   background: var(--night);
-  mask: url('/wildlife.webp') 0 0 / 600% 600% no-repeat;
+  mask: url('../_art/silhouettes.webp') 0 0 / 600% 600% no-repeat;
   translate: -50% 0;
 }
 .dusk .deer {

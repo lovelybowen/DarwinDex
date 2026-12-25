@@ -68,7 +68,9 @@ test('desktop demo uses only local assets, needs no permissions and keeps both c
   await expect(forest).toHaveAttribute('width', '1672')
   // The desktop hero needs neither the portrait masks nor later sections' artwork.
   expect(
-    images.filter((path) => /^\/(forest-frames|capybara|wildlife|valley|moonlit|samples\/)/.test(path)),
+    images.filter((path) =>
+      /\/(forest-frames|capybara|silhouettes|valley|moonlit|samples\/)/.test(path),
+    ),
   ).toEqual([])
   const box = (await forest.boundingBox())!
   const point = (x: number, y: number) =>
@@ -381,7 +383,9 @@ for (const locale of ['en-US', 'zh-CN']) {
       // Inspect the initial HTML without letting hydration correct a wrong language.
       const first = await browser.newPage({ locale, javaScriptEnabled: false })
       try {
-        await first.goto(website)
+        const response = await first.goto(website)
+        expect(response?.headers()['cache-control']).toMatch(/s-maxage=[1-9]/)
+        expect(first.url()).toBe(website)
         const zh = locale === 'zh-CN'
         await expect(first.locator('h1')).toContainText(zh ? '出发吧！' : 'Let’s Go,')
         await first

@@ -50,6 +50,7 @@ checkFaces('www', { FieldPixel: 'FieldPixel-www.otf' })
 checkFaces('latin', { 'Press Start 2P': 'PressStart2P-Regular.ttf', VT323: 'VT323-Regular.ttf' })
 
 const subsets = { h5: 'field', admin: 'field', www: 'www' }
+const layouts = new Set()
 for (const [app, subset] of Object.entries(subsets)) {
   for (const [file, { font, entry }] of fonts) {
     if (entry !== 'latin' && entry !== subset) continue
@@ -59,7 +60,8 @@ for (const [app, subset] of Object.entries(subsets)) {
     const original = readFileSync(join(designRoot, 'fonts', source + '-OFL.txt'))
     if (!original.equals(readFileSync(license))) throw new Error('Wrong license: ' + license)
   }
-  const layout = `apps/${app}/app/layout.tsx`
+  const layout = app === 'www' ? 'apps/www/app/[lang]/layout.tsx' : `apps/${app}/app/layout.tsx`
+  layouts.add(layout)
   const text = readFileSync(layout, 'utf8')
   const styles = ts
     .createSourceFile(layout, text, ts.ScriptTarget.Latest)
@@ -83,7 +85,7 @@ function fontImports(path, text) {
 // Static literal text includes accessible names, both branches of translations and template fragments.
 function staticText(path) {
   const text = readFileSync(path, 'utf8')
-  if (!/^apps\/[^/]+\/app\/layout\.tsx$/.test(path)) {
+  if (!layouts.has(path)) {
     const [unexpected] = fontImports(path, text)
     if (unexpected) throw new Error(path + ' must not import ' + unexpected)
   }

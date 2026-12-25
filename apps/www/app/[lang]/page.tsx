@@ -1,17 +1,17 @@
 'use client'
 
-import { useNearby } from './_ui/use-nearby'
-import { Navigation } from './_ui/navigation'
+import { useNearby } from '../_ui/use-nearby'
+import { Navigation } from '../_ui/navigation'
 import action from '@darwindex/ui/action.module.css'
-import { useLanguage } from './_ui/language'
-import { useSectionScroll } from './_ui/section-scroll'
+import { useLanguage } from '../_ui/language'
+import { useSectionScroll } from '../_ui/section-scroll'
 import { useEffect, useState } from 'react'
-import { Collection } from './_features/collection'
-import { Faq } from './_features/faq'
-import { Forest } from './_features/forest'
-import { Demo } from './_features/demo'
-import site from './_ui/navigation.module.css'
-import s from './home.module.css'
+import { Collection } from '../_features/collection'
+import { Faq } from '../_features/faq'
+import { Forest, Still } from '../_features/forest'
+import { Demo } from '../_features/demo'
+import site from '../_ui/navigation.module.css'
+import s from '../home.module.css'
 
 function Entry({ zh, hero = false }: { zh: boolean; hero?: boolean }) {
   const free = zh ? '免费体验' : 'Free to play'
@@ -54,6 +54,9 @@ export default function Home() {
       <Navigation home zh={zh} choose={choose} />
       <main className={s.home}>
         <section className={s.hero} id="top" tabIndex={-1}>
+          <div aria-hidden="true" className={s.treetops}>
+            <Still direct={direct} />
+          </div>
           <div className={s.forest} aria-hidden="true">
             <Forest direct={direct} />
           </div>

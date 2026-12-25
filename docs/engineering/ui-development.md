@@ -47,7 +47,7 @@ H5 的[公共加载组件](../../apps/h5/app/_ui/loading.tsx)由请求所属页�
 
 ## 字体加载与静态检查
 
-三端在各自的根布局加载[设计包](../../packages/design/package.json)的公开样式。H5 和后台沿用同一份 FieldPixel 子集，官网使用另一份，保留「专介从例好字导模母特立端精绍维航」。两份子集不能互换。英文共用 Press Start 2P 和 VT323。以[后台](../../apps/admin/app/layout.tsx)为例，[官网](../../apps/www/app/layout.tsx)将第二行换成 `@darwindex/design/fonts/www.css`。
+三端在各自的根布局加载[设计包](../../packages/design/package.json)的公开样式。H5 和后台沿用同一份 FieldPixel 子集，官网使用另一份，保留「专介从例好字导模母特立端精绍维航」。两份子集不能互换。英文共用 Press Start 2P 和 VT323。以[后台](../../apps/admin/app/layout.tsx)为例，[官网](../../apps/www/app/[lang]/layout.tsx)将第二行换成 `@darwindex/design/fonts/www.css`。
 
 ```ts
 import '@darwindex/design/tokens.css'

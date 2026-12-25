@@ -225,6 +225,8 @@
   },
   "www": {
     "e2e/www/forest.spec.ts": [
+      "the portrait painting finishes before animation downloads and a failed sprite falls back",
+      "data saver keeps the entry and static WebP fallback without downloading sprites",
       "resting animals blink independently and the raised fawn closes both eyes",
       "hover leaves the deer drinking, clicks track its head and the rabbit stays grounded",
       "yellow bird watches the pointer, opens its wings and returns to its original perch",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNearby } from '../../_ui/use-nearby'
+import capybaraArt from '../../_art/capybara.avif'
 import s from './demo.module.css'
 
 const story = [
@@ -189,10 +190,13 @@ function Encounter({ zh, step }: { zh: boolean; step: number }) {
           <img className={s.rabbit} src="/discovery-rabbit.webp" alt="" />
           <div className={s.frame}>
             <div className={s.picture}>
-              <img
-                src="/capybara.webp"
-                alt={zh ? '溪边叼着青草的水豚' : 'A capybara eating grass by a stream'}
-              />
+              <picture>
+                <source srcSet={capybaraArt.src} type="image/avif" />
+                <img
+                  src="/capybara.webp"
+                  alt={zh ? '溪边叼着青草的水豚' : 'A capybara eating grass by a stream'}
+                />
+              </picture>
               <div className={s.focus} />
             </div>
           </div>

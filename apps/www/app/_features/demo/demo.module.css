@@ -678,7 +678,7 @@
   margin: auto;
   height: 100%;
   aspect-ratio: 1;
-  background: url('/wildlife.webp') no-repeat;
+  background: url('../../_art/silhouettes.webp') no-repeat;
   background-position: inherit;
   background-size: 600% 600%;
   filter: brightness(0) invert(27%) sepia(13%) saturate(1174%) hue-rotate(168deg);

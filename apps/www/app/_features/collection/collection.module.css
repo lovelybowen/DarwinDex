@@ -22,10 +22,18 @@
 }
 .collection[data-ready='true']::before {
   background: url('/moonlit.webp') center 15% / cover;
+  background-image: image-set(
+    url('../../_art/moonlit.avif') type('image/avif'),
+    url('/moonlit.webp') type('image/webp')
+  );
 }
 @media (max-aspect-ratio: 4/5) {
   .collection[data-ready='true']::before {
     background-image: url('/moonlit-portrait.webp');
+    background-image: image-set(
+      url('../../_art/moonlit-portrait.avif') type('image/avif'),
+      url('/moonlit-portrait.webp') type('image/webp')
+    );
     background-position: center 26%;
   }
 }

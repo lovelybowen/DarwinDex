@@ -56,6 +56,7 @@ npm run dev -w @darwindex/h5 -- --hostname 127.0.0.1 --port 3000
 界面工作从[原稿定位与视觉验收](visual-verification.md)开始。保留未通过状态的对照，等待人工确认后再更新截图基线。
 
 - **契约和设计**　修改[玩家或管理契约](../../packages/contracts/)或 [DESIGN.md](../../DESIGN.md) 后执行 `npm run generate` 和 `node ci/design.mjs`，核对并提交 OpenAPI、两端类型与 CSS 变量的变化。[生成器](../../packages/design/generate.ts)读取文件开头的 YAML，转换颜色、间距、圆角和字体，组件组合不单独生成变量。格式见 [Google Labs 规范](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md)。
+- **官网图片**　更新森林、玩法演示、背景或卡片的 WebP 原图后，在仓库根目录执行 `node apps/www/prepare-art.mjs`，核对并一并提交 `apps/www/app/_art/` 中的压缩图。森林图集保持原始坐标，卡片放大仍使用原图。运行 `bash ci/application.sh www` 检查首屏加载、回退和动物交互。
 - **数据库**　迁移放入 [supabase/migrations](../../supabase/migrations/)。本地库启动后执行 `node_modules/.bin/supabase migration up --local`，用 `node_modules/.bin/supabase gen types typescript --local --schema public | node_modules/.bin/prettier --no-config --parser typescript > apps/api/src/database.types.ts` 更新并提交 [database.types.ts](../../apps/api/src/database.types.ts)。
 
 如需快速复验，先安装 Chromium，保留依赖服务并停止 API、H5、官网和 Admin 开发进程。以下测试会写入当前开发库，完整 PR 检查请用[隔离复验](#隔离复验-pr)。Playwright 会自行启动构建产物。
@@ -95,8 +96,8 @@ npm run test:storybook
 | 分组 | 调用处和检查点 |
 | --- | --- |
 | Shared UI / Design tokens | 三端布局引用的 [设计包](../../packages/design/tokens.css)，核对双语标题和正文。共享组件通过包的公开导出接入示例 |
-| Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/page.tsx)直达链接和[后台](../../apps/admin/app/page.tsx)主按钮。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
-| Website / W101 Demo | [官网入口](../../apps/www/app/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
+| Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/[lang]/page.tsx)直达链接和[后台](../../apps/admin/app/page.tsx)主按钮。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
+| Website / W101 Demo | [官网入口](../../apps/www/app/[lang]/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
 | H5 / H101 Handheld | [玩家登录](../../apps/h5/app/_features/auth/sign-in.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
 | H5 / Dex | [图鉴示例](../../tools/storybook/stories/dex.stories.tsx)用[筛选弹窗](../../apps/h5/app/_features/dex/dex-filters.tsx)和[读取反馈](../../apps/h5/app/_ui/read-feedback.tsx)演示双语重试、空结果与加载。Esc 取消草稿并恢复入口焦点，清空名称后应用进入加载态 |
 | H5 / Cards | [卡片示例](../../tools/storybook/stories/cards.stories.tsx)复用[个体卡与图鉴的展示逻辑](../../apps/h5/app/_features/cards/index.ts)。核对五档双语标签、英文筛选大小写、林博士讲解与开关焦点。只加载展示代码 |

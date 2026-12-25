@@ -13,10 +13,9 @@ test('hover leaves the deer drinking, clicks track its head and the rabbit stays
   const forest = page.locator('#top canvas')
   await expect(forest).toHaveAttribute('width', '1672')
   await page.clock.runFor(100)
-  // Compare the actual CSS poster against the first frame, before idle actions.
+  // Compare the actual responsive poster against the first frame, before idle actions.
   const drift = await forest.evaluate(async (canvas: HTMLCanvasElement) => {
-    const image = new Image()
-    image.src = getComputedStyle(canvas.parentElement!).backgroundImage.slice(5, -2)
+    const image = canvas.parentElement!.querySelector('picture img') as HTMLImageElement
     await image.decode()
     const poster = document.createElement('canvas')
     poster.width = canvas.width
@@ -260,4 +259,56 @@ test('resting animals blink independently and the raised fawn closes both eyes',
     expect(raised[i]! - blink[i]!).toBeGreaterThan(30)
     expect(Math.abs(raised[i]! - awake[i]!)).toBeLessThan(22)
   }
+})
+
+test('the portrait painting finishes before animation downloads and a failed sprite falls back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const images: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/forest-')) images.push(request.url())
+  })
+  await page.route('**/forest-fawn.*.avif', (route) => route.abort())
+  const poster = page.waitForResponse('**/forest-portrait-rest.*.avif')
+  await page.goto('http://127.0.0.1:3043/')
+  expect((await poster).headers()['cache-control']).toContain('immutable')
+  await expect(page.locator('#top canvas')).toHaveAttribute('width', '1024')
+  expect(images.some((url) => url.endsWith('/forest-fawn.webp'))).toBe(true)
+  expect(images.filter((url) => url.includes('-rest.'))).toHaveLength(1)
+  const timing = await page.evaluate(() => {
+    const assets = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+    return {
+      end: assets.find((entry) => entry.name.includes('/forest-portrait-rest.'))!.responseEnd,
+      start: Math.min(
+        ...assets
+          .filter((entry) => /\/forest-(yellow|frames|encounter|fox|rabbit|fawn)/.test(entry.name))
+          .map((entry) => entry.startTime),
+      ),
+    }
+  })
+  expect(timing.start).toBeGreaterThanOrEqual(timing.end)
+})
+
+test('data saver keeps the entry and static WebP fallback without downloading sprites', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } }),
+  )
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const images: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/forest-')) images.push(request.url())
+  })
+  await page.route('**/forest-rest.*.avif', (route) => route.abort())
+  await page.goto('http://127.0.0.1:3043/')
+  await expect(page.locator('main').locator('..')).toHaveAttribute('data-direct', 'false')
+  const still = page.locator('#top picture img').last()
+  await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1672)
+  expect(images.some((url) => url.endsWith('/forest-rest.webp'))).toBe(true)
+  expect(images.filter((url) => !/forest-(rest\.|dusk\.)/.test(url))).toEqual([])
+  await expect(page.getByRole('img', { name: /QR code/ }).first()).toBeVisible()
 })

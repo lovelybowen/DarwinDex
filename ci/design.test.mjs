@@ -31,9 +31,9 @@ function project(t) {
 
 test('website must load its own subset even when the other path exists', (t) => {
   const fixture = project(t)
-  const layout = 'apps/www/app/layout.tsx'
+  const layout = 'apps/www/app/[lang]/layout.tsx'
   fixture.write(layout, readFileSync(layout, 'utf8').replace('www.css', 'field.css'))
-  fixture.rejects(/apps\/www\/app\/layout.tsx.*www.css/)
+  fixture.rejects(/apps\/www\/app\/\[lang\]\/layout.tsx.*www.css/)
 })
 
 test('broken font-face URL fails before the build', (t) => {
