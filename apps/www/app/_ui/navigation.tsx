@@ -1,5 +1,6 @@
 import { Icon } from '@darwindex/ui/icon'
 import { useEffect, useRef, useState } from 'react'
+import { Music } from './music'
 import s from './navigation.module.css'
 
 const destinations = [
@@ -106,6 +107,7 @@ export function Navigation({
           <img src="/brand.svg" alt="DarwinDex" />
         </a>
         <div className={s.links}>{links}</div>
+        {home && <Music zh={zh} onToggle={() => setMenu(undefined)} />}
         <button
           ref={language}
           aria-label={languageLabel}

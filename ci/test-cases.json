@@ -235,7 +235,8 @@
     "e2e/www/home.spec.ts": [
       "hero rotates in place, pauses offscreen and supports reduced motion",
       "each down arrow leads to the next section and the FAQ ends the sequence",
-      "the letter keeps its closing, signature and privacy note accessible on short phones"
+      "the letter keeps its closing, signature and privacy note accessible on short phones",
+      "homepage music loads only on request and remembers the choice"
     ],
     "e2e/www/website.spec.ts": [
       "one wheel gesture moves one section and leaves the footer reachable",
