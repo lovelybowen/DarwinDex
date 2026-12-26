@@ -1,3 +1,4 @@
+import { Down } from '../../_ui/down'
 import { Scenery } from '../../_ui/scenery'
 import { useEffect, useRef, useState } from 'react'
 import { useNearby } from '../../_ui/use-nearby'
@@ -366,6 +367,7 @@ export function Demo({ zh }: { zh: boolean }) {
           </svg>
         </button>
       </div>
+      <Down to="secrets" label={zh ? '前往动物的小秘密' : 'Go to Animal Secrets'} />
     </div>
   )
 }

@@ -6,7 +6,7 @@ const destinations = [
   ['how', 'How It Works', '玩法介绍'],
   ['secrets', 'Animal Secrets', '动物小秘密'],
   ['collection', 'Collection', '精选收藏'],
-  ['parents', 'For Parents', '给家长的话'],
+  ['parents', 'For Parents', '给家长的一封信'],
   ['faq', 'FAQ', '常见问题'],
 ] as const
 

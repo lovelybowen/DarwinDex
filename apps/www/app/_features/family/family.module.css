@@ -100,13 +100,11 @@
   font-size: clamp(1.2rem, 2vw, 1.7rem);
   line-height: 1.5;
 }
-.quiz p,
-.letter p {
+.quiz p {
   font-size: clamp(1.35rem, 2vw, 1.75rem);
   line-height: 1.2;
 }
-.quiz p:lang(zh),
-.letter p:lang(zh) {
+.quiz p:lang(zh) {
   font-size: clamp(1rem, 1.48vw, 1.32rem);
   line-height: 1.7;
 }
@@ -150,6 +148,11 @@
   background: var(--www-dusk);
   overflow: clip;
 }
+/* Let short screens stop at the end of the letter before snapping to the FAQ. */
+.parents > a {
+  scroll-snap-align: end;
+  scroll-margin-bottom: var(--down-offset);
+}
 .river {
   --scene-position: 95% 37%;
   position: absolute;
@@ -167,7 +170,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse 45% 85% at 16% 0%, var(--www-dusk-sun), transparent 90%),
-    linear-gradient(90deg, var(--www-dusk-left), var(--www-dusk-center) 34%, transparent 52%);
+    linear-gradient(90deg, var(--www-dusk-left), var(--www-dusk-center) 43%, transparent 56%);
 }
 .river i {
   position: absolute;
@@ -221,8 +224,7 @@
   }
 }
 .letter {
-  width: min(36vw, 620px);
-  margin-left: 2vw;
+  width: min(43vw, 700px);
   text-shadow:
     0 1px 3px var(--www-letter-ink),
     0 2px 8px var(--www-letter-shadow);
@@ -245,23 +247,46 @@
 }
 .letter strong {
   color: var(--www-letter-label);
-  margin-bottom: 1em;
+  margin-bottom: 0.6em;
+}
+.letter h2:lang(zh) {
+  font-size: clamp(1.38rem, 1.95vw, 2rem);
+}
+.letter h2:lang(en) {
+  font-size: clamp(0.875rem, 1.13vw, 1.2rem);
 }
 .letter p {
   color: var(--www-letter-text);
-  margin: 1em 0;
+  margin: 0.68em 0;
+}
+.letter p.closing {
+  color: var(--brand-gold);
+  font-size: 1.08em;
+  margin-top: 0.95em;
+}
+.signature {
+  text-align: right;
+  color: var(--www-letter-note);
 }
 .letter small {
-  margin-top: 1.6em;
-  padding-top: 1.1em;
+  margin-top: 1em;
+  padding-top: 0.8em;
   border-top: 2px dashed var(--www-letter-rule);
   color: var(--www-letter-note);
-  font-size: 1.23rem;
-  line-height: 1.35;
+  font-size: 1.125rem;
+  line-height: 1.3;
 }
 .letter small:lang(zh) {
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.letter:lang(zh) {
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
   line-height: 1.55;
+}
+.letter:lang(en) {
+  font-size: 1.25rem;
+  line-height: 1.12;
 }
 @media (max-aspect-ratio: 3/2) {
   .river {
@@ -275,96 +300,85 @@
 }
 @media (orientation: portrait), (max-aspect-ratio: 6/5) {
   .parents {
-    --art-height: min(85vw, 49svh);
+    --art-height: min(56vw, 27svh);
     background: linear-gradient(
       160deg,
       var(--www-dusk-top) 30%,
       var(--www-dusk-middle) 62%,
       var(--www-dusk-base)
     );
-    padding: 0 7vw clamp(22px, 4svh, 46px);
+    padding: 0 5vw;
     align-content: start;
     grid-template-rows: var(--art-height) 1fr;
   }
   .parents:lang(en) {
-    --art-height: min(85vw, 36svh);
-    padding-bottom: 2svh;
+    --art-height: min(50vw, 24svh);
   }
   .parents::after {
     display: none;
   }
   .river {
     position: relative;
-    margin: 0 -7vw;
+    margin: 0 -5vw;
     max-height: none;
     mask-image: linear-gradient(black 68%, transparent 100%);
-  }
-  .river {
-    --scene-position: 96% center;
+    --scene-position: 96% 40%;
   }
   .letter {
     width: min(100%, 560px);
     margin: auto;
     padding-top: 1svh;
   }
-  .letter strong {
-    margin-bottom: 0.55em;
-    font-size: 1.3rem;
-  }
-  .letter strong:lang(zh) {
-    font-size: 1.05rem;
-  }
-  .letter p {
-    margin: 0.72em 0;
-  }
   .letter small:lang(zh) span span {
     display: block;
   }
-  .letter small {
-    text-wrap: pretty;
-    margin-top: 1em;
-    padding-top: 0.8em;
-  }
 }
-@media (max-height: 680px) and (orientation: landscape) {
-  .letter strong {
-    margin-bottom: 0.65em;
+@media (max-height: 780px), (max-width: 760px) {
+  .parents {
+    padding-top: 0;
   }
-  .letter p {
-    margin: 0.7em 0;
-  }
-  .letter small {
-    margin-top: 1em;
-    padding-top: 0.8em;
-  }
-}
-@media (max-height: 510px) and (min-aspect-ratio: 6/5) {
   .letter {
-    width: 42vw;
-    margin-left: 0;
-  }
-  .letter strong {
-    font-size: 1rem;
-    margin-bottom: 0.35em;
-  }
-  .letter h2:lang(zh) {
-    font-size: 1.4rem;
+    padding-top: 12px;
   }
   .letter p {
-    margin: 0.55em 0;
-    font-size: 1.14rem;
-  }
-  .letter p:lang(zh) {
-    font-size: 1rem;
-    line-height: 1.4;
+    margin: 0.45em 0;
   }
   .letter small {
     margin-top: 0.7em;
     padding-top: 0.6em;
+  }
+  .letter:lang(en) {
+    font-size: 1.1875rem;
+  }
+}
+@media (max-width: 760px) and (max-aspect-ratio: 6/5) {
+  .parents {
+    --art-height: min(48vw, 22svh);
+  }
+  .parents:lang(en) {
+    --art-height: min(48vw, 20svh);
+  }
+  .letter:lang(zh) {
+    line-height: 1.42;
+  }
+  .letter:lang(en) {
+    font-size: 1.125rem;
+    line-height: 1.08;
+  }
+  .letter h2:lang(zh) {
+    font-size: 1.25rem;
+  }
+  .letter small:lang(en) {
     font-size: 1rem;
   }
-  .parents {
-    padding-block: 16px;
+}
+@media (max-height: 660px) and (orientation: landscape) {
+  .letter p {
+    margin: 0.32em 0;
+  }
+  .letter:lang(en) {
+    font-size: 1.125rem;
+    line-height: 1.05;
   }
 }
 @media (max-width: 760px), (orientation: portrait) {
@@ -517,4 +531,22 @@
 }
 .quiz [data-done]:focus-visible {
   outline-color: var(--speaker);
+}
+
+@media (min-width: 761px) and (max-height: 510px) {
+  .secrets {
+    padding-top: 8px;
+  }
+  .secrets h2 {
+    margin-bottom: 8px;
+  }
+  .station figure {
+    width: min(100%, 45svh);
+  }
+  .quiz {
+    padding: 12px;
+  }
+  .quiz h3 {
+    margin-block: 0.4em;
+  }
 }

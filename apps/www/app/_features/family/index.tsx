@@ -1,3 +1,4 @@
+import { Down } from '../../_ui/down'
 import { Artwork } from '../../_ui/artwork'
 import kingfisher from '../../_art/secrets/kingfisher.webp'
 import fox from '../../_art/secrets/fox.webp'
@@ -113,6 +114,7 @@ export function Secrets({ zh }: { zh: boolean }) {
           </div>
         </div>
       </div>
+      <Down to="collection" label={zh ? '前往精选收藏' : 'Go to Collection'} />
     </section>
   )
 }
@@ -140,19 +142,42 @@ export function Parents({ zh }: { zh: boolean }) {
             <path fill="#a85b29" d="M0 5h3v2h3v2h3v2h6V9h3V7h3V5h3v3h-3v2h-3v2h-3v2H9v-2H6v-2H3V8H0z" />
             <path fill="#fff1b6" d="M0 3h24v2H0z" />
           </svg>
-          {zh ? '给家长的话' : 'For Parents'}
+          {zh ? '给家长的一封信' : 'A Letter to Parents'}
         </strong>
-        <h2>{zh ? '“快看！你也看到了吗？”' : '“Look! Can you see it too?”'}</h2>
-        <p>
-          {zh
-            ? '忙了一天，晚饭后才有空陪孩子走一走。忽然，一只小手拉住了你。你蹲下来，也看见了溪边那抹蓝。'
-            : 'After a long day, sometimes you only have time for a short walk. A little hand tugs at yours. You kneel down, and together you spot a flash of blue by the stream.'}
-        </p>
-        <p>
-          {zh
-            ? '几天后，孩子翻开图鉴，指着翠鸟笑了：“还记得吗？那天我们蹲了好久呀。”'
-            : 'Days later, your child finds the kingfisher card in your Dex and grins. “Remember how long we watched it together?”'}
-        </p>
+        {zh ? (
+          <>
+            <h2>趁他还愿意，拉着你去看一只蚂蚁。</h2>
+            <p>不知道从什么时候开始，我们走路越来越快，很少再为一只蝴蝶停下脚步。</p>
+            <p>可孩子不一样。</p>
+            <p>
+              一只蜗牛能让他蹲上好久，一只麻雀能让他兴奋半天。而每当他发现了什么，总会迫不及待地回过头来，喊一声：“快来看！”
+            </p>
+            <p>
+              或许有一天，他会拥有自己的世界，有自己的朋友，有更远的地方想去。那些拉着你的手，走走停停的日子，也会在不经意间成为回忆。
+            </p>
+            <p>我们做了 DarwinDex，希望给你们多一个一起出发的理由。</p>
+            <p>多年以后，当你们再次翻开这本图鉴，也许早已忘了那只蝴蝶叫什么名字。</p>
+            <p className={s.closing}>但你们还记得，那天是一起去的。</p>
+          </>
+        ) : (
+          <>
+            <h2>While they still take your hand to show you an ant.</h2>
+            <p>When did we start walking so fast that we hardly ever stop for a butterfly?</p>
+            <p>Children still do.</p>
+            <p>
+              They’ll crouch beside a snail for ages. A sparrow can make their day. And the moment they
+              spot something, they turn to you and call, “Come see!”
+            </p>
+            <p>
+              One day they’ll have their own friends, their own world, and farther places to go. Before
+              you know it, those slow walks, hand in hand, will be a memory.
+            </p>
+            <p>We made DarwinDex to give you one more reason to go exploring together.</p>
+            <p>Years later, you’ll open your Dex and wonder what that butterfly was called.</p>
+            <p className={s.closing}>But you’ll remember being there together.</p>
+          </>
+        )}
+        <div className={s.signature}>{zh ? '—— DarwinDex 团队' : '— The DarwinDex team'}</div>
         <small>
           <svg viewBox="0 0 16 18" width="16" height="18" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M5 0h6v2h2v5h2v10H1V7h2V2h2zm0 7h6V3H5zm2 3v4h2v-4z" />
@@ -163,6 +188,7 @@ export function Parents({ zh }: { zh: boolean }) {
           </span>
         </small>
       </div>
+      <Down to="faq" label={zh ? '前往常见问题' : 'Go to FAQ'} />
     </section>
   )
 }

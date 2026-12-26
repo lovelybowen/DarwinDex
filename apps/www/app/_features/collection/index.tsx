@@ -1,3 +1,4 @@
+import { Down } from '../../_ui/down'
 import { Scenery } from '../../_ui/scenery'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { discoveryCredit, tiers } from './cards.data'
@@ -433,6 +434,7 @@ export function Collection({ zh }: { zh: boolean }) {
           : 'Rarity measures in-game collecting difficulty only.'}
       </p>
       {selection && <Details zh={zh} selection={selection} setSelection={setSelection} faces={faces} />}
+      <Down to="parents" label={zh ? '前往给家长的一封信' : 'Go to A Letter to Parents'} />
     </section>
   )
 }
