@@ -108,6 +108,9 @@
   background: var(--surface);
   color: var(--brand-gold);
 }
+.header nav > button[aria-pressed='true'] {
+  color: var(--primary-top);
+}
 .header nav > .toggle {
   display: none;
 }

@@ -55,3 +55,28 @@ test('the letter keeps its closing, signature and privacy note accessible on sho
   await letter.locator('a[href="#faq"]').tap()
   await expect(page.locator('#faq')).toBeFocused()
 })
+
+test('homepage music loads only on request and remembers the choice', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (req) => {
+    if (req.url().endsWith('.mp3')) requests.push(req.url())
+  })
+  await page.goto('http://127.0.0.1:3043/')
+  const toggle = page.getByRole('button', { name: /背景音乐/ })
+  const audio = page.locator('audio')
+  await expect(page.locator('#top [data-running]')).toHaveAttribute('data-running', 'true')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(audio).toHaveJSProperty('src', '')
+  expect(requests).toHaveLength(0)
+  await toggle.tap()
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0)
+  expect(requests.length).toBeGreaterThan(0)
+  await expect(audio).toHaveJSProperty('loop', true)
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await toggle.press('Space')
+  await expect(audio).toHaveJSProperty('paused', true)
+  await page.reload()
+  await expect(page.locator('#top [data-running]')).toHaveAttribute('data-running', 'true')
+  await expect(audio).toHaveJSProperty('src', '')
+})
