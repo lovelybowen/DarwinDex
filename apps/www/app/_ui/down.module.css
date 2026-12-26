@@ -1,0 +1,58 @@
+.down {
+  position: absolute;
+  pointer-events: auto;
+  --down-offset: calc(3px + env(safe-area-inset-bottom));
+  bottom: var(--down-offset);
+  z-index: 1;
+  left: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--brand-gold);
+}
+@media (max-height: 680px) {
+  .down {
+    --down-offset: env(safe-area-inset-bottom);
+  }
+  .down svg {
+    width: 22px;
+  }
+}
+.down svg {
+  filter: drop-shadow(0 3px var(--edge));
+}
+.down path:first-child {
+  opacity: 0.55;
+}
+.down:is(:hover, :focus-visible) {
+  color: var(--speech);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.down) {
+    scroll-behavior: smooth;
+  }
+  .down svg {
+    animation: descend 2.6s steps(6) infinite;
+  }
+  .down:is(:hover, :focus-visible) svg {
+    animation-duration: 1.25s;
+  }
+}
+@keyframes descend {
+  0%,
+  50%,
+  100% {
+    transform: translateY(-3px);
+  }
+  22% {
+    transform: translateY(5px);
+  }
+  34% {
+    transform: translateY(1px);
+  }
+  41% {
+    transform: translateY(3px);
+  }
+}

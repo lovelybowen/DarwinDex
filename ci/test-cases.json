@@ -232,6 +232,11 @@
       "yellow bird watches the pointer, opens its wings and returns to its original perch",
       "the fawn turns its ears in sequence while its face stays still"
     ],
+    "e2e/www/home.spec.ts": [
+      "hero rotates in place, pauses offscreen and supports reduced motion",
+      "each down arrow leads to the next section and the FAQ ends the sequence",
+      "the letter keeps its closing, signature and privacy note accessible on short phones"
+    ],
     "e2e/www/website.spec.ts": [
       "one wheel gesture moves one section and leaves the footer reachable",
       "desktop demo uses only local assets, needs no permissions and keeps both codes visible",

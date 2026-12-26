@@ -66,8 +66,7 @@
 .world {
   pointer-events: none;
 }
-.copy > :not(.masthead),
-.down {
+.copy > :not(.masthead) {
   pointer-events: auto;
 }
 html:has(.home:not([data-turning])) {
@@ -219,49 +218,9 @@ html:has(.home:not([data-turning])) {
     display: flex;
   }
 }
-.down {
-  position: absolute;
-  bottom: 1.4%;
-  left: calc(50% - 22px);
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  color: var(--brand-gold);
-}
-.down svg {
-  filter: drop-shadow(0 3px var(--edge));
-}
-.down path:first-child {
-  opacity: 0.55;
-}
-.down:is(:hover, :focus-visible) {
-  color: var(--speech);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .down svg {
-    animation: descend 2.6s steps(6) infinite;
-  }
-  .down:is(:hover, :focus-visible) svg {
-    animation-duration: 1.25s;
-  }
-}
-@keyframes descend {
-  0%,
-  50%,
-  100% {
-    transform: translateY(-3px);
-  }
-  22% {
-    transform: translateY(5px);
-  }
-  34% {
-    transform: translateY(1px);
-  }
-  41% {
-    transform: translateY(3px);
-  }
+.home > section:not(.hero, .guide),
+.guide > div {
+  padding-bottom: calc(clamp(44px, 7svh, 50px) + env(safe-area-inset-bottom));
 }
 .again {
   width: clamp(350px, 30.1vw, 420px);
@@ -466,9 +425,6 @@ html:has(.home:not([data-turning])) {
     font-size: 1.125rem;
     line-height: 1.32;
   }
-  .down {
-    bottom: calc(6px + env(safe-area-inset-bottom));
-  }
 }
 /* Match the cover crop exactly so hit targets and sprites share the painting coordinates. */
 @media (orientation: portrait) {
@@ -511,11 +467,9 @@ html:has(.home:not([data-turning])) {
   (max-width: 360px),
   (orientation: landscape) and (max-height: 510px) {
   .hero {
-    --arrow-space: 24px;
+    --arrow-space: 46px;
   }
-  .down {
-    display: none;
-  }
+
   .copy h1 {
     margin: 13px 0 8px;
   }
@@ -552,7 +506,7 @@ html:has(.home:not([data-turning])) {
 @media (orientation: portrait) {
   .site[data-direct='true'] .hero {
     --grow: 1;
-    --painting: min(36svh, 100vw);
+    --painting: min(36svh, 100vw, 100svh - 398px);
     --forest-height: min(150vw, 100dvh - var(--bar) - 180px - env(safe-area-inset-bottom));
     --footer-space: var(--arrow-space, 56px);
   }
@@ -560,7 +514,7 @@ html:has(.home:not([data-turning])) {
 @media (orientation: portrait) and (pointer: coarse) and (hover: none) {
   .site:not([data-direct]) .hero {
     --grow: 1;
-    --painting: min(36svh, 100vw);
+    --painting: min(36svh, 100vw, 100svh - 398px);
     --forest-height: min(150vw, 100dvh - var(--bar) - 180px - env(safe-area-inset-bottom));
     --footer-space: var(--arrow-space, 56px);
   }
@@ -591,9 +545,6 @@ html:has(.home:not([data-turning])) {
   }
   .copy .qr {
     flex-direction: column;
-  }
-  .down {
-    display: none;
   }
 }
 @media (orientation: landscape) and (max-height: 380px) {

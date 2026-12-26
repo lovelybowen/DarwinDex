@@ -1,0 +1,100 @@
+/* All three messages size the same grid cell, including after font or language changes. */
+.story {
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+}
+.story p {
+  grid-area: 1 / 1;
+}
+.story p[aria-hidden='true'] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story p[aria-hidden='true'] {
+    display: none;
+  }
+}
+.lead,
+.story strong {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story {
+    --start: 0s;
+    --play: paused;
+  }
+  .story[data-running='true'] {
+    --play: running;
+  }
+  .story[data-initial='true'] {
+    --start: -0.8s;
+  }
+  .story p[aria-hidden='false'] span:not(.lead) {
+    animation: reveal 6.5s ease-in-out var(--start) both var(--play);
+  }
+  .story p[aria-hidden='false'] :is(.lead, strong)::before,
+  .story p[aria-hidden='false'] :is(.lead, strong)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    width: 4px;
+    height: 4px;
+    color: var(--brand-gold);
+    background: var(--speech);
+    left: 28%;
+    top: 48%;
+    box-shadow:
+      -0.8em 0.18em currentColor,
+      0.68em -0.34em currentColor,
+      0 0 7px 2px currentColor;
+    animation: drift 6.5s linear var(--start) both var(--play);
+  }
+  .story p[aria-hidden='false'] :is(.lead, strong)::after {
+    left: 78%;
+    top: 65%;
+    --dx: 0.65em;
+    --dy: -1.25em;
+    width: 3px;
+    height: 3px;
+  }
+  .story p[aria-hidden='false'] .lead::before {
+    left: 1.65em;
+    top: 62%;
+    --dx: -0.75em;
+    --dy: -1.18em;
+  }
+  .story p[aria-hidden='false'] .lead::after {
+    left: 54%;
+    top: 32%;
+    --dx: 0.38em;
+    --dy: -0.72em;
+  }
+}
+/* 800ms to gather, 5s to read, 700ms to scatter. */
+@keyframes reveal {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12.31%,
+  89.23% {
+    opacity: 1;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: translate(var(--dx, -0.52em), var(--dy, -0.9em));
+  }
+  4%,
+  95% {
+    opacity: 1;
+  }
+  12.31%,
+  89.23% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}

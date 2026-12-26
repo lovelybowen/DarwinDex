@@ -1,5 +1,7 @@
 'use client'
 
+import { HeroStory } from '../_ui/hero-story'
+import { Down } from '../_ui/down'
 import previews from '../_art/previews.module.css'
 import { Scenery } from '../_ui/scenery'
 import { useNearby } from '../_ui/use-nearby'
@@ -73,29 +75,10 @@ export default function Home() {
                 <br />
                 {zh ? '动物探索家！' : 'Wildlife Explorers!'}
               </h1>
-              <p>
-                {zh ? (
-                  <>
-                    孩子收藏的是一张张<strong>动物卡片</strong>，
-                    <br />
-                    你收藏的是一段段<strong>童年时光</strong>。
-                  </>
-                ) : (
-                  <>
-                    Your child collects <strong>animal cards</strong>.
-                    <br />
-                    You collect <strong>memories</strong> of them growing up.
-                  </>
-                )}
-              </p>
+              <HeroStory zh={zh} />
               <Entry zh={zh} hero />
             </div>
-            <a className={s.down} href="#how" aria-label={zh ? '向下浏览' : 'Scroll down'}>
-              <svg aria-hidden="true" width="28" height="24" viewBox="0 0 28 24" fill="currentColor">
-                <path d="M0 0h6v3h5v3h6V3h5V0h6v4h-5v3h-5v3h-8V7H5V4H0z" />
-                <path transform="translate(0 11)" d="M0 0h6v3h5v3h6V3h5V0h6v4h-5v3h-5v3h-8V7H5V4H0z" />
-              </svg>
-            </a>
+            <Down to="how" label={zh ? '向下浏览' : 'Scroll down'} />
           </div>
         </section>
         <section className={s.guide} id="how" tabIndex={-1}>
