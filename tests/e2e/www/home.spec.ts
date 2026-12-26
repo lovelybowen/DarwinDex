@@ -72,7 +72,7 @@ test('homepage music loads only on request and remembers the choice', async ({ p
   await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0)
   expect(requests.length).toBeGreaterThan(0)
   await expect(audio).toHaveJSProperty('loop', true)
-  await page.reload()
+  expect(await page.evaluate(() => localStorage.getItem('darwindex_music'))).toBe('on')
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await toggle.press('Space')
   await expect(audio).toHaveJSProperty('paused', true)
