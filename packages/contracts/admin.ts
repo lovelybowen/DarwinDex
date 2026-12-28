@@ -412,7 +412,6 @@ export const changeSettings = createRoute({
 })
 const image = z.string().min(1).max(700000)
 const artwork = z.strictObject({
-  illustration: image.optional(),
   silhouette: image.optional(),
   rights: field.optional(),
 })
@@ -436,21 +435,15 @@ const geojson = z.string().min(1).max(524288)
 const assetVersion = z.number().int().nonnegative()
 export const AssetChange = z
   .discriminatedUnion('action', [
-    z
-      .strictObject({
-        action: z.literal('upload'),
-        version: assetVersion,
-        illustration: image.optional(),
-        silhouette: image.optional(),
-      })
-      .refine((x) => !!(x.illustration || x.silhouette)),
+    z.strictObject({
+      action: z.literal('upload'),
+      version: assetVersion,
+      silhouette: image,
+    }),
     z.strictObject({
       action: z.literal('select'),
       version: assetVersion,
       rights: field,
-      original: z.literal(true),
-      recognizable: z.literal(true),
-      matches: z.literal(true),
     }),
     z.strictObject({
       action: z.literal('range'),
@@ -623,26 +616,27 @@ export const drawAssets = createRoute({
 
 const sample = z.string().regex(/^[a-f0-9]{64}$/)
 const samples = z.strictObject({ appearance: sample, pose: sample, lighting: sample, similar: sample })
-const reviewDecision = z
-  .strictObject({
-    version: assetVersion,
-    assets: assetVersion,
-    revision: assetVersion,
-    requestId: z.uuid().toLowerCase(),
-    outcome: z.enum(['approve', 'misissued', 'return']),
-    checks: z.strictObject({
-      identity: z.boolean(),
-      translations: z.boolean(),
-      scores: z.boolean(),
-      artwork: z.boolean(),
-      similar: z.boolean(),
-      rights: z.boolean(),
-      glyphs: z.boolean(),
-      previews: z.boolean(),
-    }),
-    samples: samples.partial(),
-    reference: field,
-  })
+const decisionFields = z.strictObject({
+  version: assetVersion,
+  assets: assetVersion,
+  revision: assetVersion,
+  requestId: z.uuid().toLowerCase(),
+  outcome: z.enum(['approve', 'misissued', 'return']),
+  checks: z.strictObject({
+    identity: z.boolean(),
+    translations: z.boolean(),
+    scores: z.boolean(),
+    artwork: z.boolean(),
+    similar: z.boolean(),
+    rights: z.boolean(),
+    glyphs: z.boolean(),
+    previews: z.boolean(),
+  }),
+  samples: samples.partial(),
+  reference: field,
+})
+
+const reviewDecision = decisionFields
   .refine(
     (value) =>
       value.outcome !== 'approve' ||
@@ -704,6 +698,39 @@ export const submitReview = createRoute({
   ...reviews,
   method: 'post',
   request: { params, ...body(reviewDecision) },
+})
+
+const qualityDecision = decisionFields
+  .extend({
+    streamlined: z.literal(true).optional(),
+    warningsAccepted: z.boolean().optional(),
+  })
+  .refine((value) =>
+    value.streamlined
+      ? value.outcome === 'approve' &&
+        !Object.keys(value.samples).length &&
+        !Object.values(value.checks).some(Boolean)
+      : reviewDecision.safeParse(value).success,
+  )
+  .openapi('QualityDecision')
+export const QualityResult = ReviewResult.extend({
+  warnings: z.array(z.enum(['repeated', 'clue', 'unverified'])).optional(),
+  decision: qualityDecision.optional(),
+  receipt: qualityDecision.optional(),
+}).openapi('QualityResult')
+const quality = {
+  ...reviews,
+  path: '/v1/admin/drafts/{id}/quality' as const,
+  responses: {
+    ...reviews.responses,
+    200: { description: 'Draft checks and review decisions', content: json(QualityResult) },
+  },
+}
+export const readQuality = createRoute({ ...quality, method: 'get', request: { params } })
+export const submitQuality = createRoute({
+  ...quality,
+  method: 'post',
+  request: { params, ...body(qualityDecision) },
 })
 
 const instant = z.iso.datetime({ offset: true })
@@ -1238,6 +1265,31 @@ const batchRoute = {
     409: failure('Check original request or newer task', 'conflict'),
   },
 }
+export const Library = z.array(
+  z
+    .strictObject({
+      record: CatalogResult.shape.records.element,
+      name: translation,
+      category: z.string().nullable(),
+      rarity: draftContent.shape.rarity,
+      stats: draftContent.shape.stats.nullable(),
+      image: z.string().nullable(),
+      version: assetVersion,
+      assets: assetVersion,
+      pending: z.boolean(),
+      running: z.boolean(),
+    })
+    .openapi('LibraryEntry'),
+)
+export const readLibrary = createRoute({
+  method: 'get',
+  path: '/v1/admin/library',
+  security: protectedSession.security,
+  responses: {
+    ...protectedErrors,
+    200: { description: 'Current species and draft summaries', content: json(Library) },
+  },
+})
 export const listBatches = createRoute({
   method: 'get',
   path: batchPath,
@@ -1250,6 +1302,25 @@ export const listBatches = createRoute({
     },
   },
 })
+const batchNames = z.array(z.string().trim().min(1).max(160)).min(1).max(100)
+export const BatchEstimate = z
+  .strictObject({
+    matched: z.int(),
+    duplicates: z.int(),
+    unresolved: z.array(z.string()),
+    reserveMicros: micros,
+  })
+  .openapi('BatchEstimate')
+export const estimateBatch = createRoute({
+  method: 'post',
+  path: '/v1/admin/batch-estimates',
+  security: protectedSession.security,
+  request: body(z.strictObject({ names: batchNames })),
+  responses: {
+    ...protectedErrors,
+    200: { description: 'Local matches and maximum provision', content: json(BatchEstimate) },
+  },
+})
 export const createBatch = createRoute({
   ...batchRoute,
   method: 'post',
@@ -1257,7 +1328,8 @@ export const createBatch = createRoute({
   request: body(
     z.strictObject({
       requestId: z.uuid(),
-      names: z.array(z.string().trim().min(1).max(160)).min(1).max(100),
+      automatic: z.boolean().optional(),
+      names: batchNames,
     }),
   ),
 })

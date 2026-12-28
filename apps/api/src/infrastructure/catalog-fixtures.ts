@@ -1,0 +1,32 @@
+// Local-only profile references, facing left. No species illustration is produced.
+const outlines: Record<string, string> = {
+  'Ailuropoda melanoleuca':
+    'M6 29 Q1 26 6 22 L10 17 Q8 10 15 13 Q20 10 23 14 Q29 9 37 10 Q54 8 58 21 Q64 22 60 26 L57 27 L55 41 H46 Q43 38 49 36 L43 30 L41 39 H34 L36 32 L27 33 L25 41 H16 Q14 38 19 36 L17 31 L12 38 H6 L11 31Z',
+  'Ailurus fulgens':
+    'M3 22 L8 17 L7 10 L14 15 L20 11 L20 17 Q29 13 39 18 Q47 22 53 14 Q56 7 60 10 Q66 18 54 26 Q49 30 43 29 L46 39 H40 L34 30 L30 38 H25 L28 29 L19 30 L16 40 H10 L13 29 L6 36 H1 L9 26Z',
+  'Anas platyrhynchos':
+    'M2 17 L10 14 Q11 4 19 7 Q26 9 22 20 L28 23 Q40 19 50 25 L62 21 L56 30 Q52 37 37 37 L35 42 H38 L29 44 L31 37 H25 L21 42 H13 L19 40 L21 36 Q7 33 14 24 L15 19 L3 20Z',
+  'Erinaceus europaeus':
+    'M3 33 L13 26 L16 22 L16 17 L20 19 L23 13 L25 16 L30 10 L31 14 L36 9 L37 13 L44 10 L44 14 L50 13 L49 17 L55 17 L54 21 L60 23 L57 25 L61 30 L57 31 L57 35 L50 36 L48 40 H42 L43 37 H24 L21 40 H15 L17 36Z',
+  'Erithacus rubecula':
+    'M4 14 L13 11 Q17 1 26 8 L34 16 L61 32 L60 35 L40 30 Q34 35 28 35 L31 41 H34 L25 43 L28 41 L25 35 L19 42 H12 L17 40 L22 34 Q9 30 15 16Z',
+  'Buteo buteo':
+    'M1 6 Q17 6 28 17 L27 12 L31 10 L35 13 L35 17 Q49 6 63 6 L58 10 L63 11 L57 14 L61 16 L51 19 L41 26 L37 26 L42 39 Q32 45 22 39 L27 26 L22 26 L12 19 L3 16 L7 14 L1 11 L6 10Z',
+  'Lutra lutra':
+    'M2 26 Q9 18 17 22 Q31 16 44 23 Q51 28 63 28 Q61 33 43 30 L39 36 H33 L35 31 L22 32 L17 37 H12 L15 30 L6 30Z',
+  'Vulpes vulpes':
+    'M1 21 L9 15 L9 6 L15 13 L20 8 L19 17 L36 20 Q49 18 62 34 Q50 39 41 29 L43 42 H39 L34 29 L30 41 H26 L29 28 L18 28 L16 42 H12 L13 27 L10 24Z',
+  'Panthera uncia':
+    'M1 22 L7 17 L8 12 L13 16 Q24 16 35 19 Q41 20 47 12 Q55 1 62 10 Q65 18 57 18 Q51 17 55 12 Q52 12 50 20 L42 27 L45 40 H39 L34 29 L28 39 H23 L28 27 L17 28 L14 40 H8 L11 26 L4 26Z',
+  'Lynx lynx':
+    'M3 20 L9 15 L9 5 L14 13 L21 6 L20 16 L42 16 Q50 17 52 22 L59 24 L58 28 L51 27 L49 41 H43 L43 30 L36 40 H30 L36 28 H22 L20 41 H14 L16 27 L10 30 L8 24Z',
+}
+const cat =
+  'M5 18 L9 14 L9 6 L16 12 L23 8 L22 19 Q35 14 44 22 Q54 29 56 11 Q54 5 59 6 Q65 24 49 29 L50 41 H43 L39 31 L33 41 H28 L32 29 H20 L17 41 H11 L14 26 L6 23Z'
+export function sampleDrawing(name: string) {
+  const shape = outlines[name] ?? (/^(Felis catus|Fixture )/i.test(name) ? cat : undefined)
+  if (!shape) return
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 -8 64 64"><path fill="#111827" shape-rendering="crispEdges" d="${shape}"/></svg>`,
+  )
+}

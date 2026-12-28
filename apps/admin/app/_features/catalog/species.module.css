@@ -241,22 +241,18 @@ div:has(> .editor:not([hidden])) {
   }
 }
 
-.artPage:not([hidden]),
-.aiPage:not([hidden]) {
+.artPage:not([hidden]) {
   display: contents;
 }
 @media (width <= 1050px) {
-  .artPage > .footer,
-  .aiPage > .footer {
+  .artPage > .footer {
     padding-block: 8px 12px;
     gap: 6px;
   }
-  .artPage .buttons,
-  .aiPage .buttons {
+  .artPage .buttons {
     gap: 8px;
   }
-  .artPage .buttons button,
-  .aiPage .buttons button {
+  .artPage .buttons button {
     padding-inline: 8px;
     font: var(--caption-en);
   }

@@ -43,14 +43,13 @@ export function SurfaceView({
   const { selected, distribution } = editing.assets!
   const { rarity, stats } = content
   const english = language === 'en'
-  const art = selected?.illustration && 'data:image/png;base64,' + selected.illustration
   const silhouette = selected?.silhouette && 'data:image/png;base64,' + selected.silhouette
   const geo = distribution?.geojson && JSON.parse(distribution.geojson)
   const unavailable = surface === 'card' && distribution && !geo
   const data: Poster | undefined =
-    art && rarity && stats.every((v) => v !== null)
+    silhouette && rarity && stats.every((v) => v !== null)
       ? {
-          art,
+          art: silhouette,
           english,
           tier: rarity,
           stats,
@@ -154,7 +153,7 @@ export function SurfaceView({
                   <article>
                     <div className={grid.tile}>
                       <Tile
-                        cover={<img src={art} alt={data.name} />}
+                        cover={<img src={silhouette} alt={data.name} />}
                         tier={data.tier}
                         english={english}
                         copies="×1"

@@ -94,7 +94,7 @@ export default function Admin() {
         lang={lang}
         language={language}
         speciesId={speciesRoute?.[1]}
-        speciesMode={speciesRoute?.[2] === '/preview' ? 'preview' : speciesRoute?.[2] ? 'edit' : 'view'}
+        speciesMode={speciesRoute?.[2] === '/preview' ? 'preview' : 'edit'}
         speciesMenu={speciesMenu}
         playerId={playerId}
         scanId={scanId}

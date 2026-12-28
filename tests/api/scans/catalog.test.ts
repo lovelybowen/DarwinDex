@@ -60,27 +60,37 @@ test('catalog selection survives replay, stale review, failed drawing and missin
     )
   const png = (
     await sharp({ create: { width: 32, height: 32, channels: 3, background: '#182236' } })
+      .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer()
   ).toString('base64')
-  const upload = { action: 'upload', version: 0, illustration: png }
+  const upload = { action: 'upload', version: 0, silhouette: png }
   assert.equal((await request(upload, 'assets', 'player=' + token)).status, 401)
-  assert.equal((await request({ ...upload, illustration: 'broken' })).status, 400)
-  assert.equal((await read(upload)).selected, null)
+  assert.equal((await request({ ...upload, silhouette: 'broken' })).status, 400)
+  const opaque = (
+    await sharp({ create: { width: 32, height: 32, channels: 3, background: 'black' } })
+      .png()
+      .toBuffer()
+  ).toString('base64')
+  assert.equal((await request({ ...upload, silhouette: opaque })).status, 400)
+  const uploaded = await read(upload)
+  assert.equal(uploaded.selected, null)
+  assert.ok(uploaded.candidate?.silhouette)
+  assert.ok(!('illustration' in uploaded.candidate))
+  const pixels = await sharp(Buffer.from(uploaded.candidate.silhouette, 'base64')).raw().toBuffer()
+  assert.equal(pixels[3], 0)
+  assert.equal(pixels.readUInt32BE((128 * 256 + 128) * 4), 0x111827ff)
   const select = {
     action: 'select',
     version: 1,
-    original: true,
-    recognizable: true,
-    matches: true,
     rights: 'Synthetic fixture',
   }
-  assert.equal((await request(select)).status, 409)
+  assert.equal((await request({ ...select, version: 0 })).status, 409)
   await read({ action: 'upload', version: 1, silhouette: png })
-  assert.equal((await request({ ...select, version: 2, matches: false })).status, 400)
+  assert.equal((await request({ ...select, version: 2, rights: '  ' })).status, 400)
   const approved = await read({ ...select, version: 2 })
   assert.equal(approved.selected?.rights, select.rights)
-  assert.ok(approved.selected?.illustration)
+  assert.ok(approved.selected?.silhouette)
   assert.equal(approved.candidate, null)
   const draw = { version: 3, requestId: randomUUID() }
   const blocked = { ...draw, requestId: randomUUID() }
@@ -91,11 +101,11 @@ test('catalog selection survives replay, stale review, failed drawing and missin
   await Promise.all([read(draw, 'draw'), read(draw, 'draw')])
   const result = await read()
   assert.equal(result.history[0]?.status, 'ready')
-  assert.notEqual(result.candidate?.illustration, approved.selected.illustration)
+  assert.notEqual(result.candidate?.silhouette, approved.selected.silhouette)
   assert.deepEqual(result.selected, approved.selected)
   assert.equal(calls(), '1|50000')
   const saved = await read({ ...select, version: 4 })
-  assert.equal(saved.selected?.illustration, result.candidate?.illustration)
+  assert.equal(saved.selected?.silhouette, result.candidate?.silhouette)
   assert.deepEqual(await read(draw, 'draw'), saved)
   assert.equal((await request({ ...select, version: 4 })).status, 409)
   const failure = { version: 5, requestId: randomUUID() }
@@ -151,10 +161,10 @@ test('catalog selection survives replay, stale review, failed drawing and missin
   assert.equal((await read()).distribution?.geojson, null)
   assert.equal((await read({ action: 'hide', version: 6 })).distribution, null)
   assert.deepEqual((await read()).selected, saved.selected)
-  const complete = await read({ action: 'upload', version: 7, illustration: png, silhouette: png })
-  assert.ok(complete.candidate?.illustration)
+  const complete = await read({ action: 'upload', version: 7, silhouette: png })
+  assert.ok(complete.candidate?.silhouette)
   const current = sql(
-    "select selected->>'illustration' from public.catalog_asset_revisions where species_id=:'id' order by version desc limit 1",
+    "select selected->>'silhouette' from public.catalog_asset_revisions where species_id=:'id' order by version desc limit 1",
   )
   const url = catalogBucket + '/artwork/' + current + '.png'
   const original = await (await seedStorage.fetch(url)).arrayBuffer()

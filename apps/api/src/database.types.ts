@@ -3097,6 +3097,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      species_library: { Args: { session_hash: string }; Returns: Json };
       stage_private_upload: {
         Args: { incoming: boolean; object_key: string; owner_id: string };
         Returns: boolean;

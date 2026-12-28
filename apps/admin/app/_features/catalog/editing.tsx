@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
@@ -14,7 +14,7 @@ export type Fields = Omit<Category, 'version' | 'id' | 'species'>
 export type Revision = components['schemas']['DraftResult']
 export type Content = Revision['content']
 export { axes } from '@darwindex/ui/stats'
-export type Review = components['schemas']['ReviewResult']
+export type Review = components['schemas']['QualityResult']
 export type Decision = NonNullable<Review['decision']>
 export const primary = `primary ${action.primary}`
 
@@ -31,6 +31,12 @@ export function useEditing(t: Translate, recheck: () => void) {
   const dirty = !!draft && JSON.stringify(draft.content) !== JSON.stringify(saved)
   const [latest, setLatest] = useState<Revision>()
   const [notice, setNotice] = useState<'stale' | 'saved' | 'error' | 'disabled' | 'invalid'>()
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (notice !== 'saved') return
+    const timer = setTimeout(() => setNotice(undefined), 3000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const [busy, setBusy] = useState(false)
   async function request(run: (signal: AbortSignal) => Promise<void>) {
     if (busy) return
@@ -69,7 +75,7 @@ export function useEditing(t: Translate, recheck: () => void) {
         if (!files.data) return failed(files.response.status)
         let review: Review | undefined
         if (preview) {
-          const response = await api.GET('/v1/admin/drafts/{id}/review', {
+          const response = await api.GET('/v1/admin/drafts/{id}/quality', {
             params: { path: { id: record.speciesId } },
             signal,
           })
@@ -113,7 +119,7 @@ export function useEditing(t: Translate, recheck: () => void) {
   }
   function review(id: string, receive: (result: Review) => void, body?: Decision) {
     void request(async (signal) => {
-      const path = '/v1/admin/drafts/{id}/review'
+      const path = '/v1/admin/drafts/{id}/quality'
       const params = { path: { id } }
       const { data, response } = body
         ? await api.POST(path, { signal, params, body })
@@ -157,8 +163,9 @@ export function useEditing(t: Translate, recheck: () => void) {
     })
   }
   function saveDraft(id: string) {
-    if (!draft) return
+    if (!draft || busy) return
     const { content, version } = draft
+    setSaving(true)
     void request(async (signal) => {
       const { data, error, response } = await api.PATCH('/v1/admin/drafts/{id}', {
         params: { path: { id } },
@@ -176,7 +183,7 @@ export function useEditing(t: Translate, recheck: () => void) {
           if (list.data) setCategories(list.data.categories)
         } else setLatest(error)
       } else failed(response.status)
-    })
+    }).finally(() => setSaving(false))
   }
   function saveCategory(
     fields: Fields,
@@ -224,6 +231,7 @@ export function useEditing(t: Translate, recheck: () => void) {
     busy,
     open,
     saveDraft,
+    saving,
     suggestions,
     saveCategory,
     clear: () => setNotice(undefined),
@@ -239,7 +247,9 @@ export function useEditing(t: Translate, recheck: () => void) {
           {
             stale: t('Review changed. Reopen the draft.', '资料已更新，请重新打开草稿。'),
             saved: t('Saved', '已保存'),
-            error: t('Unable to confirm. Please retry.', '无法确认结果，请重试。'),
+            error: dirty
+              ? t('Save not confirmed. Retry.', '未确认保存成功，请重试。')
+              : t('Unable to confirm. Please retry.', '无法确认结果，请重试。'),
             invalid: t('Check the fields and try again.', '请核对输入后重试。'),
             disabled: t(
               'This category is disabled. Select another category.',

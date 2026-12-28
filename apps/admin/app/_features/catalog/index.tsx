@@ -1,13 +1,13 @@
 import { canLeave, useLeaveGuard } from '../../_lib/leave-guard'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
-import { Batches } from './batches'
 import { navigateSpecies, type SpeciesMenu } from '../../_lib/sections'
 import { useEffect, useState } from 'react'
 import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
-import { Find, List, Match } from './checks'
-import { SourceForm, Sources } from './source'
-import { startForm, type Draft, type Result, type Species, type Form } from './identity'
+import { Library } from './library'
+import { Find, Match } from './checks'
+import { SourceForm } from './source'
+import { startForm, type Draft, type Result, type Form } from './identity'
 import { Categories } from './categories'
 import { SpeciesPage, openSpecies, type SpeciesMode } from './species-page'
 import { useEditing } from './editing'
@@ -15,12 +15,10 @@ import css from './catalog.module.css'
 import ui from './species.module.css'
 
 type Page =
-  | { kind: 'batches'; id?: string }
   | { kind: 'list' }
   | { kind: 'categories' }
   | { kind: 'find'; previous?: { query: string; form: Form; candidate: Result['candidate'] } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
-  | { kind: 'detail'; record: Species; previous: Page }
 
 const primary = `primary ${action.primary}`
 
@@ -37,7 +35,6 @@ export function Catalog(
   const pages: Record<SpeciesMenu, Page> = {
     catalog: { kind: 'list' },
     categories: { kind: 'categories' },
-    batches: current.kind === 'batches' ? current : { kind: 'batches' },
   }
   const page = menu ? pages[menu] : current
   const [query, setQuery] = useState('')
@@ -78,8 +75,7 @@ export function Catalog(
     if (next.kind === 'list') {
       navigateSpecies('catalog')
     } else {
-      if (next.kind === 'batches') navigateSpecies('batches')
-      else if (menu || props.speciesId) window.history.pushState(null, '', '/species')
+      if (menu || props.speciesId) window.history.pushState(null, '', '/species')
       setPage(next)
     }
     window.scrollTo(0, 0)
@@ -107,14 +103,11 @@ export function Catalog(
   function search(term: string) {
     setFilter(term)
     setList(undefined)
-    void request(term, setList)
   }
   useEffect(() => {
     if (email && !props.speciesId && !menu && current.kind === 'list')
       window.history.replaceState(null, '', '/species/catalog')
-    if (email && menu === 'catalog' && !waiting && !list) search(filter)
-    if (menu && menu !== 'batches' && current.kind === 'batches') setPage({ kind: 'list' })
-    if (menu && current.kind === 'detail') setPage({ kind: 'list' })
+
     editing.clear()
     setError(undefined)
   }, [menu, props.speciesId])
@@ -144,7 +137,7 @@ export function Catalog(
         workspace={props}
         id={id}
         record={list?.records.find((item) => encodeURIComponent(item.speciesId) === id)}
-        mode={props.speciesMode ?? 'view'}
+        mode={props.speciesMode ?? 'edit'}
         pending={pending}
         back={() => catalogList()}
       />
@@ -184,18 +177,17 @@ export function Catalog(
     search(term)
   }
   function resetMenu() {
-    if (!menu || menu === 'catalog') return catalogList()
+    if (menu !== 'categories') {
+      refresh((n) => n + 1)
+      return catalogList('')
+    }
     setPage({ kind: 'list' })
     refresh((value) => value + 1)
   }
   function previous() {
     switch (page.kind) {
-      case 'batches':
-        return catalogList()
       case 'categories':
         return go({ kind: 'list' })
-      case 'detail':
-        return go(page.previous)
       case 'source':
         return go({ ...page, kind: 'check' })
       case 'check':
@@ -211,30 +203,6 @@ export function Catalog(
     }
   }
 
-  const title = {
-    batches: t('Batch drafts', '批量建稿'),
-    categories: t('Categories', '分类'),
-    list: '',
-    find: t('New species', '新建物种'),
-    check:
-      page.kind === 'check' && page.result.candidate
-        ? t('Confirm species', '确认物种')
-        : t('Check the match', '核对匹配'),
-    source: t('Add a source', '补录出处'),
-    detail: t('Sources & Range', '出处与分布'),
-  }[page.kind]
-  const subtitle = {
-    batches: null,
-    categories: null,
-    list: null,
-    find: null,
-    check: null,
-    source: null,
-    detail: page.kind === 'detail' && page.record.scientificName,
-  }[page.kind]
-  function batches(id?: string) {
-    go({ kind: 'batches', id })
-  }
   function newSpecies() {
     setQuery(filter)
     go({ kind: 'find' })
@@ -247,23 +215,13 @@ export function Catalog(
         busy={busy}
         canLeave={canLeave}
         reset={resetMenu}
-        detail={menu ? undefined : title}
+        detail={creating ? t('New species', '新建物种') : undefined}
       >
         <div
           key={revision}
           className={creating ? `${css.content} ${ui.workflow} ${ui.creation}` : css.content}
         >
-          {page.kind === 'batches' ? (
-            <Batches
-              t={t}
-              id={page.id}
-              navigate={batches}
-              edit={(record) => openSpecies(record, 'edit')}
-              view={(record, id) => go({ kind: 'detail', record, previous: { ...page, id } })}
-              recheck={recheck}
-              editing={editing}
-            />
-          ) : page.kind === 'categories' ? (
+          {page.kind === 'categories' ? (
             <Categories
               t={t}
               editing={editing}
@@ -290,19 +248,7 @@ export function Catalog(
                     ))}
                   </ol>
                 </>
-              ) : (
-                page.kind !== 'list' && (
-                  <div className="row">
-                    <div>
-                      <h1>{title}</h1>
-                      <p>{subtitle}</p>
-                    </div>
-                    <button className={css.secondary} onClick={previous} disabled={busy}>
-                      {t('Back', '返回')}
-                    </button>
-                  </div>
-                )
-              )}
+              ) : null}
               {busy && <p role="status">{t('Please wait…', '请稍候…')}</p>}
               {error && (
                 <p role="alert">
@@ -325,17 +271,12 @@ export function Catalog(
                 </p>
               )}
               {page.kind === 'list' && (
-                <List
+                <Library
                   editing={editing}
                   t={t}
-                  filter={filter}
-                  setFilter={setFilter}
-                  create={newSpecies}
-                  busy={busy}
-                  result={list}
-                  search={search}
-                  view={(record) => openSpecies(record, 'view')}
-                  edit={(record) => openSpecies(record, 'edit')}
+                  initial={filter}
+                  manual={newSpecies}
+                  recheck={recheck}
                 />
               )}
               {page.kind === 'find' && (
@@ -347,7 +288,7 @@ export function Catalog(
                   result={page.result}
                   query={query}
                   back={previous}
-                  view={(record) => openSpecies(record, 'view')}
+                  view={(record) => openSpecies(record, 'edit')}
                   enter={() => go({ ...page, kind: 'source' })}
                 />
               )}
@@ -365,20 +306,6 @@ export function Catalog(
                   back={previous}
                   save={save}
                 />
-              )}
-              {page.kind === 'detail' && (
-                <>
-                  <div>
-                    <button
-                      className={primary}
-                      onClick={() => openSpecies(page.record, 'edit')}
-                      disabled={busy}
-                    >
-                      {t('Edit', '编辑')}
-                    </button>
-                  </div>
-                  <Sources t={t} record={page.record} />
-                </>
               )}
             </>
           )}

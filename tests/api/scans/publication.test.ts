@@ -65,6 +65,7 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
   }
   const png = (
     await sharp({ create: { width: 64, height: 64, channels: 3, background: 'black' } })
+      .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer()
   ).toString('base64')
@@ -128,14 +129,11 @@ test('reviewed publications switch scans and Dex atomically and preserve old car
     )
     const path = 'drafts/' + id
     await request(path, { version: 0, content })
-    await request(path + '/assets', { version: 0, action: 'upload', illustration: png, silhouette: png })
+    await request(path + '/assets', { version: 0, action: 'upload', silhouette: png })
     await request(path + '/assets', {
       version: 1,
       action: 'select',
       rights: 'Local fixture',
-      recognizable: true,
-      original: true,
-      matches: true,
     })
     assert.equal((await approve(id, 1, 0)).current, true)
   }

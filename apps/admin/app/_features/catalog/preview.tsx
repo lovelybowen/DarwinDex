@@ -1,3 +1,4 @@
+import { approval } from './approval'
 import { ContentLanguage } from '../../_ui/content-language'
 import { ActionBar } from '../../_ui/action-bar'
 import { usePublication } from './use-publication'
@@ -115,7 +116,7 @@ export function Preview({
       t(' facts · ', ' 条小知识 · ') +
       content.clues.length +
       t(' clues · Scores approved', ' 条线索 · 数值核对'),
-    artwork: t('Artwork and silhouette', '标准图和剪影'),
+    artwork: t('Species silhouette', '物种剪影'),
     similar: t('Similar species test · No wrong cards', '相似种测试 · 无误发'),
     rights: t('Source rights & credits', '出处、许可与署名'),
     glyphs: t('All glyphs readable in both languages', '两种语言的文字均可读'),
@@ -136,7 +137,7 @@ export function Preview({
       'Check rarity, all six scores, at least 5 facts and 3 clues.',
       '请检查稀有度、六项属性，并补齐至少 5 条小知识和 3 条线索。',
     ),
-    artwork: t('Select both artwork files.', '请选择标准图和剪影。'),
+    artwork: t('Select a silhouette.', '请选择物种剪影。'),
     rights: t('Verify artwork rights.', '请核对素材许可。'),
     range: t('Repair or hide the map.', '请修正或隐藏地图。'),
   }
@@ -173,8 +174,12 @@ export function Preview({
   const [entryReview] = useState(result)
   const publication = usePublication(record.speciesId, entryReview, result, editing)
   const resume = publication.stage === 'approved' && !changed
+  const [ack, setAck] = useState(false)
   const complete =
-    seen.length === 6 && distinct && !!reference.trim() && Object.values(checks).every(Boolean)
+    (!editing.assets?.distribution || !!editing.assets.distribution.geojson) &&
+    (result.retest
+      ? distinct && !!reference.trim() && Object.values(checks).every(Boolean)
+      : !result.warnings?.length || ack)
   const approvalHint = blockers.length
     ? reasons[blockers[0]!]
     : seen.length < 6
@@ -207,16 +212,18 @@ export function Preview({
           window.scrollTo(0, 0)
         }
       },
-      {
-        version,
-        requestId: request.current.id,
-        assets: editing.assets!.version,
-        revision: result.revision,
-        checks: { ...checks, similar: outcome === 'misissued' ? false : checks.similar },
-        samples,
-        reference,
-        outcome,
-      },
+      !result.retest && outcome === 'approve'
+        ? { ...approval(result), requestId: request.current.id }
+        : {
+            version,
+            requestId: request.current.id,
+            assets: editing.assets!.version,
+            revision: result.revision,
+            checks: { ...checks, similar: outcome === 'misissued' ? false : checks.similar },
+            samples,
+            reference,
+            outcome,
+          },
     )
   }
   return (
@@ -258,155 +265,202 @@ export function Preview({
           </div>
           <small>
             {surface === 'share'
-              ? '1200 × 1600 PNG'
-              : t('Player view · Sample data', '玩家视图 · 示例资料')}
+              ? '1200 × 1600 PNG · ' + t('Silhouette placeholder', '剪影占位')
+              : t(
+                  'Sample only · silhouette stands in for player art',
+                  '示例预览 · 剪影代替玩家个体插画',
+                )}
           </small>
         </div>
         <div className={css.stack}>
-          <nav className={css.path} aria-label={t('Review', '审核')}>
-            {(Object.keys(panels) as (keyof typeof panels)[]).map((k) => (
-              <button key={k} aria-pressed={panel === k} onClick={() => setPanel(k)}>
-                {panels[k]}
-              </button>
-            ))}
-          </nav>
-          {panel === 'review' && (
+          {!result.retest ? (
             <section className={s.review}>
-              <div className={ui.bar}>
-                <h2>{t('Human review', '人工审核')}</h2>
-                <small>{Object.values(checks).filter(Boolean).length}/8</small>
-              </div>
-              {decision && (
-                <details className={s.record}>
-                  <summary>
-                    {t('Last decision', '上次结论')} · {t('Draft', '草稿')} {decision.version} ·{' '}
-                    {!result.current && t('Earlier version · ', '旧版 · ')}
-                    {decision.outcome === 'approve'
-                      ? t('Approved', '审核通过')
-                      : decision.outcome === 'misissued'
-                        ? t('Wrong card recorded', '已记录误发')
-                        : t('Returned for edits', '已退回修改')}{' '}
-                    · {decision.reference}
-                  </summary>
-                  <div className={css.lines}>
+              <h2>{t('Quality checks', '质检结果')}</h2>
+              {!blockers.length && !result.warnings?.length && (
+                <p>{t('Required fields and assets passed checks.', '必填资料与素材检查通过。')}</p>
+              )}
+              {blockers.map((k) => (
+                <p role="alert" key={k}>
+                  {reasons[k]}
+                </p>
+              ))}
+              {!!result.warnings?.length && (
+                <label>
+                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                  {t('I reviewed these warnings', '已人工复核以下存疑项')} ·{' '}
+                  {result.warnings
+                    .map((w) =>
+                      w === 'clue' ? t('Name in clue', '线索泄名') : t('Repeated content', '内容重复'),
+                    )
+                    .join('、')}
+                </label>
+              )}
+              <p>{content.introduction[language]}</p>
+              <p>{content.trait[language]}</p>
+              <h3>{t('Facts', '小知识')}</h3>
+              {content.facts.map((item, i) => (
+                <p key={i}>{item[language]}</p>
+              ))}
+              <h3>{t('Clues', '发现线索')}</h3>
+              {content.clues.map((item, i) => (
+                <p key={i}>{item[language]}</p>
+              ))}
+            </section>
+          ) : (
+            <>
+              {' '}
+              <nav className={css.path} aria-label={t('Review', '审核')}>
+                {(Object.keys(panels) as (keyof typeof panels)[]).map((k) => (
+                  <button key={k} aria-pressed={panel === k} onClick={() => setPanel(k)}>
+                    {panels[k]}
+                  </button>
+                ))}
+              </nav>
+              {panel === 'review' && (
+                <section className={s.review}>
+                  <div className={ui.bar}>
+                    <h2>{t('Human review', '人工审核')}</h2>
+                    <small>{Object.values(checks).filter(Boolean).length}/8</small>
+                  </div>
+                  {decision && (
+                    <details className={s.record}>
+                      <summary>
+                        {t('Last decision', '上次结论')} · {t('Draft', '草稿')} {decision.version} ·{' '}
+                        {!result.current && t('Earlier version · ', '旧版 · ')}
+                        {decision.outcome === 'approve'
+                          ? t('Approved', '审核通过')
+                          : decision.outcome === 'misissued'
+                            ? t('Wrong card recorded', '已记录误发')
+                            : t('Returned for edits', '已退回修改')}{' '}
+                        · {decision.reference}
+                      </summary>
+                      <div className={css.lines}>
+                        {(Object.keys(rows) as (keyof typeof rows)[]).map((k) => (
+                          <div key={k}>
+                            {k === 'scores'
+                              ? t('Facts, clues and scores', '小知识、线索与数值')
+                              : rows[k]}
+                            <b>
+                              {decision.checks[k]
+                                ? t('Verified', '已核实')
+                                : t('Not verified', '未核实')}
+                            </b>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                  {result.retest && (
+                    <div className="note warn">
+                      {t(
+                        'Wrong card reported. Correct the draft and retest with independent photos.',
+                        '已发现误发，请修正并用独立照片复验。',
+                      )}
+                    </div>
+                  )}
+                  {blockers.map((code) => (
+                    <p role="alert" key={code}>
+                      {reasons[code]}
+                    </p>
+                  ))}
+                  <div className={s.checks}>
                     {(Object.keys(rows) as (keyof typeof rows)[]).map((k) => (
-                      <div key={k}>
-                        {k === 'scores' ? t('Facts, clues and scores', '小知识、线索与数值') : rows[k]}
-                        <b>
-                          {decision.checks[k] ? t('Verified', '已核实') : t('Not verified', '未核实')}
-                        </b>
+                      <label key={k}>
+                        {rows[k]}
+                        <input
+                          type="checkbox"
+                          checked={checks[k]}
+                          disabled={
+                            busy ||
+                            (k === 'previews' && seen.length < 6) ||
+                            (k === 'similar' && !distinct)
+                          }
+                          onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <div className={s.progress}>
+                    <div className={ui.bar}>
+                      <h2>{t('Bilingual previews', '双语预览')}</h2>
+                      <output>{seen.length}/6</output>
+                    </div>
+                    {(['en', 'zh'] as const).map((code) => (
+                      <div className={s.track} key={code}>
+                        <span>{languages[code]}</span>
+                        {views.map((view) => (
+                          <button
+                            key={view}
+                            disabled={busy}
+                            aria-label={languages[code] + ' · ' + tabs[view]}
+                            data-seen={seen.includes(view + code)}
+                            aria-current={view === surface && code === language ? 'true' : undefined}
+                            onClick={() => {
+                              setLanguage(code)
+                              setSurface(view)
+                            }}
+                          >
+                            {seen.includes(view + code) ? '✓ ' : ''}
+                            {tabs[view]}
+                          </button>
+                        ))}
                       </div>
                     ))}
                   </div>
-                </details>
-              )}
-              {result.retest && (
-                <div className="note warn">
-                  {t(
-                    'Wrong card reported. Correct the draft and retest with independent photos.',
-                    '已发现误发，请修正并用独立照片复验。',
+                  {missing && (
+                    <small role="alert">
+                      {t('Translation missing in this language.', '当前语言的资料不完整。')}
+                    </small>
                   )}
-                </div>
+                  <div className="note">{guidance[surface]}</div>
+                </section>
               )}
-              {blockers.map((code) => (
-                <p role="alert" key={code}>
-                  {reasons[code]}
-                </p>
-              ))}
-              <div className={s.checks}>
-                {(Object.keys(rows) as (keyof typeof rows)[]).map((k) => (
-                  <label key={k}>
-                    {rows[k]}
-                    <input
-                      type="checkbox"
-                      checked={checks[k]}
-                      disabled={
-                        busy || (k === 'previews' && seen.length < 6) || (k === 'similar' && !distinct)
-                      }
-                      onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })}
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className={s.progress}>
-                <div className={ui.bar}>
-                  <h2>{t('Bilingual previews', '双语预览')}</h2>
-                  <output>{seen.length}/6</output>
-                </div>
-                {(['en', 'zh'] as const).map((code) => (
-                  <div className={s.track} key={code}>
-                    <span>{languages[code]}</span>
-                    {views.map((view) => (
-                      <button
-                        key={view}
-                        disabled={busy}
-                        aria-label={languages[code] + ' · ' + tabs[view]}
-                        data-seen={seen.includes(view + code)}
-                        aria-current={view === surface && code === language ? 'true' : undefined}
-                        onClick={() => {
-                          setLanguage(code)
-                          setSurface(view)
-                        }}
-                      >
-                        {seen.includes(view + code) ? '✓ ' : ''}
-                        {tabs[view]}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              {missing && (
-                <small role="alert">
-                  {t('Translation missing in this language.', '当前语言的资料不完整。')}
-                </small>
-              )}
-              <div className="note">{guidance[surface]}</div>
-            </section>
-          )}
-          <div hidden={panel !== 'samples'}>
-            <div className={css.stack}>
-              <Samples
-                files={files}
-                select={(slot, file) => setFiles((prev) => ({ ...prev, [slot]: file }))}
-                t={t}
-                change={(slot, hash) => {
-                  if (hash && samples[slot] === hash) return
-                  setSamples((prev) => ({ ...prev, [slot]: hash }))
-                  setChecks((prev) => ({ ...prev, similar: false }))
-                  if (result.blockers.includes('reused'))
-                    setResult({ ...result, blockers: result.blockers.filter((b) => b !== 'reused') })
-                }}
-              />
-              <section>
-                {Object.values(samples).filter(Boolean).length === 4 && !distinct && (
-                  <p role="alert">
-                    {t(
-                      'Duplicate samples. Choose four different photos.',
-                      '样本重复，请选择四张不同的照片。',
-                    )}
-                  </p>
-                )}
-                <label>
-                  {t(
-                    'Test report ID, confirmed similar species and result',
-                    '测试报告编号、核实的相似种和结论',
-                  )}
-                  <input
-                    value={reference}
-                    disabled={busy}
-                    maxLength={500}
-                    onChange={(e) => setReference(e.target.value)}
+              <div hidden={panel !== 'samples'}>
+                <div className={css.stack}>
+                  <Samples
+                    files={files}
+                    select={(slot, file) => setFiles((prev) => ({ ...prev, [slot]: file }))}
+                    t={t}
+                    change={(slot, hash) => {
+                      if (hash && samples[slot] === hash) return
+                      setSamples((prev) => ({ ...prev, [slot]: hash }))
+                      setChecks((prev) => ({ ...prev, similar: false }))
+                      if (result.blockers.includes('reused'))
+                        setResult({ ...result, blockers: result.blockers.filter((b) => b !== 'reused') })
+                    }}
                   />
-                </label>
-                <small>
-                  {t(
-                    'Use a reference only. Keep photos and private links out of the report ID.',
-                    '仅填写脱敏依据，请勿填写私人链接。',
-                  )}
-                </small>
-              </section>
-            </div>
-          </div>
+                  <section>
+                    {Object.values(samples).filter(Boolean).length === 4 && !distinct && (
+                      <p role="alert">
+                        {t(
+                          'Duplicate samples. Choose four different photos.',
+                          '样本重复，请选择四张不同的照片。',
+                        )}
+                      </p>
+                    )}
+                    <label>
+                      {t(
+                        'Test report ID, confirmed similar species and result',
+                        '测试报告编号、核实的相似种和结论',
+                      )}
+                      <input
+                        value={reference}
+                        disabled={busy}
+                        maxLength={500}
+                        onChange={(e) => setReference(e.target.value)}
+                      />
+                    </label>
+                    <small>
+                      {t(
+                        'Use a reference only. Keep photos and private links out of the report ID.',
+                        '仅填写脱敏依据，请勿填写私人链接。',
+                      )}
+                    </small>
+                  </section>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
       <ActionBar className={`${ui.footer} ${ui.workflow} ${s.footer}`}>
@@ -414,7 +468,7 @@ export function Preview({
           {t('Edit draft', '编辑草稿')}
         </button>
         {editing.message ??
-          (!resume && panel !== 'samples' && (!reference.trim() || !distinct) ? (
+          (result.retest && !resume && panel !== 'samples' && (!reference.trim() || !distinct) ? (
             <button className={s.evidence} onClick={() => setPanel('samples')}>
               {t('Add samples and report', '补充样本与测试报告')}
             </button>
@@ -426,29 +480,33 @@ export function Preview({
             </small>
           ))}
         <div className={ui.buttons}>
-          <button
-            className={css.dangerAction}
-            title={
-              !reference.trim() || !samples.similar
-                ? t('Add a similar species sample and report.', '请补充相似种样本和测试报告。')
-                : undefined
-            }
-            disabled={busy || !reference.trim() || !samples.similar}
-            onClick={() => submit('misissued')}
-          >
-            {t('Record wrong card', '记录误发')}
-          </button>
-          <button
-            className={css.secondary}
-            title={!reference.trim() ? t('Enter the test report.', '请填写测试报告。') : undefined}
-            disabled={busy || !reference.trim()}
-            onClick={() => submit('return')}
-          >
-            {t('Return for edits', '退回修改')}
-          </button>
+          {result.retest && (
+            <>
+              <button
+                className={css.dangerAction}
+                title={
+                  !reference.trim() || !samples.similar
+                    ? t('Add a similar species sample and report.', '请补充相似种样本和测试报告。')
+                    : undefined
+                }
+                disabled={busy || !reference.trim() || !samples.similar}
+                onClick={() => submit('misissued')}
+              >
+                {t('Record wrong card', '记录误发')}
+              </button>
+              <button
+                className={css.secondary}
+                title={!reference.trim() ? t('Enter the test report.', '请填写测试报告。') : undefined}
+                disabled={busy || !reference.trim()}
+                onClick={() => submit('return')}
+              >
+                {t('Return for edits', '退回修改')}
+              </button>
+            </>
+          )}
           <button
             className={primary}
-            title={resume ? undefined : approvalHint}
+            title={resume || !result.retest ? undefined : approvalHint}
             disabled={busy || (!resume && (!complete || !!blockers.length))}
             onClick={() => (resume ? publication.prepare() : submit('approve'))}
           >

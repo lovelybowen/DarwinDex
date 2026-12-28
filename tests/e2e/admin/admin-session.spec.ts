@@ -223,7 +223,6 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   await signIn()
   await openSpeciesMenu(page)
   await page.getByLabel('Search catalog').fill('Felis catus')
-  await button('Search').click()
   await page
     .getByRole('row')
     .filter({ hasText: 'Felis catus' })
@@ -486,14 +485,14 @@ test('workspace navigation survives section changes, user refresh and category n
   await parent.click()
   await check('Feedback')
   const links = nav.getByRole('link')
-  const labels = ['Categories', 'Species catalog', 'Batch drafts']
-  const slugs = ['categories', 'catalog', 'batches']
+  const labels = ['Species catalog', 'Categories']
+  const slugs = ['catalog', 'categories']
   await expect(links).toHaveText(labels)
   await parent.click()
   await expect(links).toHaveCount(0)
   await check('Feedback')
   await parent.click()
-  for (const i of [1, 0, 2]) {
+  for (const i of [0, 1]) {
     const name = labels[i]!
     const path = '/species/' + slugs[i]
     await links.nth(i).click()

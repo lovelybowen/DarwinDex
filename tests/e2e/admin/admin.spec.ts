@@ -153,6 +153,7 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     await digits.fill(await adminCode(email))
     await openSpeciesMenu(page)
     await button('New species').click()
+    await button('Manual entry').click()
     await page.getByLabel('Scientific name or source ID').fill('gbif:invalid')
     await button('Find species').click()
     await expect(page.getByRole('heading', { name: 'Check the match' })).toBeVisible()
@@ -186,36 +187,26 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     await page.reload()
     await openSpeciesMenu(page)
     await page.getByLabel('Search catalog').fill('Canis vulpes')
-    await button('Search').click()
     const row = page.getByRole('row').filter({ hasText: 'Vulpes vulpes' })
     await expect(row.getByText('Synonym', { exact: true })).toBeVisible()
-    await row.getByRole('button', { name: 'View' }).click()
-    await expect(page.locator('dl')).toContainText('gbif:900056')
-    await expect(page.getByText('Name verified').filter({ visible: true })).toHaveCount(0)
+    await row.getByRole('button', { name: /Vulpes vulpes/ }).click()
+    await expect(page).toHaveURL(/\/species\/catalog\/[^/]+\/edit\?/)
     const detail = new URL(page.url())
-    expect(detail.pathname).toMatch(/^\/species\/catalog\/[^/]+$/)
-    await page.reload()
     const introduction = page.getByLabel('Introduction')
-    await expect(introduction).toHaveAttribute('readonly', '')
-    await expect(button('Save draft')).toHaveCount(0)
-    await button('Artwork').click()
-    await expect(page).toHaveURL(/tab=artwork/)
-    await page.reload()
-    await expect(button('Artwork')).toHaveAttribute('aria-pressed', 'true')
-    await expect(button('Upload artwork')).toHaveCount(0)
+    await expect(introduction).toBeEditable()
+    await expect(button('Previous')).toHaveCount(0)
+    await expect(button('Next')).toHaveCount(0)
+    await page.goto(detail.pathname.replace(/\/edit$/, '') + detail.search)
+    await expect(page).toHaveURL(detail.href)
+    await expect(introduction).toBeEditable()
+    await expect(page.locator('dl')).toContainText('gbif:900056')
     await button('Sources & range').click()
-    await expect(button('Add map')).toHaveCount(0)
-    await expect(button('Source details')).toHaveCount(0)
-    const sourceDetails = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Field guide source' }) })
-    await expect(sourceDetails).toContainText('Name verified')
-    await expect(sourceDetails).toContainText('Fixture v2')
-    await expect(sourceDetails).toContainText('Fixture credit')
-    await button('Field guide & attributes').click()
+    for (const term of ['Name verified', 'Fixture v2', 'Fixture credit'])
+      await expect(page.getByText(term, { exact: false }).first()).toBeVisible()
+    await openSpeciesMenu(page)
+    await row.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page).toHaveURL(detail.href)
     const original = await introduction.inputValue()
-    await button('Edit').click()
-    await expect(page).toHaveURL(detail.origin + detail.pathname + '/edit' + detail.search)
     await introduction.fill('Discard this change')
     const editURL = page.url()
     const leaving = page.waitForEvent('dialog')
@@ -286,7 +277,6 @@ test('two editors compare a partial bilingual draft before reapplying local chan
       await p.getByLabel('Email code').fill(await adminCode(email))
       await openSpeciesMenu(p)
       await p.getByLabel('Search catalog').fill('Fixture manual')
-      await button(p, 'Search').click()
       await p
         .getByRole('row')
         .filter({ hasText: 'Fixture manual' })
@@ -486,6 +476,10 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await expect(button('Edit entries')).toHaveCount(0)
     await button('Artwork').click()
     await expect(button('Save draft')).toHaveCount(0)
+    await expect(page.getByText('Approval checks')).toHaveCount(0)
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
+    await expect(page.getByLabel('Credit and usage rights')).toHaveCount(0)
+    await expect(button('Adopt artwork')).toHaveCount(0)
     await button('Upload artwork').click()
     await button('Cancel').click()
     await button('AI drawing').click()
@@ -494,13 +488,13 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await button('AI drawing').click()
     await button('Start drawing').click()
     await button('Close').click()
-    await expect(button('Adopt artwork')).toBeDisabled()
+    await expect(button('Adopt artwork')).toBeEnabled()
     await expect(page.getByRole('img', { name: 'Silhouette 24' })).toHaveAttribute('width', '24')
-    for (const box of await page.getByRole('checkbox').all()) await box.check()
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
     await page.getByLabel('Credit and usage rights').fill('Original local fixture')
     await button('Adopt artwork').click()
     await button('Keep current').click()
-    await expect(page.getByText('Review required')).toBeVisible()
+    await expect(page.getByText('Candidate', { exact: true })).toBeVisible()
     await button('Adopt artwork').click()
     const concurrentEdit = async (version: number) => {
       const response = await page.request.post(
@@ -518,12 +512,14 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
     await button('Review source records').click()
     await button('Artwork').click()
     await expect(page.getByLabel('Credit and usage rights')).toHaveValue('Original local fixture')
-    await expect(button('Adopt artwork')).toBeDisabled()
-    for (const box of await page.getByRole('checkbox').all()) await box.check()
+    await expect(button('Adopt artwork')).toBeEnabled()
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
     await button('Adopt artwork').click()
     await button('Confirm adoption').click()
     await expect(page.getByText('Adopted', { exact: true })).toBeVisible()
-    await expect(page.getByText('Original local fixture', { exact: true })).toBeVisible()
+    await expect(
+      page.getByText('Credit and usage rights · Original local fixture', { exact: true }),
+    ).toBeVisible()
     await button('Drawing history').click()
     await expect(page.getByRole('dialog')).toContainText('Completed')
     await button('Close').click()
@@ -593,7 +589,7 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
   }
 })
 
-test('A115 compares one language at a time and recovers a lost generation response', async ({
+test('A115 autosaves manual edits and recovers the first module generation without repeating a charge', async ({
   page,
 }) => {
   const { localSql } = await import('../../fixtures/services')
@@ -620,10 +616,11 @@ test('A115 compares one language at a time and recovers a lost generation respon
       .click()
     await page.getByLabel('Introduction').fill('Manual introduction')
     await page.getByLabel('Species trait').fill('Manual trait')
-    await button('AI assistance').click()
-    await expect(button('Generate with AI')).toBeEnabled()
-    await expect(button('Preview')).toHaveCount(0)
-    await expect(button('Save draft')).toHaveCount(0)
+    await expect(button('Compare suggestions')).toHaveCount(0)
+    await expect(page.getByText('Changes save automatically')).toHaveCount(0)
+    await expect(page.locator('footer:visible').getByText('Saved', { exact: true })).toBeVisible()
+    await button('Facts & clues').click()
+    await page.getByRole('button', { name: 'Regenerate', exact: true }).last().click()
     await page.route(
       '**/drafts/*/generate',
       async (route) => {
@@ -632,31 +629,17 @@ test('A115 compares one language at a time and recovers a lost generation respon
       },
       { times: 1 },
     )
-    await button('Generate with AI').click()
-    await button('Check original task').click()
-    await button('Sources & range').click()
-    await button('AI assistance').click()
-    await expect(button('Back to list')).toBeVisible()
-    const intro = button('Apply · Introduction')
-    await expect(page.getByText('Manual introduction', { exact: true })).toBeVisible()
-    await intro.click()
-    await button('Undo · Introduction').click()
-    await expect(page.getByText('Manual introduction', { exact: true })).toBeVisible()
-    await intro.click()
-    await button('Discovery clues').click()
-    await button('Simplified Chinese').click()
-    await button('Apply · Discovery clues 2').click()
-    await button('Save draft').click()
-    await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
-    await button('Field guide & attributes').click()
-    await expect(page.getByLabel('Introduction')).toHaveValue('')
-    await button('English').click()
-    await expect(page.getByLabel('Introduction')).toHaveValue(/Fixture feline/)
-    await expect(page.getByLabel('Species trait')).toHaveValue('Manual trait')
-    await button('Facts & clues').click()
-    await expect(page.getByLabel('Clue 2', { exact: true })).toHaveValue('')
+    await button('Generate').click()
+    await button('Check request').click()
+    await expect(page.getByRole('dialog')).toContainText('ears')
+    await button('Replace this content').click()
+    await expect(page.getByLabel('Clue 2', { exact: true })).toHaveValue(/ears/)
     await button('Simplified Chinese').click()
     await expect(page.getByLabel('Clue 2', { exact: true })).toHaveValue(/耳朵/)
+    await button('Field guide & attributes').click()
+    await button('English').click()
+    await expect(page.getByLabel('Introduction')).toHaveValue('Manual introduction')
+    await expect(page.getByLabel('Species trait')).toHaveValue('Manual trait')
     expect(
       sql(
         "select count(*) from public.catalog_calls c join public.catalog_generations g on c.task=g.id where species_id=:'id'",
@@ -672,9 +655,7 @@ test('A115 compares one language at a time and recovers a lost generation respon
   }
 })
 
-test('A114 restores an interrupted batch from history and retries just its failed clues', async ({
-  page,
-}) => {
+test('A114 restores unresolved names in the catalog and retries only failed clues', async ({ page }) => {
   const { localSql } = await import('../../fixtures/services')
   const email = randomUUID() + '@example.test'
   const prior = localSql('select daily_limit_micros from public.catalog_policy')
@@ -688,23 +669,24 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await button('Send code').click()
     await expect(page.getByLabel('Email code')).toBeVisible()
     await page.getByLabel('Email code').fill(await adminCode(email))
-    await openSpeciesMenu(page, 'Batch drafts')
-    await expect(page.getByText('No batches yet')).toBeVisible()
-    await expect(button('New species')).toHaveCount(0)
-    await expect(button('History')).toHaveCount(0)
-    await expect(button('Create batch')).toBeInViewport({ ratio: 1 })
-    await button('Create batch').click()
-    await expect(button('Create')).toBeDisabled()
-    await page
-      .getByLabel('Scientific names')
-      .fill('Erithacus rubecula\nErithacus rubecula\nMissing species')
+    await openSpeciesMenu(page)
+    await expect(button('Task history')).toHaveCount(0)
+    const create = page.locator('footer').getByRole('button', { name: 'New species' })
+    await expect(create).toBeInViewport({ ratio: 1 })
+    await expect(button('List')).toHaveCount(0)
+    await expect(button('Cards')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /Species catalog/ })).toHaveCount(0)
+    await expect(page.getByRole('table', { name: 'Species catalog' })).toBeVisible()
+    await button('New species').click()
+    await expect(button('Start generation')).toBeDisabled()
+    await page.getByLabel('Common or scientific names').fill('Felis catus\nMissing species')
     let queued: object = {}
     await page.route('**/v1/admin/batches', async (route) => {
       if (route.request().method() !== 'POST') return route.continue()
       queued = await (await route.fetch()).json()
       await route.abort()
     })
-    await button('Create').click()
+    await button('Start generation').click()
     await expect(button('Check again')).toBeVisible()
     await page.route(
       '**/v1/admin/operations/*',
@@ -717,22 +699,23 @@ test('A114 restores an interrupted batch from history and retries just its faile
     )
     await button('Check again').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('table', { name: 'Batch list' })).toBeVisible()
-    await button('View').click()
-    await expect(button('Retry · Clues')).toBeVisible()
-    await page.reload()
-    await openSpeciesMenu(page, 'Batch drafts')
-    await button('View').click()
-    await expect(button('Retry · Clues')).toBeVisible()
+    await expect(page.getByText('Duplicates skipped · 1')).toBeVisible()
+    await expect(page.getByRole('status').getByRole('button', { name: 'Felis catus' })).toBeVisible()
+    await button('Dismiss').click()
+    // An earlier text-only request left one failed module before the admin returned.
+    const legacy = await page.request.post(process.env.NEXT_PUBLIC_API_URL + '/v1/admin/batches', {
+      headers: { Origin: 'http://127.0.0.1:3048' },
+      data: { requestId: randomUUID(), names: ['Erithacus rubecula'] },
+    })
+    expect(legacy.ok()).toBe(true)
+    await page.goto('/species/batches')
+    await expect(page).toHaveURL('/species/catalog')
+    await expect(button('Retry · Clues')).toBeVisible({ timeout: 10000 })
+    await page.getByRole('button', { name: /^Needs attention/ }).click()
     await expect(button('Retry · Facts')).toHaveCount(0)
-    await button('Check match').click()
-    await expect(page.getByText('gbif:990875', { exact: false }).first()).toBeVisible()
-    await button('Back').click()
-    await button('Inspect').click()
-    await button('Enter manually').click()
+    await button('Add a source').click()
     await expect(page.getByLabel('Scientific name', { exact: true })).toHaveValue('Missing species')
-    await expect(page.getByLabel('Original URL')).not.toBeFocused()
-    await button('Back').click()
+    await button('Cancel').click()
     await page.route(
       '**/batches/*/retry',
       async (route) => {
@@ -745,12 +728,14 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await expect(button('Cancel')).toBeFocused()
     await page.keyboard.press('Escape')
     await button('Retry · Clues').click()
-    await button('Retry Clues').click()
+    await button('Confirm retry').click()
     await button('Check again').click()
-    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
-    await page.getByText('Costs', { exact: true }).click()
-    await expect(page.getByText(/Reserved 1000/)).toHaveCount(2)
-    await button('Edit draft').click()
+    await expect(button('Retry · Clues')).toHaveCount(0)
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Erithacus rubecula' })
+      .getByRole('button', { name: 'Edit', exact: true })
+      .click()
     await expect(page.getByRole('heading', { name: 'Erithacus rubecula' })).toBeVisible()
     expect(
       sql(`select count(*),sum(actual_micros) from public.catalog_calls c join public.catalog_generations g on g.id=c.task
@@ -765,5 +750,72 @@ test('A114 restores an interrupted batch from history and retries just its faile
       delete from public.catalog_batches where editor in (select id from public.admin_grants where email=:'email');
       delete from public.admin_grants where email=:'email';
       update public.catalog_policy set daily_limit_micros=:'prior'`)
+  }
+})
+
+test('automatic catalog intake deduplicates names and leaves checked drafts for a human', async ({
+  page,
+}) => {
+  const { localSql } = await import('../../fixtures/services')
+  const email = randomUUID() + '@example.test'
+  const prior = localSql('select daily_limit_micros from public.catalog_policy')
+  const sql = (query: string) => localSql(query, { email, prior })
+  sql(
+    "insert into public.admin_grants(email) values(:'email');update public.catalog_policy set daily_limit_micros=10000000",
+  )
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  try {
+    await page.goto('/species/catalog')
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await button('Send code').click()
+    await page.getByLabel('Email code').waitFor()
+    await page.getByLabel('Email code').fill(await adminCode(email))
+    await button('New species').click()
+    await page
+      .getByRole('dialog')
+      .locator('textarea')
+      .fill('大熊猫\nGiant panda\nRed panda\nErithacus rubecula\nUnknown taxon')
+    await expect(page.getByRole('dialog')).toContainText('Matched 3 · Duplicates 1 · Unresolved 1')
+    await button('Start generation').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'Ailuropoda melanoleuca' })).toBeVisible({
+      timeout: 12000,
+    })
+    await expect(page.getByRole('checkbox', { name: 'Ailurus fulgens' })).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: 'Erithacus rubecula' })).toBeVisible({
+      timeout: 12000,
+    })
+    expect(
+      sql(
+        "select count(*) from public.catalog_generations g join public.admin_grants a on a.id=g.editor where a.email=:'email' and g.scientific_name='Erithacus rubecula'",
+      ),
+    ).toBe('2')
+    await page.getByLabel('Search catalog').fill('Ailu')
+    await page.getByLabel(/Select all passing/).check()
+    await button('Publish selected (2)').click()
+    await expect(page.getByRole('dialog')).toContainText('Giant panda')
+    await button('Cancel').click()
+    expect(
+      sql(
+        "select count(*) from public.published_scan_species where scientific_name in ('Ailurus fulgens','Ailuropoda melanoleuca')",
+      ),
+    ).toBe('0')
+    await page.getByRole('button', { name: /Giant panda/ }).click()
+    await expect(page.getByLabel('Introduction')).toBeEditable()
+    await button('Preview').click()
+    await expect(button('Approve and publish')).toBeEnabled()
+    await expect(button('Test samples')).toHaveCount(0)
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
+  } finally {
+    sql(`create temporary table touched as select species_id from public.catalog_generations g join public.admin_grants a on a.id=g.editor where a.email=:'email';
+ delete from public.catalog_calls where task in (select id from public.catalog_generations join touched using(species_id) union select id from public.catalog_drawings join touched using(species_id));
+ delete from public.catalog_drawings where species_id in (select species_id from touched);
+ delete from public.catalog_asset_revisions where species_id in (select species_id from touched);
+ delete from public.catalog_generations where species_id in (select species_id from touched);
+ delete from public.catalog_revisions where species_id in (select species_id from touched);
+ delete from public.catalog_drafts where species_id in (select species_id from touched);
+ delete from public.catalog_batches where editor in (select id from public.admin_grants where email=:'email');
+ delete from public.admin_grants where email=:'email';
+ update public.catalog_policy set daily_limit_micros=:'prior'`)
   }
 })

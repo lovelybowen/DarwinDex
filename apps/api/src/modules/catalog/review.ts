@@ -2,7 +2,9 @@ import {
   AssetResult,
   DraftResult,
   readReview,
-  ReviewResult,
+  readQuality,
+  submitQuality,
+  QualityResult,
   source,
   submitReview,
 } from '@darwindex/contracts/api/admin'
@@ -14,12 +16,12 @@ import { readCatalogObject } from '../../infrastructure/catalog.js'
 import type { apiRouter } from '../../middleware/router.js'
 import { publishedRange } from '../../species-range.js'
 
-type Result = z.infer<typeof ReviewResult>
+type Result = z.infer<typeof QualityResult>
 
 export async function inspect(row: Record<string, Json | undefined>) {
   const draft = DraftResult.parse({ ...(row.draft as object), ovr: null })
   const assets = AssetResult.parse(row.assets)
-  const result = ReviewResult.parse({
+  const result = QualityResult.parse({
     version: draft.version,
     assets: assets.version,
     revision: row.revision,
@@ -51,12 +53,22 @@ export async function inspect(row: Record<string, Json | undefined>) {
   if (!source.safeParse(row.source).success && !blockers.includes('source')) blockers.push('source')
   const pair = assets.selected
   if (!pair?.rights?.trim()) blockers.push('rights')
-  const files = await Promise.all(
-    [pair?.illustration, pair?.silhouette].map(
-      (key) => key && readCatalogObject('artwork', key).catch(() => undefined),
-    ),
-  )
-  if (!files.every(Boolean)) blockers.push('artwork')
+  if (!pair?.silhouette || !(await readCatalogObject('artwork', pair.silhouette).catch(() => undefined)))
+    blockers.push('artwork')
+  const warnings: NonNullable<Result['warnings']> = []
+  for (const lang of ['zh', 'en'] as const) {
+    const normalize = (s: string) => s.trim().toLowerCase()
+    if (
+      [facts, clues].some(
+        (group) => new Set(group.map((item) => normalize(item[lang]))).size < group.length,
+      )
+    )
+      warnings.push('repeated')
+    if (name[lang].trim() && clues.some((item) => normalize(item[lang]).includes(normalize(name[lang]))))
+      warnings.push('clue')
+  }
+  if (result.retest && !result.blockers.includes('correction')) warnings.push('unverified')
+  if (warnings.length) result.warnings = [...new Set(warnings)]
   return result
 }
 
@@ -65,7 +77,12 @@ export function registerReview(
   db: DatabaseClient,
   session: (c: Context) => string,
 ) {
-  async function review(c: Context, target: string, submission?: NonNullable<Result['decision']>) {
+  async function review(
+    c: Context,
+    target: string,
+    submission?: NonNullable<Result['decision']>,
+    legacy = false,
+  ) {
     for (const record_review of [false, true]) {
       const { data } = await db
         .rpc('catalog_review', { session_hash: session(c), target, submission, record_review })
@@ -86,14 +103,29 @@ export function registerReview(
       const result = await inspect(data)
       if (
         record_review ||
+        (submission?.streamlined &&
+          (result.retest || (result.warnings?.length && !submission.warningsAccepted)) &&
+          !result.receipt) ||
         !submission ||
         result.receipt ||
         (submission.outcome === 'approve' && result.blockers.length)
-      )
+      ) {
+        // The old checklist cannot represent an approval without sample evidence.
+        if (legacy) {
+          delete result.warnings
+          if (result.decision?.streamlined) {
+            delete result.decision
+            result.current = false
+          }
+          if (result.receipt?.streamlined) delete result.receipt
+        }
         return c.json(result, 200)
+      }
     }
     throw Error('Invalid review state')
   }
-  app.openapi(readReview, (c) => review(c, c.req.valid('param').id))
-  app.openapi(submitReview, (c) => review(c, c.req.valid('param').id, c.req.valid('json')))
+  app.openapi(readReview, (c) => review(c, c.req.valid('param').id, undefined, true))
+  app.openapi(submitReview, (c) => review(c, c.req.valid('param').id, c.req.valid('json'), true))
+  app.openapi(readQuality, (c) => review(c, c.req.valid('param').id))
+  app.openapi(submitQuality, (c) => review(c, c.req.valid('param').id, c.req.valid('json')))
 }
