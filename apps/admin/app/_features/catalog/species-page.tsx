@@ -4,33 +4,12 @@ import { api } from '../auth'
 import { canLeave } from '../../_lib/leave-guard'
 import { Preview, useReviewProgress } from './preview'
 import { useEditing, type Review } from './editing'
-import { Editor, editorTab, type Tab } from './editor'
+import { Editor, editorTab } from './editor'
 import type { Species } from './identity'
 import css from './catalog.module.css'
 
-export type SpeciesMode = 'view' | 'edit' | 'preview'
-
-export function openSpecies(
-  record: Pick<Species, 'speciesId' | 'scientificName'>,
-  mode: SpeciesMode,
-  {
-    created = false,
-    language,
-    tab = 'guide',
-  }: { created?: boolean; language?: 'zh' | 'en'; tab?: Tab } = {},
-) {
-  // The unfiltered identity lookup only returns the first 50 records.
-  const query = new URLSearchParams()
-  query.set('name', record.scientificName)
-  if (language) query.set('lang', language)
-  if (mode !== 'preview' || tab !== 'guide') query.set('tab', tab)
-  const path = '/species/catalog/' + encodeURIComponent(record.speciesId)
-  const url = path + (mode === 'view' ? '' : '/' + mode) + (query.size ? '?' + query : '')
-  if (created) window.history.replaceState(null, '', url)
-  else window.history.pushState(null, '', url)
-  window.scrollTo(0, 0)
-}
-
+import { openSpecies, type SpeciesMode } from './navigation'
+export { openSpecies, type SpeciesMode } from './navigation'
 export function SpeciesPage({
   workspace,
   id,
@@ -56,6 +35,12 @@ export function SpeciesPage({
     const controller = new AbortController()
     async function load() {
       let item = record
+      if (!item) {
+        const { data } = await api.GET('/v1/admin/library', { signal: controller.signal })
+        if (controller.signal.aborted) return
+        const records = data?.map((e) => e.record) ?? []
+        item = records.find((r) => encodeURIComponent(r.speciesId) === id) ?? item
+      }
       if (!item) {
         const query = new URLSearchParams(window.location.search).get('name') ?? ''
         const { data, response } = await api.POST('/v1/admin/catalog/identity', {
@@ -106,7 +91,7 @@ export function SpeciesPage({
               initial={loaded.review}
               back={() =>
                 canLeave() &&
-                openSpecies(loaded.record, 'edit', { language: editing.language, tab: editorTab(false) })
+                openSpecies(loaded.record, 'edit', { language: editing.language, tab: editorTab() })
               }
               onPublished={back}
             />
@@ -118,12 +103,6 @@ export function SpeciesPage({
               back={() => {
                 if (canLeave()) back()
               }}
-              mode={mode === 'view' ? 'view' : 'edit'}
-              switchMode={(tab) =>
-                openSpecies(loaded.record, mode === 'view' ? 'edit' : 'view', {
-                  tab,
-                })
-              }
               preview={(tab) =>
                 canLeave() && openSpecies(loaded.record, 'preview', { language: editing.language, tab })
               }

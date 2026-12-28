@@ -109,7 +109,9 @@ export function WorkspaceNav({
   const [expanded, setExpanded] = useState(section === 'catalog')
   const active =
     section === 'catalog'
-      ? speciesMenus.find((item) => item.slug === (speciesMenu ?? 'catalog'))
+      ? speciesMenus.find(
+          (item) => item.slug === (speciesMenu === 'categories' ? 'categories' : 'catalog'),
+        )
       : undefined
   const open = expanded && !collapsed
   function toggleSpecies() {

@@ -1,415 +1,269 @@
-import { ActionBar } from '../../_ui/action-bar'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import { Modal, primary, type Editing } from './editing'
-import { startForm, type Form, type Translate, type Species } from './identity'
-import { Match } from './checks'
-import { BatchDialog, type Notice } from './batch-dialog'
+import { startForm, type Form, type Translate } from './identity'
 import { SourceForm } from './source'
-import { BatchList, BatchRows } from './batch-progress'
 import css from './catalog.module.css'
-import s from './batches.module.css'
-import ui from './species.module.css'
+import type { Work } from './library-data'
 
 type Schemas = components['schemas']
-type Batch = Schemas['Batch']
-type Row = Schemas['BatchRow']
-
-export function Batches({
+export type Intake =
+  | { kind: 'new' }
+  | { kind: 'resolve'; work: Work }
+  | { kind: 'retry'; work: Work; action: Schemas['BatchAction'] }
+export function IntakeDialog({
   t,
-  id,
-  navigate,
-  edit,
-  view,
+  input,
+  manual,
+  close,
+  completed,
   recheck,
   editing,
 }: {
   t: Translate
-  id?: string
-  navigate: (id?: string) => void
-  edit: (record: Species, id: string) => void
-  view: (record: Species, id: string) => void
+  input: Intake
+  manual: () => void
+  close: () => void
+  completed: (id: string) => void
   recheck: () => void
   editing: Editing
 }) {
-  const [creating, setCreating] = useState(false)
+  const creating = input.kind === 'new'
   const [text, setText] = useState('')
-  const [list, setList] = useState<Schemas['BatchHistory']>()
-  const [batch, setBatch] = useState<Batch>()
-  const [source, setSource] = useState<{ row: Row; form?: Form }>()
-  const [notice, setNotice] = useState<Notice>()
+  const [form, change] = useState<Form>(() => startForm(creating ? '' : input.work.row.name))
   const [waiting, setWaiting] = useState(false)
-  const [error, setError] = useState<number>()
-  const [submission, setSubmission] = useState<{ requestId: string; creating: boolean }>()
-  const [refresh, setRefresh] = useState(0)
+  const [error, fail] = useState<number>()
+  const [request, setRequest] = useState<string>()
   const busy = waiting || editing.busy
   const names = text
     .split(/\r?\n/)
     .map((name) => name.trim())
     .filter(Boolean)
   const invalid = names.length > 100 || names.some((name) => name.length > 160)
-  const dirty =
-    (creating && !!text.trim() && !submission) ||
-    !!(source?.form && JSON.stringify(source.form) !== JSON.stringify(startForm(source.row.name)))
-  const canDiscard = useLeaveGuard(dirty, t)
-  function created(result: Batch) {
-    setText('')
-    setCreating(false)
-    setBatch(undefined)
-    setList(
-      (previous) =>
-        previous && {
-          ...previous,
-          batches: [result, ...previous.batches.filter((item) => item.id !== result.id)],
-        },
-    )
-    navigate()
-  }
-  function fail(status: number) {
-    if (status === 401 || status === 403) recheck()
-    else setError(status)
-  }
-  function check() {
-    setError(undefined)
-    setRefresh((value) => value + 1)
-  }
+  const [quote, estimate] = useState<Schemas['BatchEstimate']>()
+  const [noQuote, unavailable] = useState(false)
   useEffect(() => {
-    if (error !== undefined || waiting || source) return
-    const controller = new AbortController()
-    const signal = controller.signal
-    let timer: ReturnType<typeof setTimeout>
-    async function load() {
-      try {
-        const timeout = AbortSignal.any([signal, AbortSignal.timeout(15000)])
-        const result = await api.GET('/v1/admin/batches', { signal: timeout })
-        if (signal.aborted) return
-        if (!result.data) return fail(result.response.status)
-        setList(result.data)
-        const target = submission?.requestId ?? id
-        if (!target) {
-          if (result.data.batches.some((b) => b.running)) timer = setTimeout(load, 2500)
-          return
-        }
-        const data = submission
-          ? await api.GET('/v1/admin/operations/{id}', {
-              params: { path: { id: target } },
-              headers: { Accept: 'application/vnd.darwindex.batch+json' },
-              signal: timeout,
-            })
-          : await api.GET('/v1/admin/batches/{id}', {
-              params: { path: { id: target } },
-              signal: timeout,
-            })
-        if (signal.aborted) return
-        if (!data.data) {
-          if (data.response.status === 404 && submission) {
-            setSubmission(undefined)
-            setBatch(undefined)
+    estimate(undefined)
+    unavailable(false)
+    if (!creating || invalid || !names.length) return
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => {
+      void api
+        .POST('/v1/admin/batch-estimates', { body: { names }, signal: ctrl.signal })
+        .then(({ data }) => {
+          if (!ctrl.signal.aborted) {
+            estimate(data)
+            unavailable(!data)
           }
-          return fail(data.response.status)
-        }
-        if (!('rows' in data.data)) return fail(409)
-        if (submission) {
-          setSubmission(undefined)
-          if (submission.creating) return created(data.data)
-        }
-        setBatch(data.data)
-        if (data.data.running) timer = setTimeout(load, 2000)
-      } catch {
-        if (!signal.aborted) fail(503)
-      }
-    }
-    void load()
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) unavailable(true)
+        })
+    }, 350)
     return () => {
-      controller.abort()
+      ctrl.abort()
       clearTimeout(timer)
     }
-  }, [id, submission, refresh, error, waiting, source])
+  }, [text, creating])
+  const dirty = creating
+    ? !!text.trim()
+    : input.kind === 'resolve' && JSON.stringify(form) !== JSON.stringify(startForm(input.work.row.name))
+  const canDiscard = useLeaveGuard(dirty && !request, t)
+  function cancel() {
+    if (!waiting && canDiscard()) close()
+  }
   async function submit(action?: Schemas['BatchAction']) {
-    if (busy || error !== undefined || submission) return
+    if (busy || request) return
+    const requestId = action?.requestId ?? crypto.randomUUID()
+    setRequest(requestId)
     setWaiting(true)
-    setNotice(undefined)
+    fail(undefined)
     const signal = AbortSignal.timeout(15000)
     try {
-      const body = { requestId: crypto.randomUUID(), names }
-      setSubmission({ requestId: action?.requestId ?? body.requestId, creating: !action })
-      const result = action
-        ? await api.POST('/v1/admin/batches/{id}/retry', {
-            params: { path: { id: batch!.id } },
-            body: action,
-            signal,
-          })
-        : await api.POST('/v1/admin/batches', { body, signal })
-      if (!result.data) {
-        if (result.response.status < 500) setSubmission(undefined)
-        return fail(result.response.status)
-      }
-      setSubmission(undefined)
-      if (!action) return created(result.data)
-      setBatch(result.data)
-      if ('module' in action && result.data.rows[action.line - 1]?.state !== 'budget') {
-        setNotice({ kind: 'retried', module: action.module })
-      }
-      setSource(undefined)
-      navigate(result.data.id)
+      const response =
+        action && !creating
+          ? await api.POST('/v1/admin/batches/{id}/retry', {
+              params: { path: { id: input.work.id } },
+              body: action,
+              signal,
+            })
+          : await api.POST('/v1/admin/batches', { body: { requestId, names, automatic: true }, signal })
+      if (response.data) return completed(response.data.id)
+      if (response.response.status < 500) setRequest(undefined)
+      if ([401, 403].includes(response.response.status)) return recheck()
+      fail(response.response.status)
     } catch {
       fail(503)
     } finally {
       setWaiting(false)
     }
   }
-  const feedback = (
-    <>
-      {editing.message}
-      {error !== undefined && (
-        <div className={s.error} role="alert">
-          {error === 400
-            ? t('Check the names and source fields.', '请核对学名和出处。')
-            : error === 409
-              ? t('This task changed. Check its result.', '任务已更新，请核对结果。')
-              : error === 404
-                ? t(
-                    'Batch not found. Check the batch list before submitting.',
-                    '未找到批次，请先核对批次列表。',
-                  )
-                : t('Unable to confirm. Check the original request.', '结果不明，请先核对原请求。')}
-          <button
-            type="button"
-            className={css.secondary}
-            onClick={() => {
-              if (error !== 400) setSource(undefined)
-              check()
-            }}
-          >
-            {t('Check again', '重新核对')}
-          </button>
-        </div>
-      )}
-    </>
-  )
-  if (source && !source.form) {
-    const { row } = source
-    return (
-      <>
-        <div className="row">
-          <div>
-            <h1>{t('Check the match', '核对匹配')}</h1>
-            <p>{t('Resolve identity before starting any model tasks.', '请先核对物种身份。')}</p>
-          </div>
-          <div className="row">
-            <button className={css.secondary} onClick={() => setSource(undefined)}>
-              {t('Back', '返回')}
-            </button>
-            {!row.species && (
-              <button
-                key="enter-manually"
-                type="button"
-                className={css.secondary}
-                onClick={() => setSource({ row, form: startForm(row.name) })}
-              >
-                {t('Enter manually', '手动录入')}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className={css.path}>
-          {[
-            t('01 Find species', '01 查找物种'),
-            t('02 Confirm sources', '02 核对出处'),
-            t('03 Generate draft', '03 生成草稿'),
-            t('04 Review suggestions', '04 复核建议'),
-          ].map((step, i) => (
-            <small key={i} aria-current={i === 1 ? 'step' : undefined}>
-              {step}
-            </small>
-          ))}
-        </div>
-        <Match
-          t={t}
-          query={row.name}
-          result={{
-            status: row.state === 'conflict' ? 'ambiguous' : row.species ? 'existing' : 'missing',
-            records: row.species ? [row.species] : [],
-          }}
-          view={(record) => view(record, batch!.id)}
-        />
-      </>
-    )
-  }
-  if (source?.form)
-    return (
-      <>
-        <div className="row">
-          <h1>
-            {source.row.state === 'conflict'
-              ? t('Resolve mapping conflict', '处理映射冲突')
-              : t('Add a source', '补录出处')}
-          </h1>
-          <div className="row">
-            <button
-              className={css.secondary}
-              disabled={busy}
-              onClick={() => {
-                if (canDiscard()) setSource(undefined)
-              }}
-            >
-              {t('Back', '返回')}
-            </button>
-            <button className={primary} disabled={busy || error !== undefined} form="source">
-              {t('Check and generate', '核对并生成')}
-            </button>
-          </div>
-        </div>
-        {feedback}
-        <SourceForm
-          t={t}
-          query={source.row.name}
-          form={source.form}
-          change={(form) => setSource({ ...source, form })}
-          candidate={false}
-          busy={busy}
-          save={(draft) => void submit({ requestId: crypto.randomUUID(), line: source.row.line, draft })}
-        />
-      </>
-    )
-  function closeCreate() {
-    if (!waiting && canDiscard()) {
-      setCreating(false)
-      if (!submission) setText('')
+  async function check() {
+    if (!request) {
+      fail(undefined)
+      return
+    }
+    setWaiting(true)
+    try {
+      const { data, response } = await api.GET('/v1/admin/operations/{id}', {
+        params: { path: { id: request } },
+        headers: { Accept: 'application/vnd.darwindex.batch+json' },
+        signal: AbortSignal.timeout(15000),
+      })
+      if (data && 'rows' in data) return completed(data.id)
+      if (response.status === 404) setRequest(undefined)
+      fail(response.status)
+    } catch {
+      fail(503)
+    } finally {
+      setWaiting(false)
     }
   }
-  function openBatch(target?: string) {
-    setBatch(undefined)
-    check()
-    navigate(target)
-  }
-  return (
-    <div className={`${ui.workflow} ${ui.editor}`}>
-      {!creating && feedback}
-      {notice && batch && (
-        <BatchDialog
+  const feedback = error !== undefined && (
+    <div role="alert" className={css.actions}>
+      {error === 400
+        ? t('Check names and sources.', '请检查名称与出处。')
+        : error === 409
+          ? t('Draft changed. Refresh the library.', '资料已更新，请刷新物种库。')
+          : error === 404
+            ? t('Request not found. Check the library.', '未找到原请求，请核对物种库。')
+            : t('Result unknown. Check the original request.', '结果未知，请核对原请求。')}
+      <button type="button" className={css.secondary} disabled={waiting} onClick={check}>
+        {t('Check again', '重新核对')}
+      </button>
+    </div>
+  )
+  if (input.kind === 'resolve')
+    return (
+      <Modal
+        title={
+          input.work.row.state === 'missing'
+            ? t('Add a source', '补录出处')
+            : t('Resolve mapping conflict', '处理映射冲突')
+        }
+        close={cancel}
+      >
+        <SourceForm
           t={t}
-          notice={notice}
-          batch={batch}
-          close={() => setNotice(undefined)}
-          submit={submit}
+          query={input.work.row.name}
+          form={form}
+          change={change}
+          candidate={false}
+          busy={busy || !!request}
+          save={(draft) =>
+            void submit({ line: input.work.row.line, requestId: crypto.randomUUID(), draft })
+          }
         />
-      )}
-      {id ? (
-        batch?.id === id ? (
-          <BatchRows
-            t={t}
-            batch={batch}
-            busy={busy || error !== undefined}
-            retry={(action) =>
-              'module' in action ? setNotice({ kind: 'retry', action }) : void submit(action)
-            }
-            check={check}
-            resolve={(row) => setSource({ row })}
-            open={(row) =>
-              row.state === 'pending'
-                ? setNotice({ kind: 'task', line: row.line })
-                : row.state === 'duplicate'
-                  ? setSource({ row })
-                  : row.species && edit(row.species, batch.id)
-            }
+        {feedback}
+        <div className={css.actions}>
+          <button className={css.secondary} disabled={busy} onClick={cancel}>
+            {t('Cancel', '取消')}
+          </button>
+          <button form="source" className={primary} disabled={busy || !!request}>
+            {t('Check and generate', '核对并生成')}
+          </button>
+        </div>
+      </Modal>
+    )
+  if (input.kind === 'retry')
+    return (
+      <Modal title={input.work.row.name} close={cancel}>
+        <p>
+          {t(
+            'Retry this item? Other results are kept. A model fee may apply.',
+            '仅重试此项，保留其他结果。可能产生模型费用。',
+          )}
+        </p>
+        {feedback}
+        <div className={css.actions}>
+          <button data-cancel className={css.secondary} disabled={busy} onClick={cancel}>
+            {t('Cancel', '取消')}
+          </button>
+          <button className={primary} disabled={busy || !!request} onClick={() => submit(input.action)}>
+            {t('Confirm retry', '确认重试')}
+          </button>
+        </div>
+      </Modal>
+    )
+  return (
+    <Modal title={t('New species', '新建物种')} close={cancel}>
+      <form
+        className={css.stack}
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (quote && names.length && !invalid) void submit()
+        }}
+      >
+        <label>
+          {t('Common or scientific names · one per line', '中文名、英文名或学名 · 每行一个')}
+          <textarea
+            required
+            rows={7}
+            placeholder={'Vulpes vulpes\nLynx lynx'}
+            value={text}
+            disabled={waiting || !!request}
+            onChange={(event) => setText(event.target.value)}
           />
+        </label>
+        {invalid ? (
+          <p role="alert">
+            {t('Up to 100 names, 160 characters each.', '最多 100 个学名，每行最多 160 个字符。')}
+          </p>
         ) : (
-          !error && <p role="status">{t('Loading…', '加载中…')}</p>
-        )
-      ) : list ? (
-        <BatchList t={t} batches={list.batches} open={openBatch} />
-      ) : (
-        !error && <p role="status">{t('Loading…', '加载中…')}</p>
-      )}
-      <ActionBar className={ui.footer}>
-        <div className={ui.buttons}>
-          {id ? (
-            <button
-              className={css.secondary}
-              disabled={busy || !!submission}
-              onClick={() => openBatch()}
-            >
-              {t('Back to batches', '返回批次列表')}
-            </button>
-          ) : (
-            <button
-              className={primary}
-              disabled={busy || !!submission || error !== undefined}
-              onClick={() => setCreating(true)}
-            >
-              {t('Create batch', '创建批次')}
+          <small>
+            {names.length} / 100 ·{' '}
+            {t(
+              'Duplicates are skipped. Only confirmed matches generate suggestions.',
+              '自动跳过重复项，仅为匹配明确的新物种生成建议。',
+            )}
+          </small>
+        )}
+        <p>{t('Generate text and a silhouette without publishing.', '生成资料与剪影，不自动发布。')}</p>
+        {feedback}
+        {noQuote && <p role="alert">{t('Production channel unavailable', '制作渠道不可用')}</p>}
+        {quote && (
+          <div>
+            <p>
+              {t('Matched', '匹配')} {quote.matched} · {t('Duplicates', '重复')} {quote.duplicates} ·{' '}
+              {t('Unresolved', '待处理')} {quote.unresolved.length}
+            </p>
+            {quote.unresolved.length > 0 && <small>{quote.unresolved.join(' · ')}</small>}
+            <p>
+              {t('Estimated reserve up to', '预计最多预留')} $
+              {(quote.reserveMicros / 1000000).toFixed(3)}
+            </p>
+          </div>
+        )}
+        <div className={css.actions}>
+          {manual && (
+            <button type="button" className={css.secondary} disabled={waiting} onClick={manual}>
+              {t('Manual entry', '手动创建')}
             </button>
           )}
-        </div>
-      </ActionBar>
-      {creating && (
-        <Modal title={t('Create batch', '创建批次')} close={closeCreate}>
-          <form
-            className={css.stack}
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (names.length && !invalid) void submit()
-            }}
+          <button
+            data-cancel
+            type="button"
+            disabled={waiting}
+            className={css.secondary}
+            onClick={cancel}
           >
-            <label>
-              {t('Scientific names · one per line', '学名 · 每行一个')}
-              <textarea
-                required
-                rows={7}
-                placeholder={'Vulpes vulpes\nLynx lynx'}
-                value={text}
-                disabled={waiting || !!submission}
-                onChange={(event) => setText(event.target.value)}
-              />
-            </label>
-            {invalid ? (
-              <p role="alert">
-                {t('Up to 100 names, 160 characters each.', '最多 100 个学名，每行最多 160 个字符。')}
-              </p>
-            ) : (
-              <small>
-                {names.length} / 100 ·{' '}
-                {t(
-                  'Duplicates are skipped. Only confirmed matches generate suggestions.',
-                  '自动跳过重复项，仅为匹配明确的新物种生成建议。',
-                )}
-              </small>
-            )}
-            <p>
-              {t(
-                'AI tasks run in the background and may incur costs. No artwork or automatic publishing.',
-                'AI 任务在后台执行，可能产生费用。不会自动绘图或发布。',
-              )}
-            </p>
-            {feedback}
-            <div className={css.actions}>
-              <button
-                data-cancel
-                type="button"
-                disabled={waiting}
-                className={css.secondary}
-                onClick={closeCreate}
-              >
-                {t('Cancel', '取消')}
-              </button>
-              <button
-                className={primary}
-                title={
-                  !names.length
-                    ? t('Enter at least one scientific name.', '请至少输入一个学名。')
-                    : undefined
-                }
-                disabled={busy || !!submission || !names.length || invalid || error !== undefined}
-              >
-                {waiting ? t('Creating…', '创建中…') : t('Create', '创建')}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </div>
+            {t('Cancel', '取消')}
+          </button>
+          <button
+            className={primary}
+            title={
+              !names.length
+                ? t('Enter at least one scientific name.', '请至少输入一个学名。')
+                : undefined
+            }
+            disabled={busy || !!request || !names.length || !quote || invalid || !!error}
+          >
+            {waiting ? t('Creating…', '创建中…') : t('Start generation', '开始生成')}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }

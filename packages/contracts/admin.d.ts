@@ -3143,6 +3143,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/batch-estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Local matches and maximum provision */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BatchEstimate"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current species and draft summaries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryEntry"][];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/batches": {
         parameters: {
             query?: never;
@@ -3231,6 +3403,7 @@ export interface paths {
                     "application/json": {
                         /** Format: uuid */
                         requestId: string;
+                        automatic?: boolean;
                         names: string[];
                     };
                 };
@@ -3524,6 +3697,218 @@ export interface paths {
                         "application/json": {
                             /** @enum {string} */
                             code: "conflict";
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/drafts/{id}/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Draft checks and review decisions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QualityResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Unknown species */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "missing";
+                        };
+                    };
+                };
+                /** @description Reload the latest draft and artwork */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "conflict";
+                            version: number;
+                            assets: number;
+                            revision: number;
+                        };
+                    };
+                };
+                /** @description Service unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unavailable";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QualityDecision"];
+                };
+            };
+            responses: {
+                /** @description Draft checks and review decisions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QualityResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "invalid_request";
+                        };
+                    };
+                };
+                /** @description Session ended */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "unauthorized";
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "forbidden";
+                        };
+                    };
+                };
+                /** @description Unknown species */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "missing";
+                        };
+                    };
+                };
+                /** @description Reload the latest draft and artwork */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            code: "conflict";
+                            version: number;
+                            assets: number;
+                            revision: number;
                         };
                     };
                 };
@@ -5782,12 +6167,10 @@ export interface components {
             status: "ok" | "budget" | "conflict";
             version: number;
             selected: {
-                illustration?: string;
                 silhouette?: string;
                 rights?: string;
             } | null;
             candidate: {
-                illustration?: string;
                 silhouette?: string;
                 rights?: string;
             } | null;
@@ -5817,19 +6200,12 @@ export interface components {
             /** @enum {string} */
             action: "upload";
             version: number;
-            illustration?: string;
-            silhouette?: string;
+            silhouette: string;
         } | {
             /** @enum {string} */
             action: "select";
             version: number;
             rights: string;
-            /** @enum {boolean} */
-            original: true;
-            /** @enum {boolean} */
-            recognizable: true;
-            /** @enum {boolean} */
-            matches: true;
         } | {
             /** @enum {string} */
             action: "range";
@@ -5917,6 +6293,25 @@ export interface components {
             /** @enum {string} */
             module: "all" | "guide" | "facts" | "clues" | "scores";
         };
+        BatchEstimate: {
+            matched: number;
+            duplicates: number;
+            unresolved: string[];
+            reserveMicros: number;
+        };
+        LibraryEntry: {
+            record: components["schemas"]["CatalogRecord"];
+            name: components["schemas"]["Translation"];
+            category: string | null;
+            /** @enum {string|null} */
+            rarity: "common" | "uncommon" | "rare" | "epic" | "legendary" | null;
+            stats: (number | null)[] | null;
+            image: string | null;
+            version: number;
+            assets: number;
+            pending: boolean;
+            running: boolean;
+        };
         BatchHistory: {
             batches: components["schemas"]["Batch"][];
             preset: components["schemas"]["CatalogPreset"];
@@ -5969,6 +6364,40 @@ export interface components {
             /** Format: uuid */
             requestId: string;
             line: number;
+        };
+        QualityResult: components["schemas"]["ReviewResult"] & {
+            decision?: components["schemas"]["QualityDecision"];
+            receipt?: components["schemas"]["QualityDecision"];
+            warnings?: ("repeated" | "clue" | "unverified")[];
+        };
+        QualityDecision: {
+            version: number;
+            assets: number;
+            revision: number;
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            outcome: "approve" | "misissued" | "return";
+            checks: {
+                identity: boolean;
+                translations: boolean;
+                scores: boolean;
+                artwork: boolean;
+                similar: boolean;
+                rights: boolean;
+                glyphs: boolean;
+                previews: boolean;
+            };
+            samples: {
+                appearance?: string;
+                pose?: string;
+                lighting?: string;
+                similar?: string;
+            };
+            reference: string;
+            /** @enum {boolean} */
+            streamlined?: true;
+            warningsAccepted?: boolean;
         };
         ReviewResult: {
             version: number;

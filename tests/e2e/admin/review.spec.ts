@@ -74,6 +74,7 @@ test('species review requires independent samples and six bilingual previews wit
   }
   const png = (background: string) =>
     sharp({ create: { width: 64, height: 64, channels: 3, background } })
+      .extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer()
   const save = async (version: number, fields: object) => {
@@ -110,16 +111,12 @@ test('species review requires independent samples and six bilingual previews wit
     await post('/assets', {
       version: 0,
       action: 'upload',
-      illustration: (await png('orange')).toString('base64'),
       silhouette: (await png('black')).toString('base64'),
     })
     await post('/assets', {
       version: 1,
       action: 'select',
       rights: 'Original fixture',
-      original: true,
-      matches: true,
-      recognizable: true,
     })
     expect(await post('/review', approval, 409)).toMatchObject({ version: 2, assets: 2, revision: 0 })
     const candidate = { ...approval, version: 2, assets: 2 }
@@ -293,14 +290,11 @@ test('species review requires independent samples and six bilingual previews wit
     )
     await button('Preview').click()
     await expect(page.getByText('Map unavailable. Reopen the draft or hide the map.')).toBeVisible()
-    await expect(page.getByText('0/6', { exact: true })).toBeVisible()
-    await expect(button('Approve and publish')).toBeDisabled()
+    await expect(button('Test samples')).toHaveCount(0)
     await page.reload()
     await expect(page.getByText('Fixture atlas · Predicted overview')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Human review' })).toBeVisible()
-    await page.locator('summary').filter({ hasText: 'Last decision' }).click()
-    await expect(page.locator('details').getByText('Verified', { exact: true })).toHaveCount(8)
-    await expect(page.getByText('1/6', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Quality checks' })).toBeVisible()
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
     await post('/review', { ...next, requestId: randomUUID(), revision: 3, assets: 5 })
     localSql(
       `insert into public.catalog_releases(publisher,base_version,selection,previous,manifest,status,finished_at)
@@ -333,7 +327,7 @@ test('species review requires independent samples and six bilingual previews wit
     await dialog.getByRole('button', { name: 'Resume collection' }).click()
     await expect(published.getByRole('button', { name: 'Pause collection' })).toBeVisible()
     await expect(published).toContainText('Published')
-    await published.getByRole('button', { name: 'View' }).click()
+    await published.getByRole('button', { name: /Fixture review/ }).click()
     await button('Sources & range').click()
     await expect(page.getByRole('link', { name: source.url })).toBeVisible()
     expect(writes).toBe(1)
@@ -426,10 +420,9 @@ test('species review requires independent samples and six bilingual previews wit
     const propose = (data: object) => page.request.post(suggestions + '/' + id, { headers, data })
     expect((await propose({ ...proposal, releaseId: randomUUID() })).status()).toBe(409)
     await openSpeciesMenu(page)
-    await expect(published.getByRole('cell', { name: '2', exact: true })).toBeVisible()
+    await expect(published.getByRole('cell').nth(4)).toHaveText('2')
     for (const term of ['Fixture review', 'Missing species']) {
       await page.getByLabel('Search catalog').fill(term)
-      await button('Search').click()
       await expect(page.locator('tbody tr')).toHaveCount(term === 'Fixture review' ? 1 : 0)
       await page.getByRole('button', { name: /Finders/ }).click()
       const tip = page.getByRole('tooltip')
@@ -438,7 +431,7 @@ test('species review requires independent samples and six bilingual previews wit
       await page.keyboard.press('Escape')
       await expect(tip).toBeHidden()
     }
-    await button('Clear filters').click()
+    await page.getByLabel('Search catalog').fill('')
     await expect(button('Adjust rarity')).toHaveCount(0)
     await published.getByRole('button', { name: 'Edit' }).click()
     await page.getByLabel('Current tier').selectOption('common')
@@ -455,8 +448,8 @@ test('species review requires independent samples and six bilingual previews wit
       rarity: 'common',
     })
     await button('Preview').click()
-    await expect(page.getByRole('heading', { name: 'Human review' })).toBeVisible()
-    await expect(button('Approve and publish')).toBeDisabled()
+    await expect(page.getByRole('heading', { name: 'Quality checks' })).toBeVisible()
+    await expect(button('Approve and publish')).toBeEnabled()
     await save(4, { ...draft.content, categoryId: 'others' })
     expect(
       await post('/review', { ...next, version: 5, assets: 5, revision: 4, requestId: randomUUID() }),

@@ -9,6 +9,8 @@ import type { apiRouter } from '../../middleware/router.js'
 import type { DatabaseClient } from '../../infrastructure/database.js'
 import type { Json } from '../../database.types.js'
 import {
+  Library,
+  readLibrary,
   RaritySuggestions,
   readRarity,
   draftRarity,
@@ -56,6 +58,10 @@ export function registerEditing(
       .throwOnError()
     return data && CategoryResult.parse(data)
   }
+  app.openapi(readLibrary, async (c) => {
+    const { data } = await db.rpc('species_library', { session_hash: session(c) }).throwOnError()
+    return data ? c.json(Library.parse(data), 200) : unauthorized(c)
+  })
   app.openapi(listCategories, async (c) => {
     const result = await categories(c)
     return result ? c.json(result, 200) : unauthorized(c)

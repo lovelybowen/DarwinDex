@@ -60,9 +60,8 @@ export const sections = [
 export type Section = (typeof sections)[number]['key']
 
 export const speciesMenus = [
-  { slug: 'categories', en: 'Categories', zh: '分类管理' },
-  { slug: 'catalog', en: 'Species catalog', zh: '物种图鉴' },
-  { slug: 'batches', en: 'Batch drafts', zh: '批量建稿' },
+  { slug: 'catalog', en: 'Species catalog', zh: '物种库' },
+  { slug: 'categories', en: 'Categories', zh: '物种分类' },
 ] as const
 export type SpeciesMenu = (typeof speciesMenus)[number]['slug']
 
