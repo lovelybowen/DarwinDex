@@ -589,7 +589,7 @@ test('artwork review preserves manual edits and only explicit drawing spends cat
   }
 })
 
-test('A115 autosaves manual edits and recovers the first module generation without repeating a charge', async ({
+test('A115 compares one language at a time and recovers a lost generation response', async ({
   page,
 }) => {
   const { localSql } = await import('../../fixtures/services')
@@ -655,7 +655,9 @@ test('A115 autosaves manual edits and recovers the first module generation witho
   }
 })
 
-test('A114 restores unresolved names in the catalog and retries only failed clues', async ({ page }) => {
+test('A114 restores an interrupted batch from history and retries just its failed clues', async ({
+  page,
+}) => {
   const { localSql } = await import('../../fixtures/services')
   const email = randomUUID() + '@example.test'
   const prior = localSql('select daily_limit_micros from public.catalog_policy')
