@@ -56,7 +56,7 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               {t('Unique players', '去重玩家')}
             </Kpi>
           </div>
-          <div className={css.wide}>
+          <div className={css.growth}>
             <Trend {...{ r, t, lang, page, select }} />
             <ReturnRate r={r} t={t} />
           </div>
@@ -146,7 +146,9 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
         <>
           <div className={css.kpis}>
             <Kpi icon="cost" title={t('Scan cost today', '今日扫描费用')} value={spend(scan, t)}>
-              {t('Settled charges', '已结算费用')}
+              {scan.unknownCalls || scan.reserved
+                ? t('Settlement pending', '含待结算调用')
+                : t('Settled charges', '已结算费用')}
             </Kpi>
             <Kpi icon="wallet" title={t('Scan budget left', '扫描可用')} value={money(scan.available)}>
               {t('Daily limit', '日限额')} {money(scan.limitMicros)}
@@ -167,8 +169,8 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
                 title={t("Today's budgets", '今日预算')}
                 open={() => navigate('budgets')}
               />
-              <Budget t={t} label={t('Scans', '扫描')} budget={scan} />
-              <Budget t={t} label={t('Catalog', '目录制作')} budget={catalog} />
+              <Budget t={t} label={t('Scan budget', '扫描预算')} budget={scan} />
+              <Budget t={t} label={t('Catalog budget', '目录制作预算')} budget={catalog} />
             </section>
           </div>
           <section className={css.units}>
@@ -209,7 +211,7 @@ function Budget({ budget: b, label, t }: { budget: Daily; label: string; t: Cont
         used={t('Used', '已用')}
       />
       <small>
-        {t('Settled', '已结算')} {spend(b, t)} · {t('Available', '可用')} {money(b.available)}
+        {t('Settled', '已结算')} {money(b.settled)} · {t('Available', '可用')} {money(b.available)}
       </small>
       <small>
         {t('Reserved', '预留')} {money(b.reserved)} · {t('Under review', '待核对')} {money(b.reviewing)}{' '}

@@ -20,11 +20,13 @@ export function metricNames(t: WorkspaceProps['t']) {
 }
 
 export function Chart({
+  linked,
   trend,
   field,
   date,
   t,
 }: {
+  linked?: { selected?: number; select: (index: number) => void }
   trend: Day[]
   field: keyof ReturnType<typeof metricNames>
   date: (value: string) => string
@@ -130,14 +132,28 @@ export function Chart({
         )}
         {points.map(({ v, today, caption, label, day }, i) => {
           const prior = values[i - 1]
-          const showDate = week || today || [0, 7, 14, 21].includes(i)
+          const showDate = !linked && (week || today || [0, 7, 14, 21].includes(i))
           const short = today
             ? t('Today', '今天')
             : i && week
               ? day.slice(-2)
               : day.slice(5).replace('-', '/')
           return (
-            <g key={day}>
+            <g
+              key={day}
+              data-selected={linked ? linked.selected === i : undefined}
+              onPointerEnter={linked ? () => linked.select(i) : undefined}
+              onClick={linked ? () => linked.select(i) : undefined}
+            >
+              {linked?.selected === i && (
+                <rect
+                  x={i * step + '%'}
+                  width={step + '%'}
+                  height="100%"
+                  fill="currentColor"
+                  opacity=".09"
+                />
+              )}
               <title>{label}</title>
               {v != null &&
                 (bar ? (

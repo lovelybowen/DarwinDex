@@ -6,11 +6,9 @@ import { type Context, type ReportView, Heading, count, percent } from './metric
 import css from './dashboard.module.css'
 
 type Graph = Exclude<ReportView, { view: 'saves' }>
-type TrendProps = Pick<Context, 'r' | 't' | 'lang'> & { page: Graph } & (
-    { open: () => void; select?: never } | { open?: never; select: (choice: Graph) => void }
-  )
+type TrendProps = Pick<Context, 'r' | 't' | 'lang'> & { page: Graph; select: (choice: Graph) => void }
 
-export function Trend({ r, t, lang, page, open, select }: TrendProps) {
+export function Trend({ r, t, lang, page, select }: TrendProps) {
   const date = (day: string) =>
     new Date(day).toLocaleDateString(lang, { timeZone: 'UTC', month: 'short', day: 'numeric' })
   let registered = r.registered - r.trend.reduce((sum, row) => sum + row.players, 0)
@@ -85,8 +83,8 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
     count(n) + ' / ' + count(d) + ' · ' + (value === null ? '—' : value + '%')
   return (
     <section className={css[view]}>
-      <Heading icon={view === 'scans' ? 'trend' : 'bars'} title={names[field]} open={open} />
-      {!!choices.length && select && (
+      <Heading icon={view === 'scans' ? 'trend' : 'bars'} title={names[field]} />
+      {!!choices.length && (
         <label className={css.selector}>
           {t('Trend', '趋势指标')}
           <NativeSelect
@@ -109,81 +107,75 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
         {summary()}
         <span>{t('Today in progress', '今日尚未结束')}</span>
       </div>
-      {!open && (
-        <details>
-          <summary>
-            {t('Daily details', '每日明细')} · {interval}
-          </summary>
-          <div
-            className={css.daily}
-            role="region"
-            aria-label={t('Daily details', '每日明细')}
-            tabIndex={0}
-          >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">{t('Date', '日期')} UTC</TableHead>
-                  {(view === 'players'
-                    ? [
-                        names.players,
-                        t('Registered players', '累计注册'),
-                        active,
-                        names.first,
-                        names.retention,
-                      ]
-                    : view === 'scans'
-                      ? [names.scans, active, names.average]
-                      : [
-                          t('Settled', '已结算'),
-                          t('Reserved', '预留'),
-                          t('Unsettled calls', '待核对调用'),
-                        ]
-                  ).map((label) => (
-                    <TableHead scope="col" key={label}>
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {trend.map((row) => (
-                  <TableRow key={row.day}>
-                    <TableHead scope="row">
-                      {date(row.day)}
-                      {row.day === r.day && ' · ' + t('Partial', '未完结')}
-                    </TableHead>
-                    {view === 'players' ? (
-                      <>
-                        <TableCell>{count(row.players)}</TableCell>
-                        <TableCell>{count(row.registered)}</TableCell>
-                        <TableCell>{count(row.active)}</TableCell>
-                        <TableCell>{ratio(row.firstCards, row.players, row.first)}</TableCell>
-                        <TableCell>{ratio(row.returned7, row.registered7, row.retention)}</TableCell>
-                      </>
-                    ) : view === 'scans' ? (
-                      <>
-                        <TableCell>{count(row.scans)}</TableCell>
-                        <TableCell>{count(row.active)}</TableCell>
-                        <TableCell>{count(row.average)}</TableCell>
-                      </>
-                    ) : (
-                      <>
-                        <TableCell>
-                          {money(row.settled)}
-                          {row.unknown || row.reserved || row.settled === null ? ' · ' + unsettled : ''}
-                        </TableCell>
-                        <TableCell>{money(row.reserved)}</TableCell>
-                        <TableCell>{count(row.unknown)}</TableCell>
-                      </>
-                    )}
-                  </TableRow>
+      <details>
+        <summary>
+          {t('Daily details', '每日明细')} · {interval}
+        </summary>
+        <div
+          className={css.daily}
+          role="region"
+          aria-label={t('Daily details', '每日明细')}
+          tabIndex={0}
+        >
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t('Date', '日期')} UTC</TableHead>
+                {(view === 'players'
+                  ? [
+                      names.players,
+                      t('Registered players', '累计注册'),
+                      active,
+                      names.first,
+                      names.retention,
+                    ]
+                  : view === 'scans'
+                    ? [names.scans, active, names.average]
+                    : [t('Settled', '已结算'), t('Reserved', '预留'), t('Unsettled calls', '待核对调用')]
+                ).map((label) => (
+                  <TableHead scope="col" key={label}>
+                    {label}
+                  </TableHead>
                 ))}
-              </TableBody>
-            </Table>
-          </div>
-        </details>
-      )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {trend.map((row) => (
+                <TableRow key={row.day}>
+                  <TableHead scope="row">
+                    {date(row.day)}
+                    {row.day === r.day && ' · ' + t('Partial', '未完结')}
+                  </TableHead>
+                  {view === 'players' ? (
+                    <>
+                      <TableCell>{count(row.players)}</TableCell>
+                      <TableCell>{count(row.registered)}</TableCell>
+                      <TableCell>{count(row.active)}</TableCell>
+                      <TableCell>{ratio(row.firstCards, row.players, row.first)}</TableCell>
+                      <TableCell>{ratio(row.returned7, row.registered7, row.retention)}</TableCell>
+                    </>
+                  ) : view === 'scans' ? (
+                    <>
+                      <TableCell>{count(row.scans)}</TableCell>
+                      <TableCell>{count(row.active)}</TableCell>
+                      <TableCell>{count(row.average)}</TableCell>
+                    </>
+                  ) : (
+                    <>
+                      <TableCell>
+                        {money(row.settled)}
+                        {row.unknown || row.reserved || row.settled === null ? ' · ' + unsettled : ''}
+                      </TableCell>
+                      <TableCell>{money(row.reserved)}</TableCell>
+                      <TableCell>{count(row.unknown)}</TableCell>
+                    </>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </details>
     </section>
   )
 }

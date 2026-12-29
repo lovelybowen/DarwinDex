@@ -1,6 +1,6 @@
-export function stamp(time: string, year = false) {
+export function stamp(time: string, year = false, locale = 'en-US') {
   const date = new Date(time)
-  const day = date.toLocaleDateString('en-US', {
+  const day = date.toLocaleDateString(locale, {
     timeZone: 'UTC',
     month: 'short',
     day: 'numeric',

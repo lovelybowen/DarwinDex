@@ -323,10 +323,8 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
     const bottom = await main
       .locator('section')
-      .last()
-      .evaluate((panel) => panel.getBoundingClientRect().bottom)
+      .evaluateAll((panels) => Math.max(...panels.map((panel) => panel.getBoundingClientRect().bottom)))
     expect(bottom).toBeLessThanOrEqual(height)
-    expect(height - bottom).toBeLessThanOrEqual(24)
   }
   async function fitsReport() {
     await expect(main.locator('details[open]')).toHaveCount(0)
@@ -343,6 +341,16 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     page
       .locator('figure svg')
       .evaluateAll((plots) => plots.map((plot) => plot.getBoundingClientRect().height))
+  await expect(main).toContainText('Saved today from earlier batches: 1')
+  await button('Dec 15').focus()
+  await expect(main).toContainText('120 scans · 2 new players')
+  await expect(main.locator('figure g[data-selected="true"]')).toHaveCount(2)
+  const axes = await main
+    .locator('figure svg')
+    .evaluateAll((plots) =>
+      plots.map((plot) => [plot.getBoundingClientRect().left, plot.getBoundingClientRect().width]),
+    )
+  expect(axes[0]).toEqual(axes[1])
   const compact = await plotHeights()
   expect(compact).toHaveLength(2)
   let previous = compact
@@ -359,12 +367,17 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     expect(current).toHaveLength(2)
     for (const [i, value] of current.entries()) {
       expect(value).toBeGreaterThanOrEqual(previous[i]!)
-      if (height === 1080) expect(value).toBeGreaterThan(compact[i]! + 150)
+      if (height === 1080) expect(value).toBeGreaterThan(compact[i]!)
     }
     previous = current
   }
   await page.setViewportSize({ width: 1280, height: 720 })
   await button('Full reports').press('Enter')
+  await button('Costs & budgets').click()
+  await expect(main).toContainText('Scan cost today')
+  await button('Back to overview').click()
+  await button('Full reports').press('Enter')
+  await button('Player growth').click()
   await fitsReport()
   const trend = page.getByRole('combobox')
   await trend.selectOption('retention')

@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+import { Popover, PopoverTrigger, PopoverContent } from '../../_ui/base/popover'
 import { ReadError, Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
@@ -48,7 +50,8 @@ export function Dashboard(props: Props) {
   }
   function go(next: Destination) {
     if (next.view === 'home') period('7')
-    if (page.view === 'home' || next.view === 'home') action.current?.focus()
+    if (page.view === 'home' || next.view === 'home')
+      requestAnimationFrame(() => action.current?.focus())
     setPage(next)
     scrollToContentStart()
   }
@@ -75,15 +78,32 @@ export function Dashboard(props: Props) {
         back={refresh}
         reset={refresh}
         detail={home ? undefined : full}
-        timestamp={report ? stamp(report.asOf, true) + ' UTC' : undefined}
+        timestamp={report ? stamp(report.asOf, true, lang) + ' UTC' : undefined}
         actions={
-          <Button
-            ref={action}
-
-            onClick={() => go(home ? { view: 'players', field: 'players' } : { view: 'home' })}
-          >
-            {home ? full : t('Back to overview', '返回概览')}
-          </Button>
+          home ? (
+            <Popover>
+              <PopoverTrigger ref={action} render={<Button />}>
+                {full}
+                <ChevronDown />
+              </PopoverTrigger>
+              <PopoverContent align="end" aria-label={full} className="w-52 gap-1 p-1.5">
+                {tabs.map(([tab, label]) => (
+                  <Button
+                    key={tab.view}
+                    variant="ghost"
+                    className="h-10 justify-start"
+                    onClick={() => go(tab)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <Button ref={action} variant="outline" onClick={() => go({ view: 'home' })}>
+              {t('Back to overview', '返回概览')}
+            </Button>
+          )
         }
       >
         <div className={css.content}>
