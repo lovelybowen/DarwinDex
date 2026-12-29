@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CalendarDays, ChevronDown } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '../../_ui/base/popover'
 import { ReadError, Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
@@ -78,35 +78,43 @@ export function Dashboard(props: Props) {
         back={refresh}
         reset={refresh}
         detail={home ? undefined : full}
-        timestamp={report ? stamp(report.asOf, true, lang) + ' UTC' : undefined}
-        actions={
-          home ? (
-            <Popover>
-              <PopoverTrigger ref={action} render={<Button />}>
-                {full}
-                <ChevronDown />
-              </PopoverTrigger>
-              <PopoverContent align="end" aria-label={full} className="w-52 gap-1 p-1.5">
-                {tabs.map(([tab, label]) => (
-                  <Button
-                    key={tab.view}
-                    variant="ghost"
-                    className="h-10 justify-start"
-                    onClick={() => go(tab)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <Button ref={action} variant="outline" onClick={() => go({ view: 'home' })}>
-              {t('Back to overview', '返回概览')}
-            </Button>
-          )
-        }
       >
         <div className={css.content}>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            {report && (
+              <time
+                dateTime={report.asOf}
+                className="inline-flex items-center gap-2 text-sm text-muted-foreground"
+              >
+                <CalendarDays size={16} />
+                {stamp(report.asOf, true, lang)} UTC
+              </time>
+            )}
+            {home ? (
+              <Popover>
+                <PopoverTrigger ref={action} render={<Button />}>
+                  {full}
+                  <ChevronDown />
+                </PopoverTrigger>
+                <PopoverContent align="end" aria-label={full} className="w-52 gap-1 p-1.5">
+                  {tabs.map(([tab, label]) => (
+                    <Button
+                      key={tab.view}
+                      variant="ghost"
+                      className="h-10 justify-start"
+                      onClick={() => go(tab)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <Button ref={action} variant="outline" onClick={() => go({ view: 'home' })}>
+                {t('Back to overview', '返回概览')}
+              </Button>
+            )}
+          </div>
           {report && <BudgetAlerts r={report} t={t} navigate={navigate} />}
           {!home && (
             <nav className={ui.tabs + ' ' + css.tabs} aria-label={t('Reports', '报表')}>

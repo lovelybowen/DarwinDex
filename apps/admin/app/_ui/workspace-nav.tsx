@@ -5,15 +5,7 @@ import ui from './workspace.module.css'
 import { Fragment, useEffect, useState } from 'react'
 import { Account, type AccountProps } from './account'
 import { Button } from './base/button'
-import {
-  CalendarDays,
-  ChevronDown,
-  ChevronRight,
-  Menu,
-  X,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-react'
+import { ChevronDown, ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { cn } from 'cn'
 import {
   sections,
@@ -46,7 +38,6 @@ export function WorkspaceNav({
   busy,
   detail,
   timestamp,
-  actions,
   children,
   canLeave,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'language' | 'logout' | 'navigate'> & {
@@ -57,7 +48,6 @@ export function WorkspaceNav({
   busy?: boolean
   detail?: string
   timestamp?: string
-  actions?: React.ReactNode
   children: React.ReactNode
 }) {
   const [drawer, setDrawer] = useState(false)
@@ -217,7 +207,7 @@ export function WorkspaceNav({
       )}
       <div className={ui.frame} data-workspace-scroll="">
         {email && (
-          <header inert={busy} className={cn(ui.header, section === 'dashboard' && ui.dashboardHeader)}>
+          <header inert={busy} className={ui.header}>
             <Button
               variant="ghost"
               size="icon-lg"
@@ -263,24 +253,8 @@ export function WorkspaceNav({
                 </>
               )}
             </div>
-            {section === 'dashboard' && (
-              <div className={ui.reportActions}>
-                {timestamp && (
-                  <time className="inline-flex items-center gap-2">
-                    <CalendarDays size={16} />
-                    {timestamp}
-                  </time>
-                )}
-                {actions}
-              </div>
-            )}
-            <div
-              className={cn(
-                'flex shrink-0 items-center gap-3',
-                section === 'dashboard' ? 'max-[1320px]:ml-auto' : 'ml-auto',
-              )}
-            >
-              {section !== 'dashboard' && timestamp && (
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              {timestamp && (
                 <time className="hidden text-xs text-muted-foreground min-[1240px]:block">
                   {timestamp}
                 </time>

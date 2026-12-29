@@ -40,29 +40,6 @@
   top: 0;
   z-index: 8;
 }
-.reportActions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-}
-.reportActions time {
-  color: var(--admin-muted);
-  font-size: 0.8125rem;
-}
-@media (width < 1320px) {
-  .dashboardHeader {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-  .reportActions {
-    order: 1;
-    flex-basis: 100%;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px;
-  }
-}
 .workspace [data-slot='collection-title'] {
   margin: 0;
   font-size: clamp(1.45rem, 2vw, 1.75rem);

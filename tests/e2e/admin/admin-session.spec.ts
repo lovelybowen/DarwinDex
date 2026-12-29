@@ -372,6 +372,9 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     previous = current
   }
   await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(page.locator('header time')).toHaveCount(0)
+  await expect(page.locator('header').getByRole('button', { name: 'Full reports' })).toHaveCount(0)
+  await expect(main.locator('time')).toContainText('15:45 UTC')
   await button('Full reports').press('Enter')
   await button('Costs & budgets').click()
   await expect(main).toContainText('Scan cost today')
