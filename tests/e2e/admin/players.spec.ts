@@ -160,6 +160,10 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   await expect(page.getByText(/玩家已丢弃/)).toBeVisible()
   await button('返回扫描').click()
   await expect(page.getByText(/没有符合条件的扫描/)).toBeVisible()
+  await button('重置筛选').click()
+  await expect(search).toHaveValue('')
+  await expect(page.getByLabel('结果', { exact: true })).toHaveValue('')
+  await expect(button('查看').first()).toBeVisible()
   const response = page.waitForResponse(
     (r) => r.url().endsWith('/v1/admin/settings') && r.request().method() === 'GET',
   )

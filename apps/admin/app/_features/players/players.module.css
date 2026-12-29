@@ -1,9 +1,6 @@
 .list {
   composes: list from '../../_ui/log-table.module.css';
 }
-.filters {
-  composes: filters from '../../_ui/log-table.module.css';
-}
 .paging {
   composes: paging from '../../_ui/log-table.module.css';
 }
@@ -278,64 +275,71 @@
     max-width: 165px;
   }
 }
-.filters input[type='date'] {
-  color-scheme: light;
-  flex: 0 1 172px;
+.scanFilters {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(12rem, 1fr) 10.5rem auto auto auto;
+  gap: 10px;
+  padding: 16px 20px;
 }
-@media (width > 720px) {
-  .scans td:nth-child(7),
-  .scans th:nth-child(7) {
-    text-align: right;
+.scanFilters > div:first-child {
+  max-width: 28rem;
+}
+.scanFilters input[type='date'] {
+  color-scheme: light;
+  min-width: 0;
+}
+@media (width<=850px) {
+  .scanFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    padding: 12px;
+    gap: 8px;
+  }
+  .scanFilters > div {
+    width: 100%;
+  }
+  .scanFilters > div:first-child {
+    grid-column: 1/3;
+    max-width: none;
+  }
+  .scanFilters input[type='date'] {
+    grid-column: 1/-1;
+  }
+  .scanFilters > button {
+    grid-area: 1/3;
+  }
+  .scanFilters > div:nth-child(3) {
+    grid-area: 3/1;
+  }
+  .scanFilters > div:nth-child(4) {
+    grid-column: 2/4;
   }
 }
+.scroll .scans :is(th, td) {
+  padding-inline: 10px;
+}
 .scroll .scans td {
-  height: 60px;
+  height: 64px;
+  font-variant-numeric: tabular-nums;
 }
 .scroll .scans td:first-child {
-  min-width: 105px;
+  min-width: 154px;
 }
-.photos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 14px;
-  font: var(--admin-body);
+.scroll .scans td:first-child button {
+  min-height: 26px;
 }
-.photos img {
-  display: block;
-  margin-top: 8px;
-  border-radius: var(--radius-lg);
-  width: 100%;
-  aspect-ratio: 1;
-  max-height: clamp(250px, 34dvh, 370px);
-  object-fit: contain;
-  background: var(--admin-background);
+.scroll .scans td:nth-child(3) {
+  white-space: normal;
+  min-width: 100px;
+  overflow-wrap: anywhere;
 }
-
-.cleared {
-  display: grid;
-  gap: 14px;
-  text-align: center;
-  place-content: center;
-  min-height: 232px;
-  background: var(--admin-background);
-  border-radius: var(--radius-lg);
+.scroll .scans td:nth-child(6) small {
+  color: var(--admin-warning);
 }
-.ledger {
-  padding: 0 18px;
-  border: 1px solid var(--admin-border);
-  background: var(--ink);
-  border-radius: 12px;
-}
-.ledger summary {
-  color: var(--admin-accent);
-  cursor: pointer;
-  font: var(--admin-body);
-  padding: 12px 0;
-}
-.record {
-  display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
-  gap: 16px;
+@media (width>720px) {
+  .scans :is(td, th):nth-last-child(-n + 2) {
+    text-align: right;
+  }
 }
 .label {
   display: flex;
@@ -347,99 +351,6 @@
   width: 18px;
   height: 18px;
   color: var(--admin-accent);
-}
-.observation {
-  grid-row: span 2;
-  min-width: 0;
-}
-.observation > section {
-  height: 100%;
-}
-.record .events > div > div {
-  position: relative;
-  padding-left: 20px;
-  border: 0;
-}
-.record .events > div > div::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px var(--admin-accent-soft);
-  background: var(--admin-accent);
-  position: absolute;
-  left: 2px;
-}
-.record section,
-section.model {
-  padding: 16px;
-  gap: 10px;
-  align-content: start;
-}
-.speciesName strong {
-  color: var(--admin-foreground);
-  font-size: 1.2rem;
-}
-.record section > div > div:not(.photos > div),
-.events > div > div,
-.model .calls > div {
-  padding-block: 6px;
-}
-.events h2 {
-  margin: 7px 0;
-}
-.events b {
-  color: var(--admin-blue);
-}
-.model .calls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  gap: 12px;
-}
-.model .calls > div {
-  grid-template-columns: minmax(0, 1fr);
-  padding: 12px 16px;
-  gap: 6px;
-  border-radius: 10px;
-  border: 1px solid var(--admin-border);
-  background: var(--admin-surface);
-}
-.model .calls b {
-  text-align: left;
-}
-.totals {
-  padding-top: 10px;
-}
-.model span,
-.totals {
-  color: var(--admin-muted);
-}
-.totals,
-.totals > div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.totals {
-  justify-content: flex-end;
-  column-gap: 28px;
-}
-.totals b {
-  color: var(--admin-warning);
-}
-@media (max-width: 980px) {
-  .record,
-  .model .calls > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .model .calls b {
-    text-align: left;
-  }
-}
-.settled {
-  color: var(--admin-primary);
-  border-color: currentColor;
 }
 .accountPage .history :is(th, td):nth-last-child(-n + 2) {
   text-align: right;
@@ -595,24 +506,6 @@ section.model {
   }
 }
 
-.scanIdentity {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  padding: 12px 18px;
-  border-radius: var(--radius-xl);
-  background: var(--ink);
-  color: var(--admin-muted);
-}
-.scanIdentity b {
-  color: var(--admin-foreground);
-  margin: 0;
-}
-.scanIdentity time {
-  margin-left: auto;
-}
-
 @media (width <= 720px) {
   .scroll:has(.users, .scans, .history) {
     max-height: none;
@@ -655,6 +548,20 @@ section.model {
   }
   .scroll :is(.users, .scans, .history) tbody td:last-child button {
     width: 100%;
+  }
+  .scroll .scans tbody td:last-child {
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+  }
+  .scroll .scans tbody td:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .scans td:first-child small::after {
+    content: ' UTC';
   }
   .scroll td[data-label]::before {
     display: block;

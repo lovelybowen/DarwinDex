@@ -35,6 +35,7 @@
   "apps/admin/app/_features/catalog/source.tsx": {"FieldPixel":{"填":4,"逗":1,"写":3,"「":1,"」":1}},
   "apps/admin/app/_features/feedback/index.tsx": {"FieldPixel":{"型":1,"容":1}},
   "apps/admin/app/_features/players/details.tsx": {"FieldPixel":{"列":1}},
+  "apps/admin/app/_features/players/scan-detail.tsx": {"FieldPixel":{"源":1}},
   "apps/admin/app/_ui/list-pager.tsx": {"FieldPixel":{"–":1}},
   "apps/admin/app/page.tsx": {"FieldPixel": {"工": 1, "话": 1}},
   "apps/h5/app/_features/auth/login-code.tsx": { "FieldPixel": { "第": 1 } },
