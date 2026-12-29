@@ -1,8 +1,9 @@
+import { Button } from '../../_ui/base/button'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { Modal, primary, type Editing } from './editing'
+import { Modal, type Editing } from './editing'
 import { startForm, type Form, type Translate } from './identity'
 import { SourceForm } from './source'
 import css from './catalog.module.css'
@@ -130,9 +131,9 @@ export function IntakeDialog({
           : error === 404
             ? t('Request not found. Check the library.', '未找到原请求，请核对物种库。')
             : t('Result unknown. Check the original request.', '结果未知，请核对原请求。')}
-      <button type="button" className={css.secondary} disabled={waiting} onClick={check}>
+      <Button type="button" variant="outline" disabled={waiting} onClick={check}>
         {t('Check again', '重新核对')}
-      </button>
+      </Button>
     </div>
   )
   if (input.kind === 'resolve')
@@ -158,12 +159,12 @@ export function IntakeDialog({
         />
         {feedback}
         <div className={css.actions}>
-          <button className={css.secondary} disabled={busy} onClick={cancel}>
+          <Button variant="outline" disabled={busy} onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button form="source" className={primary} disabled={busy || !!request}>
+          </Button>
+          <Button form="source" type="submit" disabled={busy || !!request}>
             {t('Check and generate', '核对并生成')}
-          </button>
+          </Button>
         </div>
       </Modal>
     )
@@ -178,12 +179,12 @@ export function IntakeDialog({
         </p>
         {feedback}
         <div className={css.actions}>
-          <button data-cancel className={css.secondary} disabled={busy} onClick={cancel}>
+          <Button data-cancel variant="outline" disabled={busy} onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button className={primary} disabled={busy || !!request} onClick={() => submit(input.action)}>
+          </Button>
+          <Button disabled={busy || !!request} onClick={() => submit(input.action)}>
             {t('Confirm retry', '确认重试')}
-          </button>
+          </Button>
         </div>
       </Modal>
     )
@@ -238,21 +239,15 @@ export function IntakeDialog({
         )}
         <div className={css.actions}>
           {manual && (
-            <button type="button" className={css.secondary} disabled={waiting} onClick={manual}>
+            <Button type="button" variant="outline" disabled={waiting} onClick={manual}>
               {t('Manual entry', '手动创建')}
-            </button>
+            </Button>
           )}
-          <button
-            data-cancel
-            type="button"
-            disabled={waiting}
-            className={css.secondary}
-            onClick={cancel}
-          >
+          <Button data-cancel type="button" disabled={waiting} variant="outline" onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button
-            className={primary}
+          </Button>
+          <Button
+            type="submit"
             title={
               !names.length
                 ? t('Enter at least one scientific name.', '请至少输入一个学名。')
@@ -261,7 +256,7 @@ export function IntakeDialog({
             disabled={busy || !!request || !names.length || !quote || invalid || !!error}
           >
             {waiting ? t('Creating…', '创建中…') : t('Start generation', '开始生成')}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

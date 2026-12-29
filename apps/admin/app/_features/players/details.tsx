@@ -1,3 +1,6 @@
+import { Badge } from '../../_ui/base/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
@@ -6,7 +9,6 @@ import { Access } from './access'
 import { Grant } from './grant'
 import { Timeline, outcome } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import ui from '../../_ui/workspace.module.css'
 import css from './players.module.css'
 
 type Player = components['schemas']['AdminPlayer']
@@ -45,9 +47,9 @@ export function Account({
       <div className={css.identity}>
         <div className={css.name}>
           <h1>{p.nickname}</h1>
-          <span className={p.disabled ? css.disabled : css.active}>
+          <Badge variant={p.disabled ? 'destructive' : 'success'}>
             {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
-          </span>
+          </Badge>
         </div>
         {p.id} · {p.email}
       </div>
@@ -136,49 +138,47 @@ export function Account({
         </section>
       </div>
       <section className={css.list + ' ' + css.scanList}>
-        <div className={css.scroll}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Scan ID', '扫描编号')}</th>
-                <th>{t('Received · UTC', '接收 · UTC')}</th>
-                <th>{t('Species', '物种')}</th>
-                <th>{t('Collection', '收藏')}</th>
-                <th>XP</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {p.items.map((row) => (
-                <tr key={row.scanId}>
-                  <td title={row.scanId}>{row.scanId.slice(0, 8)}</td>
-                  <td>{stamp(row.receivedAt)}</td>
-                  <td>{row.name ? t(row.name.en, row.name.zh) : '-'}</td>
-                  <td>{outcome(t, row.outcome)}</td>
-                  <td>+{row.xp}</td>
-                  <td>
-                    <button onClick={() => setScan(row)}>{t('View scan', '查看扫描')}</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!p.items.length && <p>{t('No scans yet.', '暂无扫描记录。')}</p>}
-        </div>
+        <Table containerClassName={css.scroll}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('Scan ID', '扫描编号')}</TableHead>
+              <TableHead>{t('Received · UTC', '接收 · UTC')}</TableHead>
+              <TableHead>{t('Species', '物种')}</TableHead>
+              <TableHead>{t('Collection', '收藏')}</TableHead>
+              <TableHead>XP</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {p.items.map((row) => (
+              <TableRow key={row.scanId}>
+                <TableCell title={row.scanId}>{row.scanId.slice(0, 8)}</TableCell>
+                <TableCell>{stamp(row.receivedAt)}</TableCell>
+                <TableCell>{row.name ? t(row.name.en, row.name.zh) : '-'}</TableCell>
+                <TableCell>{outcome(t, row.outcome)}</TableCell>
+                <TableCell>+{row.xp}</TableCell>
+                <TableCell>
+                  <button onClick={() => setScan(row)}>{t('View scan', '查看扫描')}</button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {!p.items.length && <p>{t('No scans yet.', '暂无扫描记录。')}</p>}
         {paging}
       </section>
       <ActionBar>
-        <button className={ui.secondary} onClick={grant.back}>
+        <Button variant="outline" onClick={grant.back}>
           {t('Back to users', '返回用户列表')}
-        </button>
+        </Button>
         {!p.disabled && <Access {...actions} />}
-        <button className={ui.secondary} onClick={dex}>
+        <Button variant="outline" onClick={dex}>
           {t('View Dex', '查看图鉴')}
-        </button>
+        </Button>
         {p.disabled ? <Access {...actions} /> : <Grant {...actions} />}
       </ActionBar>
       {scan && (
-        <div className={css.source}>
+        <div>
           <Timeline inspect={inspect} t={t} item={scan} close={() => setScan(undefined)} />
         </div>
       )}

@@ -1,6 +1,6 @@
 # UI 复用与 Storybook
 
-先按[代码架构](codebase-architecture.md#先找已有实现)查调用方和示例，再按[视觉验收流程](visual-verification.md)核对原稿。共享视觉值见[设计规范](../../DESIGN.md)，业务行为见[对应版本规格](../README.md#按版本查规格)。
+先按[代码架构](codebase-architecture.md#先找已有实现)查调用方和示例，再按[视觉验收流程](visual-verification.md)确定验收依据。共享视觉值见[设计规范](../../DESIGN.md)，业务行为见[对应版本规格](../README.md#按版本查规格)。
 
 ## 先选归属，再选表现
 
@@ -13,11 +13,19 @@
 
 候选能力按实际需求建设。只有 H5 需要普通弹窗时先留在 H5。官网演示使用静态样例，不能为了复用卡片外观引入私人图片请求。后台保留数据密度和专属字号。
 
-## 官网和后台的主操作
+## 管理端组件
+
+按 [ADR 0021](../adr/0021-admin-ui.md)，在 `apps/admin` 内按 [components.json](../../apps/admin/components.json) 的 `base-nova` 配置按需添加组件。优先使用 [shadcn/ui](https://ui.shadcn.com/docs) 提供的 Base UI 版本和内置变体。组件源码位于 [app/_ui/base](../../apps/admin/app/_ui/base/)，升级时用 CLI 检查差异。保留项目的确认按钮变体、状态标记、表格滚动容器和浮层尺寸约定。
+
+- [主题](../../apps/admin/app/theme.css)映射设计变量。后台用浅色界面、系统字体、Lucide 图标和深绿色主操作。业务布局与报表允许使用 CSS Modules。根布局加载的像素字体供玩家内容预览使用。
+- [导航](../../apps/admin/app/_ui/workspace-nav.tsx)维护路由、侧栏和离开保护。[分页](../../apps/admin/app/_ui/list-pager.tsx)展示范围和翻页操作，页码与游标归所属业务管理。
+- [弹窗](../../apps/admin/app/_ui/modal.tsx)优先聚焦带 `data-cancel` 的可用按钮。各业务决定何时可关闭和重试。表单的提交按钮显式指定 `type="submit"`。权限失效时一并卸载浮层。
+
+## 官网的主操作
 
 根布局加载设计包的 tokens 和字体后，按[调用示例](../../tools/storybook/stories/action.stories.tsx)导入 `@darwindex/ui/action.module.css`，将 `action.primary` 用在带 `href` 的链接或原生按钮上。共享渐变、前景色、轮廓、圆角、最小高度和按压位移。禁用按钮和减少动效时不位移。
 
-官网保留链接目标、90ms 过渡和硬阴影。后台表单决定何时禁用和提交，保留紧凑字号、禁用配色和按下时收起阴影的反馈。焦点沿用各端的全局规则。H5 的掌机仍在本端处理主键、侧键与状态灯。
+官网保留链接目标、90ms 过渡和硬阴影。焦点沿用各端的全局规则。H5 的掌机仍在本端处理主键、侧键与状态灯。
 
 ## 哪些行为放在一起
 

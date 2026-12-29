@@ -101,7 +101,7 @@ H5 公共异常状态适用于所有玩家页面。未知地址返回 404 并可
 
 ## 后台日常运营
 
-[Admin 1.0 · r14 已审稿](screen-map.md#admin-r14)　[后台专项验收](darwindex-1.0-prd.md#admin-acceptance)　[提示与弹窗走查](screen-map.md#admin-dialogs)　规格依据　[管理](darwindex-1.0-prd.md#admin)　[回到本版目录](#top)
+[Admin 1.0 · r14 历史稿](screen-map.md#admin-r14)　[后台专项验收](darwindex-1.0-prd.md#admin-acceptance)　[提示与弹窗走查](screen-map.md#admin-dialogs)　规格依据　[管理](darwindex-1.0-prd.md#admin)　[回到本版目录](#top)
 
 | 编号与英文稿名 | 形态 | 入口、操作与去向 | 状态与验收要点 | 用例 |
 | --- | --- | --- | --- | --- |

@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import { stamp } from '../../_lib/stamp'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
@@ -96,15 +97,15 @@ export function Details({ item, t }: Props) {
           ))}
       </section>
       {preview && index >= 0 && (
-        <Modal title={title(index + 1)} close={() => setPreview(undefined)}>
+        <Modal className={css.preview} title={title(index + 1)} close={() => setPreview(undefined)}>
           <small>
             {item.nickname} · {item.playerId} · {stamp(item.createdAt)} UTC
           </small>
           <Attachment src={src(preview.id) + '?preview=' + preview.nonce} alt={title(index + 1)} t={t} />
           <div className={css.close}>
-            <button data-cancel onClick={() => setPreview(undefined)}>
+            <Button variant="ghost" data-cancel onClick={() => setPreview(undefined)}>
               {t('Close', '关闭')}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

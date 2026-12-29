@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { adminCode } from '../../helpers/mail'
+import { visibility } from './visibility'
 
 test.use({ baseURL: 'http://127.0.0.1:3048', viewport: { width: 1440, height: 960 } })
 test('A103 and A104 preserve namesake filters through the read-only Dex and source scan', async ({
@@ -208,6 +209,19 @@ test('A105 confirms a daily grant, recovers a lost receipt and requires a fresh 
   await expect(dialog).toContainText(p.id + '@example.test')
   await expect(dialog).toContainText(email)
   await expect(dialog).toContainText('16:00 UTC')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(grant).toBeFocused()
+  await grant.click()
+  await expect(dialog).toBeVisible()
+  await visibility(page, true)
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText(p.id + '@example.test', { exact: false })).toHaveCount(0)
+  await visibility(page, false)
+  await grant.click()
+  await page.getByLabel('Extra scans').fill('0')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await page.getByLabel('Extra scans').fill('2')
   await expect(page.getByLabel('New balance')).toHaveValue('6 scans')
   await button('Grant 2 scans').click()
   await expect(dialog.getByRole('alert')).toHaveText('Enter a reason for this grant.')
@@ -258,6 +272,25 @@ test('A105 confirms a daily grant, recovers a lost receipt and requires a fresh 
   await page.getByLabel('Result', { exact: true }).selectOption('failure')
   await expect(page.getByText('No matching activity.')).toBeVisible()
   await page.getByLabel('Result', { exact: true }).selectOption('success')
+  await expect(rows).toHaveCount(2)
+  await page.getByLabel('Time · UTC').selectOption('custom')
+  await page.getByLabel('From · UTC').fill('2026-01-02')
+  await page.getByLabel('Through · UTC').fill('2026-01-01')
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Check the date range.')
+  await button('Reset filters').click()
+  await expect(page.getByLabel('Time · UTC')).toHaveValue('1')
+  await expect(page.getByLabel('Object ID or version')).toHaveValue('')
+  await expect(page.getByLabel('Administrator ID')).toHaveValue('')
+  await expect(page.getByLabel('Action', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('Result', { exact: true })).toHaveValue('')
+  await page.route('**/v1/admin/activity?*', (route) => route.fulfill({ status: 503, json: {} }), {
+    times: 1,
+  })
+  await page.getByLabel('Time · UTC').selectOption('7')
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Unable to load logs')
+  await button('Retry').click()
+  await page.getByLabel('Object ID or version').fill(p.id)
+  await page.getByLabel('Action', { exact: true }).selectOption('grant')
   await expect(rows).toHaveCount(2)
   localSql("delete from public.admin_grants where email=:'email'", { email })
   await expect(page.getByText('Access no longer available')).toBeVisible()

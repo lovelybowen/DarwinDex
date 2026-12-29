@@ -1,10 +1,9 @@
+import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
-import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import { Modal } from '../../_ui/modal'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import ui from '../../_ui/workspace.module.css'
 import css from './players.module.css'
 
 export function Access({
@@ -23,7 +22,7 @@ export function Access({
   const [phase, set] = useState<'closed' | 'review' | 'busy' | 'unknown'>('closed')
   const restore = p.disabled
   const label = restore ? t('Restore account', '恢复账号') : t('Disable account', '停用账号')
-  const primary = 'primary ' + action.primary
+
   const busy = phase === 'busy'
   function close() {
     if (phase === 'unknown') reload()
@@ -49,13 +48,10 @@ export function Access({
   }
   const name = p.nickname
   return (
-    <div className={css.source + ' ' + css.grant + ' ' + css.access}>
-      <button
-        className={restore ? primary : ui.secondary + ' ' + css.disable}
-        onClick={() => set('review')}
-      >
+    <div className="contents">
+      <Button variant={restore ? 'default' : 'destructive'} onClick={() => set('review')}>
         {label}
-      </button>
+      </Button>
       {phase === 'unknown' ? (
         <Modal key="unknown" title={t('Review account access', '核对账号状态')} close={close}>
           <p role="alert">
@@ -64,9 +60,9 @@ export function Access({
               '未确认操作结果，请更新账号并核对状态后再操作。',
             )}
           </p>
-          <button className={ui.secondary} data-cancel onClick={close}>
+          <Button variant="outline" data-cancel onClick={close}>
             {t('Refresh account', '更新账号')}
-          </button>
+          </Button>
         </Modal>
       ) : (
         phase !== 'closed' && (
@@ -102,16 +98,12 @@ export function Access({
                   )}
             </div>
             <div className={css.grantActions}>
-              <button data-cancel disabled={busy} onClick={close}>
+              <Button variant="ghost" data-cancel disabled={busy} onClick={close}>
                 {t('Cancel', '取消')}
-              </button>
-              <button
-                className={restore ? primary : primary + ' ' + css.danger}
-                disabled={busy}
-                onClick={confirm}
-              >
+              </Button>
+              <Button variant={restore ? 'default' : 'danger'} disabled={busy} onClick={confirm}>
                 {busy ? t('Please wait…', '请稍候…') : label}
-              </button>
+              </Button>
             </div>
           </Modal>
         )

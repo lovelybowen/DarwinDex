@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
 import { Modal } from '../../_ui/modal'
@@ -69,9 +70,9 @@ export function Timeline({
         {outcome(t, item.outcome)}
       </section>
       <button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</button>
-      <button data-cancel className={ui.secondary} onClick={close}>
+      <Button data-cancel variant="outline" onClick={close}>
         {t('Back', '返回')}
-      </button>
+      </Button>
     </Modal>
   )
 }

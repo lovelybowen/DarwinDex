@@ -104,7 +104,9 @@ export function ReturnRate({ r, t, open }: Summary) {
           className={css.ring}
           style={{
             background: r.yesterday
-              ? 'conic-gradient(var(--primary-top) ' + pct(returned, r.yesterday) + ', var(--raised) 0)'
+              ? 'conic-gradient(var(--admin-primary) ' +
+                pct(returned, r.yesterday) +
+                ', var(--admin-border) 0)'
               : undefined,
           }}
         >

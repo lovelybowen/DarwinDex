@@ -1,8 +1,9 @@
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { useId, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { AssetProps } from './artwork'
-import { Modal, primary } from './editing'
+import { Modal } from './editing'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { labels } from './source'
 import { providers } from './identity'
@@ -164,8 +165,8 @@ export function Range({
             </small>
           )}
           <div className={ui.buttons}>
-            <button
-              className={css.secondary}
+            <Button
+              variant="outline"
               disabled={busy}
               onClick={() => {
                 if (!canDiscard()) return
@@ -174,9 +175,9 @@ export function Range({
               }}
             >
               {t('Cancel', '取消')}
-            </button>
-            <button
-              className={primary}
+            </Button>
+            <Button
+              type="submit"
               disabled={busy || !ready}
               title={
                 !ready
@@ -189,7 +190,7 @@ export function Range({
               form={formId}
             >
               {t('Save range', '保存分布')}
-            </button>
+            </Button>
           </div>
         </ActionBar>
       </>
@@ -293,24 +294,23 @@ export function Range({
         </section>
       </div>
       <ActionBar className={ui.footer}>
-        <button className={css.secondary} disabled={busy} onClick={back}>
+        <Button variant="outline" disabled={busy} onClick={back}>
           {t('Back to list', '返回列表')}
-        </button>
+        </Button>
         {message}
         <div className={ui.buttons}>
           {distribution?.geojson && (
-            <button className={css.secondary} disabled={busy} onClick={() => setDialog('inspect')}>
+            <Button variant="outline" disabled={busy} onClick={() => setDialog('inspect')}>
               {inspect}
-            </button>
+            </Button>
           )}
           {!readOnly && distribution && (
-            <button className={css.dangerAction} disabled={busy} onClick={() => setDialog('hide')}>
+            <Button variant="destructive" disabled={busy} onClick={() => setDialog('hide')}>
               {hide}
-            </button>
+            </Button>
           )}
           {!readOnly && (
-            <button
-              className={primary}
+            <Button
               disabled={busy}
               onClick={() => {
                 editing.clear()
@@ -319,7 +319,7 @@ export function Range({
               }}
             >
               {attach}
-            </button>
+            </Button>
           )}
         </div>
       </ActionBar>
@@ -340,20 +340,20 @@ export function Range({
             </p>
           )}
           <div className={css.actions}>
-            <button className={css.secondary} disabled={busy} data-cancel onClick={close}>
+            <Button variant="outline" disabled={busy} data-cancel onClick={close}>
               {dialog === 'hide' ? t('Cancel', '取消') : t('Back', '返回')}
-            </button>
+            </Button>
             {dialog === 'hide' && !readOnly && (
-              <button
+              <Button
                 disabled={busy}
-                className={css.replace}
+                variant="danger"
                 onClick={() => {
                   close()
                   updateAssets(id, { action: 'hide', version })
                 }}
               >
                 {t('Confirm hide', '确认隐藏')}
-              </button>
+              </Button>
             )}
           </div>
         </Modal>

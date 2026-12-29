@@ -1,8 +1,8 @@
+import { Button } from '../../_ui/base/button'
 import { canLeave, useLeaveGuard } from '../../_lib/leave-guard'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { navigateSpecies, type SpeciesMenu } from '../../_lib/sections'
 import { useEffect, useState } from 'react'
-import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import { Library } from './library'
 import { Find, Match } from './checks'
@@ -19,8 +19,6 @@ type Page =
   | { kind: 'categories' }
   | { kind: 'find'; previous?: { query: string; form: Form; candidate: Result['candidate'] } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
-
-const primary = `primary ${action.primary}`
 
 export function Catalog(
   props: WorkspaceProps & {
@@ -118,9 +116,7 @@ export function Catalog(
         {retry ? (
           <>
             <p role="alert">{t('Unable to check access. Please retry.', '无法核验权限，请重试。')}</p>
-            <button className={primary} onClick={retry}>
-              {t('Retry', '重试')}
-            </button>
+            <Button onClick={retry}>{t('Retry', '重试')}</Button>
           </>
         ) : (
           t('Please wait…', '请稍候…')

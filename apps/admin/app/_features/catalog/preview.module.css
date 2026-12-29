@@ -132,12 +132,12 @@
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid var(--raised);
-  min-height: var(--tap-min);
+  border-bottom: 1px solid var(--admin-border);
+  min-height: var(--admin-control);
   cursor: pointer;
 }
 .checks label:has(:disabled) {
-  color: var(--muted);
+  color: var(--admin-muted);
   cursor: default;
 }
 .progress {
@@ -149,29 +149,29 @@
   grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .track button {
-  background: var(--canvas);
+  background: var(--admin-background);
   border: 1px solid transparent;
-  border-radius: var(--key);
+  border-radius: var(--radius-lg);
   color: inherit;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
 }
 .track button:lang(en) {
-  font: var(--caption-en);
+  font: var(--admin-body);
 }
 .track button[data-seen='true'] {
-  color: var(--primary-top);
+  color: var(--admin-primary);
 }
 .track button[aria-current='true'] {
   border-color: currentColor;
 }
 .track button:hover {
-  background: var(--raised);
+  background: var(--admin-border);
 }
 .footer button.evidence {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .checks input {
   flex: none;
@@ -179,7 +179,7 @@
   min-height: 0;
   width: 20px;
   height: 20px;
-  accent-color: var(--primary);
+  accent-color: var(--admin-primary);
 }
 .samples {
   display: flex;
@@ -194,7 +194,7 @@
   position: relative;
   width: 84px;
   text-align: center;
-  font-size: 1.125rem;
+  font-size: 0.875rem;
   display: block;
   cursor: pointer;
 }
@@ -203,12 +203,12 @@
   width: 72px;
   height: 62px;
   object-fit: contain;
-  border-radius: var(--key);
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
   margin: auto;
-  background: var(--canvas);
-  color: var(--info);
+  background: var(--admin-background);
+  color: var(--admin-blue);
 }
 .sample input {
   opacity: 0;
@@ -219,15 +219,15 @@
   cursor: pointer;
 }
 .sample:focus-within {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--admin-warning);
 }
 .full {
   max-width: 100%;
   max-height: 65vh;
 }
 .samples button {
-  min-height: var(--tap-min);
-  color: var(--info);
+  min-height: var(--admin-control);
+  color: var(--admin-blue);
 }
 @media (width <= 1170px) {
   .footer .evidence {
@@ -272,6 +272,6 @@
 
 .record summary {
   cursor: pointer;
-  color: var(--info);
+  color: var(--admin-blue);
   padding: 12px 0;
 }

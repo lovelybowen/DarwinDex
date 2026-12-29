@@ -7,12 +7,12 @@
   min-height: 7em;
   margin: 0;
   padding: 1.25em 0 1.4em;
-  font: var(--caption-en);
-  font-size: 1.125rem;
+  font: var(--admin-body);
+  font-size: 0.875rem;
   container-type: inline-size;
 }
 .chart:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
   font-size: 0.875rem;
 }
 .axis {
@@ -22,20 +22,20 @@
   align-items: end;
   line-height: 1;
   margin-block: -0.5em;
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .chart svg {
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: var(--muted);
+  fill: var(--admin-muted);
 }
 .value {
   text-anchor: middle;
-  fill: var(--ink);
+  fill: var(--admin-foreground);
   font-weight: bold;
   paint-order: stroke;
-  stroke: var(--surface);
+  stroke: var(--ink);
   stroke-width: 3px;
 }
 @container (width < 26rem) {

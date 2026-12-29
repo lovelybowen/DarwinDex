@@ -1,3 +1,7 @@
+import { Info } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { Switch } from '../../_ui/base/switch'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../_ui/base/tooltip'
 import { useState } from 'react'
 import css from './budgets.module.css'
 import type { Summary, Translate } from './model'
@@ -26,10 +30,12 @@ function draftOf(r: Rules) {
 
 export function Hint({ text }: { text: string }) {
   return (
-    <button type="button" className={css.hint} aria-label={text}>
-      <span aria-hidden>i</span>
-      <span role="tooltip">{text}</span>
-    </button>
+    <Tooltip>
+      <TooltipTrigger aria-label={text} render={<Button variant="ghost" size="icon" />}>
+        <Info />
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -145,17 +151,17 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
       </div>
       <div className={css.fields}>
         {switches.map((k) => (
-          <button
+          <label
+            className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 font-medium"
             key={k}
-            type="button"
-            role="switch"
-            aria-label={labels[k]}
-            aria-checked={draft[k]}
-            className={css.toggle}
-            onClick={() => setDraft({ ...draft, [k]: !draft[k] })}
           >
-            <b>{labels[k]}</b>
-          </button>
+            {labels[k]}
+            <Switch
+              aria-label={labels[k]}
+              checked={draft[k]}
+              onCheckedChange={(checked) => setDraft({ ...draft, [k]: checked })}
+            />
+          </label>
         ))}
       </div>
       <div className={css.rule}>

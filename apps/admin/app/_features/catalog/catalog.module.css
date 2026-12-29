@@ -1,9 +1,6 @@
 .workspace {
   composes: workspace from '../../_ui/workspace.module.css';
 }
-.secondary {
-  composes: secondary from '../../_ui/workspace.module.css';
-}
 .lines {
   composes: lines from '../../_ui/workspace.module.css';
 }
@@ -20,39 +17,39 @@
   composes: tabs from '../../_ui/workspace.module.css';
 }
 .path span {
-  font: var(--admin-action-en);
-  color: var(--info);
+  font: var(--admin-body);
+  color: var(--admin-blue);
 }
 .path div {
   margin-right: var(--inset);
 }
 .path [aria-current],
 .path b {
-  color: var(--primary-top);
+  color: var(--admin-primary);
 }
 .path b {
   border-bottom: 3px solid;
   line-height: 45px;
 }
-.workspace select {
+.workspace select:not([data-slot]) {
   display: block;
   margin-top: 6px;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   padding: 0 13px;
   width: 100%;
-  font: var(--body-en);
-  background: var(--canvas);
-  color: var(--ink);
-  border: 1px solid var(--neutral-top);
-  border-radius: var(--key);
+  font: var(--admin-body);
+  background: var(--admin-background);
+  color: var(--admin-foreground);
+  border: 1px solid var(--admin-input);
+  border-radius: var(--radius-lg);
 }
 .workspace input:read-only,
 .workspace select:disabled {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .plate {
-  border-radius: var(--key);
-  background: var(--canvas);
+  border-radius: var(--radius-lg);
+  background: var(--admin-background);
   padding: var(--inset);
   display: grid;
   gap: var(--gap);
@@ -61,17 +58,17 @@
 .published,
 .paused {
   justify-self: end;
-  background: var(--canvas);
-  font-size: 1.125rem;
+  background: var(--admin-background);
+  font-size: 0.875rem;
   padding: 5px 9px;
-  color: var(--muted);
+  color: var(--admin-muted);
   border-radius: 5px;
 }
 .published {
-  color: var(--primary-top);
+  color: var(--admin-primary);
 }
 .paused {
-  color: var(--gold);
+  color: var(--admin-warning);
 }
 .workspace .list {
   padding: 0;
@@ -88,7 +85,7 @@
   align-items: center;
 }
 .list .search :is(input, button) {
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   padding-block: 6px;
 }
 .search input {
@@ -107,25 +104,26 @@
   min-width: 780px;
   border-spacing: 0;
   table-layout: fixed;
-  font: var(--caption-en);
+  font: var(--admin-body);
   text-align: left;
 }
 .list th,
 .list td {
+  white-space: normal;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--raised);
+  border-bottom: 1px solid var(--admin-border);
 }
 .list th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--raised);
+  background: var(--admin-subtle);
   font-weight: normal;
 }
 .list td:first-child {
   position: sticky;
   left: 0;
-  background: var(--surface);
+  background: var(--ink);
 }
 .list th:first-child {
   left: 0;
@@ -136,8 +134,8 @@
   width: 9%;
 }
 .list td button {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  min-height: var(--admin-control);
+  min-width: var(--admin-control);
   text-decoration: underline;
 }
 .empty {
@@ -153,22 +151,22 @@
   white-space: nowrap;
 }
 .workspace input::placeholder {
-  color: var(--muted);
+  color: var(--admin-muted);
   opacity: 1;
 }
 .workspace input[type='date'] {
-  color-scheme: dark;
+  color-scheme: light;
 }
 .stack section > button {
   justify-self: end;
 }
 .exact {
   grid-template-columns: minmax(0, 1fr) auto;
-  color: var(--primary-top);
-  border: 1px solid var(--primary-top);
+  color: var(--admin-primary);
+  border: 1px solid var(--admin-primary);
 }
-.workspace a {
-  color: var(--info);
+.content a {
+  color: var(--admin-blue);
   text-underline-offset: 3px;
 }
 .split {
@@ -187,16 +185,16 @@
   display: block;
   width: 100%;
   resize: vertical;
-  background: var(--canvas);
-  color: var(--ink);
-  border: 1px solid var(--neutral-top);
-  font: var(--body-en);
+  background: var(--admin-background);
+  color: var(--admin-foreground);
+  border: 1px solid var(--admin-input);
+  font: var(--admin-body);
   padding: 10px 13px;
   margin-top: 6px;
-  border-radius: var(--key);
+  border-radius: var(--radius-lg);
 }
 .workspace :is(input, textarea):lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .actions,
 .toggle,
@@ -211,29 +209,29 @@
   width: 22px;
   height: 22px;
   min-height: 0;
-  accent-color: var(--primary);
+  accent-color: var(--admin-primary);
 }
 .toggle {
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
 }
 .actions svg {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .choice,
 .toggle {
-  background: var(--canvas);
-  border: 1px solid var(--neutral-top);
-  border-radius: var(--key);
+  background: var(--admin-background);
+  border: 1px solid var(--admin-input);
+  border-radius: var(--radius-lg);
   padding: 8px 14px;
 }
 .choice {
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   display: grid;
   place-items: center;
 }
 .choice[aria-pressed='true'] {
-  border-color: var(--primary-top);
-  color: var(--primary-top);
+  border-color: var(--admin-primary);
+  color: var(--admin-primary);
 }
 section.categoryList {
   overflow: hidden;
@@ -246,7 +244,7 @@ section.categoryList {
   overflow-wrap: anywhere;
 }
 .list .categories td button {
-  color: var(--info);
+  color: var(--admin-blue);
   text-decoration: none;
 }
 .list .categories td button:hover {
@@ -263,39 +261,21 @@ section.categoryList {
 }
 .categoryName svg {
   flex: none;
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .list footer {
   padding: 22px;
 }
-.workspace dialog {
-  width: min(620px, 94vw);
-  max-height: 90dvh;
-  background: var(--surface);
-  color: var(--ink);
-  border: 2px solid var(--edge);
-  border-radius: var(--panel);
-  padding: 28px;
-  box-shadow: 0 8px var(--edge);
-}
-.workspace dialog[open] {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.workspace dialog::backdrop {
-  background: color-mix(in srgb, var(--edge) 75%, transparent);
-}
-.workspace dialog .actions:last-child {
-  border-top: 1px solid var(--raised);
+.actions:last-child {
+  border-top: 1px solid var(--admin-border);
   padding-top: 18px;
   justify-content: flex-end;
 }
-.workspace dialog .plate {
+.plate {
   white-space: pre-wrap;
 }
-.workspace dialog .plate b {
-  color: var(--info);
+.plate b {
+  color: var(--admin-blue);
 }
 .references {
   max-height: 20dvh;
@@ -319,17 +299,17 @@ section.categoryList {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
 }
 .plainToggle input {
   width: 22px;
   min-height: 0;
   height: 22px;
-  accent-color: var(--primary);
+  accent-color: var(--admin-primary);
   margin: 0;
 }
-.workspace dialog button[data-cancel]:focus {
-  outline: 2px solid var(--gold);
+.actions button[data-cancel]:focus {
+  outline: 2px solid var(--admin-warning);
   outline-offset: 4px;
 }
 .workspace form .split section {
@@ -346,29 +326,20 @@ section.categoryList {
 }
 .art {
   image-rendering: pixelated;
-  border-radius: var(--key);
+  border-radius: var(--radius-lg);
   max-width: 100%;
   height: auto;
-  background: var(--muted);
-}
-.dangerAction:enabled {
-  color: var(--danger);
-  border: 1px solid currentColor;
-}
-.replace {
-  composes: secondary;
-  color: var(--edge);
-  background: linear-gradient(var(--danger-key), var(--danger-key-bottom));
+  background: var(--admin-muted);
 }
 .file {
   composes: plate;
-  color: var(--info);
+  color: var(--admin-blue);
   text-transform: uppercase;
   gap: 6px;
-  font: var(--admin-action-en);
+  font: var(--admin-body);
 }
 .workspace .file input {
-  color: var(--ink);
+  color: var(--admin-foreground);
   border: 0;
   padding: 0;
   margin: 0;
@@ -383,15 +354,15 @@ section.categoryList {
   flex: 1;
   height: 10px;
   border-radius: 2px;
-  background: var(--gold);
+  background: var(--admin-warning);
 }
 .progress span[data-ready='true'] {
-  background: var(--primary-top);
+  background: var(--admin-primary);
 }
 
 .highlight {
   composes: plate;
-  border: 1px solid var(--primary-top);
+  border: 1px solid var(--admin-primary);
 }
 
 .list .number {
@@ -421,10 +392,10 @@ section.categoryList {
   text-align: center;
 }
 .list .rowActions .pause {
-  color: var(--danger);
+  color: var(--admin-danger);
 }
 .list .rowActions .resume {
-  color: var(--primary-top);
+  color: var(--admin-primary);
 }
 .rowActions {
   display: flex;
@@ -441,16 +412,7 @@ section.categoryList {
 }
 
 .choice[aria-pressed='true'] svg {
-  color: var(--primary-top);
-}
-.workspace .compactAction {
-  min-height: var(--tap-min);
-  padding: 6px 14px;
-  font: var(--admin-action-en);
-}
-.workspace .compactAction:lang(zh) {
-  font: var(--body-zh);
-  font-weight: bold;
+  color: var(--admin-primary);
 }
 .categorySettings {
   display: grid;

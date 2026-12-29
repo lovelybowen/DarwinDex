@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../auth'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -74,13 +75,13 @@ export function Dashboard(props: Props) {
         detail={home ? undefined : full}
         timestamp={report ? stamp(report.asOf, true) + ' UTC' : undefined}
         actions={
-          <button
+          <Button
             ref={action}
-            className={css.action}
+
             onClick={() => go(home ? { view: 'players', field: 'players' } : { view: 'home' })}
           >
             {home ? full : t('Back to overview', '返回概览')}
-          </button>
+          </Button>
         }
       >
         <div className={css.content}>

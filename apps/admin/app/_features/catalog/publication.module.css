@@ -4,29 +4,13 @@
   overflow-wrap: anywhere;
 }
 .manifest summary {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  min-height: var(--admin-control);
+  min-width: var(--admin-control);
   cursor: pointer;
-  color: var(--info);
+  color: var(--admin-blue);
   padding: 6px 0;
 }
 .manifest del {
   display: block;
-  color: var(--muted);
-}
-.cancel {
-  min-height: var(--tap-min);
-  padding: 6px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  font: var(--admin-action-en);
-  border-radius: var(--key);
-  color: var(--info);
-}
-.cancel:lang(zh) {
-  font: var(--body-zh);
-}
-.confirmDanger {
-  min-height: var(--action-min);
-  background: linear-gradient(var(--danger), var(--danger-key) 41%, var(--danger-key-bottom) 93%);
+  color: var(--admin-muted);
 }

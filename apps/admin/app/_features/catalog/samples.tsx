@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import { useEffect, useState } from 'react'
 import type { Translate } from './identity'
 import { Modal, type Decision } from './editing'
@@ -63,9 +64,9 @@ function Sample({
       {preview && open && (
         <Modal title={label} close={() => setOpen(false)}>
           <img className={css.full} src={preview} alt={label} />
-          <button data-cancel onClick={() => setOpen(false)}>
+          <Button variant="ghost" data-cancel onClick={() => setOpen(false)}>
             {t('Back', '返回')}
-          </button>
+          </Button>
         </Modal>
       )}
       {failed && <small role="alert">{t('Invalid image', '无效图片')}</small>}

@@ -2,7 +2,7 @@ section.list {
   padding: 0;
   overflow: hidden;
   gap: 0;
-  font: var(--caption-en);
+  font: var(--admin-body);
 }
 .filters {
   display: grid;
@@ -27,11 +27,12 @@ section.list {
 }
 .entries th,
 .entries td {
+  white-space: normal;
   padding: 6px 14px;
-  border-bottom: 1px solid var(--raised);
+  border-bottom: 1px solid var(--admin-border);
 }
 .entries th {
-  background: var(--raised);
+  background: var(--admin-subtle);
   font-weight: normal;
   padding-block: 12px;
 }
@@ -52,9 +53,9 @@ section.list {
   text-align: center;
 }
 .entries td button {
-  color: var(--info);
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  color: var(--admin-blue);
+  min-height: var(--admin-control);
+  min-width: var(--admin-control);
 }
 .entries td button:hover {
   text-decoration: underline;
@@ -67,11 +68,11 @@ section.list {
   text-overflow: ellipsis;
 }
 .inbox time {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .list:lang(zh),
 .list :is(input, select):lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .filters {
   align-items: start;
@@ -91,28 +92,28 @@ section.list {
 .filters select,
 .paging button {
   font: inherit;
-  color-scheme: dark;
+  color-scheme: light;
 }
 .filters option {
-  background: var(--canvas);
+  background: var(--admin-background);
 }
 .tag {
   display: inline-block;
-  color: var(--info);
+  color: var(--admin-blue);
   padding: 1px 7px;
   border-radius: 5px;
-  background: var(--canvas);
+  background: var(--admin-background);
 }
 .paging {
   padding: 12px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
 }
 .entries > p,
 .entries > [role='alert'] {
   padding: 20px;
 }
 .list [role='alert'] button {
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
 }
 .details {
   display: grid;
@@ -128,7 +129,7 @@ section.list {
   display: flex;
   align-items: center;
   gap: 12px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   padding-top: 16px;
 }
 .person > span {
@@ -136,9 +137,9 @@ section.list {
   place-items: center;
   flex: 0 0 42px;
   height: 42px;
-  background: var(--raised);
-  color: var(--info);
-  border-radius: var(--key);
+  background: var(--admin-border);
+  color: var(--admin-blue);
+  border-radius: var(--radius-lg);
 }
 .line {
   display: flex;
@@ -147,27 +148,27 @@ section.list {
   gap: var(--gap);
   padding: 10px 0;
   min-height: 48px;
-  border-bottom: 1px solid var(--raised);
-  color: var(--muted);
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-muted);
 }
 .line b {
-  color: var(--ink);
+  color: var(--admin-foreground);
   text-align: right;
 }
 .line .tag {
-  color: var(--gold);
+  color: var(--admin-warning);
 }
 .card {
-  color: var(--info);
-  font-size: 1.125rem;
+  color: var(--admin-blue);
+  font-size: 0.875rem;
 }
 .message {
   white-space: pre-wrap;
 }
 .message {
   padding: 16px;
-  background: var(--canvas);
-  border-radius: var(--key);
+  background: var(--admin-background);
+  border-radius: var(--radius-lg);
   line-height: 1.6;
 }
 .images {
@@ -178,8 +179,8 @@ section.list {
 .images button {
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--canvas);
-  border-radius: var(--key);
+  background: var(--admin-background);
+  border-radius: var(--radius-lg);
 }
 .images img {
   display: block;
@@ -188,47 +189,26 @@ section.list {
   object-fit: cover;
   border-radius: inherit;
 }
-.details dialog {
-  width: min(564px, 94vw);
-  max-height: 90dvh;
-  background: var(--surface);
-  color: var(--ink);
-  border: 2px solid var(--edge);
-  border-radius: var(--panel);
-  padding: 27px;
-  box-shadow: 0 7px var(--edge);
-}
-.details dialog[open] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-}
-.details dialog::backdrop {
-  background: color-mix(in srgb, var(--edge) 75%, transparent);
-}
-.details dialog h2 {
-  font: var(--heading-en);
-}
-.details dialog img {
+.preview img {
   width: 100%;
   height: 440px;
   object-fit: contain;
-  background: var(--canvas);
+  background: var(--admin-background);
 }
 .close {
   text-align: right;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   padding-top: 18px;
 }
 .close button {
-  font: var(--admin-action-en);
-  min-height: var(--tap-min);
+  font: var(--admin-body);
+  min-height: var(--admin-control);
   padding: 0 14px;
   text-decoration: underline;
   text-underline-offset: 6px;
 }
 .close button:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .search {
   position: relative;
@@ -239,22 +219,22 @@ section.list {
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .search input {
   width: 100%;
   padding-left: 40px;
 }
 .search input::placeholder {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .close button:focus {
-  border-radius: var(--key);
-  outline: 3px solid var(--gold);
+  border-radius: var(--radius-lg);
+  outline: 3px solid var(--admin-warning);
   outline-offset: 3px;
 }
 @media (min-width: 640px) and (max-height: 740px) {
-  .details dialog[open] {
+  .preview {
     width: min(820px, 94vw);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
     grid-template-rows: auto 1fr auto;
@@ -262,7 +242,7 @@ section.list {
     padding: 10px var(--inset);
     gap: var(--inset);
   }
-  .details dialog img {
+  .preview img {
     grid-area: 1 / 2 / 4 / 3;
     height: clamp(350px, 80dvh, 440px);
   }

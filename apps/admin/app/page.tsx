@@ -1,6 +1,7 @@
 'use client'
 
-import action from '@darwindex/ui/action.module.css'
+import { Card, CardContent } from './_ui/base/card'
+import { Button } from './_ui/base/button'
 import { useEffect, useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
@@ -16,7 +17,6 @@ import { Catalog } from './_features/catalog'
 import { Login, useAdminSession } from './_features/auth'
 
 const languageKey = 'admin.language'
-const primary = `primary ${action.primary}`
 
 export default function Admin() {
   useHistoryGuard()
@@ -73,6 +73,9 @@ export default function Admin() {
     </div>
   )
   const lang = zh ? 'zh-CN' : 'en'
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   if (
     page !== 'dashboard' &&
     account &&
@@ -124,54 +127,54 @@ export default function Admin() {
     )
   return (
     <main lang={lang}>
-      <div className="entry">
-        <div className="brand" role="img" aria-label="DarwinDex" />
+      <div className="grid w-full max-w-[420px] gap-7">
+        <div className="brand h-12" role="img" aria-label="DarwinDex" />
         {view === 'login' ? (
           <Login t={t} zh={zh} entered={entered} heading={heading(t('Admin sign-in', '管理员登录'))} />
         ) : view === 'revoked' || view === 'offline' || view === 'logoutFailed' ? (
-          <section className="panel" aria-live="polite">
-            {view === 'revoked' ? (
-              <>
-                <h1>{t('Access no longer available', '管理权限已失效')}</h1>
-                <p>
-                  {t(
-                    'Your administrator access has changed. You have been signed out of this workspace.',
-                    '你的管理员权限已变更，已退出工作区。',
-                  )}
-                </p>
-                <div className="note warn">
-                  {t(
-                    'The last action was not submitted. No data was changed.',
-                    '上次操作未提交，数据没有变更。',
-                  )}
-                </div>
-                <button className={primary} onClick={returnToLogin}>
-                  {t('Return to admin sign-in', '返回管理员登录')}
-                </button>
-                <div className="row">
-                  <small>
-                    {t('Only authorized email accounts can sign in.', '仅限已授权邮箱登录。')}
-                  </small>
-                  {language()}
-                </div>
-              </>
-            ) : (
-              <>
-                {heading(t('Admin sign-in', '管理员登录'))}
-                <p role="alert">
-                  {view === 'offline'
-                    ? t('Unable to check access. Please retry.', '无法核验权限，请重试。')
-                    : t(
-                        'Sign-out was not confirmed. Retry to end this session.',
-                        '退出未完成，请重试以结束会话。',
-                      )}
-                </p>
-                <button className={primary} onClick={retry}>
-                  {t('Retry', '重试')}
-                </button>
-              </>
-            )}
-          </section>
+          <Card aria-live="polite">
+            <CardContent className="grid gap-5">
+              {view === 'revoked' ? (
+                <>
+                  <h1>{t('Access no longer available', '管理权限已失效')}</h1>
+                  <p>
+                    {t(
+                      'Your administrator access has changed. You have been signed out of this workspace.',
+                      '你的管理员权限已变更，已退出工作区。',
+                    )}
+                  </p>
+                  <div className="note warn">
+                    {t(
+                      'The last action was not submitted. No data was changed.',
+                      '上次操作未提交，数据没有变更。',
+                    )}
+                  </div>
+                  <Button onClick={returnToLogin}>
+                    {t('Return to admin sign-in', '返回管理员登录')}
+                  </Button>
+                  <div className="row">
+                    <small>
+                      {t('Only authorized email accounts can sign in.', '仅限已授权邮箱登录。')}
+                    </small>
+                    {language()}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {heading(t('Admin sign-in', '管理员登录'))}
+                  <p role="alert">
+                    {view === 'offline'
+                      ? t('Unable to check access. Please retry.', '无法核验权限，请重试。')
+                      : t(
+                          'Sign-out was not confirmed. Retry to end this session.',
+                          '退出未完成，请重试以结束会话。',
+                        )}
+                  </p>
+                  <Button onClick={retry}>{t('Retry', '重试')}</Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
         ) : (
           <LoadingTracks label={t('Please wait…', '请稍候…')} />
         )}

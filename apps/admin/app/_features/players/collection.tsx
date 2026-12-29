@@ -1,10 +1,11 @@
+import { Button } from '../../_ui/base/button'
+import { NativeSelect } from '../../_ui/base/native-select'
 import { rarity, rarityOptions } from '@darwindex/ui/rarity'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
 import { Timeline, outcome, scanTime } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import ui from '../../_ui/workspace.module.css'
 import css from './players.module.css'
 
 type Dex = components['schemas']['AdminDex']
@@ -59,17 +60,16 @@ export function Collection({
           {t(' species', ' 种')} · {data.cards}
           {t(data.cards === 1 ? ' card' : ' cards', ' 张卡')} · {t('Read only', '只读')}
         </div>
-        <button className={ui.secondary} onClick={back}>
+        <Button variant="outline" onClick={back}>
           {t('Back to user', '返回玩家')}
-        </button>
+        </Button>
       </div>
       <div className={css.split + ' ' + css.dex}>
         <section className={css.cardList}>
           <div className="row">
             <h2>{t('Current cards', '有效卡片')}</h2>
             {(data.species.length > 1 || species) && (
-              <select
-                className={ui.secondary}
+              <NativeSelect
                 aria-label={t('Species', '物种')}
                 value={species}
                 onChange={(e) => filter(e.target.value)}
@@ -80,7 +80,7 @@ export function Collection({
                     {t(s.name.en, s.name.zh)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </div>
           <div className={css.choices}>
@@ -148,7 +148,7 @@ export function Collection({
               </ol>
             </div>
             {source && (
-              <div className={css.source}>
+              <div>
                 <Timeline inspect={inspect} item={picked} t={t} close={() => open(false)} />
               </div>
             )}

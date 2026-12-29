@@ -1,27 +1,3 @@
-.workflow {
-  --action-min: var(--tap-min);
-  --action-zh: var(--body-zh);
-}
-.workflow button:not([aria-pressed]) {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
-  padding: 6px 14px;
-  border-radius: var(--key);
-  font: var(--admin-action-en);
-}
-.workflow button:not([aria-pressed]):lang(zh) {
-  font: var(--body-zh);
-  font-weight: bold;
-}
-.workflow button:not([aria-pressed]):enabled:hover {
-  filter: brightness(1.12);
-}
-.workflow button:not([aria-pressed]):disabled {
-  color: var(--muted);
-  background: var(--raised);
-  border-color: var(--edge);
-  box-shadow: none;
-}
 .bar,
 .buttons,
 .title {
@@ -48,15 +24,15 @@
   gap: 12px 20px;
   margin: 0;
   padding: 12px 18px;
-  border-radius: var(--panel);
-  background: var(--surface);
-  font: var(--caption-en);
+  border-radius: var(--radius-xl);
+  background: var(--ink);
+  font: var(--admin-body);
 }
 .identity:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .identity dt {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .identity dd {
   margin: 4px 0 0;
@@ -85,7 +61,7 @@
   gap: 18px;
 }
 .workflow select:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .workflow .panels section {
   gap: 14px;
@@ -110,7 +86,7 @@
   margin-left: auto;
 }
 .ovr {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .stats {
   display: grid;
@@ -126,7 +102,7 @@
   scroll-margin-bottom: 120px;
 }
 .footer .unsaved {
-  color: var(--gold);
+  color: var(--admin-warning);
 }
 .creation {
   max-width: 1180px;
@@ -145,14 +121,14 @@
   align-items: center;
   gap: var(--gap);
   padding: 10px 0;
-  border-bottom: 2px solid var(--raised);
-  color: var(--muted);
+  border-bottom: 2px solid var(--admin-border);
+  color: var(--admin-muted);
 }
 .steps span {
-  font: var(--admin-action-en);
+  font: var(--admin-body);
 }
 .steps [aria-current] {
-  color: var(--primary-top);
+  color: var(--admin-primary);
   border-color: currentColor;
 }
 .lookup {
@@ -161,7 +137,7 @@
 }
 .lookup .buttons {
   padding-top: 16px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
 }
 @media (width <= 1050px) {
   .panels {
@@ -229,7 +205,7 @@ div:has(> .editor:not([hidden])) {
   text-align: center;
 }
 .noMap svg {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .credit {
   display: grid;
@@ -254,7 +230,7 @@ div:has(> .editor:not([hidden])) {
   }
   .artPage .buttons button {
     padding-inline: 8px;
-    font: var(--caption-en);
+    font: var(--admin-body);
   }
 }
 
@@ -264,7 +240,7 @@ div:has(> .editor:not([hidden])) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   padding: 12px 16px 16px;
 }
 
@@ -283,7 +259,7 @@ div:has(> .editor:not([hidden])) {
   align-items: center;
   gap: 10px;
   max-width: 100%;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   padding: 8px 14px;
 }
 .entryTip svg {

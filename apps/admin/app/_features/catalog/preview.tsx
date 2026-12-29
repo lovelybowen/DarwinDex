@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import { approval } from './approval'
 import { ContentLanguage } from '../../_ui/content-language'
 import { ActionBar } from '../../_ui/action-bar'
@@ -6,7 +7,7 @@ import { PublicationDialog } from './publication'
 import { useEffect, useRef, useState } from 'react'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import ui from './species.module.css'
-import { primary, type Decision, type Review } from './editing'
+import { type Decision, type Review } from './editing'
 import type { AssetProps } from './artwork'
 import { Samples } from './samples'
 import { SurfaceView, type Surface } from './surfaces'
@@ -464,9 +465,9 @@ export function Preview({
         </div>
       </div>
       <ActionBar className={`${ui.footer} ${ui.workflow} ${s.footer}`}>
-        <button className={css.secondary} disabled={busy} onClick={back}>
+        <Button variant="outline" disabled={busy} onClick={back}>
           {t('Edit draft', '编辑草稿')}
-        </button>
+        </Button>
         {editing.message ??
           (result.retest && !resume && panel !== 'samples' && (!reference.trim() || !distinct) ? (
             <button className={s.evidence} onClick={() => setPanel('samples')}>
@@ -482,8 +483,8 @@ export function Preview({
         <div className={ui.buttons}>
           {result.retest && (
             <>
-              <button
-                className={css.dangerAction}
+              <Button
+                variant="destructive"
                 title={
                   !reference.trim() || !samples.similar
                     ? t('Add a similar species sample and report.', '请补充相似种样本和测试报告。')
@@ -493,25 +494,24 @@ export function Preview({
                 onClick={() => submit('misissued')}
               >
                 {t('Record wrong card', '记录误发')}
-              </button>
-              <button
-                className={css.secondary}
+              </Button>
+              <Button
+                variant="outline"
                 title={!reference.trim() ? t('Enter the test report.', '请填写测试报告。') : undefined}
                 disabled={busy || !reference.trim()}
                 onClick={() => submit('return')}
               >
                 {t('Return for edits', '退回修改')}
-              </button>
+              </Button>
             </>
           )}
-          <button
-            className={primary}
+          <Button
             title={resume || !result.retest ? undefined : approvalHint}
             disabled={busy || (!resume && (!complete || !!blockers.length))}
             onClick={() => (resume ? publication.prepare() : submit('approve'))}
           >
             {resume ? t('Continue publishing', '继续发布') : t('Approve and publish', '审核并发布')}
-          </button>
+          </Button>
         </div>
       </ActionBar>
       <PublicationDialog

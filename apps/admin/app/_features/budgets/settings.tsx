@@ -1,45 +1,15 @@
+import { Input } from '../../_ui/base/input'
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { Hint, useGameSettings } from './game-settings'
-import { Fragment, useEffect, useRef, useState } from 'react'
-import action from '@darwindex/ui/action.module.css'
+import { Modal } from '../../_ui/modal'
+import { Fragment, useState } from 'react'
 import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
 import { api } from '../auth'
 import { money, type Change, type Summary, type Translate, type Kind } from './model'
 
-const primary = 'primary ' + action.primary
 const path = '/v1/admin/settings'
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string
-  close: () => void
-  children: React.ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      className={css.dialog}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-    >
-      <h2>{title}</h2>
-      {children}
-    </dialog>
-  )
-}
-
 export function Settings({
   active,
   summary,
@@ -307,7 +277,7 @@ export function Settings({
         </div>
         <label>
           {emailLabel}
-          <input
+          <Input
             type="email"
             value={draft.email}
             onChange={(e) => {
@@ -336,12 +306,12 @@ export function Settings({
         </div>
       </div>
       <ActionBar>
-        <button className={primary} disabled={busy || !changes.length} onClick={confirm}>
+        <Button disabled={busy || !changes.length} onClick={confirm}>
           {saveLabel}
-        </button>
+        </Button>
       </ActionBar>
       {modal && (
-        <Modal key={modal} title={title} close={dismiss}>
+        <Modal className={css.dialog} key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (
             <>
               {saved.map(({ kind, receipt }) => (
@@ -375,9 +345,9 @@ export function Settings({
               ))}
               <small>{t('Recorded in Activity Logs', '已记入操作日志')}</small>
               <div className={css.actions}>
-                <button className={ui.secondary} onClick={dismiss}>
+                <Button variant="outline" onClick={dismiss}>
                   {t('Close', '关闭')}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -429,21 +399,21 @@ export function Settings({
                 ))}
               </div>
               <div className={css.actions}>
-                <button
+                <Button
                   disabled={busy}
-                  className={modal === 'conflict' ? ui.secondary : css.auxiliary}
+                  data-cancel
+                  variant={modal === 'conflict' ? 'outline' : 'ghost'}
                   onClick={dismiss}
                 >
                   {modal === 'confirm' ? cancel : t('Back to edits', '返回编辑')}
-                </button>
+                </Button>
                 {modal === 'unknown' && (
-                  <button className={css.auxiliary} disabled={busy} onClick={() => setModal('confirm')}>
+                  <Button variant="ghost" disabled={busy} onClick={() => setModal('confirm')}>
                     {t('Try again', '重试')}
-                  </button>
+                  </Button>
                 )}
                 {modal !== 'conflict' && (
-                  <button
-                    className={primary}
+                  <Button
                     disabled={busy}
                     onClick={
                       modal === 'unknown'
@@ -460,7 +430,7 @@ export function Settings({
                         : modal === 'failed'
                           ? t('Try again', '重试')
                           : saveLabel}
-                  </button>
+                  </Button>
                 )}
               </div>
             </>

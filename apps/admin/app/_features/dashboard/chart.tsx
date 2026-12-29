@@ -34,10 +34,10 @@ export function Chart({
   const title = metricNames(t)[field]
   const cost = field === 'settled'
   const color = cost
-    ? 'var(--gold)'
+    ? 'var(--admin-warning)'
     : field === 'scans' || field === 'average'
-      ? 'var(--info)'
-      : 'var(--primary-top)'
+      ? 'var(--admin-blue)'
+      : 'var(--admin-primary)'
   const bar = cost || field === 'players'
   const rate = field === 'first' || field === 'retention'
   const week = trend.length === 7
@@ -99,7 +99,7 @@ export function Chart({
             y1={y(tick)}
             y2={y(tick)}
             x2="100%"
-            stroke="var(--panel-highlight)"
+            stroke="var(--admin-input)"
             strokeDasharray="3 3"
           />
         ))}
@@ -141,7 +141,7 @@ export function Chart({
                       cx={x(i)}
                       cy={y(v)}
                       r={week ? 4 : 2.6}
-                      fill={today ? 'var(--surface)' : 'currentColor'}
+                      fill={today ? 'var(--ink)' : 'currentColor'}
                       stroke="currentColor"
                       strokeWidth="2"
                     />

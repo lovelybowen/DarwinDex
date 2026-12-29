@@ -1,0 +1,26 @@
+@layer theme, base, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('./');
+@import 'tw-animate-css';
+@import './style.css' layer(base);
+
+/* Keep the player card, Dex and poster previews outside the Admin palette. */
+@theme inline {
+  --color-background: var(--ink);
+  --color-foreground: var(--admin-foreground);
+  --color-popover: var(--ink);
+  --color-popover-foreground: var(--admin-foreground);
+  --color-card: var(--ink);
+  --color-card-foreground: var(--admin-foreground);
+  --color-primary: var(--admin-primary);
+  --color-primary-foreground: var(--ink);
+  --color-secondary: var(--admin-subtle);
+  --color-secondary-foreground: var(--admin-foreground);
+  --color-muted: var(--admin-subtle);
+  --color-muted-foreground: var(--admin-muted);
+  --color-destructive: var(--admin-danger);
+  --color-border: var(--admin-border);
+  --color-input: var(--admin-input);
+  --color-ring: var(--admin-primary);
+}
+@custom-variant dark (&:where(.dark, .dark *));

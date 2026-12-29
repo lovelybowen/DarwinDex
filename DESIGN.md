@@ -63,6 +63,19 @@ colors:
   glow: "#ffe6a0"
   film-edge: "#629e9d"
   film-amber: "#edbd6b"
+  # Admin workspace
+  admin-background: "#fafafa"
+  admin-foreground: "#18181b"
+  admin-muted: "#60606b"
+  admin-subtle: "#f4f4f5"
+  admin-border: "#e4e4e7"
+  admin-input: "#d4d4d8"
+  admin-primary: "#08794e"
+  admin-warning: "#a15108"
+  admin-danger: "#c51c34"
+  admin-blue: "#215bc1"
+  admin-violet: "#7152c5"
+  admin-shadow: "#18181b0a"
   # Website illustrations and family activities
   www-mask-half: "#0008"
   www-mask-strong: "#000c"
@@ -147,9 +160,13 @@ typography:
     fontFamily: "Press Start 2P"
     fontSize: 0.8rem
     lineHeight: 1.5
-  admin-action-en:
-    fontFamily: "Press Start 2P"
-    fontSize: 0.625rem
+  admin-body:
+    fontFamily: system-ui
+    fontSize: 0.875rem
+    lineHeight: 1.5
+  admin-title:
+    fontFamily: system-ui
+    fontSize: 1rem
     lineHeight: 1.4
   stage-en:
     fontFamily: "Press Start 2P"
@@ -298,24 +315,24 @@ components:
   brand-wordmark-x:
     textColor: "{colors.brand-orange}"
   admin-workspace:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.admin-background}"
+    textColor: "{colors.admin-foreground}"
   admin-panel:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-foreground}"
     rounded: "{rounded.panel}"
     padding: "{spacing.inset}"
   admin-divider:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.admin-border}"
   admin-action:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
+    backgroundColor: "{colors.admin-primary}"
+    textColor: "{colors.ink}"
   admin-error:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.danger}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-danger}"
   admin-confirmed:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary-top}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-primary}"
 ---
 # DarwinDex
 
@@ -323,7 +340,7 @@ components:
 
 DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，明亮的实体键让人一眼看出下一步。实拍与像素插画并排时，应当能从姿势、花纹和光线认出同一个体。
 
-官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。后台沿用同一套字形和功能色，靠对齐和留白组织密集数据。
+官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。[后台工作区](docs/adr/0021-admin-ui.md)保留 Logo 和品牌主色，采用标准后台控件与系统字体，玩家预览使用玩家端字体，靠对齐和留白组织密集数据。
 
 ## Colors
 
@@ -347,7 +364,7 @@ DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，�
 
 Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel，动态缺字回退到可读字形。拉丁学名沿用 VT323，保留原拼写和大小写，卡头用浅灰斜体。长昵称、学名和标题自然换行，数字与单位同行。
 
-后台英文正文建议 20–22px，辅助信息至少 18px。官网政策长文用系统正文，桌面建议 18px、1.6 倍行高，手机建议 17px、1.65 倍行高。图片按输出像素独立排版。
+后台新界面按组件的系统字体与密度排版，核对双语和 125% 字号。像素图标与实体按键规范仅在后台的玩家内容预览中沿用。官网政策长文用系统正文，桌面建议 18px、1.6 倍行高，手机建议 17px、1.65 倍行高。图片按输出像素独立排版。
 
 ## Layout
 
@@ -362,7 +379,7 @@ Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel�
 
 机身和视窗用 2px 深色轮廓。实体键上沿提亮，底部用 4px 硬阴影。主键从 `primary-top` 经 `primary`（41%）过渡到 `primary-bottom`（93%）。蓝键以 `function-bottom` 托字，`function-top` 只做上沿。灰键由 `neutral-top` 过渡到 `neutral-bottom`。实心危险键由 `danger` 经 `danger-key` 过渡到 `danger-key-bottom`，配 `edge` 深字。
 
-状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，焦点保持完整可见。
+状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，管理端用深绿色，焦点保持完整可见。
 
 ## Shapes
 

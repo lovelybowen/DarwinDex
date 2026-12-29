@@ -1,3 +1,8 @@
+import { Badge } from '../../_ui/base/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Input } from '../../_ui/base/input'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Button } from '../../_ui/base/button'
 import { Scans } from './scans'
 import { Paging } from './paging'
 export { Scans }
@@ -186,9 +191,12 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         <div className={ui.content + (request.kind === 'account' ? ' ' + css.accountPage : '')}>
           {request.kind === 'users' && (
             <>
+              <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight">
+                {t('Users', '用户')}
+              </h1>
               <section className={css.list}>
                 <div className={css.filters}>
-                  <input
+                  <Input
                     type="search"
                     maxLength={254}
                     aria-label={search}
@@ -196,8 +204,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                     value={filters.q}
                     onChange={(e) => filter({ q: e.target.value })}
                   />
-                  <select
-                    className={ui.secondary}
+                  <NativeSelect
                     aria-label={t('Access', '账号状态')}
                     value={filters.access}
                     onChange={(e) => filter({ access: e.target.value as Filters['access'] })}
@@ -205,9 +212,8 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                     <option value="all">{t('All access', '全部状态')}</option>
                     <option value="active">{t('Active', '正常')}</option>
                     <option value="disabled">{t('Disabled', '已停用')}</option>
-                  </select>
-                  <select
-                    className={ui.secondary}
+                  </NativeSelect>
+                  <NativeSelect
                     aria-label={t('Joined', '注册时间')}
                     value={filters.days}
                     onChange={(e) => filter({ days: e.target.value as Filters['days'] })}
@@ -218,48 +224,48 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                         {t('Last ' + n + ' days', '近 ' + n + ' 天')}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
                 {typeof result === 'object' && result.kind === 'users' && (
                   <>
-                    <div className={css.scroll}>
-                      <table className={css.users}>
-                        <thead>
-                          <tr>
-                            <th>{t('Player', '玩家')}</th>
-                            <th>{t('Joined', '注册时间')}</th>
-                            <th>{t('Last sign-in · UTC', '最近登录 · UTC')}</th>
-                            <th>{t('Level', '等级')}</th>
-                            <th>{t('Cards', '卡数')}</th>
-                            <th>{t('Scans left', '剩余次数')}</th>
-                            <th>{t('Access', '状态')}</th>
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.data.items.map((p) => (
-                            <tr key={p.id}>
-                              <td>
-                                <Person player={p} />
-                              </td>
-                              <td>{stamp(p.joinedAt, true).split(' · ')[0]}</td>
-                              <td>{p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}</td>
-                              <td>{p.level}</td>
-                              <td>{p.cards}</td>
-                              <td>{p.remaining}</td>
-                              <td>
-                                <span className={p.disabled ? css.disabled : css.active}>
-                                  {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
-                                </span>
-                              </td>
-                              <td>
-                                <button onClick={() => viewPlayer(p.id)}>{t('View', '查看')}</button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <Table containerClassName={css.scroll} className={css.users}>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t('Player', '玩家')}</TableHead>
+                          <TableHead>{t('Joined', '注册时间')}</TableHead>
+                          <TableHead>{t('Last sign-in · UTC', '最近登录 · UTC')}</TableHead>
+                          <TableHead>{t('Level', '等级')}</TableHead>
+                          <TableHead>{t('Cards', '卡数')}</TableHead>
+                          <TableHead>{t('Scans left', '剩余次数')}</TableHead>
+                          <TableHead>{t('Access', '状态')}</TableHead>
+                          <TableHead />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {result.data.items.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell>
+                              <Person player={p} />
+                            </TableCell>
+                            <TableCell>{stamp(p.joinedAt, true).split(' · ')[0]}</TableCell>
+                            <TableCell>{p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}</TableCell>
+                            <TableCell>{p.level}</TableCell>
+                            <TableCell>{p.cards}</TableCell>
+                            <TableCell>{p.remaining}</TableCell>
+                            <TableCell>
+                              <Badge variant={p.disabled ? 'destructive' : 'success'}>
+                                {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Button variant="ghost" onClick={() => viewPlayer(p.id)}>
+                                {t('View', '查看')}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                     {!result.data.items.length && (
                       <p>
                         {t(

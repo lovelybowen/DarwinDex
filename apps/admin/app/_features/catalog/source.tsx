@@ -1,9 +1,9 @@
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import type { Draft, Form, Species, Translate } from './identity'
 import { providers, reason } from './identity'
 import css from './catalog.module.css'
 import ui from './species.module.css'
-import { primary } from './editing'
 
 export function labels(t: Translate) {
   return {
@@ -166,12 +166,12 @@ export function SourceForm({
                 )}
           </small>
           <div className={ui.buttons}>
-            <button type="button" className={css.secondary} disabled={busy} onClick={back}>
+            <Button type="button" variant="outline" disabled={busy} onClick={back}>
               {t('Back', '返回')}
-            </button>
-            <button className={primary} disabled={busy || missing.length > 0}>
+            </Button>
+            <Button type="submit" disabled={busy || missing.length > 0}>
               {t('Create and edit draft', '创建并编辑草稿')}
-            </button>
+            </Button>
           </div>
         </ActionBar>
       )}

@@ -37,7 +37,7 @@
   justify-items: center;
   margin: 0;
   gap: 8px;
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .pair figure > :first-child {
   width: min(100%, 100cqh - 36px, 300px);
@@ -47,12 +47,12 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: var(--key);
-  border: 1px dashed var(--neutral-top);
-  background: var(--canvas);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--admin-input);
+  background: var(--admin-background);
 }
 .small {
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   justify-content: space-between;
   padding-top: 14px;
 }
@@ -66,7 +66,7 @@
   align-items: end;
   justify-content: center;
   gap: 18px;
-  font: var(--caption-en);
+  font: var(--admin-body);
   white-space: nowrap;
 }
 .hint {
@@ -74,20 +74,20 @@
   gap: 10px;
 }
 .hint > div {
-  color: var(--info);
+  color: var(--admin-blue);
   padding: 0;
-  font: var(--caption-en);
+  font: var(--admin-body);
   min-height: 0;
 }
 .hint > div:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .credit {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   padding-top: 12px;
 }
 .credit label,
@@ -98,7 +98,7 @@
   overflow-wrap: anywhere;
 }
 .credit .source {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 @media (height <= 820px) {
   .workspace .panels section {

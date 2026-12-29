@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
-import action from '@darwindex/ui/action.module.css'
 import { api } from '../auth'
 import type { Translate, Species } from './identity'
 
@@ -16,7 +15,6 @@ export type Content = Revision['content']
 export { axes } from '@darwindex/ui/stats'
 export type Review = components['schemas']['QualityResult']
 export type Decision = NonNullable<Review['decision']>
-export const primary = `primary ${action.primary}`
 
 export { Modal } from '../../_ui/modal'
 

@@ -1,5 +1,6 @@
 import type { WorkspaceProps } from './workspace-nav'
-import ui from './workspace.module.css'
+import { cn } from 'cn'
+import { Button } from './base/button'
 
 type Props = {
   t: WorkspaceProps['t']
@@ -13,20 +14,26 @@ type Props = {
 
 export function ListPager({ t, className = '', first, count, total, previous, next }: Props) {
   return (
-    <nav className={'row ' + className} aria-label={t('Pagination', '分页')}>
+    <nav
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-3 text-muted-foreground',
+        className,
+      )}
+      aria-label={t('Pagination', '分页')}
+    >
       <span>
         {t('Showing ', '显示 ')}
         {count ? first + 1 : 0}–{count ? first + count : 0}
         {t(' of ', ' / ')}
         {total}
       </span>
-      <div className="row">
-        <button type="button" className={ui.secondary} disabled={!previous} onClick={previous}>
+      <div className="flex gap-2">
+        <Button variant="outline" disabled={!previous} onClick={previous}>
           {t('Previous', '上一页')}
-        </button>
-        <button type="button" className={ui.secondary} disabled={!next} onClick={next}>
+        </Button>
+        <Button variant="outline" disabled={!next} onClick={next}>
           {t('Next', '下一页')}
-        </button>
+        </Button>
       </div>
     </nav>
   )

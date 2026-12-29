@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { money, unitCost, type Summary, type Daily, type Translate } from './model'
 import css from './budgets.module.css'
 
@@ -182,48 +183,46 @@ export function Usage({
           <h2>{scan ? t('Today’s ledger', '今日明细') : t('Model calls · Ledger', '模型调用明细')}</h2>
           <small>{t('Includes retries and failed calls', '含失败和重试调用')}</small>
         </div>
-        <div className={css.scroll}>
-          <table className={!scan ? css.production : undefined}>
-            <thead>
-              <tr>
-                {[
-                  t('Model task', '模型任务'),
-                  t('Calls', '调用'),
-                  t('Retries', '重试'),
-                  labels[0],
-                  ...(scan ? [t('Reserved calls', '预留调用')] : []),
-                  t('Unknown calls', '待核对调用'),
-                  ...(!scan ? [t('Status', '状态')] : []),
-                ].map((label) => (
-                  <th key={label}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {b.ledger.map((row) => (
-                <tr key={row.step}>
-                  <td>{steps[row.step]}</td>
-                  <td>{row.calls}</td>
-                  <td>{row.retries}</td>
-                  <td>{money(row.settled)}</td>
-                  {scan && <td>{row.reserved}</td>}
-                  <td>{row.unknown}</td>
-                  {!scan && (
-                    <td>
-                      <span className={row.unknown || row.reserved ? css.pending : css.settled}>
-                        {row.unknown
-                          ? t('Checking', '待核对')
-                          : row.reserved
-                            ? t('Reserved', '预留')
-                            : t('Settled', '已用')}
-                      </span>
-                    </td>
-                  )}
-                </tr>
+        <Table containerClassName={css.scroll} className={!scan ? css.production : undefined}>
+          <TableHeader>
+            <TableRow>
+              {[
+                t('Model task', '模型任务'),
+                t('Calls', '调用'),
+                t('Retries', '重试'),
+                labels[0],
+                ...(scan ? [t('Reserved calls', '预留调用')] : []),
+                t('Unknown calls', '待核对调用'),
+                ...(!scan ? [t('Status', '状态')] : []),
+              ].map((label) => (
+                <TableHead key={label}>{label}</TableHead>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {b.ledger.map((row) => (
+              <TableRow key={row.step}>
+                <TableCell>{steps[row.step]}</TableCell>
+                <TableCell>{row.calls}</TableCell>
+                <TableCell>{row.retries}</TableCell>
+                <TableCell>{money(row.settled)}</TableCell>
+                {scan && <TableCell>{row.reserved}</TableCell>}
+                <TableCell>{row.unknown}</TableCell>
+                {!scan && (
+                  <TableCell>
+                    <span className={row.unknown || row.reserved ? css.pending : css.settled}>
+                      {row.unknown
+                        ? t('Checking', '待核对')
+                        : row.reserved
+                          ? t('Reserved', '预留')
+                          : t('Settled', '已用')}
+                    </span>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
         <small>
           {!b.ledger.length
             ? t('No model calls today.', '今日暂无模型调用。')

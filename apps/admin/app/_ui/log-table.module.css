@@ -16,23 +16,23 @@ section.list {
   min-width: 0;
   flex: 1 1 240px;
   margin: 0;
-  font: var(--caption-en);
+  font: var(--admin-body);
 }
 .filters input::placeholder {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .filters input:lang(zh),
 .scroll table:lang(zh) {
-  font: var(--body-zh);
+  font: var(--admin-body);
 }
 .filters select,
 .paging button {
-  font: var(--caption-en);
-  color-scheme: dark;
+  font: var(--admin-body);
+  color-scheme: light;
   max-width: 100%;
 }
 .filters option {
-  background: var(--canvas);
+  background: var(--admin-background);
 }
 .scroll {
   overflow: auto;
@@ -41,7 +41,7 @@ section.list {
 .scroll table {
   width: 100%;
   text-align: left;
-  font: var(--caption-en);
+  font: var(--admin-body);
   border-spacing: 0;
   white-space: nowrap;
 }
@@ -50,16 +50,16 @@ section.list {
   top: 0;
   z-index: 1;
   font-weight: 400;
-  background: var(--raised);
+  background: var(--admin-subtle);
   padding: 10px 14px;
 }
 .scroll td {
-  border-bottom: 1px solid var(--raised);
+  border-bottom: 1px solid var(--admin-border);
   padding: 0 14px;
   height: 44px;
 }
 .scroll button {
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
 }
 .scroll button:focus-visible {
   outline-offset: -2px;
@@ -75,7 +75,7 @@ section.list {
   z-index: 2;
 }
 .scroll td:first-child {
-  background: var(--surface);
+  background: var(--ink);
   white-space: normal;
   min-width: 130px;
   overflow-wrap: anywhere;

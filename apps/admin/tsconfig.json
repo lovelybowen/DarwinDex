@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "paths": { "@/*": ["./*"] },
     "allowJs": true,
     "resolveJsonModule": true,
     "incremental": true,

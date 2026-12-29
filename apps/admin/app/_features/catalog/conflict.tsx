@@ -1,6 +1,7 @@
+import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import type { Translate } from './identity'
-import { axes, Modal, primary, type Content, type Editing } from './editing'
+import { axes, Modal, type Content, type Editing } from './editing'
 import css from './catalog.module.css'
 
 export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
@@ -131,17 +132,13 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
               )}
       </div>
       <div className={css.actions}>
-        <button data-cancel className={css.secondary} onClick={close}>
+        <Button data-cancel variant="outline" onClick={close}>
           {t('Keep editing', '继续编辑')}
-        </button>
+        </Button>
         {compare || !differences.length ? (
-          <button className={primary} onClick={apply}>
-            {t('Apply to draft', '应用到草稿')}
-          </button>
+          <Button onClick={apply}>{t('Apply to draft', '应用到草稿')}</Button>
         ) : (
-          <button className={primary} onClick={() => setCompare(true)}>
-            {t('Compare changes', '核对修改')}
-          </button>
+          <Button onClick={() => setCompare(true)}>{t('Compare changes', '核对修改')}</Button>
         )}
       </div>
     </Modal>

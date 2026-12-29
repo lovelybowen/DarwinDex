@@ -4,14 +4,14 @@
   gap: 6px;
   white-space: nowrap;
   anchor-name: --finder;
-  color: var(--ink);
-  min-height: var(--tap-min);
+  color: var(--admin-foreground);
+  min-height: var(--admin-control);
 }
 .tip svg {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .tip:is(:hover, :focus-visible, :has(+ :popover-open)) svg {
-  color: var(--primary-top);
+  color: var(--admin-primary);
 }
 .rule:popover-open {
   display: grid;
@@ -20,12 +20,12 @@
   max-height: min(180px, 95dvh);
   padding: var(--inset);
   gap: var(--micro);
-  color: var(--ink);
+  color: var(--admin-foreground);
   text-align: left;
-  background: var(--raised);
-  border: 2px solid var(--edge);
-  border-radius: var(--key);
-  box-shadow: 0 4px var(--edge);
+  background: var(--admin-border);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--edge) 12%, transparent);
   margin: auto;
 }
 @supports (top: anchor(bottom)) {
@@ -40,5 +40,5 @@
   }
 }
 .rule b {
-  color: var(--gold);
+  color: var(--admin-warning);
 }

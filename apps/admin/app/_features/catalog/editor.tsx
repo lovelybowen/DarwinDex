@@ -1,3 +1,4 @@
+import { Button } from '../../_ui/base/button'
 import { Regenerate } from './regenerate'
 import { ContentLanguage } from '../../_ui/content-language'
 import { ActionBar } from '../../_ui/action-bar'
@@ -8,7 +9,7 @@ import { useEffect, useState } from 'react'
 import type { Translate, Species } from './identity'
 import { Artwork } from './artwork'
 import { Range } from './range'
-import { primary, axes, type Editing, type Content } from './editing'
+import { axes, type Editing, type Content } from './editing'
 import { Conflict } from './conflict'
 import { Status } from './source'
 import css from './catalog.module.css'
@@ -150,14 +151,14 @@ export function Editor({
           <small>
             {complete(items)} {t('complete', '已完成')} · {facts ? 5 : 3} {t('required', '条起')}
           </small>
-          <button
-            className={css.secondary}
+          <Button
+            variant="outline"
             type="button"
             disabled={items.length >= max}
             onClick={() => update({ [field]: [...items, { en: '', zh: '' }] })}
           >
             {facts ? t('+ Add fact', '+ 加小知识') : t('+ Add clue', '+ 加线索')}
-          </button>
+          </Button>
         </div>
       </section>
     )
@@ -332,9 +333,9 @@ export function Editor({
         )}
         {(tab === 'guide' || tab === 'facts') && (
           <ActionBar className={ui.footer}>
-            <button type="button" className={css.secondary} disabled={busy} onClick={back}>
+            <Button type="button" variant="outline" disabled={busy} onClick={back}>
               {t('Back to list', '返回列表')}
-            </button>
+            </Button>
             {message ??
               ((editing.saving || dirty) && (
                 <small aria-live="polite" className={dirty ? ui.unsaved : undefined}>
@@ -350,29 +351,29 @@ export function Editor({
               ))}
             <div className={ui.buttons}>
               {dirty && (
-                <button
+                <Button
                   type="button"
-                  className={css.dangerAction}
+                  variant="destructive"
                   disabled={busy}
                   onClick={() => {
                     if (confirmDiscard(t)) editing.discardDraft()
                   }}
                 >
                   {t('Discard changes', '放弃修改')}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
                 disabled={busy || dirty}
                 title={
                   dirty ? t('Save the draft before previewing.', '请先保存草稿再预览。') : undefined
                 }
-                className={dirty ? css.secondary : primary}
+                variant={dirty ? 'outline' : 'default'}
                 onClick={() => preview(tab)}
               >
                 {t('Preview', '预览')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
                 form="species-draft"
                 disabled={busy || !dirty || invalidStats}
@@ -383,10 +384,9 @@ export function Editor({
                       ? t('Check the six scores.', '请检查六项属性。')
                       : undefined
                 }
-                className={primary}
               >
                 {t('Save draft', '保存草稿')}
-              </button>
+              </Button>
             </div>
           </ActionBar>
         )}
