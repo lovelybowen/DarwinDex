@@ -455,6 +455,7 @@ test('workspace navigation survives section changes, user refresh and category n
   ]
   const check = async (active: string, path = paths[primary.indexOf(active)]!) => {
     await expect(page).toHaveURL(path)
+    await expect(page.locator('[data-slot="page-title"]:not(.sr-only)')).toHaveCount(0)
     await expect(nav.getByRole('button')).toHaveText(primary)
     await expect(nav.locator('[aria-current="page"]')).toHaveText(active)
   }

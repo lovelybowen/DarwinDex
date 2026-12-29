@@ -125,7 +125,7 @@ function Records(props: Props) {
             )
           ) : (
             <>
-              <PageTitle title={t('Scans', '扫描')} total={page?.total} />
+              <PageTitle title={t('Scans', '扫描')} />
               <section className={css.list}>
                 <div className={css.filters}>
                   <Input

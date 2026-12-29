@@ -239,7 +239,7 @@ export function Library({
             </Button>
           </div>
         )}
-        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)} total={pager.total}>
+        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)}>
           <Button disabled={busy || editing.busy} onClick={() => open({ kind: 'new' })}>
             <Plus data-icon="inline-start" />
             {t('New species', '新建物种')}

@@ -46,7 +46,7 @@ function Log(props: WorkspaceProps) {
         timestamp={data && stamp(data.asOf, true) + ' UTC'}
       >
         <div className={ui.content}>
-          <PageTitle title={t('Activity Logs', '操作日志')} total={data?.total}>
+          <PageTitle title={t('Activity Logs', '操作日志')}>
             <Button variant="outline" onClick={reset}>
               <RotateCcw data-icon="inline-start" />
               {t('Reset filters', '重置筛选')}

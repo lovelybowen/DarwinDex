@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogTitle, DialogClose } from './base/dialog'
+import { PageTitle } from './page-title'
 import { MenuSearch } from './menu-search'
 import ui from './workspace.module.css'
 import { Fragment, useEffect, useState } from 'react'
@@ -216,7 +217,7 @@ export function WorkspaceNav({
       )}
       <div className={ui.frame} data-workspace-scroll="">
         {email && (
-          <header inert={busy} className={ui.header}>
+          <header inert={busy} className={cn(ui.header, section === 'dashboard' && ui.dashboardHeader)}>
             <Button
               variant="ghost"
               size="icon-lg"
@@ -262,7 +263,23 @@ export function WorkspaceNav({
                 </>
               )}
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-3">
+            {section === 'dashboard' && (
+              <div className={ui.reportActions}>
+                {timestamp && (
+                  <time className="inline-flex items-center gap-2">
+                    <CalendarDays size={16} />
+                    {timestamp}
+                  </time>
+                )}
+                {actions}
+              </div>
+            )}
+            <div
+              className={cn(
+                'flex shrink-0 items-center gap-3',
+                section === 'dashboard' ? 'max-[1320px]:ml-auto' : 'ml-auto',
+              )}
+            >
               {section !== 'dashboard' && timestamp && (
                 <time className="hidden text-xs text-muted-foreground min-[1240px]:block">
                   {timestamp}
@@ -275,20 +292,7 @@ export function WorkspaceNav({
             </div>
           </header>
         )}
-        {email && section === 'dashboard' && (
-          <div className={ui.pageHeading}>
-            <h1 data-slot="page-title">{detail ?? t(en, zh)}</h1>
-            <div className="flex flex-wrap items-center gap-3">
-              {timestamp && (
-                <time className="inline-flex items-center gap-2">
-                  <CalendarDays size={16} />
-                  {timestamp}
-                </time>
-              )}
-              {actions}
-            </div>
-          </div>
-        )}
+        {email && section === 'dashboard' && <PageTitle title={detail ?? t(en, zh)} />}
         {children}
       </div>
     </>

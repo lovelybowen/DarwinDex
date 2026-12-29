@@ -122,7 +122,7 @@ function Inbox(props: Props) {
             </>
           ) : (
             <>
-              <PageTitle title={t('Feedback', '反馈')} total={data?.total} />
+              <PageTitle title={t('Feedback', '反馈')} />
               <section className={css.list}>
                 <div className={css.filters}>
                   <label className={css.search}>

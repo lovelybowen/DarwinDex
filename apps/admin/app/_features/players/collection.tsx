@@ -64,7 +64,7 @@ export function Collection({
           <ArrowLeft />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 data-slot="page-title">
+          <h1 data-slot="collection-title">
             {data.nickname}
             {t("'s collection", '的图鉴')}
           </h1>

@@ -203,12 +203,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         <div className={ui.content + (request.kind === 'account' ? ' ' + css.accountPage : '')}>
           {request.kind === 'users' && (
             <>
-              <PageTitle
-                title={t('Users', '用户')}
-                total={
-                  typeof result === 'object' && result.kind === 'users' ? result.data.total : undefined
-                }
-              />
+              <PageTitle title={t('Users', '用户')} />
               <section className={css.list}>
                 <div className={css.filters}>
                   <Input

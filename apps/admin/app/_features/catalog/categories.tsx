@@ -238,7 +238,7 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
   }
   return (
     <div className={`${ui.workflow} ${ui.editor}`}>
-      <PageTitle title={t(speciesMenus[1].en, speciesMenus[1].zh)} total={pager.total}>
+      <PageTitle title={t(speciesMenus[1].en, speciesMenus[1].zh)}>
         <Button
           disabled={busy}
           onClick={() => {
