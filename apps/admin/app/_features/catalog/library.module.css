@@ -16,16 +16,17 @@
 .bar {
   justify-content: space-between;
 }
-.library .tools input {
-  flex: 1;
-  min-width: 180px;
-  max-width: 28rem;
-  margin-right: auto;
-  width: auto;
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--admin-border);
 }
-.library .tools select:not([data-slot]) {
-  width: auto;
-  margin: 0;
+.top > button {
+  margin-left: auto;
+  margin-bottom: 6px;
 }
 .bulk {
   display: flex;
@@ -38,24 +39,20 @@
   border-top: 1px solid var(--admin-border);
 }
 .tabs {
-  gap: 6px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--admin-background);
-  width: fit-content;
+  gap: 16px;
 }
 .tabs button {
   display: flex;
+  gap: 6px;
   align-items: center;
-  gap: 8px;
-  border-radius: 9px;
-  padding: 8px 12px;
+  justify-content: center;
   color: var(--admin-muted);
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
 }
 .tabs button[aria-pressed='true'] {
   color: var(--admin-accent);
-  background: var(--ink);
-  box-shadow: 0 2px 4px var(--admin-shadow);
+  border-color: currentColor;
   font-weight: 600;
 }
 .tabs span {
@@ -69,15 +66,15 @@
   background: var(--admin-accent-soft);
 }
 .library section .table {
-  min-width: max(1020px, 64rem);
+  min-width: 0;
   table-layout: auto;
 }
 .library section .table :is(th, td) {
-  padding-inline: 12px;
-  overflow-wrap: break-word;
+  padding: 10px 8px;
+  overflow-wrap: anywhere;
 }
 .library section .table th:first-child {
-  width: 26%;
+  width: 25%;
 }
 .library section .table th:nth-child(4) {
   width: 6%;
@@ -89,10 +86,10 @@
   width: 8%;
 }
 .library section .table th:nth-child(7) {
-  width: 11%;
+  width: 14%;
 }
 .library section .table th:last-child {
-  width: 15%;
+  width: 17%;
 }
 .identity,
 .table td .name {
@@ -122,8 +119,11 @@
 .picture {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--admin-subtle);
   flex: none;
   color: var(--admin-muted);
 }
@@ -150,5 +150,139 @@
   width: 18px;
   height: 18px;
   min-height: 0;
-  accent-color: var(--admin-primary);
+  accent-color: var(--admin-accent);
+}
+
+.table tr[data-selected='true'] td {
+  background: var(--admin-accent-soft);
+}
+.table td:last-child button {
+  padding-inline: 6px;
+}
+.library .table td .name {
+  text-decoration: none;
+}
+.library .table td .name:hover b {
+  text-decoration: underline;
+}
+.library .table td:last-child > div {
+  gap: 4px;
+}
+@media (width<=850px), (1024px<=width<1170px) {
+  .library section .table,
+  .table tbody {
+    display: block;
+  }
+  .library section .table thead,
+  .library section .table thead tr {
+    display: flex;
+    justify-content: flex-end;
+    background: var(--admin-subtle);
+  }
+  .library section .table th:not(:nth-child(5)) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .library section .table th:nth-child(5) {
+    width: auto;
+    position: static;
+    padding: 0 14px;
+    border: 0;
+    height: auto;
+  }
+  .library .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-block: 1px solid var(--admin-border);
+    border-bottom: 0;
+  }
+  .library section .table tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left;
+    grid-column: span 2;
+    position: static;
+  }
+  .library section .table tbody td:first-child {
+    grid-column: 1/-1;
+    background: transparent;
+  }
+  .library section .table tbody td:nth-child(7) {
+    grid-column: span 2;
+  }
+  .library section .table tbody td:last-child {
+    grid-column: 1/-1;
+  }
+  .library .table td:last-child > div {
+    justify-content: flex-end;
+  }
+  .library section .table tbody td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--admin-muted);
+    font-size: 0.8rem;
+  }
+  .library section .table tbody .job td {
+    grid-column: 1/-1;
+  }
+  .job td:empty {
+    display: none;
+  }
+  .check:empty {
+    display: none;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px 12px;
+  }
+  .top {
+    padding-bottom: 6px;
+  }
+  .top > button {
+    margin: 0;
+  }
+}
+@media (width<650px) {
+  .top {
+    border: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .top > button {
+    justify-self: end;
+    grid-row: 1;
+  }
+  .tabs {
+    gap: 4px;
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  .tabs button {
+    padding-block: 6px;
+  }
+  .library .tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    padding: 12px;
+    gap: 8px;
+  }
+  .tools > div:first-child {
+    grid-column: 1/-1;
+  }
+  .tools > div {
+    width: 100%;
+  }
+  .library .bulk {
+    padding: 10px;
+    gap: 6px;
+  }
 }

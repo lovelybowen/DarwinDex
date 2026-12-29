@@ -183,6 +183,7 @@ export function Editor({
       </section>
     )
   }
+  const [expanded, setExpanded] = useState(false)
   const basic = t('Basic information', '基本信息')
   const props = { record, editing, t, name }
   return (
@@ -199,18 +200,22 @@ export function Editor({
               </small>
             )}
             {!version && record.state !== 'draft' && <small>{t('Published data', '已发布资料')}</small>}
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-controls="species-identity"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {basic}
+              <ChevronDown className={expanded ? 'rotate-180' : ''} />
+            </Button>
           </div>
           {(tab === 'guide' || tab === 'facts') && (
             <ContentLanguage t={t} value={language} onChange={setLanguage} disabled={busy} />
           )}
         </div>
-        <details className={ui.metadata}>
-          <summary>
-            <i>{record.scientificName}</i>
-            <span>
-              {basic} <ChevronDown size={16} />
-            </span>
-          </summary>
+        <div id="species-identity" hidden={!expanded} className={ui.metadata}>
           <dl className={ui.identity} aria-label={basic}>
             <div>
               <dt>{t('Scientific name', '学名')}</dt>
@@ -229,7 +234,7 @@ export function Editor({
               <dd>{record.speciesId}</dd>
             </div>
           </dl>
-        </details>
+        </div>
         <nav className={css.path} aria-label={t('Species details', '物种资料')}>
           {tabs.map(([key, label]) => {
             const Icon = tabIcons[key]

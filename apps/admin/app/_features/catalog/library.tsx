@@ -1,5 +1,5 @@
 import { Badge } from '../../_ui/base/badge'
-import { Pencil, Send } from 'lucide-react'
+import { Pencil, Send, Search, RotateCcw } from 'lucide-react'
 import { NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { NativeSelect } from '../../_ui/base/native-select'
@@ -69,27 +69,30 @@ function eligible(e: Entry) {
 function key(e: Entry) {
   return [e.record.speciesId, e.version, e.assets, e.review?.revision].join(':')
 }
+export type LibraryView = { query: string; tab: number; category: string; tier: string; offset: number }
 export function Library({
   t,
   editing,
   manual,
   recheck,
   initial,
+  remember,
 }: {
   t: Translate
   editing: Editing
   manual: () => void
   recheck: () => void
-  initial: string
+  initial: LibraryView
+  remember: (view: LibraryView) => void
 }) {
   const { entries, categories, error, refresh, work, duplicates, track } = useLibrary()
   const [input, open] = useState<Intake>()
   const counts = useCounts(editing)
   const availability = useAvailability(refresh)
-  const [tab, choose] = useState(0)
-  const [query, search] = useState(initial)
-  const [category, filter] = useState('')
-  const [tier, rank] = useState('')
+  const [tab, choose] = useState(initial.tab)
+  const [query, search] = useState(initial.query)
+  const [category, filter] = useState(initial.category)
+  const [tier, rank] = useState(initial.tier)
   const [selected, pick] = useState<string[]>([])
   const [confirm, ask] = useState(false)
   const [notice, say] = useState('')
@@ -108,11 +111,12 @@ export function Library({
   const extra = work.filter(
     (w) => !w.row.species || !rows.some((e) => e.record.speciesId === w.row.species?.speciesId),
   )
+  const term = query.trim().toLowerCase()
   const unlisted = (i: number) =>
-    extra.filter(({ row }) => !i || i === (row.state === 'queued' || row.state === 'pending' ? 1 : 3))
-  const incoming = unlisted(tab).filter(
-    ({ row }) => !category && !tier && row.name.toLowerCase().includes(query.trim().toLowerCase()),
-  )
+    extra
+      .filter(({ row }) => !category && !tier && row.name.toLowerCase().includes(term))
+      .filter(({ row }) => !i || i === (row.state === 'queued' || row.state === 'pending' ? 1 : 3))
+  const incoming = unlisted(tab)
   function phase(e: Entry) {
     const job = linked.get(e.record.speciesId)
     if (job && e.pending && (!e.review || e.review.blockers.length))
@@ -135,17 +139,28 @@ export function Library({
       (i === 5 && e.record.state === 'paused')
     )
   }
-  const shown = rows.filter(
+  const filtered = rows.filter(
     (e) =>
-      matches(e, tab) &&
       (!category || category === e.category) &&
       (!tier || tier === e.rarity) &&
-      [e.record.scientificName, e.name.en, e.name.zh, ...e.record.synonyms, ...e.record.sourceIds]
+      [
+        e.record.speciesId,
+        e.record.scientificName,
+        e.name.en,
+        e.name.zh,
+        ...e.record.synonyms,
+        ...e.record.sourceIds,
+      ]
         .join(' ')
         .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+        .includes(term),
   )
-  const { rows: page, pager, resetPage } = usePagination([...incoming, ...shown])
+  const shown = filtered.filter((e) => matches(e, tab))
+  const { rows: page, pager, resetPage } = usePagination([...incoming, ...shown], 10, initial.offset)
+  function inspect(record: Entry['record']) {
+    remember({ query, tab, category, tier, offset: pager.first })
+    openSpecies(record, 'edit')
+  }
   const valid = shown.filter(eligible)
   const chosen = valid.filter((e) => selected.includes(key(e)))
   const levels = tiers(t)
@@ -222,11 +237,7 @@ export function Library({
               </small>
               {duplicates.map(({ row }) =>
                 row.species ? (
-                  <Button
-                    key={row.line}
-                    variant="outline"
-                    onClick={() => openSpecies(row.species!, 'edit')}
-                  >
+                  <Button key={row.line} variant="outline" onClick={() => inspect(row.species!)}>
                     {row.name}
                   </Button>
                 ) : (
@@ -239,27 +250,28 @@ export function Library({
             </Button>
           </div>
         )}
-        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)}>
+        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)} />
+        <div className={s.top}>
+          <nav className={s.tabs} aria-label={t('Status', '状态')}>
+            {labels.map((l, i) => (
+              <button
+                key={l}
+                aria-pressed={tab === i}
+                onClick={() => {
+                  choose(i)
+                  pick([])
+                  resetPage()
+                }}
+              >
+                {l} <span>{filtered.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
+              </button>
+            ))}
+          </nav>
           <Button disabled={busy || editing.busy} onClick={() => open({ kind: 'new' })}>
             <Plus data-icon="inline-start" />
             {t('New species', '新建物种')}
           </Button>
-        </PageTitle>
-        <nav className={s.tabs}>
-          {labels.map((l, i) => (
-            <button
-              key={l}
-              aria-pressed={tab === i}
-              onClick={() => {
-                choose(i)
-                pick([])
-                resetPage()
-              }}
-            >
-              {l} <span>{rows.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
-            </button>
-          ))}
-        </nav>
+        </div>
         <section className={css.list + ' ' + css.categoryList}>
           <form
             className={css.search + ' ' + s.tools}
@@ -269,13 +281,16 @@ export function Library({
               resetPage()
             }}
           >
-            <Input
-              type="search"
-              aria-label={t('Search catalog', '搜索物种')}
-              placeholder={t('Name, scientific name or ID', '名称、学名或编号')}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
+            <div className={css.searchBox}>
+              <Search aria-hidden size={16} />
+              <Input
+                type="search"
+                aria-label={t('Search catalog', '搜索物种')}
+                placeholder={t('Name, scientific name or ID', '名称、学名或编号')}
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </div>
             <NativeSelect
               aria-label={t('Category', '分类')}
               value={category}
@@ -300,6 +315,24 @@ export function Library({
                 </option>
               ))}
             </NativeSelect>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!query && !category && !tier && !tab}
+              aria-label={t('Reset filters', '重置筛选')}
+              title={t('Reset filters', '重置筛选')}
+              onClick={() => {
+                choose(0)
+                search('')
+                filter('')
+                rank('')
+                pick([])
+                resetPage()
+              }}
+            >
+              <RotateCcw />
+            </Button>
           </form>
           {(unknown || valid.length > 0) && (
             <div className={s.bulk}>
@@ -356,7 +389,7 @@ export function Library({
               {page.map((e) => {
                 if ('row' in e)
                   return (
-                    <TableRow key={e.id + ':' + e.row.line}>
+                    <TableRow className={s.job} key={e.id + ':' + e.row.line}>
                       <TableCell>{e.row.name}</TableCell>
                       <TableCell colSpan={5} />
                       <TableCell>
@@ -367,7 +400,7 @@ export function Library({
                       </TableCell>
                     </TableRow>
                   )
-                const edit = () => openSpecies(e.record, 'edit')
+                const edit = () => inspect(e.record)
                 const r = e.record,
                   id = r.speciesId
                 const job = linked.get(id)
@@ -378,7 +411,7 @@ export function Library({
                   ? Math.round(e.stats.reduce((a, n) => a + n, 0) / 6)
                   : '—'
                 return (
-                  <TableRow key={key(e)}>
+                  <TableRow key={key(e)} data-selected={selected.includes(key(e))}>
                     <TableCell>
                       <div className={s.identity}>
                         <span className={s.check}>
@@ -417,20 +450,30 @@ export function Library({
                         </button>
                       </div>
                     </TableCell>
-                    <TableCell>{c ? t(c.en, c.zh) : '—'}</TableCell>
-                    <TableCell>{e.rarity ? levels[e.rarity] : '—'}</TableCell>
-                    <TableCell className={css.number}>{score}</TableCell>
-                    <TableCell className={css.number}>{count?.finders ?? 0}</TableCell>
-                    <TableCell className={css.number}>{count?.cards ?? 0}</TableCell>
+                    <TableCell data-label={t('Category', '分类')}>{c ? t(c.en, c.zh) : '—'}</TableCell>
+                    <TableCell data-label={t('Rarity', '稀有度')}>
+                      {e.rarity ? levels[e.rarity] : '—'}
+                    </TableCell>
+                    <TableCell className={css.number} data-label="OVR">
+                      {score}
+                    </TableCell>
+                    <TableCell className={css.number} data-label={t('Finders', '发现人数')}>
+                      {count?.finders ?? 0}
+                    </TableCell>
+                    <TableCell className={css.number} data-label={t('Cards', '持有卡数')}>
+                      {count?.cards ?? 0}
+                    </TableCell>
                     <TableCell>
                       <Badge
                         className="max-w-full h-auto whitespace-normal"
                         variant={
                           eligible(e) || phase(e) === 4
                             ? 'success'
-                            : phase(e) === 1
-                              ? 'secondary'
-                              : 'outline'
+                            : phase(e) === 3
+                              ? 'destructive'
+                              : phase(e) === 1
+                                ? 'secondary'
+                                : 'outline'
                         }
                       >
                         {phase(e) === 2
@@ -440,7 +483,10 @@ export function Library({
                           : labels[phase(e)]}
                       </Badge>
                       {e.pending && r.state !== 'draft' && (
-                        <small>{t('Unpublished changes', '有待发布修改')}</small>
+                        <small>
+                          {labels[r.state === 'paused' ? 5 : 4]} ·{' '}
+                          {t('Unpublished changes', '有待发布修改')}
+                        </small>
                       )}
                     </TableCell>
                     <TableCell>
@@ -448,19 +494,21 @@ export function Library({
                         {job && e.pending && (phase(e) === 1 || phase(e) === 3) && (
                           <Progress work={job} t={t} open={open} refresh={refresh} />
                         )}
-                        <Button size="sm" variant="outline" onClick={edit}>
+                        <Button size="sm" variant="link" onClick={edit}>
                           <Pencil data-icon="inline-start" />
                           {t('Edit', '编辑')}
                         </Button>
                         {control && (
-                          <button
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             className={control.paused ? css.resume : css.pause}
                             onClick={() => availability.select(control)}
                           >
                             {control.paused
                               ? t('Resume collection', '恢复收集')
                               : t('Pause collection', '暂停收集')}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </TableCell>
@@ -496,7 +544,7 @@ export function Library({
               ))}
             </ul>
             <p>{t('Only new cards use changed tiers.', '稀有度变更仅对新卡生效。')}</p>
-            <div className={s.controls}>
+            <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
               <Button variant="outline" data-cancel disabled={busy} onClick={() => ask(false)}>
                 {t('Cancel', '取消')}
               </Button>

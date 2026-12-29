@@ -16,27 +16,43 @@
 .path {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  border-radius: 12px;
-  padding: 4px;
-  width: fit-content;
+  gap: 4px 16px;
   max-width: 100%;
-  background: var(--admin-background);
+  border-bottom: 1px solid var(--admin-border);
 }
 .path button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 6px 4px;
   color: var(--admin-muted);
-  border-radius: 9px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
 }
 .path button[aria-pressed='true'] {
-  background: var(--ink);
-  box-shadow: 0 1px 4px var(--admin-shadow);
+  border-bottom-color: currentColor;
   color: var(--admin-accent);
   font-weight: 600;
+}
+.searchBox {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 28rem;
+  margin-right: auto;
+  min-width: 0;
+}
+.searchBox svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--admin-muted);
+  pointer-events: none;
+}
+.searchBox input {
+  padding-left: 36px;
+  width: 100%;
 }
 .workspace input:read-only,
 .workspace select:disabled {
@@ -92,7 +108,7 @@
 }
 .scroll {
   overflow: auto;
-  max-height: 65dvh;
+  max-height: 75dvh;
 }
 .list table {
   width: 100%;
@@ -131,7 +147,7 @@
 .list td button:not([data-slot]) {
   min-height: var(--admin-control);
   min-width: var(--admin-control);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .list form button {
   flex: none;
@@ -402,5 +418,96 @@ section.categoryList {
 @media (width<600px) {
   .compare {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.list .categoryTable td {
+  padding: 12px 20px;
+}
+.list .categoryTable th:last-child {
+  width: 7rem;
+}
+.categoryTable td:nth-child(2) {
+  font-weight: 600;
+}
+.categoryTable td:nth-child(3) {
+  color: var(--admin-muted);
+}
+.categoryName svg {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  border-radius: 9px;
+  padding: 5px;
+  width: 36px;
+  height: 36px;
+}
+@media (width<=850px), (1024px<=width<1170px) {
+  .categoryList .scroll {
+    max-height: none;
+  }
+  .list table.categoryTable,
+  .categoryTable tbody {
+    display: block;
+    min-width: 0;
+  }
+  .categoryTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+  }
+  .list .categoryTable tbody tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    padding: 14px;
+    border-top: 1px solid var(--admin-border);
+    border-bottom: 0;
+  }
+  .list .categoryTable tbody td {
+    padding: 0;
+    position: static;
+    border: 0;
+  }
+  .categoryTable td:nth-child(2) {
+    grid-area: 1/1/2/3;
+  }
+  .list .categoryTable tbody td:nth-child(3) {
+    grid-area: 2/1/3/3;
+    padding-left: 46px;
+  }
+  .categoryTable td:first-child {
+    grid-area: 3/1;
+  }
+  .categoryTable td:nth-child(4) {
+    grid-area: 3/2;
+  }
+  .categoryTable td:last-child {
+    grid-area: 3/3;
+    justify-self: end;
+  }
+  .categoryTable td:nth-child(5) {
+    grid-area: 1/3;
+    justify-self: end;
+  }
+  .categoryTable td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--admin-muted);
+    font-size: 0.8rem;
+  }
+}
+@media (width<620px) {
+  .categoryList form.search {
+    gap: 8px;
+    padding: 12px;
+  }
+  .categoryList .searchBox {
+    flex-basis: 100%;
+  }
+  .categoryList .search > button:last-child {
+    margin-left: auto;
   }
 }

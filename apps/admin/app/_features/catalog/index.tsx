@@ -1,3 +1,4 @@
+import { PageTitle } from '../../_ui/page-title'
 import { Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
@@ -6,7 +7,7 @@ import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { navigateSpecies, type SpeciesMenu } from '../../_lib/sections'
 import { useEffect, useState } from 'react'
 import { api } from '../auth'
-import { Library } from './library'
+import { Library, type LibraryView } from './library'
 import { Find, Match } from './checks'
 import { SourceForm } from './source'
 import { startForm, type Draft, type Result, type Form } from './identity'
@@ -21,6 +22,10 @@ type Page =
   | { kind: 'categories' }
   | { kind: 'find'; previous?: { query: string; form: Form; candidate: Result['candidate'] } }
   | { kind: 'check' | 'source'; result: Result; form: Form }
+
+function defaultView(query = ''): LibraryView {
+  return { query, tab: 0, tier: '', category: '', offset: 0 }
+}
 
 export function Catalog(
   props: WorkspaceProps & {
@@ -54,7 +59,7 @@ export function Catalog(
     t,
   )
   const [revision, refresh] = useState(0)
-  const [filter, setFilter] = useState('')
+  const [view, remember] = useState(() => defaultView())
   const [list, setList] = useState<Result>()
   const [waiting, setBusy] = useState(false)
   const editing = useEditing(t, recheck)
@@ -100,10 +105,6 @@ export function Catalog(
     }
   }
 
-  function search(term: string) {
-    setFilter(term)
-    setList(undefined)
-  }
   useEffect(() => {
     if (email && !props.speciesId && !menu && current.kind === 'list')
       window.history.replaceState(null, '', '/species/catalog')
@@ -161,7 +162,7 @@ export function Catalog(
       (result) => {
         const record = result.records[0]
         if (result.status === 'created' && record) {
-          setFilter(query)
+          remember(defaultView(query))
           setList(result)
           openSpecies(record, 'edit', { created: true })
         } else if (result.status === 'existing') go({ ...page, kind: 'check', result })
@@ -170,9 +171,10 @@ export function Catalog(
       draft,
     )
   }
-  function catalogList(term = filter) {
+  function catalogList(term?: string) {
     go({ kind: 'list' })
-    search(term)
+    if (term !== undefined) remember(defaultView(term))
+    setList(undefined)
   }
   function resetMenu() {
     if (menu !== 'categories') {
@@ -202,7 +204,7 @@ export function Catalog(
   }
 
   function newSpecies() {
-    setQuery(filter)
+    setQuery(view.query)
     go({ kind: 'find' })
   }
   return (
@@ -232,7 +234,7 @@ export function Catalog(
               {editing.message}
               {creating ? (
                 <>
-                  <h1>{t('New species', '新建物种')}</h1>
+                  <PageTitle title={t('New species', '新建物种')} />
                   <ol className={ui.steps} aria-label={t('Create a draft', '创建草稿')}>
                     {[
                       ['find', t('Check catalog', '查找物种')],
@@ -272,7 +274,8 @@ export function Catalog(
                 <Library
                   editing={editing}
                   t={t}
-                  initial={filter}
+                  initial={view}
+                  remember={remember}
                   manual={newSpecies}
                   recheck={recheck}
                 />

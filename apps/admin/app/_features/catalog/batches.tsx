@@ -198,6 +198,9 @@ export function IntakeDialog({
           if (quote && names.length && !invalid) void submit()
         }}
       >
+        <p className="text-sm">
+          {t('Generate text and a silhouette without publishing.', '生成资料与剪影，不自动发布。')}
+        </p>
         <label>
           {t('Common or scientific names · one per line', '中文名、英文名或学名 · 每行一个')}
           <Textarea
@@ -223,7 +226,6 @@ export function IntakeDialog({
             )}
           </small>
         )}
-        <p>{t('Generate text and a silhouette without publishing.', '生成资料与剪影，不自动发布。')}</p>
         {feedback}
         {noQuote && <p role="alert">{t('Production channel unavailable', '制作渠道不可用')}</p>}
         {quote && (
@@ -254,7 +256,7 @@ export function IntakeDialog({
         )}
         <div className={css.actions}>
           {manual && (
-            <Button type="button" variant="outline" disabled={waiting} onClick={manual}>
+            <Button type="button" className="mr-auto" variant="link" disabled={waiting} onClick={manual}>
               {t('Manual entry', '手动创建')}
             </Button>
           )}

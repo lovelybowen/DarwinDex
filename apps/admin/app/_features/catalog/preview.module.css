@@ -153,9 +153,19 @@
   background: var(--admin-accent-soft);
   border-color: var(--admin-accent);
 }
+.layout .copy {
+  gap: 12px;
+}
 .copy h3 {
+  margin: 0;
   font: var(--admin-title);
   font-weight: 600;
+}
+.copy > div {
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: 12px;
 }
 .copy ol {
   margin: 0;

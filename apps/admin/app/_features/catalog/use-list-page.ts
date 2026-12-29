@@ -18,8 +18,8 @@ export function useListPage<T>(items: T[], values: (row: T) => string[], size = 
   }
 }
 
-export function usePagination<T>(items: T[], size = 10) {
-  const [offset, move] = useState(0)
+export function usePagination<T>(items: T[], size = 10, initialOffset = 0) {
+  const [offset, move] = useState(initialOffset)
   const start = offset < items.length ? offset : 0
   const rows = items.slice(start, start + size)
   return {

@@ -23,28 +23,19 @@
   border-radius: 12px;
   background: var(--ink);
 }
-.metadata summary,
-.metadata summary span,
 .heading {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
 }
-.metadata summary {
-  list-style: none;
-  justify-content: space-between;
-  padding: 12px 18px;
-  color: var(--admin-muted);
+.editor .title h1:not([data-slot]) {
+  margin-bottom: 0;
 }
-.metadata summary span {
+.title button {
   color: var(--admin-accent);
-  flex: none;
 }
-.metadata[open] summary {
-  border-bottom: 1px solid var(--admin-border);
-}
-.metadata[open] summary svg {
-  transform: rotate(180deg);
+.identity dd {
+  user-select: all;
 }
 .heading svg {
   width: 18px;
@@ -87,7 +78,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
   align-items: start;
-  gap: 20px;
+  gap: 16px;
 }
 .workflow .panels section {
   gap: 18px;

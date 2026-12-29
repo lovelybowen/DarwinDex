@@ -308,8 +308,14 @@ export function Preview({
                 )}
               </section>
               <section className={s.copy}>
-                <p>{content.introduction[language]}</p>
-                <p>{content.trait[language]}</p>
+                <div>
+                  <h3>{t('Introduction', '物种说明')}</h3>
+                  <p>{content.introduction[language]}</p>
+                </div>
+                <div>
+                  <h3>{t('Species trait', '物种性状')}</h3>
+                  <p>{content.trait[language]}</p>
+                </div>
                 <h3>{t('Facts', '小知识')}</h3>
                 <ol>
                   {content.facts.map((item, i) => (

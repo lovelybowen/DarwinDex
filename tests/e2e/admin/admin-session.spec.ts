@@ -528,6 +528,10 @@ test('workspace navigation survives section changes, user refresh and category n
     await page.reload()
     await check(name, path)
     if (name === 'Categories') {
+      const status = page.getByRole('combobox', { name: 'Status' })
+      await status.selectOption('disabled')
+      await page.getByRole('button', { name: 'Reset filters' }).click()
+      await expect(status).toHaveValue('all')
       const edit = page.getByRole('button', { name: 'Edit', exact: true }).first()
       await parent.click()
       await expect(page).toHaveURL(path)
