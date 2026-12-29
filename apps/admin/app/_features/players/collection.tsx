@@ -6,8 +6,8 @@ import { NativeSelect } from '../../_ui/base/native-select'
 import { rarityOptions } from '@darwindex/ui/rarity'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
-import { stamp } from '../../_lib/stamp'
-import { Timeline, outcome, scanTime } from './timeline'
+import { PageTitle } from '../../_ui/page-title'
+import { Timeline, outcome, userTime } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
 import css from './players.module.css'
 
@@ -64,10 +64,8 @@ export function Collection({
           <ArrowLeft />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 data-slot="collection-title">
-            {data.nickname}
-            {t("'s collection", '的图鉴')}
-          </h1>
+          <PageTitle title={data.nickname + t("'s collection", '的图鉴')} />
+          <b>{data.nickname}</b>
           <small title={data.id}>
             {data.id.slice(0, 8)} · {data.species.length}
             {t(' species', ' 种')} · {data.cards}
@@ -109,9 +107,12 @@ export function Collection({
               >
                 <Art id={item.cardId} t={t} thumbnail />
                 <span>
-                  <b>{t(item.name.en, item.name.zh)}</b>
+                  <span className="flex flex-wrap items-center justify-between gap-1">
+                    <b>{t(item.name.en, item.name.zh)}</b>
+                    <Badge variant="secondary">{outcome(t, item.outcome)}</Badge>
+                  </span>
                   <small>
-                    {item.cardId.slice(0, 8)} · {stamp(item.savedAt)} UTC
+                    {item.cardId.slice(0, 8)} · {userTime(item.savedAt)} UTC
                   </small>
                 </span>
               </button>
@@ -159,7 +160,7 @@ export function Collection({
                 ).map(([label, at]) => (
                   <li key={label}>
                     {label}
-                    <small>{scanTime(at)}</small>
+                    <small>{userTime(at, true)}</small>
                   </li>
                 ))}
               </ol>

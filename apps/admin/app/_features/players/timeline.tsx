@@ -1,7 +1,6 @@
 import { DialogFooter } from '../../_ui/base/dialog'
 import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
-import { stamp } from '../../_lib/stamp'
 import { Modal } from '../../_ui/modal'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
@@ -20,8 +19,11 @@ export function outcome(t: Translate, kind: Scan['outcome']) {
     no_card: t('No card', '未成卡'),
   }[kind]
 }
-export function scanTime(at: string) {
-  return stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
+export function userTime(at: string, seconds = false) {
+  return new Date(at)
+    .toISOString()
+    .slice(0, seconds ? 19 : 16)
+    .replace('T', ' ')
 }
 
 export function Timeline({
@@ -43,18 +45,18 @@ export function Timeline({
         <div className={ui.lines}>
           <div>
             {t('Received', '已接收')}
-            <b>{scanTime(item.receivedAt)}</b>
+            <b>{userTime(item.receivedAt, true)}</b>
           </div>
           {item.readyAt && (
             <div>
               {t('Card ready', '成卡')}
-              <b>{scanTime(item.readyAt)}</b>
+              <b>{userTime(item.readyAt, true)}</b>
             </div>
           )}
           {item.savedAt && (
             <div>
               {t('Saved', '入鉴')}
-              <b>{scanTime(item.savedAt)}</b>
+              <b>{userTime(item.savedAt, true)}</b>
             </div>
           )}
         </div>

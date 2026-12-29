@@ -12,11 +12,12 @@ export { Scans }
 import { useEffect, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { stamp } from '../../_lib/stamp'
+import { ChevronRight, Search, RotateCcw } from 'lucide-react'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
 import { Collection } from './collection'
 import { Account, Person } from './details'
+import { userTime } from './timeline'
 import css from './players.module.css'
 
 type Filters = Required<
@@ -179,12 +180,12 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
     )
   const columns = [
     t('Player', '玩家'),
-    t('Joined', '注册时间'),
+    t('Access', '状态'),
+    t('Joined · UTC', '注册时间 · UTC'),
     t('Last sign-in · UTC', '最近登录 · UTC'),
     t('Level', '等级'),
     t('Cards', '卡数'),
     t('Scans left', '剩余次数'),
-    t('Access', '状态'),
   ]
   return (
     <main className={ui.workspace} lang={lang}>
@@ -205,15 +206,22 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
             <>
               <PageTitle title={t('Users', '用户')} />
               <section className={css.list}>
-                <div className={css.filters}>
-                  <Input
-                    type="search"
-                    maxLength={254}
-                    aria-label={search}
-                    placeholder={search}
-                    value={filters.q}
-                    onChange={(e) => filter({ q: e.target.value })}
-                  />
+                <div className={css.directoryFilters}>
+                  <div className="relative min-w-0">
+                    <Search
+                      aria-hidden
+                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      type="search"
+                      className="pl-9"
+                      maxLength={254}
+                      aria-label={search}
+                      placeholder={search}
+                      value={filters.q}
+                      onChange={(e) => filter({ q: e.target.value })}
+                    />
+                  </div>
                   <NativeSelect
                     aria-label={t('Access', '账号状态')}
                     value={filters.access}
@@ -235,6 +243,16 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                       </option>
                     ))}
                   </NativeSelect>
+                  <Button
+                    variant="ghost"
+                    onClick={() => filter(initial)}
+                    disabled={!filters.q && filters.days === '0' && filters.access === 'all'}
+                    aria-label={t('Reset filters', '重置筛选')}
+                    title={t('Reset filters', '重置筛选')}
+                    size="icon"
+                  >
+                    <RotateCcw />
+                  </Button>
                 </div>
                 {typeof result === 'object' && result.kind === 'users' && (
                   <>
@@ -254,22 +272,23 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                               <Person player={p} />
                             </TableCell>
                             <TableCell data-label={columns[1]}>
-                              {stamp(p.joinedAt, true).split(' · ')[0]}
-                            </TableCell>
-                            <TableCell data-label={columns[2]}>
-                              {p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}
-                            </TableCell>
-                            <TableCell data-label={columns[3]}>{p.level}</TableCell>
-                            <TableCell data-label={columns[4]}>{p.cards}</TableCell>
-                            <TableCell data-label={columns[5]}>{p.remaining}</TableCell>
-                            <TableCell data-label={columns[6]}>
                               <Badge variant={p.disabled ? 'destructive' : 'success'}>
                                 {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
                               </Badge>
                             </TableCell>
+                            <TableCell data-label={columns[2]}>
+                              {userTime(p.joinedAt).slice(0, 10)}
+                            </TableCell>
+                            <TableCell data-label={columns[3]}>
+                              {p.lastLoginAt ? userTime(p.lastLoginAt) : '-'}
+                            </TableCell>
+                            <TableCell data-label={columns[4]}>{p.level}</TableCell>
+                            <TableCell data-label={columns[5]}>{p.cards}</TableCell>
+                            <TableCell data-label={columns[6]}>{p.remaining}</TableCell>
                             <TableCell>
-                              <Button variant="outline" size="sm" onClick={() => viewPlayer(p.id)}>
+                              <Button variant="link" size="sm" onClick={() => viewPlayer(p.id)}>
                                 {t('View', '查看')}
+                                <ChevronRight aria-hidden />
                               </Button>
                             </TableCell>
                           </TableRow>
