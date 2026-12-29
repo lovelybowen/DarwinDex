@@ -1,3 +1,5 @@
+import { Wallet, CircleDollarSign, Clock, CircleHelp } from 'lucide-react'
+import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { money, unitCost, type Summary, type Daily, type Translate } from './model'
 import css from './budgets.module.css'
@@ -37,6 +39,7 @@ export function Usage({
     t('Under review', '待核对'),
     t('Available', '可用'),
   ]
+  const icons = [CircleDollarSign, Clock, CircleHelp, Wallet] as const
   const values = [b.settled, b.reserved, b.reviewing, b.available]
   const percent = (v: number) => (b.limitMicros ? Math.round((v * 100) / b.limitMicros) + '%' : '—')
   const details = [
@@ -119,13 +122,19 @@ export function Usage({
   return (
     <>
       <div className={css.metrics}>
-        {labels.map((label, i) => (
-          <section key={label}>
-            <span>{label}</span>
-            <strong>{money(values[i]!)}</strong>
-            <small>{details[i]}</small>
-          </section>
-        ))}
+        {labels.map((label, i) => {
+          const Icon = icons[i]!
+          return (
+            <section key={label}>
+              <span className={css.metricLabel}>
+                <Icon size={18} />
+                {label}
+              </span>
+              <strong>{money(values[i]!)}</strong>
+              <small>{details[i]}</small>
+            </section>
+          )
+        })}
       </div>
       <Alerts budget={b} t={t} />
       {scan ? (
@@ -210,13 +219,13 @@ export function Usage({
                 <TableCell>{row.unknown}</TableCell>
                 {!scan && (
                   <TableCell>
-                    <span className={row.unknown || row.reserved ? css.pending : css.settled}>
+                    <Badge variant={row.unknown || row.reserved ? 'secondary' : 'success'}>
                       {row.unknown
                         ? t('Checking', '待核对')
                         : row.reserved
                           ? t('Reserved', '预留')
                           : t('Settled', '已用')}
-                    </span>
+                    </Badge>
                   </TableCell>
                 )}
               </TableRow>

@@ -1,5 +1,5 @@
 .manifest {
-  max-height: 32dvh;
+  max-height: 42dvh;
   overflow: auto;
   overflow-wrap: anywhere;
 }
@@ -7,10 +7,37 @@
   min-height: var(--admin-control);
   min-width: var(--admin-control);
   cursor: pointer;
-  color: var(--admin-blue);
-  padding: 6px 0;
+  color: var(--admin-accent);
+  padding: 12px 14px;
 }
 .manifest del {
   display: block;
   color: var(--admin-muted);
+}
+
+.manifest details {
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+}
+.manifest details + details {
+  margin-top: 8px;
+}
+.manifest details[open] {
+  padding: 0 14px 12px;
+}
+.manifest details[open] summary {
+  padding-inline: 0;
+}
+.manifest summary span:first-child {
+  font-weight: 600;
+}
+.manifest details[open] small {
+  display: block;
+  margin-bottom: 8px;
+}
+.manifest details > div > div {
+  align-items: start;
+}
+.manifest details > div span:last-child {
+  color: var(--admin-foreground);
 }

@@ -1,3 +1,4 @@
+import { NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
@@ -43,7 +44,7 @@ export function Categories(props: CategoryProps & { ready: boolean; load: () => 
   return (
     <>
       {editing.busy ? (
-        <p role="status">{t('Please wait…', '请稍候…')}</p>
+        <Pending>{t('Please wait…', '请稍候…')}</Pending>
       ) : (
         <div>
           {editing.message}
@@ -131,30 +132,32 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
         }}
       >
         <fieldset disabled={busy} className={css.stack}>
-          <label>
-            {t('English name', '名称（English）')}
-            <input
-              required
-              maxLength={80}
-              placeholder={creating ? t('Category name', '分类名称') : undefined}
-              value={current.en}
-              onChange={(e) => change({ en: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('Simplified Chinese name', '简体中文名称')}
-            <input
-              required
-              maxLength={80}
-              placeholder={creating ? t('Translated name', '中文名称') : undefined}
-              value={current.zh}
-              onChange={(e) => change({ zh: e.target.value })}
-            />
-          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              {t('English name', '名称（English）')}
+              <Input
+                required
+                maxLength={80}
+                placeholder={creating ? t('Category name', '分类名称') : undefined}
+                value={current.en}
+                onChange={(e) => change({ en: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('Simplified Chinese name', '简体中文名称')}
+              <Input
+                required
+                maxLength={80}
+                placeholder={creating ? t('Translated name', '中文名称') : undefined}
+                value={current.zh}
+                onChange={(e) => change({ zh: e.target.value })}
+              />
+            </label>
+          </div>
           <div className={css.categorySettings}>
             <label>
               {t('Display order', '显示排序')}
-              <input
+              <Input
                 type="number"
                 required
                 min={1}
@@ -175,17 +178,18 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
           <div className={css.actions}>
             {t('Icon', '图标')}
             {(Object.keys(icons) as Fields['icon'][]).map((icon) => (
-              <button
+              <Button
+                variant={current.icon === icon ? 'default' : 'outline'}
+                size="icon-lg"
                 key={icon}
                 type="button"
-                className={css.choice}
                 aria-label={labels[icon]}
                 title={labels[icon]}
                 aria-pressed={current.icon === icon}
                 onClick={() => change({ icon })}
               >
                 <Icon icon={icon} />
-              </button>
+              </Button>
             ))}
           </div>
           {message}
@@ -299,22 +303,20 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
                   </span>
                 </TableCell>
                 <TableCell>
-                  <button disabled={busy} onClick={() => choose(c)}>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => choose(c)}>
                     {t('Edit', '编辑')}
-                  </button>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
         {!rows.length && (
-          <div className={css.empty}>
-            <h2>
-              {categories.length
-                ? t('No matching categories.', '没有匹配的分类。')
-                : t('No categories yet.', '暂无分类。')}
-            </h2>
-          </div>
+          <NoResults>
+            {categories.length
+              ? t('No matching categories.', '没有匹配的分类。')
+              : t('No categories yet.', '暂无分类。')}
+          </NoResults>
         )}
         <ListPager
           {...pager}

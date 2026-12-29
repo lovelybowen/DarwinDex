@@ -1,3 +1,4 @@
+import { Input } from '../../_ui/base/input'
 import { Button } from '../../_ui/base/button'
 import { conflicting, type Result, type Species, type Translate } from './identity'
 import { RecordDetails } from './source'
@@ -37,7 +38,7 @@ export function Find({
         </p>
         <label>
           {t('Scientific name or source ID', '学名或外部编号')}
-          <input
+          <Input
             required
             maxLength={160}
             autoComplete="off"

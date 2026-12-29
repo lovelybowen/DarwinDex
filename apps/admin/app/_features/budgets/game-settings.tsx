@@ -1,4 +1,5 @@
-import { Info } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
+import { Info, SlidersHorizontal, Trophy } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { Switch } from '../../_ui/base/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../_ui/base/tooltip'
@@ -115,7 +116,7 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
       <label key={k} className={css.tier}>
         {labels[k]}
         <span className={css.number}>
-          <input
+          <Input
             aria-label={labels[k]}
             inputMode="numeric"
             value={draft[k]}
@@ -136,7 +137,10 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
   const access = (
     <section>
       <div className={css.heading}>
-        <h2>{t('Access & allowances', '准入与额度')}</h2>
+        <h2>
+          <SlidersHorizontal size={19} />
+          {t('Access & allowances', '准入与额度')}
+        </h2>
         <Hint
           text={
             labels.registration +
@@ -177,7 +181,10 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
   const rewards = (
     <section>
       <div className={css.heading}>
-        <h2>{t('XP for the first save of a species each day', '每个游戏日首次入鉴各物种的经验')}</h2>
+        <h2>
+          <Trophy size={19} />
+          {t('XP for the first save of a species each day', '每个游戏日首次入鉴各物种的经验')}
+        </h2>
         <Hint text={newCards} />
       </div>
       <div className={css.xp}>

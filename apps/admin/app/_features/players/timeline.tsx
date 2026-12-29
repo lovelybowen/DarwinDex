@@ -1,3 +1,4 @@
+import { DialogFooter } from '../../_ui/base/dialog'
 import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
 import { stamp } from '../../_lib/stamp'
@@ -36,7 +37,7 @@ export function Timeline({
 }) {
   return (
     <Modal title={t('Source scan', '关联扫描')} close={close}>
-      <p>{item.scanId}</p>
+      <code className="rounded-lg bg-muted p-3 text-xs">{item.scanId}</code>
       <section>
         <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
         <div className={ui.lines}>
@@ -69,10 +70,12 @@ export function Timeline({
         )}
         {outcome(t, item.outcome)}
       </section>
-      <button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</button>
-      <Button data-cancel variant="outline" onClick={close}>
-        {t('Back', '返回')}
-      </Button>
+      <DialogFooter>
+        <Button data-cancel variant="outline" onClick={close}>
+          {t('Back', '返回')}
+        </Button>
+        <Button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</Button>
+      </DialogFooter>
     </Modal>
   )
 }

@@ -1,3 +1,4 @@
+import { CirclePause, CirclePlay } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { Modal, type Editing } from './editing'
 import type { Translate } from './identity'
@@ -49,6 +50,13 @@ export function AvailabilityAction({
         if (!busy) dismiss()
       }}
     >
+      <div className="flex items-center gap-3 rounded-xl border p-4">
+        {paused ? <CirclePlay className="text-success" /> : <CirclePause className="text-destructive" />}
+        <div>
+          <b>{t(en, zh)}</b>
+          <small className="block">{t(zh, en)}</small>
+        </div>
+      </div>
       <div className={paused ? 'note' : 'note warn'}>
         {paused
           ? t(

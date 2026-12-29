@@ -1,3 +1,4 @@
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { ListPager } from '../../_ui/list-pager'
 import { useActivity, type Query } from './use-activity'
@@ -137,22 +138,18 @@ function Log(props: WorkspaceProps) {
                 {t('Check the date range.', '请检查起止日期。')}
               </p>
             ) : failed ? (
-              <p className="p-8 text-center text-destructive" role="alert">
+              <ReadError>
                 {t('Unable to load logs. Check the IDs and retry.', '无法加载日志，请核对编号后重试。')}{' '}
                 <Button variant="outline" onClick={() => change({ page })}>
                   {t('Retry', '重试')}
                 </Button>
-              </p>
+              </ReadError>
             ) : !data ? (
-              <p role="status" className="p-12 text-center">
-                {t('Please wait…', '请稍候…')}
-              </p>
+              <Pending>{t('Please wait…', '请稍候…')}</Pending>
             ) : (
               <>
                 {!data.items.length ? (
-                  <p role="status" className="p-12 text-center">
-                    {t('No matching activity.', '没有匹配的操作。')}
-                  </p>
+                  <NoResults>{t('No matching activity.', '没有匹配的操作。')}</NoResults>
                 ) : (
                   <div className={css.scroll}>
                     <Table className="min-w-[860px] table-fixed" key={page}>

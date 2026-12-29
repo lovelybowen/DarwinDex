@@ -1,3 +1,6 @@
+import { Textarea } from '../../_ui/base/textarea'
+import { Globe, BookOpen } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
@@ -69,7 +72,7 @@ export function Range({
   const field = (key: keyof RecordFields) => (
     <label key={key}>
       {labels(t)[key]}
-      <input
+      <Input
         type={key === 'url' ? 'url' : key === 'date' ? 'date' : 'text'}
         required
         maxLength={key === 'url' ? 1024 : 500}
@@ -206,7 +209,9 @@ export function Range({
       )}
       <div className={ui.rangeColumns}>
         <section>
-          <h2>{t('Field guide source', '图鉴出处')}</h2>
+          <h2 className={ui.heading}>
+            <BookOpen /> {t('Field guide source', '图鉴出处')}
+          </h2>
           {guide ? (
             <div className={css.lines}>
               <div>
@@ -240,7 +245,9 @@ export function Range({
         </section>
         <section>
           <div className={ui.bar}>
-            <h2>{t('Predicted range', '预测分布')}</h2>
+            <h2 className={ui.heading}>
+              <Globe /> {t('Predicted range', '预测分布')}
+            </h2>
             <span className={distribution?.geojson ? css.published : css.draft}>
               {distribution?.geojson ? t('Attached', '已添加') : t('Map hidden', '地图已隐藏')}
             </span>
@@ -329,7 +336,12 @@ export function Range({
           {dialog === 'inspect' && (
             <>
               <small>SHA-256 · {distribution?.digest}</small>
-              <textarea readOnly rows={12} value={distribution?.geojson ?? ''} />
+              <Textarea
+                className="resize-y min-h-56 font-mono text-xs"
+                readOnly
+                rows={12}
+                value={distribution?.geojson ?? ''}
+              />
             </>
           )}
           {dialog === 'hide' && (

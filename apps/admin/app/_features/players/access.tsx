@@ -1,10 +1,10 @@
+import { DialogFooter } from '../../_ui/base/dialog'
 import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import { Modal } from '../../_ui/modal'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import css from './players.module.css'
 
 export function Access({
   player: p,
@@ -74,13 +74,7 @@ export function Access({
             }
             close={close}
           >
-            {restore ? (
-              <div>
-                {name} · <span title={p.id}>{p.id.slice(0, 8)}</span> · {p.email}
-              </div>
-            ) : (
-              person
-            )}
+            {person}
             <div className={restore ? 'note' : 'note warn'}>
               {restore
                 ? t(
@@ -97,14 +91,14 @@ export function Access({
                       ' 将无法登录或开始新扫描。已接收的扫描继续处理，待收藏卡仍在原期限自动入鉴。收藏和经验保留。',
                   )}
             </div>
-            <div className={css.grantActions}>
+            <DialogFooter>
               <Button variant="ghost" data-cancel disabled={busy} onClick={close}>
                 {t('Cancel', '取消')}
               </Button>
               <Button variant={restore ? 'default' : 'danger'} disabled={busy} onClick={confirm}>
                 {busy ? t('Please wait…', '请稍候…') : label}
               </Button>
-            </div>
+            </DialogFooter>
           </Modal>
         )
       )}

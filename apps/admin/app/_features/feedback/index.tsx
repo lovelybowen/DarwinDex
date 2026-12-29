@@ -1,3 +1,4 @@
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
@@ -186,14 +187,16 @@ function Inbox(props: Props) {
                   {invalid ? (
                     <div role="alert">{t('Check the date range.', '请检查起止日期。')}</div>
                   ) : result === 'failed' ? (
-                    <div role="alert">
+                    <ReadError>
                       {t('Unable to load feedback.', '反馈加载失败。')}{' '}
-                      <button onClick={() => reset(page)}>{t('Retry', '重试')}</button>
-                    </div>
+                      <Button variant="outline" onClick={() => reset(page)}>
+                        {t('Retry', '重试')}
+                      </Button>
+                    </ReadError>
                   ) : !data ? (
-                    <p>{t('Please wait…', '请稍候…')}</p>
+                    <Pending>{t('Please wait…', '请稍候…')}</Pending>
                   ) : !data.items.length ? (
-                    <p>{t('No feedback found.', '没有找到反馈。')}</p>
+                    <NoResults>{t('No feedback found.', '没有找到反馈。')}</NoResults>
                   ) : (
                     <Table aria-label={t('Feedback', '反馈')}>
                       <TableHeader>

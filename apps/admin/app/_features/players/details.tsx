@@ -1,3 +1,4 @@
+import { NoResults } from '../../_ui/read-state'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
@@ -189,7 +190,7 @@ export function Account({
               ))}
             </TableBody>
           </Table>
-          {!p.items.length && <p>{t('No scans yet.', '暂无扫描记录。')}</p>}
+          {!p.items.length && <NoResults>{t('No scans yet.', '暂无扫描记录。')}</NoResults>}
           {paging}
         </section>
       </div>

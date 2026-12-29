@@ -9,6 +9,22 @@ import { drawPoster, type Poster } from '@darwindex/ui/poster'
 import type { AssetProps } from './artwork'
 import css from './preview.module.css'
 
+// The poster normally uses an opaque player illustration. Give the transparent
+// placeholder the same light backing as the card without changing the asset.
+async function posterPlaceholder(source: string) {
+  const image = new Image()
+  image.src = source
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const context = canvas.getContext('2d')!
+  context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--body-copy').trim()
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(image, 0, 0)
+  return canvas.toDataURL()
+}
+
 function missingGlyph(values: string[], english: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 48
@@ -76,7 +92,9 @@ export function SurfaceView({
     async function render() {
       if (!data || !silhouette || unavailable) return
       if (surface === 'share') {
-        const canvas = await drawPoster(data)
+        const art = await posterPlaceholder(silhouette)
+        if (!active) return
+        const canvas = await drawPoster({ ...data, art })
         if (active) poster.current?.replaceChildren(canvas)
       } else {
         await Promise.all(Array.from(view.current!.querySelectorAll('img'), (image) => image.decode()))
@@ -131,7 +149,7 @@ export function SurfaceView({
   const dex = surface === 'dex'
   const tr = (en: string, zh: string) => (english ? en : zh)
   return (
-    <div className={css.screen} ref={view}>
+    <div className={css.screen} data-surface={surface} ref={view}>
       {unreadable && (
         <p role="alert">{t('Missing glyph. Fix the text before approval.', '请修正缺字后再审核。')}</p>
       )}

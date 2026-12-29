@@ -18,6 +18,39 @@
 .buttons {
   justify-content: flex-end;
 }
+.metadata {
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--ink);
+}
+.metadata summary,
+.metadata summary span,
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.metadata summary {
+  list-style: none;
+  justify-content: space-between;
+  padding: 12px 18px;
+  color: var(--admin-muted);
+}
+.metadata summary span {
+  color: var(--admin-accent);
+  flex: none;
+}
+.metadata[open] summary {
+  border-bottom: 1px solid var(--admin-border);
+}
+.metadata[open] summary svg {
+  transform: rotate(180deg);
+}
+.heading svg {
+  width: 18px;
+  height: 18px;
+  color: var(--admin-accent);
+}
 .identity {
   display: grid;
   grid-template-columns: 1fr 1.2fr 0.85fr 1.55fr;
@@ -26,9 +59,6 @@
   padding: 12px 18px;
   border-radius: var(--radius-xl);
   background: var(--ink);
-  font: var(--admin-body);
-}
-.identity:lang(zh) {
   font: var(--admin-body);
 }
 .identity dt {
@@ -51,52 +81,69 @@
   composes: segments from '../../_ui/workspace.module.css';
 }
 .guide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1;
+  min-width: 0;
 }
 .panels {
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(350px, 1fr);
-  gap: 18px;
-}
-.workflow select:lang(zh) {
-  font: var(--admin-body);
+  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+  align-items: start;
+  gap: 20px;
 }
 .workflow .panels section {
-  gap: 14px;
-  padding: 18px;
+  gap: 18px;
+  align-content: start;
 }
-@media (width > 1050px) {
-  .workflow .panels section,
-  .panels label:has(textarea) {
-    display: flex;
-    flex-direction: column;
-  }
-  .panels label:has(textarea),
-  .panels textarea,
-  .stats {
-    flex: 1;
-  }
-  .stats {
-    align-items: center;
-  }
+.workflow .panels section > .bar {
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: 14px;
 }
 .footer .buttons {
   margin-left: auto;
 }
+.tier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 14px;
+}
 .ovr {
-  color: var(--admin-blue);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  padding: 12px;
+}
+.ovr b {
+  font-size: 1.625rem;
+  line-height: 1.25;
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stats label {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(24px, 1fr) 84px;
   gap: 12px;
+  align-items: center;
 }
 .stats input {
   min-width: 0;
   text-align: center;
-  padding-inline: 4px;
+  padding-inline: 5px;
+}
+.meter,
+.meter i {
+  display: block;
+  height: 6px;
+  border-radius: 9px;
+  background: var(--admin-subtle);
+}
+.meter i {
+  background: var(--admin-accent);
 }
 .workflow :is(input, textarea, select) {
   scroll-margin-bottom: 120px;
@@ -120,15 +167,27 @@
   display: flex;
   align-items: center;
   gap: var(--gap);
-  padding: 10px 0;
-  border-bottom: 2px solid var(--admin-border);
+  padding: 10px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
   color: var(--admin-muted);
 }
 .steps span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--admin-subtle);
   font: var(--admin-body);
 }
+.steps [aria-current] span {
+  background: var(--admin-accent);
+  color: var(--ink);
+}
 .steps [aria-current] {
-  color: var(--admin-primary);
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
   border-color: currentColor;
 }
 .lookup {
@@ -145,6 +204,17 @@
   }
 }
 @media (width <= 600px) {
+  .editor > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .editor > nav button {
+    padding-inline: 6px;
+    white-space: normal;
+    height: auto;
+    font-size: 0.8125rem;
+  }
   .steps li {
     flex-direction: column;
     text-align: center;
@@ -165,21 +235,14 @@
   }
 }
 
-/* Fill the workspace even when the current tab has only a few entries. */
-div:has(> div > .editor:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-div:has(> .editor:not([hidden])) {
-  flex: 1;
-  padding-bottom: 0;
-}
 .editor:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
+}
+.editor .footer {
+  margin-top: 0;
 }
 .rangePage:not([hidden]) {
   display: flex;

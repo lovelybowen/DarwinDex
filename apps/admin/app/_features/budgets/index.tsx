@@ -1,3 +1,5 @@
+import { ReadError, Pending } from '../../_ui/read-state'
+import { Button } from '../../_ui/base/button'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -73,12 +75,14 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
               t('Please wait…', '请稍候…')
             ))}
           {!active && !editing ? null : failed ? (
-            <div role="alert">
+            <ReadError>
               {t('Unable to load budgets.', '预算加载失败。')}{' '}
-              <button onClick={() => setRefresh((n) => n + 1)}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => setRefresh((n) => n + 1)}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : !summary ? (
-            t('Please wait…', '请稍候…')
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : editing ? (
             <Settings
               active={active}

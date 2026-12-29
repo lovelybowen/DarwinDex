@@ -1,3 +1,5 @@
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Table, TableBody, TableHeader, TableHead, TableRow, TableCell } from '../../_ui/base/table'
 import { money } from '../budgets'
 import { Chart, metricNames } from './chart'
 import { type Context, type ReportView, Heading, count, percent } from './metrics'
@@ -87,7 +89,7 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
       {!!choices.length && select && (
         <label className={css.selector}>
           {t('Trend', '趋势指标')}
-          <select
+          <NativeSelect
             value={field}
             onChange={(e) => {
               const option = choices.find((choice) => choice.field === e.target.value)
@@ -99,7 +101,7 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
                 {names[field]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
       <Chart trend={trend} field={field} t={t} date={date} />
@@ -118,10 +120,10 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
             aria-label={t('Daily details', '每日明细')}
             tabIndex={0}
           >
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('Date', '日期')} UTC</th>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{t('Date', '日期')} UTC</TableHead>
                   {(view === 'players'
                     ? [
                         names.players,
@@ -138,47 +140,47 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
                           t('Unsettled calls', '待核对调用'),
                         ]
                   ).map((label) => (
-                    <th scope="col" key={label}>
+                    <TableHead scope="col" key={label}>
                       {label}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {trend.map((row) => (
-                  <tr key={row.day}>
-                    <th scope="row">
+                  <TableRow key={row.day}>
+                    <TableHead scope="row">
                       {date(row.day)}
                       {row.day === r.day && ' · ' + t('Partial', '未完结')}
-                    </th>
+                    </TableHead>
                     {view === 'players' ? (
                       <>
-                        <td>{count(row.players)}</td>
-                        <td>{count(row.registered)}</td>
-                        <td>{count(row.active)}</td>
-                        <td>{ratio(row.firstCards, row.players, row.first)}</td>
-                        <td>{ratio(row.returned7, row.registered7, row.retention)}</td>
+                        <TableCell>{count(row.players)}</TableCell>
+                        <TableCell>{count(row.registered)}</TableCell>
+                        <TableCell>{count(row.active)}</TableCell>
+                        <TableCell>{ratio(row.firstCards, row.players, row.first)}</TableCell>
+                        <TableCell>{ratio(row.returned7, row.registered7, row.retention)}</TableCell>
                       </>
                     ) : view === 'scans' ? (
                       <>
-                        <td>{count(row.scans)}</td>
-                        <td>{count(row.active)}</td>
-                        <td>{count(row.average)}</td>
+                        <TableCell>{count(row.scans)}</TableCell>
+                        <TableCell>{count(row.active)}</TableCell>
+                        <TableCell>{count(row.average)}</TableCell>
                       </>
                     ) : (
                       <>
-                        <td>
+                        <TableCell>
                           {money(row.settled)}
                           {row.unknown || row.reserved || row.settled === null ? ' · ' + unsettled : ''}
-                        </td>
-                        <td>{money(row.reserved)}</td>
-                        <td>{count(row.unknown)}</td>
+                        </TableCell>
+                        <TableCell>{money(row.reserved)}</TableCell>
+                        <TableCell>{count(row.unknown)}</TableCell>
                       </>
                     )}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </details>
       )}

@@ -32,8 +32,8 @@ export function Modal({
           popup.current?.querySelector<HTMLButtonElement>('[data-cancel]:enabled') ?? true
         }
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+        <DialogHeader className="border-b pb-4">
+          <DialogTitle className="text-lg font-semibold tracking-tight">{title}</DialogTitle>
         </DialogHeader>
         {children}
       </DialogContent>

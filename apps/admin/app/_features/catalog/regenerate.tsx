@@ -120,11 +120,12 @@ export function Regenerate({
                 ) : (
                   (module === 'guide' ? [value.introduction, value.trait] : value[module]).map((x, i) =>
                     index === undefined || index === i ? (
-                      <p key={i}>
-                        {x.zh}
-                        <br />
-                        {x.en}
-                      </p>
+                      <div key={i} className="grid gap-2 rounded-lg border p-3">
+                        <div lang="zh-CN">{x.zh}</div>
+                        <div lang="en" className="text-muted-foreground">
+                          {x.en}
+                        </div>
+                      </div>
                     ) : null,
                   )
                 )}

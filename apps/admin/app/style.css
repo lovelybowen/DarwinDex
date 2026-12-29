@@ -73,6 +73,10 @@ button:disabled {
 button:not([data-slot]) {
   color: var(--admin-blue);
 }
+label:not([class])
+  > :is([data-slot='input'], [data-slot='textarea'], [data-slot='native-select-wrapper']):first-child {
+  margin-top: 6px;
+}
 input:not([data-slot]),
 select:not([data-slot]),
 textarea:not([data-slot]) {

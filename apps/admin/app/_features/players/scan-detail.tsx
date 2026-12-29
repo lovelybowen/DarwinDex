@@ -1,3 +1,6 @@
+import { Activity, History, ScanLine, Images } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { Badge } from '../../_ui/base/badge'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
@@ -33,7 +36,10 @@ function ImageRead({ scan, t, original }: { original: boolean } & Props) {
   const label = original ? t('Original photo', '原照') : t('Individual illustration', '个体插画')
   return (
     <div>
-      {label}
+      <span className={css.label}>
+        <Images />
+        {label}
+      </span>
       {failed ? (
         <p>{t('Image unavailable.', '图片不可用。')}</p>
       ) : (
@@ -84,14 +90,18 @@ function Observation({ scan, t }: Props) {
               {t('Auto-saved after 30 minutes.', '成卡满 30 分钟后自动入鉴。')}
             </div>
             {scan.readable && (
-              <button className="note warn" onClick={() => setOpen(!open)}>
+              <Button
+                variant="outline"
+                className="h-auto whitespace-normal"
+                onClick={() => setOpen(!open)}
+              >
                 {open
                   ? t('Hide photos', '收起图片')
                   : t(
                       'View photos · Opening the original is logged.',
                       '查看图片 · 打开原照会记录访问。',
                     )}
-              </button>
+              </Button>
             )}
           </>
         )}
@@ -138,8 +148,11 @@ function Timeline({ scan: s, t }: Props) {
     (at.slice(0, 10) === s.receivedAt.slice(0, 10) ? '' : stamp(at, true).split(' · ')[0] + ' · ') +
     new Date(at).toISOString().slice(11, 19)
   return (
-    <div className={css.events}>
-      <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
+    <section className={css.events}>
+      <h2 className={css.label}>
+        <History />
+        {t('Timeline · UTC', '时间线 · UTC')}
+      </h2>
       <div className={ui.lines}>
         <Line label={t('Received', '接收')}>{time(s.receivedAt)}</Line>
         {s.readyAt && <Line label={t('Card ready', '成卡')}>{time(s.readyAt)}</Line>}
@@ -164,7 +177,7 @@ function Timeline({ scan: s, t }: Props) {
         )}
         {s.cleanedAt && <Line label={t('Photo removed', '图片清理')}>{time(s.cleanedAt)}</Line>}
       </div>
-    </div>
+    </section>
   )
 }
 function compact(s: Scan) {
@@ -209,22 +222,32 @@ export function ScanDetail({ scan: s, t }: Props) {
         </div>
       )}
       <div className={css.record}>
-        <Observation {...props} />
+        <div className={css.observation}>
+          <Observation {...props} />
+        </div>
         <section>
-          <h2>{t('Scan record', '扫描记录')}</h2>
+          <h2 className={css.label}>
+            <ScanLine />
+            {t('Scan record', '扫描记录')}
+          </h2>
           <div className={ui.lines}>
             <Line label={t('Card', '卡片')}>{s.cardId?.slice(0, 8) ?? '-'}</Line>
             <Line label={t('Outcome', '结果')}>
-              {s.reason ? reason(t, s.reason) : outcome(t, s.outcome)}
+              <Badge variant={s.reason === 'failed' ? 'destructive' : 'secondary'}>
+                {s.reason ? reason(t, s.reason) : outcome(t, s.outcome)}
+              </Badge>
             </Line>
             <Line label={t('Balance', '次数')}>{balance(t, s.balance)}</Line>
           </div>
-          <Timeline {...props} />
         </section>
+        <Timeline {...props} />
       </div>
       <section className={css.model}>
         <div className="row">
-          <h2>{t('Model calls', '识别与绘图')}</h2>
+          <h2 className={css.label}>
+            <Activity />
+            {t('Model calls', '识别与绘图')}
+          </h2>
           <span>
             {t('Calls', '调用')} {s.calls.length} · {t('Retries', '重试')} {retries}
             {error !== '-' && (
@@ -235,7 +258,7 @@ export function ScanDetail({ scan: s, t }: Props) {
             )}
           </span>
         </div>
-        <div className={ui.lines + ' ' + css.calls}>{calls}</div>
+        {calls.length > 0 && <div className={ui.lines + ' ' + css.calls}>{calls}</div>}
         <div className={css.totals}>
           <Line label={t('Settled total', '已结算合计')}>{money(s.paid)}</Line>
           {!!s.reserved && <Line label={t('Reserved', '预留')}>{money(s.reserved)}</Line>}

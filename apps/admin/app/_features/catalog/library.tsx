@@ -1,3 +1,6 @@
+import { Badge } from '../../_ui/base/badge'
+import { Pencil, Send } from 'lucide-react'
+import { NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
@@ -322,6 +325,7 @@ export function Library({
                       disabled={busy || error || !chosen.length}
                       onClick={() => ask(true)}
                     >
+                      <Send data-icon="inline-start" />
                       {t('Publish selected', '批量发布')} ({chosen.length})
                     </Button>
                   )
@@ -419,13 +423,14 @@ export function Library({
                     <TableCell className={css.number}>{count?.finders ?? 0}</TableCell>
                     <TableCell className={css.number}>{count?.cards ?? 0}</TableCell>
                     <TableCell>
-                      <span
-                        className={
+                      <Badge
+                        className="max-w-full h-auto whitespace-normal"
+                        variant={
                           eligible(e) || phase(e) === 4
-                            ? css.published
+                            ? 'success'
                             : phase(e) === 1
-                              ? css.draft
-                              : css.paused
+                              ? 'secondary'
+                              : 'outline'
                         }
                       >
                         {phase(e) === 2
@@ -433,7 +438,7 @@ export function Library({
                             ? t('Passed', '质检通过')
                             : t('Check warnings', '存疑')
                           : labels[phase(e)]}
-                      </span>
+                      </Badge>
                       {e.pending && r.state !== 'draft' && (
                         <small>{t('Unpublished changes', '有待发布修改')}</small>
                       )}
@@ -443,7 +448,10 @@ export function Library({
                         {job && e.pending && (phase(e) === 1 || phase(e) === 3) && (
                           <Progress work={job} t={t} open={open} refresh={refresh} />
                         )}
-                        <button onClick={edit}>{t('Edit', '编辑')}</button>
+                        <Button size="sm" variant="outline" onClick={edit}>
+                          <Pencil data-icon="inline-start" />
+                          {t('Edit', '编辑')}
+                        </Button>
                         {control && (
                           <button
                             className={control.paused ? css.resume : css.pause}
@@ -466,11 +474,9 @@ export function Library({
               {t('Load failed · Retry', '加载失败，点击重试')}
             </Button>
           ) : !entries ? (
-            <p role="status">{t('Loading…', '加载中…')}</p>
+            <Pending>{t('Loading…', '加载中…')}</Pending>
           ) : !shown.length && !incoming.length ? (
-            <div className={css.empty}>
-              <h2>{t('No matching species', '没有匹配的物种')}</h2>
-            </div>
+            <NoResults>{t('No matching species', '没有匹配的物种')}</NoResults>
           ) : null}
           {notice && <p role="status">{notice}</p>}
           <ListPager {...pager} t={t} className={ui.paging} />
@@ -478,7 +484,17 @@ export function Library({
         <AvailabilityAction t={t} controls={availability} editing={editing} />
         {confirm && (
           <Modal title={t('Confirm publication', '确认发布')} close={() => !busy && ask(false)}>
-            <p>{chosen.map((e) => t(e.name.en, e.name.zh)).join(' · ')}</p>
+            <ul className="m-0 grid max-h-[40dvh] list-none gap-2 overflow-y-auto p-0">
+              {chosen.map((e) => (
+                <li
+                  key={key(e)}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                >
+                  <b>{t(e.name.en, e.name.zh)}</b>
+                  <i className="text-muted-foreground">{e.record.scientificName}</i>
+                </li>
+              ))}
+            </ul>
             <p>{t('Only new cards use changed tiers.', '稀有度变更仅对新卡生效。')}</p>
             <div className={s.controls}>
               <Button variant="outline" data-cancel disabled={busy} onClick={() => ask(false)}>

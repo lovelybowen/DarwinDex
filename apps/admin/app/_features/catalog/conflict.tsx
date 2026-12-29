@@ -83,7 +83,7 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   }
   const close = () => change(mine)
   return (
-    <Modal close={close} title={t('Draft changed since opening', '草稿已更新')}>
+    <Modal className="sm:max-w-3xl" close={close} title={t('Draft changed since opening', '草稿已更新')}>
       <div className="row">
         {t('Draft', '草稿')} {draft.version}
         <b>
@@ -91,7 +91,7 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
         </b>
       </div>
       {(compare ? differences : differences.slice(0, 1)).map(({ label, before, after }) => (
-        <div key={label} className={css.stack}>
+        <div key={label} className={css.compare}>
           <div className={css.plate}>
             <b>
               {t('Latest', '最新')} · {label}

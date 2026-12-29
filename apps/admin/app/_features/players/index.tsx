@@ -1,3 +1,4 @@
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
@@ -281,12 +282,12 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                       </TableBody>
                     </Table>
                     {!result.data.items.length && (
-                      <p>
+                      <NoResults>
                         {t(
                           'No users found. Try another search or filter.',
                           '没有找到玩家，请修改搜索条件或筛选项。',
                         )}
-                      </p>
+                      </NoResults>
                     )}
                     {paging}
                   </>
@@ -295,14 +296,16 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
             </>
           )}
           {!result ? (
-            <p>{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : typeof result === 'string' ? (
-            <div role="alert">
+            <ReadError>
               {result === 'missing'
                 ? t('Account unavailable.', '账号不可用。')
                 : t('Unable to load records.', '记录加载失败。')}
-              <button onClick={() => go({ ...request })}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => go({ ...request })}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : result.kind === 'account' && request.kind === 'account' ? (
             <Account
               grant={{

@@ -1,3 +1,4 @@
+import { Paperclip, MessageSquare, UserRound } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { stamp } from '../../_lib/stamp'
 import { useState } from 'react'
@@ -43,23 +44,17 @@ export function Details({ item, t }: Props) {
     <div className={css.details}>
       <section>
         <div className="row">
-          <h2>{t('Feedback details', '反馈详情')}</h2>
+          <h2 className="flex items-center gap-2">
+            <MessageSquare size={18} />
+            {t('Feedback details', '反馈详情')}
+          </h2>
           <time>{stamp(item.createdAt, true)} UTC</time>
         </div>
-        <div className={css.person}>
-          <span aria-hidden>{Array.from(item.nickname)[0]}</span>
-          <div>
-            <b>{item.nickname}</b>
-            <small>
-              {item.playerId} · {item.email}
-            </small>
-          </div>
-        </div>
-        <Card item={item} t={t} />
         <div className={css.message}>{item.message}</div>
         {total > 0 && (
           <>
-            <h2>
+            <h2 className="flex items-center gap-2">
+              <Paperclip size={18} />
               {t('Attachments', '附件')} · {total}
             </h2>
             <div className={css.images}>
@@ -70,6 +65,7 @@ export function Details({ item, t }: Props) {
                   onClick={() => setPreview({ id, nonce: crypto.randomUUID() })}
                 >
                   <Attachment src={src(id)} alt={title(i + 1)} t={t} />
+                  <span aria-hidden>{i + 1}</span>
                 </button>
               ))}
             </div>
@@ -95,6 +91,19 @@ export function Details({ item, t }: Props) {
               </small>
             </div>
           ))}
+      </section>
+      <section>
+        <div className={css.person}>
+          <span aria-hidden>
+            <UserRound size={20} />
+          </span>
+          <div>
+            <b>{item.nickname}</b>
+            <small>{item.email}</small>
+          </div>
+        </div>
+        <code className="rounded-lg bg-muted p-3 text-xs">{item.playerId}</code>
+        <Card item={item} t={t} />
       </section>
       {preview && index >= 0 && (
         <Modal className={css.preview} title={title(index + 1)} close={() => setPreview(undefined)}>

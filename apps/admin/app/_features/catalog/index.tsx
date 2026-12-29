@@ -1,3 +1,4 @@
+import { Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { canLeave, useLeaveGuard } from '../../_lib/leave-guard'
@@ -246,7 +247,7 @@ export function Catalog(
                   </ol>
                 </>
               ) : null}
-              {busy && <p role="status">{t('Please wait…', '请稍候…')}</p>}
+              {busy && <Pending>{t('Please wait…', '请稍候…')}</Pending>}
               {error && (
                 <p role="alert">
                   {

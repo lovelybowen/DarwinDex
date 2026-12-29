@@ -182,7 +182,13 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     await expect(page).toHaveURL(/\/species\/catalog\/[^/]+\/edit\?name=/)
     await expect(page.getByLabel('Introduction')).toBeEditable()
     await expect(button('Save draft')).toBeDisabled()
-    await expect(page.locator('dl')).toContainText('Vulpes vulpes')
+    const identity = page.getByRole('definition').filter({ hasText: 'Vulpes vulpes' })
+    await page.getByText('Basic information', { exact: true }).click()
+    await expect(identity).toBeVisible()
+    await expect(page.getByLabel('Current tier')).toBeVisible()
+    await expect(page.getByRole('spinbutton')).toHaveCount(6)
+    await page.getByText('Basic information', { exact: true }).click()
+    await expect(identity).toBeHidden()
     await expect(page.getByText('Fixture credit').filter({ visible: true })).toHaveCount(0)
     await page.reload()
     await openSpeciesMenu(page)
@@ -777,7 +783,16 @@ test('automatic catalog intake deduplicates names and leaves checked drafts for 
       .getByRole('dialog')
       .locator('textarea')
       .fill('大熊猫\nGiant panda\nRed panda\nErithacus rubecula\nUnknown taxon')
-    await expect(page.getByRole('dialog')).toContainText('Matched 3 · Duplicates 1 · Unresolved 1')
+    const intake = page.getByRole('dialog')
+    for (const [name, count] of [
+      ['Matched', '3'],
+      ['Duplicates', '1'],
+      ['Unresolved', '1'],
+    ] as const) {
+      await expect(
+        intake.getByRole('group', { name, exact: true }).getByText(count, { exact: true }),
+      ).toBeVisible()
+    }
     await button('Start generation').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('checkbox', { name: 'Ailuropoda melanoleuca' })).toBeVisible({

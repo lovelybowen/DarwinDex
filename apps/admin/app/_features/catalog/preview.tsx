@@ -1,3 +1,5 @@
+import { CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { approval } from './approval'
@@ -276,41 +278,54 @@ export function Preview({
         </div>
         <div className={css.stack}>
           {!result.retest ? (
-            <section className={s.review}>
-              <h2>{t('Quality checks', '质检结果')}</h2>
-              {!blockers.length && !result.warnings?.length && (
-                <p>{t('Required fields and assets passed checks.', '必填资料与素材检查通过。')}</p>
-              )}
-              {blockers.map((k) => (
-                <p role="alert" key={k}>
-                  {reasons[k]}
-                </p>
-              ))}
-              {!!result.warnings?.length && (
-                <label>
-                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                  {t('I reviewed these warnings', '已人工复核以下存疑项')} ·{' '}
-                  {result.warnings
-                    .map((w) =>
-                      w === 'clue' ? t('Name in clue', '线索泄名') : t('Repeated content', '内容重复'),
-                    )
-                    .join('、')}
-                </label>
-              )}
-              <p>{content.introduction[language]}</p>
-              <p>{content.trait[language]}</p>
-              <h3>{t('Facts', '小知识')}</h3>
-              {content.facts.map((item, i) => (
-                <p key={i}>{item[language]}</p>
-              ))}
-              <h3>{t('Clues', '发现线索')}</h3>
-              {content.clues.map((item, i) => (
-                <p key={i}>{item[language]}</p>
-              ))}
-            </section>
+            <>
+              <section className={s.review}>
+                <h2 className={ui.heading}>
+                  <ShieldCheck />
+                  {t('Quality checks', '质检结果')}
+                </h2>
+                {!blockers.length && !result.warnings?.length && (
+                  <div className="flex items-center gap-2 rounded-lg bg-success/10 p-3 text-success">
+                    <CheckCircle2 size={18} />
+                    {t('Required fields and assets passed checks.', '必填资料与素材检查通过。')}
+                  </div>
+                )}
+                {blockers.map((k) => (
+                  <p role="alert" key={k}>
+                    {reasons[k]}
+                  </p>
+                ))}
+                {!!result.warnings?.length && (
+                  <label>
+                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                    {t('I reviewed these warnings', '已人工复核以下存疑项')} ·{' '}
+                    {result.warnings
+                      .map((w) =>
+                        w === 'clue' ? t('Name in clue', '线索泄名') : t('Repeated content', '内容重复'),
+                      )
+                      .join('、')}
+                  </label>
+                )}
+              </section>
+              <section className={s.copy}>
+                <p>{content.introduction[language]}</p>
+                <p>{content.trait[language]}</p>
+                <h3>{t('Facts', '小知识')}</h3>
+                <ol>
+                  {content.facts.map((item, i) => (
+                    <li key={i}>{item[language]}</li>
+                  ))}
+                </ol>
+                <h3>{t('Clues', '发现线索')}</h3>
+                <ol>
+                  {content.clues.map((item, i) => (
+                    <li key={i}>{item[language]}</li>
+                  ))}
+                </ol>
+              </section>
+            </>
           ) : (
             <>
-              {' '}
               <nav className={css.path} aria-label={t('Review', '审核')}>
                 {(Object.keys(panels) as (keyof typeof panels)[]).map((k) => (
                   <button key={k} aria-pressed={panel === k} onClick={() => setPanel(k)}>
@@ -322,7 +337,9 @@ export function Preview({
                 <section className={s.review}>
                   <div className={ui.bar}>
                     <h2>{t('Human review', '人工审核')}</h2>
-                    <small>{Object.values(checks).filter(Boolean).length}/8</small>
+                    <small className="rounded-full bg-accent px-3 py-1 font-semibold text-primary">
+                      {Object.values(checks).filter(Boolean).length}/8
+                    </small>
                   </div>
                   {decision && (
                     <details className={s.record}>
@@ -445,7 +462,7 @@ export function Preview({
                         'Test report ID, confirmed similar species and result',
                         '测试报告编号、核实的相似种和结论',
                       )}
-                      <input
+                      <Input
                         value={reference}
                         disabled={busy}
                         maxLength={500}

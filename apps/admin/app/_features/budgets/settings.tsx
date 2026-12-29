@@ -1,3 +1,4 @@
+import { ScanLine, PawPrint } from 'lucide-react'
 import { Input } from '../../_ui/base/input'
 import { Button } from '../../_ui/base/button'
 import { PageTitle } from '../../_ui/page-title'
@@ -228,7 +229,10 @@ export function Settings({
     return (
       <section aria-label={name}>
         <div className={css.heading}>
-          <h2>{name}</h2>
+          <h2>
+            {target.kind === 'scan' ? <ScanLine size={19} /> : <PawPrint size={19} />}
+            {name}
+          </h2>
           <Hint
             text={
               target.kind === 'scan'
@@ -245,7 +249,7 @@ export function Settings({
         <div className={css.fields}>
           <label>
             {t('Daily limit · USD', '日限额 · USD')}
-            <input
+            <Input
               inputMode="decimal"
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
@@ -261,7 +265,7 @@ export function Settings({
           </label>
           <label>
             {thresholdLabel}
-            <input
+            <Input
               value={draft.levels}
               onChange={(e) => setDraft({ ...draft, levels: e.target.value })}
             />

@@ -1,3 +1,4 @@
+import { Pending } from '../../_ui/read-state'
 import { Button } from '../../_ui/base/button'
 import { useEffect, useState, type ReactNode } from 'react'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -128,7 +129,7 @@ export function SpeciesPage({
               </div>
             </>
           ) : (
-            <p role="status">{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           )}
         </div>
       </WorkspaceNav>

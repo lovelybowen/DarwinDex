@@ -1,3 +1,4 @@
+import { Textarea } from '../../_ui/base/textarea'
 import { Button } from '../../_ui/base/button'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useEffect, useState } from 'react'
@@ -189,7 +190,7 @@ export function IntakeDialog({
       </Modal>
     )
   return (
-    <Modal title={t('New species', '新建物种')} close={cancel}>
+    <Modal className="sm:max-w-2xl" title={t('New species', '新建物种')} close={cancel}>
       <form
         className={css.stack}
         onSubmit={(event) => {
@@ -199,7 +200,8 @@ export function IntakeDialog({
       >
         <label>
           {t('Common or scientific names · one per line', '中文名、英文名或学名 · 每行一个')}
-          <textarea
+          <Textarea
+            className="mt-2 min-h-40 resize-y"
             required
             rows={7}
             placeholder={'Vulpes vulpes\nLynx lynx'}
@@ -226,12 +228,25 @@ export function IntakeDialog({
         {noQuote && <p role="alert">{t('Production channel unavailable', '制作渠道不可用')}</p>}
         {quote && (
           <div>
-            <p>
-              {t('Matched', '匹配')} {quote.matched} · {t('Duplicates', '重复')} {quote.duplicates} ·{' '}
-              {t('Unresolved', '待处理')} {quote.unresolved.length}
-            </p>
+            <div className="grid gap-2 min-[440px]:grid-cols-3">
+              {[
+                [t('Matched', '匹配'), quote.matched],
+                [t('Duplicates', '重复'), quote.duplicates],
+                [t('Unresolved', '待处理'), quote.unresolved.length],
+              ].map(([label, n]) => (
+                <div
+                  key={label}
+                  role="group"
+                  aria-label={String(label)}
+                  className="flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-1 min-[440px]:block min-[440px]:py-3"
+                >
+                  <span className="text-muted-foreground">{label}</span>
+                  <b className="block text-xl">{n}</b>
+                </div>
+              ))}
+            </div>
             {quote.unresolved.length > 0 && <small>{quote.unresolved.join(' · ')}</small>}
-            <p>
+            <p className="mt-3 text-right font-semibold">
               {t('Estimated reserve up to', '预计最多预留')} $
               {(quote.reserveMicros / 1000000).toFixed(3)}
             </p>

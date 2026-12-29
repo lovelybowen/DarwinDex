@@ -1,3 +1,4 @@
+import { ReadError, Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { useEffect, useRef, useState } from 'react'
@@ -105,19 +106,20 @@ export function Dashboard(props: Props) {
             </nav>
           )}
           {result === 'failed' ? (
-            <div role="alert">
+            <ReadError>
               {t('Unable to load dashboard.', '运营概览加载失败。')}{' '}
-              <button
+              <Button
+                variant="outline"
                 onClick={() => {
                   show(undefined)
                   reload((n) => n + 1)
                 }}
               >
                 {t('Retry', '重试')}
-              </button>
-            </div>
+              </Button>
+            </ReadError>
           ) : !report ? (
-            <div role="status">{t('Please wait…', '请稍候…')}</div>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : home ? (
             <Overview r={report} t={t} lang={lang} go={go} />
           ) : (

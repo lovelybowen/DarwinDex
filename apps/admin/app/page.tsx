@@ -7,7 +7,7 @@ import { Button } from './_ui/base/button'
 import { useEffect, useState } from 'react'
 import { Activity } from './_features/activity'
 import { Dashboard } from './_features/dashboard'
-import { LoadingTracks } from './_ui/loading-tracks'
+import { Pending } from './_ui/read-state'
 import { Language } from './_ui/language'
 import { usePathname } from 'next/navigation'
 import { useHistoryGuard } from './_lib/leave-guard'
@@ -178,7 +178,7 @@ export default function Admin() {
             </CardContent>
           </Card>
         ) : (
-          <LoadingTracks label={t('Please wait…', '请稍候…')} />
+          <Pending>{t('Please wait…', '请稍候…')}</Pending>
         )}
       </div>
       <div aria-hidden className="login-art">

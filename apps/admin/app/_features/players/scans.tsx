@@ -1,3 +1,4 @@
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
@@ -252,7 +253,7 @@ function Records(props: Props) {
                       </TableBody>
                     </Table>
                     {!page.items.length && (
-                      <p>{t('No scans match these filters.', '没有符合条件的扫描。')}</p>
+                      <NoResults>{t('No scans match these filters.', '没有符合条件的扫描。')}</NoResults>
                     )}
                     <Paging
                       t={t}
@@ -266,14 +267,16 @@ function Records(props: Props) {
             </>
           )}
           {!result ? (
-            <p>{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : typeof result === 'string' ? (
-            <div role="alert">
+            <ReadError>
               {result === 'missing'
                 ? t('Scan unavailable.', '扫描不可用。')
                 : t('Unable to load records.', '记录加载失败。')}{' '}
-              <button onClick={() => go({ ...query })}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => go({ ...query })}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : (
             scan && <ScanDetail key={scan.scanId} scan={scan} t={t} />
           )}

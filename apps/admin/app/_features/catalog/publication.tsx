@@ -40,7 +40,7 @@ export function PublicationDialog({
         ? t('Published', '发布成功')
         : t('Publication blocked', '发布受阻')
   return (
-    <Modal key={title} title={title} close={close}>
+    <Modal className="sm:max-w-2xl" key={title} title={title} close={close}>
       {unknown ? (
         <div className="note warn">
           {busy

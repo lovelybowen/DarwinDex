@@ -1,3 +1,15 @@
+import {
+  BookOpen,
+  Lightbulb,
+  ImageIcon,
+  MapPinned,
+  SlidersHorizontal,
+  ChevronDown,
+  Trash2,
+} from 'lucide-react'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Textarea } from '../../_ui/base/textarea'
+import { Input } from '../../_ui/base/input'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { Regenerate } from './regenerate'
@@ -23,6 +35,7 @@ export function editorTab(): Tab {
   return 'guide'
 }
 
+const tabIcons = { guide: BookOpen, facts: Lightbulb, artwork: ImageIcon, sources: MapPinned }
 const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
 export function Editor({
   preview,
@@ -83,7 +96,6 @@ export function Editor({
   function update(fields: Partial<Content>) {
     change({ ...content, ...fields })
   }
-  const languages = <ContentLanguage t={t} value={language} onChange={setLanguage} />
   function translated(field: 'name' | 'introduction' | 'trait', label: string) {
     const value = content[field]
     const props = {
@@ -94,9 +106,13 @@ export function Editor({
         update({ [field]: { ...value, [language]: e.target.value } }),
     }
     return (
-      <label>
+      <label className="grid min-w-0 gap-2">
         {label}
-        {field === 'introduction' ? <textarea rows={3} {...props} /> : <input {...props} />}
+        {field === 'introduction' ? (
+          <Textarea rows={5} className="min-h-32 resize-y leading-relaxed" {...props} />
+        ) : (
+          <Input {...props} />
+        )}
       </label>
     )
   }
@@ -121,8 +137,12 @@ export function Editor({
         )}
         {items.map((item, index) => (
           <div className={css.item} key={index}>
-            {index + 1}
-            <input
+            <span className="grid size-6 place-items-center rounded-full bg-muted text-xs tabular-nums">
+              {index + 1}
+            </span>
+            <Textarea
+              rows={2}
+              className="min-h-16 resize-y"
               lang={language}
               aria-label={label + ' ' + (index + 1)}
               maxLength={2000}
@@ -136,16 +156,15 @@ export function Editor({
               }
             />
             <Regenerate {...regeneration} module={field} index={index} />
-            <button
+            <Button
               type="button"
-              className={css.choice}
+              variant="ghost"
+              size="icon"
               aria-label={t('Remove both languages', '移除两种语言') + ' · ' + label + ' ' + (index + 1)}
               onClick={() => update({ [field]: items.filter((_, i) => i !== index) })}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                <path stroke="currentColor" strokeWidth="2" d="M3 3L13 13M3 13L13 3" />
-              </svg>
-            </button>
+              <Trash2 />
+            </Button>
           </div>
         ))}
         <div className="row">
@@ -164,51 +183,70 @@ export function Editor({
       </section>
     )
   }
+  const basic = t('Basic information', '基本信息')
   const props = { record, editing, t, name }
   return (
     <>
       <div className={`${ui.workflow} ${ui.editor}`}>
-        <div className={ui.title}>
-          <h1>{name}</h1>
-          <Status t={t} record={record} />
-          {version > 0 && (
-            <small>
-              {record.state === 'draft' ? t('Version ', '版本 ') : t('Draft version ', '草稿版本 ')}
-              {version}
-            </small>
+        <div className={ui.bar}>
+          <div className={ui.title}>
+            <h1>{name}</h1>
+            <Status t={t} record={record} />
+            {version > 0 && (
+              <small>
+                {record.state === 'draft' ? t('Version ', '版本 ') : t('Draft version ', '草稿版本 ')}
+                {version}
+              </small>
+            )}
+            {!version && record.state !== 'draft' && <small>{t('Published data', '已发布资料')}</small>}
+          </div>
+          {(tab === 'guide' || tab === 'facts') && (
+            <ContentLanguage t={t} value={language} onChange={setLanguage} disabled={busy} />
           )}
-          {!version && record.state !== 'draft' && <small>{t('Published data', '已发布资料')}</small>}
         </div>
-        <dl className={ui.identity} aria-label={t('Basic information', '基本信息')}>
-          <div>
-            <dt>{t('Scientific name', '学名')}</dt>
-            <dd>{record.scientificName}</dd>
-          </div>
-          <div>
-            <dt>{t('Synonyms', '其他学名')}</dt>
-            <dd>{record.synonyms.join(', ') || '—'}</dd>
-          </div>
-          <div>
-            <dt>{t('Source ID', '外部编号')}</dt>
-            <dd>{record.sourceIds.join(', ') || '—'}</dd>
-          </div>
-          <div>
-            <dt>{t('Stable ID', '物种编号')}</dt>
-            <dd>{record.speciesId}</dd>
-          </div>
-        </dl>
+        <details className={ui.metadata}>
+          <summary>
+            <i>{record.scientificName}</i>
+            <span>
+              {basic} <ChevronDown size={16} />
+            </span>
+          </summary>
+          <dl className={ui.identity} aria-label={basic}>
+            <div>
+              <dt>{t('Scientific name', '学名')}</dt>
+              <dd>{record.scientificName}</dd>
+            </div>
+            <div>
+              <dt>{t('Synonyms', '其他学名')}</dt>
+              <dd>{record.synonyms.join(', ') || '—'}</dd>
+            </div>
+            <div>
+              <dt>{t('Source ID', '外部编号')}</dt>
+              <dd>{record.sourceIds.join(', ') || '—'}</dd>
+            </div>
+            <div>
+              <dt>{t('Stable ID', '物种编号')}</dt>
+              <dd>{record.speciesId}</dd>
+            </div>
+          </dl>
+        </details>
         <nav className={css.path} aria-label={t('Species details', '物种资料')}>
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              disabled={busy}
-              aria-pressed={tab === key}
-              onClick={() => selectTab(key)}
-            >
-              {label}
-            </button>
-          ))}
+          {tabs.map(([key, label]) => {
+            const Icon = tabIcons[key]
+            return (
+              <Button
+                variant="ghost"
+                key={key}
+                type="button"
+                disabled={busy}
+                aria-pressed={tab === key}
+                onClick={() => selectTab(key)}
+              >
+                <Icon data-icon="inline-start" />
+                {label}
+              </Button>
+            )
+          })}
         </nav>
         <div className={ui.artPage} hidden={tab !== 'artwork'}>
           <Artwork {...props} openSources={() => selectTab('sources')} back={back} />
@@ -236,7 +274,6 @@ export function Editor({
                         '每条内容都要填写中英文，线索中请勿透露物种名称。',
                       )}
                     </div>
-                    {languages}
                   </div>
                   <div className={css.columns}>
                     {rows('facts')}
@@ -247,15 +284,18 @@ export function Editor({
                 <>
                   <section>
                     <div className={ui.bar}>
-                      <h2>{t('Field guide', '图鉴资料')}</h2>
+                      <h2 className={ui.heading}>
+                        <BookOpen />
+                        {t('Field guide', '图鉴资料')}
+                      </h2>
                       <Regenerate {...regeneration} module="guide" />
-                      {languages}
                     </div>
                     <div className={css.columns}>
                       {translated('name', t('Common name', '常用名'))}
                       <label>
                         {t('Category', '分类')}
-                        <select
+                        <NativeSelect
+                          className="mt-2 w-full"
                           value={categoryId ?? ''}
                           onChange={(e) => update({ categoryId: e.target.value || null })}
                         >
@@ -266,7 +306,7 @@ export function Editor({
                               {!c.enabled && t(' (disabled)', ' (已停用)')}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </label>
                     </div>
                     {translated('introduction', t('Introduction', '物种说明'))}
@@ -274,29 +314,39 @@ export function Editor({
                   </section>
                   <section>
                     <div className={ui.bar}>
-                      <h2>{t('Game attributes', '游戏属性')}</h2>
+                      <h2 className={ui.heading}>
+                        <SlidersHorizontal />
+                        {t('Game attributes', '游戏属性')}
+                      </h2>
                       <Regenerate {...regeneration} module="scores" />
-                      <output className={ui.ovr}>OVR {ovr} / 100</output>
                     </div>
-                    <label>
-                      {t('Current tier', '稀有度')}
-                      <select
-                        value={rarity ?? ''}
-                        onChange={(e) =>
-                          update({ rarity: (e.target.value || null) as Content['rarity'] })
-                        }
-                      >
-                        <option value="">-</option>
-                        {tiers.map((tier, i) => (
-                          <option key={tier} value={tier}>
-                            {t(
-                              tier[0]!.toUpperCase() + tier.slice(1),
-                              ['普通', '不常见', '稀有', '史诗', '传说'][i]!,
-                            )}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className={ui.tier}>
+                      <output className={ui.ovr}>
+                        <span>OVR</span>
+                        <b>{ovr}</b>
+                        <span>/ 100</span>
+                      </output>
+                      <label>
+                        {t('Current tier', '稀有度')}
+                        <NativeSelect
+                          className="mt-2 w-full"
+                          value={rarity ?? ''}
+                          onChange={(e) =>
+                            update({ rarity: (e.target.value || null) as Content['rarity'] })
+                          }
+                        >
+                          <option value="">-</option>
+                          {tiers.map((tier, i) => (
+                            <option key={tier} value={tier}>
+                              {t(
+                                tier[0]!.toUpperCase() + tier.slice(1),
+                                ['普通', '不常见', '稀有', '史诗', '传说'][i]!,
+                              )}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      </label>
+                    </div>
                     {record.state !== 'draft' && (
                       <small>
                         {t(
@@ -308,8 +358,12 @@ export function Editor({
                     <div className={ui.stats}>
                       {axes.map((axis, i) => (
                         <label key={axis}>
-                          {axis}
-                          <input
+                          <span>{axis}</span>
+                          <span className={ui.meter} aria-hidden>
+                            <i style={{ width: Math.max(0, Math.min(stats[i] ?? 0, 100)) + '%' }} />
+                          </span>
+                          <Input
+                            aria-label={axis}
                             type="number"
                             placeholder={'1–100'}
                             min={1}
