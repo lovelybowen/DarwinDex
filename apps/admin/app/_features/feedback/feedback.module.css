@@ -6,7 +6,8 @@ section.list {
 }
 .filters {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto;
+  grid-template-columns: minmax(220px, 28rem) auto;
+  justify-content: space-between;
   gap: 12px;
   padding: 16px;
 }

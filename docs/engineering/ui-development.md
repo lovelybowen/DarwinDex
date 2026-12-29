@@ -17,8 +17,8 @@
 
 按 [ADR 0021](../adr/0021-admin-ui.md)，在 `apps/admin` 内按 [components.json](../../apps/admin/components.json) 的 `base-nova` 配置按需添加组件。优先使用 [shadcn/ui](https://ui.shadcn.com/docs) 提供的 Base UI 版本和内置变体。组件源码位于 [app/_ui/base](../../apps/admin/app/_ui/base/)，升级时用 CLI 检查差异。保留项目的确认按钮变体、状态标记、表格滚动容器和浮层尺寸约定。
 
-- [主题](../../apps/admin/app/theme.css)映射设计变量。后台用浅色界面、系统字体、Lucide 图标和深绿色主操作。业务布局与报表允许使用 CSS Modules。根布局加载的像素字体供玩家内容预览使用。
-- [导航](../../apps/admin/app/_ui/workspace-nav.tsx)维护路由、侧栏和离开保护。[分页](../../apps/admin/app/_ui/list-pager.tsx)展示范围和翻页操作，页码与游标归所属业务管理。
+- [主题](../../apps/admin/app/theme.css)映射设计变量。后台用浅色界面、系统字体、Lucide 图标和蓝紫色主操作。业务布局与报表允许使用 CSS Modules。根布局加载的像素字体供玩家内容预览使用。
+- [导航](../../apps/admin/app/_ui/workspace-nav.tsx)维护顶栏、账号入口、侧栏、窄屏菜单和离开保护。页面跳转时重置工作区滚动位置，列表入口与筛选位于表格上方，编辑页长表单保留底部操作。[分页](../../apps/admin/app/_ui/list-pager.tsx)展示范围和翻页操作，页码与游标归所属业务管理。
 - [弹窗](../../apps/admin/app/_ui/modal.tsx)优先聚焦带 `data-cancel` 的可用按钮。各业务决定何时可关闭和重试。表单的提交按钮显式指定 `type="submit"`。权限失效时一并卸载浮层。
 
 ## 官网的主操作

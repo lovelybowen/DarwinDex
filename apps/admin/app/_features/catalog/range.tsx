@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { useId, useState } from 'react'
@@ -315,7 +316,7 @@ export function Range({
               onClick={() => {
                 editing.clear()
                 setDialog('attach')
-                window.scrollTo(0, 0)
+                scrollToContentStart()
               }}
             >
               {attach}

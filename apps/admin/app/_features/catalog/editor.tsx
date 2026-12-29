@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { Regenerate } from './regenerate'
 import { ContentLanguage } from '../../_ui/content-language'
@@ -58,7 +59,7 @@ export function Editor({
     window.history.pushState(null, '', url)
     editing.clear()
     setTab(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   const tabs: [Tab, string][] = [
     ['guide', t('Field guide & attributes', '图鉴资料与属性')],

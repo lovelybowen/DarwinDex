@@ -64,11 +64,16 @@ colors:
   film-edge: "#629e9d"
   film-amber: "#edbd6b"
   # Admin workspace
-  admin-background: "#fafafa"
+  admin-background: "#f3f4f6"
+  admin-surface: "#fcfcfd"
+  admin-accent: "#5750f1"
+  admin-accent-soft: "#eeedff"
+  admin-teal: "#0e9b89"
+  admin-orange: "#f59e42"
   admin-foreground: "#18181b"
-  admin-muted: "#60606b"
+  admin-muted: "#626575"
   admin-subtle: "#f4f4f5"
-  admin-border: "#e4e4e7"
+  admin-border: "#e8e8ec"
   admin-input: "#d4d4d8"
   admin-primary: "#08794e"
   admin-warning: "#a15108"
@@ -325,7 +330,7 @@ components:
   admin-divider:
     backgroundColor: "{colors.admin-border}"
   admin-action:
-    backgroundColor: "{colors.admin-primary}"
+    backgroundColor: "{colors.admin-accent}"
     textColor: "{colors.ink}"
   admin-error:
     backgroundColor: "{colors.ink}"
@@ -340,7 +345,7 @@ components:
 
 DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，明亮的实体键让人一眼看出下一步。实拍与像素插画并排时，应当能从姿势、花纹和光线认出同一个体。
 
-官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。[后台工作区](docs/adr/0021-admin-ui.md)保留 Logo 和品牌主色，采用标准后台控件与系统字体，玩家预览使用玩家端字体，靠对齐和留白组织密集数据。
+官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。[后台工作区](docs/adr/0021-admin-ui.md)保留品牌 Logo，采用蓝紫色主操作、绿色成功状态、标准后台控件与系统字体，玩家预览使用玩家端字体，靠对齐和留白组织密集数据。
 
 ## Colors
 
@@ -373,13 +378,13 @@ Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel�
 - 玩家端复用全高掌机框架。渐变顶栏居中显示阶段，两侧各保留一个带暗边的圆灯。可操作时左灯亮绿（`primary-top`），禁止或中断时右灯亮红（`danger-key`），另一灯熄灭（`canvas`）。以[业务状态](docs/product/darwindex-1.0-prd.md#design)决定灯光，单个按钮禁用不改变整页状态。处理中保留当前状态并提供文字反馈。
 - 中间内容独立滚动，底部操作面板贴住视口下沿，保留分隔线、实体键和扬声器开孔。按状态安排主键和辅助操作，输入时保证当前字段和操作可达。
 - 触控区至少为 `tap-min` 见方，主键至少高 `action-min`。避开安全区与键盘，短横屏将操作移向侧边。放大字号时允许控件增高、整张弹窗滚动。
-- 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台固定左侧导航，右侧按标题与操作、筛选、表格或表单分区。名称和状态靠左，数值按列右对齐，长表保留列头与对象标识。
+- 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台桌面左侧导航可收起，右侧为独立滚动的圆角工作区。顶栏放菜单搜索和账号，内容按标题与操作、筛选、表格或表单分区。窄屏按需打开抽屉导航。名称和状态靠左，数值按列右对齐，长表保留列头与对象标识。
 
 ## Elevation & Depth
 
 机身和视窗用 2px 深色轮廓。实体键上沿提亮，底部用 4px 硬阴影。主键从 `primary-top` 经 `primary`（41%）过渡到 `primary-bottom`（93%）。蓝键以 `function-bottom` 托字，`function-top` 只做上沿。灰键由 `neutral-top` 过渡到 `neutral-bottom`。实心危险键由 `danger` 经 `danger-key` 过渡到 `danger-key-bottom`，配 `edge` 深字。
 
-状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，管理端用深绿色，焦点保持完整可见。
+状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，管理端用蓝紫色，焦点保持完整可见。
 
 ## Shapes
 

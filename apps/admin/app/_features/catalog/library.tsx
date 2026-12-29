@@ -1,10 +1,12 @@
+import { PageTitle } from '../../_ui/page-title'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
 import { ListPager } from '../../_ui/list-pager'
 import { usePagination } from './use-list-page'
-import { ActionBar } from '../../_ui/action-bar'
+import { Plus } from 'lucide-react'
+import { speciesMenus } from '../../_lib/sections'
 import { IntakeDialog, type Intake } from './batches'
 import { Progress } from './batch-progress'
 import { Finders, useCounts } from './finders'
@@ -234,6 +236,12 @@ export function Library({
             </Button>
           </div>
         )}
+        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)} total={pager.total}>
+          <Button disabled={busy || editing.busy} onClick={() => open({ kind: 'new' })}>
+            <Plus data-icon="inline-start" />
+            {t('New species', '新建物种')}
+          </Button>
+        </PageTitle>
         <nav className={s.tabs}>
           {labels.map((l, i) => (
             <button
@@ -245,7 +253,7 @@ export function Library({
                 resetPage()
               }}
             >
-              {l} {rows.filter((e) => matches(e, i)).length + unlisted(i).length}
+              {l} <span>{rows.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
             </button>
           ))}
         </nav>
@@ -290,6 +298,37 @@ export function Library({
               ))}
             </NativeSelect>
           </form>
+          {(unknown || valid.length > 0) && (
+            <div className={s.bulk}>
+              {!unknown && valid.length > 0 && (
+                <label className={s.selection}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.length === valid.length}
+                    onChange={(e) => pick(e.target.checked ? valid.map(key) : [])}
+                  />
+                  {t('Select all passing', '全选质检通过项')} · {valid.length}
+                </label>
+              )}
+              <div className={ui.buttons}>
+                {unknown ? (
+                  <Button variant="outline" disabled={busy} onClick={publish}>
+                    {t('Resume original publication', '核对并继续原发布请求')}
+                  </Button>
+                ) : (
+                  valid.length > 0 && (
+                    <Button
+                      variant="outline"
+                      disabled={busy || error || !chosen.length}
+                      onClick={() => ask(true)}
+                    >
+                      {t('Publish selected', '批量发布')} ({chosen.length})
+                    </Button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
           <Table
             containerClassName={css.scroll}
             className={css.categories + ' ' + s.table}
@@ -358,9 +397,13 @@ export function Library({
                           <Picture item={e} />
                           <span>
                             <b>
-                              {[t(e.name.en, e.name.zh), t(e.name.zh, e.name.en)]
-                                .filter(Boolean)
-                                .join(' · ') || r.scientificName}
+                              {t(e.name.en, e.name.zh) || t(e.name.zh, e.name.en) || r.scientificName}
+                              {e.name.en && e.name.zh && (
+                                <span className="inline-block font-normal text-muted-foreground">
+                                  {' '}
+                                  · {t(e.name.zh, e.name.en)}
+                                </span>
+                              )}
                             </b>
                             {(e.name.en || e.name.zh) && <small>{r.scientificName}</small>}
                             {r.synonyms.some((x) => x.toLowerCase() === query.trim().toLowerCase()) && (
@@ -448,38 +491,6 @@ export function Library({
           </Modal>
         )}
       </div>
-      <ActionBar className={ui.footer}>
-        {!unknown && valid.length > 0 && (
-          <label className={s.selection}>
-            <input
-              type="checkbox"
-              checked={chosen.length === valid.length}
-              onChange={(e) => pick(e.target.checked ? valid.map(key) : [])}
-            />
-            {t('Select all passing', '全选质检通过项')} · {valid.length}
-          </label>
-        )}
-        <div className={ui.buttons}>
-          {unknown ? (
-            <Button variant="outline" disabled={busy} onClick={publish}>
-              {t('Resume original publication', '核对并继续原发布请求')}
-            </Button>
-          ) : (
-            valid.length > 0 && (
-              <Button
-                variant="outline"
-                disabled={busy || error || !chosen.length}
-                onClick={() => ask(true)}
-              >
-                {t('Publish selected', '批量发布')} ({chosen.length})
-              </Button>
-            )
-          )}
-          <Button disabled={busy || editing.busy} onClick={() => open({ kind: 'new' })}>
-            {t('New species', '新建物种')}
-          </Button>
-        </div>
-      </ActionBar>
     </>
   )
 }

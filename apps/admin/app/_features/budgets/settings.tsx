@@ -1,6 +1,6 @@
 import { Input } from '../../_ui/base/input'
 import { Button } from '../../_ui/base/button'
-import { ActionBar } from '../../_ui/action-bar'
+import { PageTitle } from '../../_ui/page-title'
 import { Hint, useGameSettings } from './game-settings'
 import { Modal } from '../../_ui/modal'
 import { Fragment, useState } from 'react'
@@ -294,6 +294,11 @@ export function Settings({
   }
   return (
     <>
+      <PageTitle title={t('Settings', '设置')}>
+        <Button disabled={busy || !changes.length} onClick={confirm}>
+          {saveLabel}
+        </Button>
+      </PageTitle>
       {!modal && partialNotice}
       <div className={css.game}>
         <div>
@@ -305,11 +310,7 @@ export function Settings({
           {fields(catalog)}
         </div>
       </div>
-      <ActionBar>
-        <Button disabled={busy || !changes.length} onClick={confirm}>
-          {saveLabel}
-        </Button>
-      </ActionBar>
+
       {modal && (
         <Modal className={css.dialog} key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (

@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../auth'
@@ -48,7 +49,7 @@ export function Dashboard(props: Props) {
     if (next.view === 'home') period('7')
     if (page.view === 'home' || next.view === 'home') action.current?.focus()
     setPage(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function refresh() {
     go({ view: 'home' })

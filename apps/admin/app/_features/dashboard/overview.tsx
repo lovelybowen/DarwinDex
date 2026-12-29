@@ -30,7 +30,9 @@ export function Overview({
     return (
       <span className={css.delta}>
         {t('vs same time yesterday', '较昨日同期')}{' '}
-        <b>{change === null ? '—' : (change > 0 ? '+' : '') + change + '%'}</b>
+        <b data-direction={change === null ? 'none' : change > 0 ? 'up' : change < 0 ? 'down' : 'even'}>
+          {change === null ? '—' : (change > 0 ? '+' : '') + change + '%'}
+        </b>
       </span>
     )
   }
@@ -81,13 +83,11 @@ export function Overview({
           {delta(saves, growth.saves)}
         </Kpi>
       </div>
-      <div className={css.pair}>
-        <Trend r={r} t={t} lang={lang} page={{ view: 'players', field: 'players' }} open={openPlayers} />
+      <div className={css.insights}>
         <Trend r={r} t={t} lang={lang} page={{ view: 'scans', field: 'scans' }} open={openScans} />
-      </div>
-      <div className={css.summaries}>
-        <ReturnRate r={r} t={t} open={openPlayers} />
         <Outcomes r={r} t={t} open={openSaves} />
+        <Trend r={r} t={t} lang={lang} page={{ view: 'players', field: 'players' }} open={openPlayers} />
+        <ReturnRate r={r} t={t} open={openPlayers} />
         <Ranking r={r} t={t} lang={lang} open={openSaves} />
       </div>
     </>

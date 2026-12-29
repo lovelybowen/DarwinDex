@@ -1,3 +1,4 @@
+import { PageTitle } from '../../_ui/page-title'
 import { ListPager } from '../../_ui/list-pager'
 import { useActivity, type Query } from './use-activity'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -43,16 +44,13 @@ function Log(props: WorkspaceProps) {
         reset={() => change({ page })}
         timestamp={data && stamp(data.asOf, true) + ' UTC'}
       >
-        <div className="admin-ui grid min-w-0 gap-5 p-4 lg:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight">
-              {t('Activity Logs', '操作日志')}
-            </h1>
+        <div className={ui.content}>
+          <PageTitle title={t('Activity Logs', '操作日志')} total={data?.total}>
             <Button variant="outline" onClick={reset}>
               <RotateCcw data-icon="inline-start" />
               {t('Reset filters', '重置筛选')}
             </Button>
-          </div>
+          </PageTitle>
           <div className="min-w-0 rounded-xl border bg-card shadow-sm">
             <FieldGroup className="grid grid-cols-1 gap-4 border-b p-5 sm:grid-cols-2 xl:grid-cols-[1.3fr_1.3fr_1fr_1.2fr_1fr]">
               {(['object', 'actor'] as const).map((key) => (

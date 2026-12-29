@@ -1,3 +1,5 @@
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
 import { Search } from 'lucide-react'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
@@ -5,7 +7,7 @@ import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { ListPager } from '../../_ui/list-pager'
-import { ActionBar } from '../../_ui/action-bar'
+import { ArrowLeft } from 'lucide-react'
 import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
 import { stamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
@@ -93,7 +95,7 @@ function Inbox(props: Props) {
   const item = data?.items.find((row) => row.id === selected)
   function openItem(id?: string) {
     select(id)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   const first = (page - 1) * 7
   const find = t('Find player', '查找玩家')
@@ -109,18 +111,17 @@ function Inbox(props: Props) {
         <div className={ui.content + ' ' + css.inbox}>
           {item ? (
             <>
-              <Details item={item} key={item.id} t={t} />
-              <ActionBar>
+              <div>
                 <Button variant="outline" onClick={() => openItem()}>
+                  <ArrowLeft data-icon="inline-start" />
                   {t('Back to feedback', '返回反馈')}
                 </Button>
-              </ActionBar>
+              </div>
+              <Details item={item} key={item.id} t={t} />
             </>
           ) : (
             <>
-              <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight">
-                {t('Feedback', '反馈')}
-              </h1>
+              <PageTitle title={t('Feedback', '反馈')} total={data?.total} />
               <section className={css.list}>
                 <div className={css.filters}>
                   <label className={css.search}>

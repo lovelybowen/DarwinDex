@@ -4,16 +4,16 @@
   grid-template-rows: minmax(0, 1fr);
   gap: var(--gap);
   height: var(--chart-height, 138px);
-  min-height: 7em;
+  min-height: 5.4em;
   margin: 0;
   padding: 1.25em 0 1.4em;
   font: var(--admin-body);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   container-type: inline-size;
 }
 .chart:lang(zh) {
   font: var(--admin-body);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
 }
 .axis {
   display: flex;

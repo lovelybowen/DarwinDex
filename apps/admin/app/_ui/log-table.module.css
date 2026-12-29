@@ -15,8 +15,12 @@ section.list {
 .filters input {
   min-width: 0;
   flex: 1 1 240px;
+  max-width: 28rem;
   margin: 0;
   font: var(--admin-body);
+}
+.filters input[type='search'] {
+  margin-right: auto;
 }
 .filters input::placeholder {
   color: var(--admin-muted);

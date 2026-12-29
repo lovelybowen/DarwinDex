@@ -146,7 +146,7 @@ test('A106 keeps filters and A107 audits original reads and rejects the discarde
   await expect(page.getByText(/Discarded. The card/)).toBeVisible()
   await expect(photo).toHaveCount(0)
   await page
-    .locator('aside footer')
+    .locator('header')
     .getByRole('button', { name: /@example.test/ })
     .click()
   await page.getByRole('button', { name: 'Language', exact: true }).click()

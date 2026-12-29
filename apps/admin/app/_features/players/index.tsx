@@ -1,3 +1,5 @@
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Input } from '../../_ui/base/input'
@@ -100,7 +102,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
     show(undefined)
     setRequest(next)
     remember(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function filter(change: Partial<Filters>) {
     go({ kind: 'users', filters: { ...filters, ...change }, history: [] })
@@ -147,7 +149,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
   function viewPlayer(id: string, dex = false) {
     if (request.kind === 'users') remember({ kind: 'account', id, history: [] })
     window.history.pushState(null, '', '/users/' + encodeURIComponent(id) + (dex ? '/dex' : ''))
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
@@ -157,7 +159,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
     )
   function inspect(id: string) {
     setSource(id)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   if (source)
     return (
@@ -174,6 +176,15 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         }}
       />
     )
+  const columns = [
+    t('Player', '玩家'),
+    t('Joined', '注册时间'),
+    t('Last sign-in · UTC', '最近登录 · UTC'),
+    t('Level', '等级'),
+    t('Cards', '卡数'),
+    t('Scans left', '剩余次数'),
+    t('Access', '状态'),
+  ]
   return (
     <main className={ui.workspace} lang={lang}>
       <WorkspaceNav
@@ -191,9 +202,12 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         <div className={ui.content + (request.kind === 'account' ? ' ' + css.accountPage : '')}>
           {request.kind === 'users' && (
             <>
-              <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight">
-                {t('Users', '用户')}
-              </h1>
+              <PageTitle
+                title={t('Users', '用户')}
+                total={
+                  typeof result === 'object' && result.kind === 'users' ? result.data.total : undefined
+                }
+              />
               <section className={css.list}>
                 <div className={css.filters}>
                   <Input
@@ -231,13 +245,9 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                     <Table containerClassName={css.scroll} className={css.users}>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>{t('Player', '玩家')}</TableHead>
-                          <TableHead>{t('Joined', '注册时间')}</TableHead>
-                          <TableHead>{t('Last sign-in · UTC', '最近登录 · UTC')}</TableHead>
-                          <TableHead>{t('Level', '等级')}</TableHead>
-                          <TableHead>{t('Cards', '卡数')}</TableHead>
-                          <TableHead>{t('Scans left', '剩余次数')}</TableHead>
-                          <TableHead>{t('Access', '状态')}</TableHead>
+                          {columns.map((label) => (
+                            <TableHead key={label}>{label}</TableHead>
+                          ))}
                           <TableHead />
                         </TableRow>
                       </TableHeader>
@@ -247,18 +257,22 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                             <TableCell>
                               <Person player={p} />
                             </TableCell>
-                            <TableCell>{stamp(p.joinedAt, true).split(' · ')[0]}</TableCell>
-                            <TableCell>{p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}</TableCell>
-                            <TableCell>{p.level}</TableCell>
-                            <TableCell>{p.cards}</TableCell>
-                            <TableCell>{p.remaining}</TableCell>
-                            <TableCell>
+                            <TableCell data-label={columns[1]}>
+                              {stamp(p.joinedAt, true).split(' · ')[0]}
+                            </TableCell>
+                            <TableCell data-label={columns[2]}>
+                              {p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}
+                            </TableCell>
+                            <TableCell data-label={columns[3]}>{p.level}</TableCell>
+                            <TableCell data-label={columns[4]}>{p.cards}</TableCell>
+                            <TableCell data-label={columns[5]}>{p.remaining}</TableCell>
+                            <TableCell data-label={columns[6]}>
                               <Badge variant={p.disabled ? 'destructive' : 'success'}>
                                 {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <Button variant="ghost" onClick={() => viewPlayer(p.id)}>
+                              <Button variant="outline" size="sm" onClick={() => viewPlayer(p.id)}>
                                 {t('View', '查看')}
                               </Button>
                             </TableCell>

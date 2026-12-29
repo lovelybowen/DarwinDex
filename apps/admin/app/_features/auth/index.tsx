@@ -110,9 +110,9 @@ export function Login({
     }
   }
   return (
-    <Card className="overflow-visible shadow-sm [--card-spacing:--spacing(6)]">
-      <CardHeader>{heading}</CardHeader>
-      <CardContent>
+    <Card className="overflow-visible bg-transparent shadow-none ring-0 [--card-spacing:--spacing(6)] py-0">
+      <CardHeader className="px-0">{heading}</CardHeader>
+      <CardContent className="px-0">
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -125,6 +125,7 @@ export function Login({
               <Input
                 ref={address}
                 id="admin-email"
+                className="h-12"
                 type="email"
                 autoComplete="email"
                 required
@@ -203,7 +204,7 @@ export function Login({
               </small>
             )}
             {(!challenge || busy || (code.length === 6 && message === 'unavailable')) && (
-              <Button size="lg" type="submit" disabled={busy || !email.trim()}>
+              <Button size="lg" className="min-h-12" type="submit" disabled={busy || !email.trim()}>
                 {busy
                   ? t('Please wait…', '请稍候…')
                   : challenge

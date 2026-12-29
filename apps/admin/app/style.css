@@ -133,3 +133,103 @@ th {
     animation: none;
   }
 }
+.login {
+  background: var(--ink);
+  padding: 32px max(24px, 4vw);
+}
+.login h1 {
+  font-size: 1.875rem;
+  font-weight: 600;
+}
+.login-art {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .login {
+    padding: 20px 20px 20px 0;
+    grid-template-columns: 1fr 1fr;
+  }
+  .login-art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 100%;
+    gap: 48px;
+    border-radius: 22px;
+    overflow: hidden;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at center, transparent 24%, var(--admin-accent) 94%),
+      radial-gradient(circle, color-mix(in srgb, var(--ink) 18%, transparent) 1px, transparent 1.3px)
+        center/22px 22px,
+      var(--admin-accent);
+  }
+  .orbit {
+    width: min(31vw, 52vh, 430px);
+    position: relative;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    border-radius: 50%;
+  }
+  .orbit::before,
+  .orbit::after {
+    content: '';
+    position: absolute;
+    inset: 14%;
+    border: inherit;
+    border-radius: inherit;
+  }
+  .orbit::after {
+    inset: 26%;
+  }
+  .mark,
+  .orbit > svg {
+    display: grid;
+    place-items: center;
+    border-radius: 26%;
+    width: 30%;
+    aspect-ratio: 1;
+    color: var(--admin-accent);
+    background: var(--ink);
+  }
+  .mark svg {
+    width: 60%;
+    height: 60%;
+  }
+  .orbit > svg {
+    width: 14%;
+    height: 14%;
+    padding: 3%;
+    position: absolute;
+    stroke-width: 1.6;
+  }
+  .orbit > svg:nth-child(2) {
+    top: 5%;
+    left: 10%;
+    transform: rotate(-12deg);
+  }
+  .orbit > svg:nth-child(3) {
+    top: 11%;
+    right: 15%;
+    transform: rotate(12deg);
+  }
+  .orbit > svg:nth-child(4) {
+    bottom: 16%;
+    right: 2%;
+    transform: rotate(-10deg);
+  }
+  .orbit > svg:nth-child(5) {
+    bottom: 4%;
+    left: 25%;
+    transform: rotate(10deg);
+  }
+  .orbit > svg:nth-child(6) {
+    left: 3%;
+    top: 50%;
+    transform: rotate(-8deg);
+  }
+}

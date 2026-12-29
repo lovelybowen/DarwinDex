@@ -36,8 +36,8 @@ export function Chart({
   const color = cost
     ? 'var(--admin-warning)'
     : field === 'scans' || field === 'average'
-      ? 'var(--admin-blue)'
-      : 'var(--admin-primary)'
+      ? 'var(--admin-accent)'
+      : 'var(--admin-teal)'
   const bar = cost || field === 'players'
   const rate = field === 'first' || field === 'retention'
   const week = trend.length === 7
@@ -103,6 +103,31 @@ export function Chart({
             strokeDasharray="3 3"
           />
         ))}
+        {field === 'scans' && week && (
+          <g>
+            <defs>
+              <linearGradient id={hatch} x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="currentColor" stopOpacity=".24" />
+                <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
+              </linearGradient>
+            </defs>
+            <rect
+              width="100%"
+              height="100%"
+              fill={'url(#' + hatch + ')'}
+              style={{
+                clipPath:
+                  'polygon(' +
+                  [
+                    x(0) + ' 100%',
+                    ...trend.map((row, i) => x(i) + ' ' + y(row.scans)),
+                    x(trend.length - 1) + ' 100%',
+                  ].join(',') +
+                  ')',
+              }}
+            />
+          </g>
+        )}
         {points.map(({ v, today, caption, label, day }, i) => {
           const prior = values[i - 1]
           const showDate = week || today || [0, 7, 14, 21].includes(i)

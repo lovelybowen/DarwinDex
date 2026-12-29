@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { canLeave, useLeaveGuard } from '../../_lib/leave-guard'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -76,7 +77,7 @@ export function Catalog(
       if (menu || props.speciesId) window.history.pushState(null, '', '/species')
       setPage(next)
     }
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
 
   async function request(term: string, receive: (result: Result) => void, draft?: Draft) {

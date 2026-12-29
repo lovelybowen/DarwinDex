@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Button } from '../../_ui/base/button'
 import { approval } from './approval'
 import { ContentLanguage } from '../../_ui/content-language'
@@ -210,7 +211,7 @@ export function Preview({
               reference,
             }),
           )
-          window.scrollTo(0, 0)
+          scrollToContentStart()
         }
       },
       !result.retest && outcome === 'approve'

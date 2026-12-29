@@ -123,24 +123,6 @@
 .shares > div:nth-child(4) {
   --slice: var(--admin-violet);
 }
-@media (width > 760px) {
-  div:has(> div > .ledger) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-  div:has(> .ledger) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 18px;
-  }
-  section.ledger {
-    gap: 12px;
-    flex: 1;
-    grid-template-rows: auto 1fr auto;
-  }
-}
 section.ledger {
   padding: 0;
 }
@@ -264,9 +246,9 @@ div:has(> .game) {
   gap: 14px;
 }
 .game section {
-  padding: 14px 16px;
-  gap: 10px;
-  align-content: space-between;
+  padding: 22px;
+  gap: 20px;
+  align-content: start;
 }
 .game .fields {
   gap: 10px;

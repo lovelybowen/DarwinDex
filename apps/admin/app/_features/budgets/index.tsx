@@ -1,3 +1,5 @@
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { useState, useEffect } from 'react'
 import ui from '../../_ui/workspace.module.css'
@@ -44,7 +46,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
   function go(next: View) {
     setView(next)
     setRefresh((n) => n + 1)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
 
   const views = [
@@ -58,7 +60,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
         {...props}
         section={editing ? 'settings' : 'budgets'}
         busy={busy}
-        reset={() => (editing ? window.scrollTo(0, 0) : go('scan'))}
+        reset={() => (editing ? scrollToContentStart() : go('scan'))}
         timestamp={
           summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
         }
@@ -89,6 +91,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
             />
           ) : (
             <>
+              <PageTitle title={t('Usage & Budget', '用量与预算')} />
               <nav className={ui.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
                 {views.map(([key, label]) => (
                   <button key={key} aria-pressed={view === key} onClick={() => go(key)}>

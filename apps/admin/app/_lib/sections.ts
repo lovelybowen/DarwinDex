@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../_lib/scroll'
 import {
   LayoutDashboard,
   Users,
@@ -79,5 +80,5 @@ export type SpeciesMenu = (typeof speciesMenus)[number]['slug']
 export function navigateSpecies(slug: SpeciesMenu) {
   const path = '/species/' + slug
   if (window.location.pathname !== path) window.history.pushState(null, '', path)
-  window.scrollTo(0, 0)
+  scrollToContentStart()
 }

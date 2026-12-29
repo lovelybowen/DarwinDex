@@ -134,6 +134,17 @@ export function Outcomes({ r: { cohort: c }, t, open }: Summary) {
     [t('Pending', '待收藏'), c.pending],
   ]
   if (c.cancelled) rows.push([t('Account deleted', '账号已注销'), c.cancelled])
+  let cursor = 0
+  const stops = c.made
+    ? rows.map(([, n], i) => {
+        const start = cursor
+        cursor += n
+        const color = ['accent', 'teal', 'orange', 'blue', 'muted'][i]
+        return (
+          'var(--admin-' + color + ') ' + (100 * start) / c.made + '% ' + (100 * cursor) / c.made + '%'
+        )
+      })
+    : []
   return (
     <section>
       <Heading
@@ -141,24 +152,36 @@ export function Outcomes({ r: { cohort: c }, t, open }: Summary) {
         title={t('Cards made today', '今日成卡') + ' · ' + count(c.made) + t('', ' 张')}
         open={open}
       />
-      <div className={css.track} aria-hidden>
-        {rows.map(([label, n]) => (
-          <i key={label} style={{ flex: n }} />
-        ))}
-      </div>
-      <div className={open ? css.key : css.breakdown}>
-        {rows.map(([label, n]) => (
-          <div key={label}>
-            <span>{label}</span>
-            {!open && (
-              <span>
-                {count(n)}
-                {t(' cards', ' 张')}
-              </span>
-            )}
-            <b>{pct(n, c.made)}</b>
+      <div className={open ? css.distribution : css.outcomeReport}>
+        {open ? (
+          <div
+            className={css.donut}
+            aria-hidden
+            style={{ background: c.made ? 'conic-gradient(' + stops.join(',') + ')' : undefined }}
+          >
+            <b>{count(c.made)}</b>
           </div>
-        ))}
+        ) : (
+          <div className={css.track} aria-hidden>
+            {rows.map(([label, n]) => (
+              <i key={label} style={{ flex: n }} />
+            ))}
+          </div>
+        )}
+        <div className={open ? css.key : css.breakdown}>
+          {rows.map(([label, n]) => (
+            <div key={label}>
+              <span>{label}</span>
+              {!open && (
+                <span>
+                  {count(n)}
+                  {t(' cards', ' 张')}
+                </span>
+              )}
+              <b>{pct(n, c.made)}</b>
+            </div>
+          ))}
+        </div>
       </div>
       {!open && (
         <div className={css.line}>

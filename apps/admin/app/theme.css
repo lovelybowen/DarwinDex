@@ -12,15 +12,17 @@
   --color-popover-foreground: var(--admin-foreground);
   --color-card: var(--ink);
   --color-card-foreground: var(--admin-foreground);
-  --color-primary: var(--admin-primary);
+  --color-primary: var(--admin-accent);
   --color-primary-foreground: var(--ink);
   --color-secondary: var(--admin-subtle);
   --color-secondary-foreground: var(--admin-foreground);
+  --color-success: var(--admin-primary);
+  --color-accent: var(--admin-accent-soft);
   --color-muted: var(--admin-subtle);
   --color-muted-foreground: var(--admin-muted);
   --color-destructive: var(--admin-danger);
   --color-border: var(--admin-border);
   --color-input: var(--admin-input);
-  --color-ring: var(--admin-primary);
+  --color-ring: var(--admin-accent);
 }
 @custom-variant dark (&:where(.dark, .dark *));

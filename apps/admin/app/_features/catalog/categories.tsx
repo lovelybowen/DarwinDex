@@ -1,8 +1,10 @@
+import { PageTitle } from '../../_ui/page-title'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
 import { ListPager } from '../../_ui/list-pager'
-import { ActionBar } from '../../_ui/action-bar'
+import { Plus } from 'lucide-react'
+import { speciesMenus } from '../../_lib/sections'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useState } from 'react'
 import type { Translate } from './identity'
@@ -232,6 +234,26 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
   }
   return (
     <div className={`${ui.workflow} ${ui.editor}`}>
+      <PageTitle title={t(speciesMenus[1].en, speciesMenus[1].zh)} total={pager.total}>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            clear()
+            setStale(undefined)
+            setCreate({
+              requestId: crypto.randomUUID(),
+              en: '',
+              zh: '',
+              icon: 'paw',
+              enabled: true,
+              position: categories.length + 1,
+            })
+          }}
+        >
+          <Plus data-icon="inline-start" />
+          {t('New category', '新建分类')}
+        </Button>
+      </PageTitle>
       {!categoryForm && !create && message}
       <section className={`${css.list} ${css.categoryList}`}>
         <form className={css.search} onSubmit={(e) => e.preventDefault()}>
@@ -302,27 +324,7 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
           next={busy ? undefined : pager.next}
         />
       </section>
-      <ActionBar className={ui.footer}>
-        <div className={ui.buttons}>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              clear()
-              setStale(undefined)
-              setCreate({
-                requestId: crypto.randomUUID(),
-                en: '',
-                zh: '',
-                icon: 'paw',
-                enabled: true,
-                position: categories.length + 1,
-              })
-            }}
-          >
-            {t('New category', '新建分类')}
-          </Button>
-        </div>
-      </ActionBar>
+
       {!blocked && (create || categoryForm) && (
         <Modal
           close={cancel}

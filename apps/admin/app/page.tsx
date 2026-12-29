@@ -1,5 +1,7 @@
 'use client'
 
+import { scrollToContentStart } from './_lib/scroll'
+import { Bird, Fish, PawPrint, Rabbit, ScanLine, Turtle } from 'lucide-react'
 import { Card, CardContent } from './_ui/base/card'
 import { Button } from './_ui/base/button'
 import { useEffect, useState } from 'react'
@@ -40,7 +42,7 @@ export default function Admin() {
     const { slug } = sections.find(({ key }) => key === section)!
     if (section === 'catalog') return navigateSpecies('catalog')
     window.history.pushState(null, '', '/' + slug)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function signOut() {
     window.history.replaceState(null, '', '/')
@@ -126,9 +128,9 @@ export default function Admin() {
       />
     )
   return (
-    <main lang={lang}>
-      <div className="grid w-full max-w-[420px] gap-7">
-        <div className="brand h-12" role="img" aria-label="DarwinDex" />
+    <main lang={lang} className="login">
+      <div className="grid min-w-0 w-full max-w-[420px] gap-9">
+        <div className="brand h-10 w-48 bg-left" role="img" aria-label="DarwinDex" />
         {view === 'login' ? (
           <Login t={t} zh={zh} entered={entered} heading={heading(t('Admin sign-in', '管理员登录'))} />
         ) : view === 'revoked' || view === 'offline' || view === 'logoutFailed' ? (
@@ -178,6 +180,19 @@ export default function Admin() {
         ) : (
           <LoadingTracks label={t('Please wait…', '请稍候…')} />
         )}
+      </div>
+      <div aria-hidden className="login-art">
+        <div className="orbit">
+          <div className="mark">
+            <PawPrint size={68} strokeWidth={1.6} />
+          </div>
+          <Bird />
+          <Rabbit />
+          <Fish />
+          <Turtle />
+          <ScanLine />
+        </div>
+        <div className="text-4xl font-semibold tracking-tight">DarwinDex</div>
       </div>
     </main>
   )

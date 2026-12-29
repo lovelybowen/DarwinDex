@@ -1,9 +1,11 @@
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Button } from '../../_ui/base/button'
-import { ActionBar } from '../../_ui/action-bar'
+import { ArrowLeft } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -48,7 +50,7 @@ function Records(props: Props) {
   function go(next: Query) {
     show(undefined)
     set(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function filter(change: Partial<Filters>) {
     go({ history: [], filters: { ...filters, ...change } })
@@ -81,6 +83,15 @@ function Records(props: Props) {
   const search = t('Search scan or player ID', '搜索扫描或玩家 ID')
   const page = typeof result === 'object' && 'items' in result ? result : undefined
   const scan = typeof result === 'object' && 'calls' in result ? result : undefined
+  const columns = [
+    t('Scan', '扫描'),
+    t('Player', '玩家'),
+    t('Received · UTC', '接收 · UTC'),
+    t('Identification', '识别'),
+    t('Outcome', '结果'),
+    t('Balance', '次数'),
+    t('Cost', '费用'),
+  ]
   return (
     <main className={ui.workspace} lang={lang}>
       <WorkspaceNav
@@ -90,6 +101,14 @@ function Records(props: Props) {
         detail={id?.slice(0, 8)}
       >
         <div className={ui.content}>
+          {id && (
+            <div>
+              <Button variant="outline" onClick={id === source ? returnToPlayer : list}>
+                <ArrowLeft data-icon="inline-start" />
+                {id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')}
+              </Button>
+            </div>
+          )}
           {id ? (
             scan && (
               <div className={css.scanIdentity}>
@@ -105,9 +124,7 @@ function Records(props: Props) {
             )
           ) : (
             <>
-              <h1 data-slot="page-title" className="text-2xl font-semibold tracking-tight">
-                {t('Scans', '扫描')}
-              </h1>
+              <PageTitle title={t('Scans', '扫描')} total={page?.total} />
               <section className={css.list}>
                 <div className={css.filters}>
                   <Input
@@ -173,13 +190,9 @@ function Records(props: Props) {
                     <Table containerClassName={css.scroll} className={css.scans}>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>{t('Scan', '扫描')}</TableHead>
-                          <TableHead>{t('Player', '玩家')}</TableHead>
-                          <TableHead>{t('Received · UTC', '接收 · UTC')}</TableHead>
-                          <TableHead>{t('Identification', '识别')}</TableHead>
-                          <TableHead>{t('Outcome', '结果')}</TableHead>
-                          <TableHead>{t('Balance', '次数')}</TableHead>
-                          <TableHead>{t('Cost', '费用')}</TableHead>
+                          {columns.map((label) => (
+                            <TableHead key={label}>{label}</TableHead>
+                          ))}
                           <TableHead />
                         </TableRow>
                       </TableHeader>
@@ -187,7 +200,7 @@ function Records(props: Props) {
                         {page.items.map((row) => {
                           const inspect = () => {
                             window.history.pushState(null, '', '/scans/' + row.scanId)
-                            window.scrollTo(0, 0)
+                            scrollToContentStart()
                           }
                           return (
                             <TableRow key={row.scanId}>
@@ -196,13 +209,15 @@ function Records(props: Props) {
                                   {row.scanId.slice(0, 8)}
                                 </button>
                               </TableCell>
-                              <TableCell title={row.playerId}>{row.playerId.slice(0, 8)}</TableCell>
-                              <TableCell>{stamp(row.receivedAt)}</TableCell>
-                              <TableCell title={row.speciesId ?? undefined}>
+                              <TableCell data-label={columns[1]} title={row.playerId}>
+                                {row.playerId.slice(0, 8)}
+                              </TableCell>
+                              <TableCell data-label={columns[2]}>{stamp(row.receivedAt)}</TableCell>
+                              <TableCell data-label={columns[3]} title={row.speciesId ?? undefined}>
                                 <b>{row.name ? t(row.name.en, row.name.zh) : '-'}</b>
                                 <small>{row.scientificName}</small>
                               </TableCell>
-                              <TableCell>
+                              <TableCell data-label={columns[4]}>
                                 <Badge
                                   variant={
                                     row.reason === 'failed'
@@ -216,8 +231,8 @@ function Records(props: Props) {
                                 </Badge>
                                 {row.deletedAt && <small>{outcome(t, 'deleted')}</small>}
                               </TableCell>
-                              <TableCell>{balance(t, row.balance)}</TableCell>
-                              <TableCell>
+                              <TableCell data-label={columns[5]}>{balance(t, row.balance)}</TableCell>
+                              <TableCell data-label={columns[6]}>
                                 {money(row.paid)}
                                 {(row.unknown > 0 || !!row.reserved) && (
                                   <small>
@@ -227,7 +242,9 @@ function Records(props: Props) {
                                 )}
                               </TableCell>
                               <TableCell>
-                                <button onClick={inspect}>{t('Inspect', '查看')}</button>
+                                <Button variant="outline" size="sm" onClick={inspect}>
+                                  {t('Inspect', '查看')}
+                                </Button>
                               </TableCell>
                             </TableRow>
                           )
@@ -259,13 +276,6 @@ function Records(props: Props) {
             </div>
           ) : (
             scan && <ScanDetail key={scan.scanId} scan={scan} t={t} />
-          )}
-          {id && (
-            <ActionBar>
-              <Button variant="outline" onClick={id === source ? returnToPlayer : list}>
-                {id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')}
-              </Button>
-            </ActionBar>
           )}
         </div>
       </WorkspaceNav>

@@ -19,27 +19,54 @@
 .library .tools input {
   flex: 1;
   min-width: 180px;
+  max-width: 28rem;
+  margin-right: auto;
   width: auto;
 }
 .library .tools select:not([data-slot]) {
   width: auto;
   margin: 0;
 }
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--admin-surface);
+  border-top: 1px solid var(--admin-border);
+}
 .tabs {
-  border-bottom: 1px solid var(--admin-border);
-  gap: 16px;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--admin-background);
+  width: fit-content;
 }
 .tabs button {
-  background: none;
-  border: 0;
-  border-bottom: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 8px 12px;
   color: var(--admin-muted);
-  padding: 12px 2px;
-  font: inherit;
 }
 .tabs button[aria-pressed='true'] {
-  color: var(--admin-primary);
-  border-color: currentColor;
+  color: var(--admin-accent);
+  background: var(--ink);
+  box-shadow: 0 2px 4px var(--admin-shadow);
+  font-weight: 600;
+}
+.tabs span {
+  background: var(--admin-border);
+  font-size: 0.75rem;
+  border-radius: 7px;
+  min-width: 20px;
+  padding-inline: 5px;
+}
+.tabs button[aria-pressed='true'] span {
+  background: var(--admin-accent-soft);
 }
 .library section .table {
   min-width: max(1020px, 64rem);
@@ -50,7 +77,7 @@
   overflow-wrap: break-word;
 }
 .library section .table th:first-child {
-  width: 23%;
+  width: 26%;
 }
 .library section .table th:nth-child(4) {
   width: 6%;
@@ -65,7 +92,7 @@
   width: 11%;
 }
 .library section .table th:last-child {
-  width: 17%;
+  width: 15%;
 }
 .identity,
 .table td .name {

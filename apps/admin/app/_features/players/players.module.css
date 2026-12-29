@@ -75,13 +75,48 @@
 .name {
   margin-bottom: 6px;
 }
-.identity .name h1 {
+.profileHeader .name h1 {
   margin: 0;
+}
+.recordLayout {
+  display: grid;
+  grid-template-columns: minmax(245px, 26%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
 }
 .summary {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+}
+.profileHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+@media (width < 1100px) {
+  .recordLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 640px) {
+  .profileHeader > div:last-child {
+    width: 100%;
+  }
 }
 .summary section {
   align-content: start;
@@ -90,7 +125,6 @@
 }
 .summary dl {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 16px;
   margin: 0;
 }
@@ -99,6 +133,12 @@
 }
 .summary dt {
   color: var(--admin-muted);
+}
+.summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .summary dd {
   margin: 0;
@@ -266,13 +306,9 @@ section.model {
   padding-top: 18px;
   border-top: 1px solid var(--admin-border);
 }
-.identity {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .accountPage .scanList {
-  grid-template-rows: 1fr auto;
   overflow: hidden;
+  min-width: 0;
 }
 .scanList .paging {
   border-top: 1px solid var(--admin-border);
@@ -281,17 +317,6 @@ section.model {
   text-align: center;
   padding: var(--inset);
 }
-@media (width > 760px) {
-  .accountPage .scanList {
-    flex: 1;
-  }
-  .scanList .scroll {
-    contain: size;
-    min-height: 134px;
-    max-height: none;
-  }
-}
-
 .split.dex {
   grid-template-columns: minmax(310px, 1fr) minmax(0, 2fr);
   align-items: stretch;
@@ -427,8 +452,7 @@ section.model {
   }
 }
 
-.scanIdentity,
-.identity {
+.scanIdentity {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -438,11 +462,62 @@ section.model {
   background: var(--ink);
   color: var(--admin-muted);
 }
-.scanIdentity b,
-.identity .name {
+.scanIdentity b {
   color: var(--admin-foreground);
   margin: 0;
 }
 .scanIdentity time {
   margin-left: auto;
+}
+
+@media (width <= 720px) {
+  .scroll:has(.users, .scans) {
+    max-height: none;
+  }
+  .scroll :is(.users, .scans),
+  .scroll :is(.users, .scans) tbody {
+    display: block;
+  }
+  .scroll :is(.users, .scans) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .scroll :is(.users, .scans) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid var(--admin-border);
+    border-bottom: 0;
+  }
+  .scroll :is(.users, .scans) tbody td {
+    text-align: left;
+    padding: 0;
+    white-space: normal;
+    height: auto;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .scroll :is(.users, .scans) tbody td:first-child {
+    position: static;
+    max-width: none;
+    grid-column: 1/-1;
+    background: transparent;
+  }
+  .scroll :is(.users, .scans) tbody td:last-child {
+    grid-column: 1/-1;
+  }
+  .scroll :is(.users, .scans) tbody td:last-child button {
+    width: 100%;
+  }
+  .scroll td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--admin-muted);
+    font-size: 0.75rem;
+    margin-bottom: 3px;
+  }
 }

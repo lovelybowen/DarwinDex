@@ -1,3 +1,4 @@
+import { scrollToContentStart } from '../../_lib/scroll'
 import type { Species } from './identity'
 import type { Tab } from './editor'
 export type SpeciesMode = 'edit' | 'preview'
@@ -20,5 +21,5 @@ export function openSpecies(
   const url = path + '/' + mode + (query.size ? '?' + query : '')
   if (created) window.history.replaceState(null, '', url)
   else window.history.pushState(null, '', url)
-  window.scrollTo(0, 0)
+  scrollToContentStart()
 }
