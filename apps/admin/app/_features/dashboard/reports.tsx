@@ -1,3 +1,4 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { money, unitCost } from '../budgets'
 import {
   type Context,
@@ -7,7 +8,6 @@ import {
   Kpi,
   count,
   pct,
-  ReturnRate,
   Ranking,
   Outcomes,
 } from './metrics'
@@ -24,7 +24,8 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
   const split = (manual: number, automatic: number) =>
     count(manual) + t(' manual · ', ' 手动 · ') + count(automatic) + t(' automatic', ' 自动')
   switch (page.view) {
-    case 'players':
+    case 'players': {
+      const today = r.growth.days.find((row) => row.day === r.day)
       return (
         <>
           <div className={css.kpis}>
@@ -56,12 +57,28 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               {t('Unique players', '去重玩家')}
             </Kpi>
           </div>
-          <div className={css.growth}>
-            <Trend {...{ r, t, lang, page, select }} />
-            <ReturnRate r={r} t={t} />
-          </div>
+          <Trend
+            {...{ r, t, lang, page, select }}
+            side={
+              <section>
+                <Heading icon="back" title={t('Activation & retention today', '今日首卡与留存')} />
+                <Rate
+                  label={t('First card', '注册当日首卡')}
+                  n={today?.firstCards ?? null}
+                  d={r.trend.at(-1)!.players}
+                />
+                <Rate label={t('Next-day return', '次日留存')} n={a.returned} d={r.yesterday} />
+                <Rate
+                  label={t('Day 7 retention', '第 7 日留存')}
+                  n={today?.returned7 ?? null}
+                  d={today?.registered7 ?? null}
+                />
+              </section>
+            }
+          />
         </>
       )
+    }
     case 'scans':
       return (
         <>
@@ -101,15 +118,17 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               {t('View scans', '查看扫描记录')}
             </Kpi>
           </div>
-          <div className={css.wide}>
-            <Trend {...{ r, t, lang, page, select }} />
-            <section>
-              <Heading icon="card" title={t('Processing today', '今日处理质量')} />
-              <Rate label={t('Identified', '识别成功')} n={p.identified} d={p.finished} />
-              <Rate label={t('Cards generated', '成卡成功')} n={p.generated} d={p.finished} />
-              <Rate label={t('Illustrations', '生图成功')} n={p.illustrated} d={p.illustrations} />
-            </section>
-          </div>
+          <Trend
+            {...{ r, t, lang, page, select }}
+            side={
+              <section>
+                <Heading icon="card" title={t('Processing today', '今日处理质量')} />
+                <Rate label={t('Identified', '识别成功')} n={p.identified} d={p.finished} />
+                <Rate label={t('Cards generated', '成卡成功')} n={p.generated} d={p.finished} />
+                <Rate label={t('Illustrations', '生图成功')} n={p.illustrated} d={p.illustrations} />
+              </section>
+            }
+          />
         </>
       )
     case 'saves':
@@ -161,35 +180,38 @@ export function Report({ r, t, lang, navigate, page, select }: Props) {
               {t('Daily limit', '独立日预算')} {money(catalog.limitMicros)}
             </Kpi>
           </div>
-          <div className={css.wide}>
-            <Trend {...{ r, t, lang, page, select }} />
-            <section>
-              <Heading
-                icon="wallet"
-                title={t("Today's budgets", '今日预算')}
-                open={() => navigate('budgets')}
-              />
-              <Budget t={t} label={t('Scan budget', '扫描预算')} budget={scan} />
-              <Budget t={t} label={t('Catalog budget', '目录制作预算')} budget={catalog} />
-            </section>
-          </div>
-          <section className={css.units}>
-            <Heading icon="cost" title={t('Scan unit costs today', '今日扫描单位成本')} />
-            {(
-              [
-                [t('Per scan', '每次扫描'), scan.scans],
-                [t('Per card', '每张成卡'), scan.cards],
-                [t('Per manual save', '每次手动入鉴'), scan.manual],
-              ] as const
-            ).map(([label, n]) => (
-              <div className={css.line} key={label}>
-                <span>
-                  {label} · {count(n)}
-                </span>
-                <b>{unit(n)}</b>
-              </div>
-            ))}
-          </section>
+          <Trend
+            {...{ r, t, lang, page, select }}
+            side={
+              <section>
+                <Heading
+                  icon="wallet"
+                  title={t("Today's budgets", '今日预算')}
+                  open={() => navigate('budgets')}
+                />
+                <BudgetTable t={t} scan={scan} catalog={catalog} />
+              </section>
+            }
+            units={
+              <section className={css.units}>
+                <Heading icon="cost" title={t('Scan unit costs today', '今日扫描单位成本')} />
+                {(
+                  [
+                    [t('Per scan', '每次扫描'), scan.scans],
+                    [t('Per card', '每张成卡'), scan.cards],
+                    [t('Per manual save', '每次手动入鉴'), scan.manual],
+                  ] as const
+                ).map(([label, n]) => (
+                  <div className={css.line} key={label}>
+                    <span>
+                      {label} · {count(n)}
+                    </span>
+                    <b>{unit(n)}</b>
+                  </div>
+                ))}
+              </section>
+            }
+          />
         </>
       )
   }
@@ -201,33 +223,50 @@ function spend(b: Daily, t: Context['t']) {
   return (b.settled ? money(b.settled) + ' · ' : '') + t('Unsettled', '未结算')
 }
 
-function Budget({ budget: b, label, t }: { budget: Daily; label: string; t: Context['t'] }) {
+function BudgetTable({ scan, catalog, t }: { scan: Daily; catalog: Daily; t: Context['t'] }) {
+  const rows: [string, (b: Daily) => string][] = [
+    [t('Daily limit', '日限额'), (b) => money(b.limitMicros)],
+    [t('Settled', '已结算'), (b) => money(b.settled)],
+    [t('Reserved', '预留'), (b) => money(b.reserved)],
+    [
+      t('Under review', '待核对'),
+      (b) => money(b.reviewing) + ' · ' + count(b.unknownCalls) + t(' calls', ' 笔'),
+    ],
+    [t('Available', '可用'), (b) => money(b.available)],
+    [
+      t('Used', '已用'),
+      (b) => pct(!b.settled && (b.unknownCalls || b.reserved) ? null : b.settled, b.limitMicros),
+    ],
+  ]
   return (
-    <div>
-      <Rate
-        label={label}
-        n={!b.settled && (b.unknownCalls || b.reserved) ? null : b.settled}
-        d={b.limitMicros}
-        used={t('Used', '已用')}
-      />
-      <small>
-        {t('Settled', '已结算')} {money(b.settled)} · {t('Available', '可用')} {money(b.available)}
-      </small>
-      <small>
-        {t('Reserved', '预留')} {money(b.reserved)} · {t('Under review', '待核对')} {money(b.reviewing)}{' '}
-        · {count(b.unknownCalls)}
-        {t(' calls', ' 笔')}
-      </small>
-    </div>
+    <Table className={css.budgetTable}>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">USD</TableHead>
+          <TableHead scope="col">{t('Scans', '扫描')}</TableHead>
+          <TableHead scope="col">{t('Catalog', '目录制作')}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(([label, format]) => (
+          <TableRow key={label}>
+            <TableHead scope="row">{label}</TableHead>
+            <TableCell>{format(scan)}</TableCell>
+            <TableCell>{format(catalog)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
-function Rate({ label, n, d, used }: { label: string; n: number | null; d: number; used?: string }) {
+function Rate({ label, n, d }: { label: string; n: number | null; d: number | null }) {
   const value = pct(n, d)
   return (
     <div>
       <div className={css.line}>
-        {label} · {used ?? count(n) + ' / ' + count(d)}
+        <span>{label}</span>
+        <span className={css.fraction}>{count(n) + ' / ' + count(d)}</span>
         <b>{value}</b>
       </div>
       <div className={css.track}>{value !== '—' && <i style={{ width: value }} />}</div>

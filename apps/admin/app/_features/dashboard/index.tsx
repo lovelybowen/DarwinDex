@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ChevronDown } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '../../_ui/base/popover'
 import { ReadError, Pending } from '../../_ui/read-state'
 import { scrollToContentStart } from '../../_lib/scroll'
@@ -110,14 +110,20 @@ export function Dashboard(props: Props) {
                 </PopoverContent>
               </Popover>
             ) : (
-              <Button ref={action} variant="outline" onClick={() => go({ view: 'home' })}>
+              <Button
+                ref={action}
+                className="order-first mr-auto"
+                variant="ghost"
+                onClick={() => go({ view: 'home' })}
+              >
+                <ArrowLeft />
                 {t('Back to overview', '返回概览')}
               </Button>
             )}
           </div>
           {report && <BudgetAlerts r={report} t={t} navigate={navigate} />}
           {!home && (
-            <nav className={ui.tabs + ' ' + css.tabs} aria-label={t('Reports', '报表')}>
+            <nav className={css.tabs} aria-label={t('Reports', '报表')}>
               {tabs.map(([tab, label]) => (
                 <button key={tab.view} aria-pressed={page.view === tab.view} onClick={() => go(tab)}>
                   {label}

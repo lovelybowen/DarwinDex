@@ -327,14 +327,16 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     expect(bottom).toBeLessThanOrEqual(height)
   }
   async function fitsReport() {
-    await expect(main.locator('details[open]')).toHaveCount(0)
+    await expect(main.getByRole('table').first()).toBeVisible()
     await expect(main.getByText(/The period applies only/)).toHaveCount(0)
     for (const [width, height] of [
       [1920, 1080],
       [1280, 720],
     ] as const) {
       await page.setViewportSize({ width, height })
-      await fitsScreen(height)
+      const frame = main.locator('[data-workspace-scroll]')
+      expect(await frame.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await expect(main.getByRole('table').first()).toBeInViewport()
     }
   }
   const plotHeights = () =>
@@ -387,8 +389,14 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(page.getByRole('img', { name: /Day 7 retention/ })).toHaveAccessibleName(/25%/)
   await trend.selectOption('first')
   await expect(page.getByRole('img', { name: /First-card rate/ })).toHaveAccessibleName(/50%/)
+  const daily = page.getByRole('table', { name: 'Daily details' })
+  const rows = daily.locator('tbody tr')
+  await expect(rows).toHaveCount(7)
+  await expect(rows.first()).toContainText('Dec 15')
+  await button('Date UTC').click()
+  await expect(rows.first()).toContainText('Dec 9')
   await page.locator('summary').click()
-  await expect(page.locator('tbody tr')).toHaveCount(7)
+  await expect(daily).toBeHidden()
   await button('Scan usage').click()
   await fitsReport()
   for (const value of ['111 / 118', '94.1%', '100 / 118', '84.7%', '100 / 102', '98%'])
@@ -400,6 +408,8 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(main).toContainText('Unsettled')
   await button('30 days').click()
   await expect(page.locator('summary')).toContainText('Nov 16')
+  await expect(rows).toHaveCount(30)
+  await expect(rows.last()).toContainText('Nov 16')
   await button('Saves').click()
   await fitsReport()
   await expect(button('30 days')).toHaveAttribute('aria-pressed', 'true')

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableHeader, TableHead, TableRow, TableCell } from '../../_ui/base/table'
 import type { ComponentProps, ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
@@ -161,18 +162,43 @@ export function Outcomes({ r: { cohort: c, saves }, t, open }: Summary) {
             ))}
           </div>
         )}
-        <div className={open ? css.key : css.breakdown}>
-          {rows.map(([label, n]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <span>
-                {count(n)}
-                {t(' cards', ' 张')}
-              </span>
-              <b>{pct(n, c.made)}</b>
-            </div>
-          ))}
-        </div>
+        {open ? (
+          <div className={css.key}>
+            {rows.map(([label, n]) => (
+              <div key={label}>
+                <span>{label}</span>
+                <span>
+                  {count(n)}
+                  {t(' cards', ' 张')}
+                </span>
+                <b>{pct(n, c.made)}</b>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t('Outcome', '去向')}</TableHead>
+                <TableHead scope="col">{t('Cards', '张数')}</TableHead>
+                <TableHead scope="col">{t('Share', '占比')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(([label, n]) => (
+                <TableRow key={label}>
+                  <TableHead scope="row">
+                    <span className={css.outcomeLabel}>{label}</span>
+                  </TableHead>
+                  <TableCell>{count(n)}</TableCell>
+                  <TableCell>
+                    <b>{pct(n, c.made)}</b>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </div>
       <div className={css.line}>
         <b>{t('Saved from this batch', '本批已入鉴')}</b>
@@ -207,9 +233,33 @@ export function Ranking({ r, lang, t, open }: Summary & Pick<Context, 'lang'>) {
               t(' days · Unique players', ' 天 · 去重人数')
         }
       />
-      {r.top.length ? (
+      {!open && r.top.length ? (
+        <Table className={css.topTable}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">#</TableHead>
+              <TableHead scope="col">{t('Species', '物种')}</TableHead>
+              <TableHead scope="col">{t('Unique players', '入鉴人数')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {r.top.slice(0, 10).map((item, i) => (
+              <TableRow key={item.id}>
+                <TableCell>{i + 1}</TableCell>
+                <TableHead scope="row">{(lang === 'en' ? item.en : item.zh) ?? item.id}</TableHead>
+                <TableCell>
+                  <span className={css.rankBar}>
+                    <i style={{ width: pct(item.players, r.top[0]!.players) }} />
+                  </span>
+                  <b>{count(item.players)}</b>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : r.top.length ? (
         <div className={css.species}>
-          {r.top.slice(0, open ? 3 : 10).map((item, i) => {
+          {r.top.slice(0, 3).map((item, i) => {
             const name = (lang === 'en' ? item.en : item.zh) ?? item.id
             return (
               <div key={item.id}>
