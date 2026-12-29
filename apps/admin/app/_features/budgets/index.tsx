@@ -1,3 +1,4 @@
+import { utcStamp } from '../../_lib/stamp'
 import { ReadError, Pending } from '../../_ui/read-state'
 import { Button } from '../../_ui/base/button'
 import { PageTitle } from '../../_ui/page-title'
@@ -63,9 +64,6 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
         section={editing ? 'settings' : 'budgets'}
         busy={busy}
         reset={() => (editing ? scrollToContentStart() : go('scan'))}
-        timestamp={
-          summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
-        }
       >
         <div className={ui.content}>
           {!active &&
@@ -96,14 +94,15 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
           ) : (
             <>
               <PageTitle title={t('Usage & Budget', '用量与预算')} />
-              <nav className={ui.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
+              <nav className={css.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
                 {views.map(([key, label]) => (
                   <button key={key} aria-pressed={view === key} onClick={() => go(key)}>
                     {label}
                   </button>
                 ))}
                 <small className={css.reset}>
-                  {summary.day.slice(5)} · {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
+                  <time>{utcStamp(summary.asOf)} UTC</time> ·{' '}
+                  {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
                 </small>
               </nav>
               <Usage summary={summary} t={t} view={view} />

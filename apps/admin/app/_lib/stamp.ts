@@ -8,3 +8,10 @@ export function stamp(time: string, year = false, locale = 'en-US') {
   })
   return day + ' · ' + date.toISOString().slice(11, 16)
 }
+
+export function utcStamp(at: string, seconds = false) {
+  return new Date(at)
+    .toISOString()
+    .slice(0, seconds ? 19 : 16)
+    .replace('T', ' ')
+}

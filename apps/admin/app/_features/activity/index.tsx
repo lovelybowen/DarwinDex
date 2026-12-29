@@ -3,8 +3,8 @@ import { PageTitle } from '../../_ui/page-title'
 import { ListPager } from '../../_ui/list-pager'
 import { useActivity, type Query } from './use-activity'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
-import { stamp } from '../../_lib/stamp'
-import { actions, Context } from './details'
+import { utcStamp } from '../../_lib/stamp'
+import { actions, Context, LogDetails } from './details'
 import ui from '../../_ui/workspace.module.css'
 import { Button } from '../../_ui/base/button'
 import { Badge } from '../../_ui/base/badge'
@@ -39,21 +39,11 @@ function Log(props: WorkspaceProps) {
   const object = t('Object ID or version', '对象编号或版本')
   return (
     <main lang={lang} className={ui.workspace}>
-      <WorkspaceNav
-        {...props}
-        section="activity"
-        reset={() => change({ page })}
-        timestamp={data && stamp(data.asOf, true) + ' UTC'}
-      >
+      <WorkspaceNav {...props} section="activity" reset={() => change({ page })}>
         <div className={ui.content}>
-          <PageTitle title={t('Activity Logs', '操作日志')}>
-            <Button variant="outline" onClick={reset}>
-              <RotateCcw data-icon="inline-start" />
-              {t('Reset filters', '重置筛选')}
-            </Button>
-          </PageTitle>
-          <div className="min-w-0 rounded-xl border bg-card shadow-sm">
-            <FieldGroup className="grid grid-cols-1 gap-4 border-b p-5 sm:grid-cols-2 xl:grid-cols-[1.3fr_1.3fr_1fr_1.2fr_1fr]">
+          <PageTitle title={t('Activity Logs', '操作日志')} />
+          <section className={css.log}>
+            <FieldGroup className={css.filters}>
               {(['object', 'actor'] as const).map((key) => (
                 <Field key={key} className="min-w-0">
                   <FieldLabel htmlFor={key}>{key === 'object' ? object : actor}</FieldLabel>
@@ -110,6 +100,15 @@ function Log(props: WorkspaceProps) {
                   <option value="failure">{t('Failed', '失败')}</option>
                 </NativeSelect>
               </Field>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={reset}
+                title={t('Reset filters', '重置筛选')}
+                aria-label={t('Reset filters', '重置筛选')}
+              >
+                <RotateCcw />
+              </Button>
               {range === 'custom' && (
                 <>
                   <Field>
@@ -152,7 +151,7 @@ function Log(props: WorkspaceProps) {
                   <NoResults>{t('No matching activity.', '没有匹配的操作。')}</NoResults>
                 ) : (
                   <div className={css.scroll}>
-                    <Table className="min-w-[860px] table-fixed" key={page}>
+                    <Table key={page}>
                       <TableHeader>
                         <TableRow>
                           {[
@@ -165,46 +164,38 @@ function Log(props: WorkspaceProps) {
                           ].map((label) => (
                             <TableHead key={label}>{label}</TableHead>
                           ))}
+                          <TableHead />
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {data.items.map((item) => (
                           <TableRow key={item.action + item.id}>
                             <TableCell>
-                              <details>
-                                <summary>
-                                  {range === '1'
-                                    ? new Date(item.at).toISOString().slice(11, 16)
-                                    : stamp(item.at)}
-                                </summary>
-                                {new Date(item.at).toISOString()}
-                                <small>ID · {item.id}</small>
-                              </details>
+                              <time>
+                                {utcStamp(item.at, true).slice(0, 10)}
+                                <small>{utcStamp(item.at, true).slice(11)} UTC</small>
+                              </time>
                             </TableCell>
-                            <TableCell>
-                              {item.actor ? (
-                                <details>
-                                  <summary>{item.actor.slice(0, 8)}</summary>
-                                  {item.actor}
-                                </details>
-                              ) : (
-                                '—'
-                              )}
+                            <TableCell
+                              className="font-mono text-xs"
+                              title={item.actor ?? undefined}
+                              data-label={t('Administrator', '管理员')}
+                            >
+                              {item.actor?.slice(0, 8) ?? '—'}
                             </TableCell>
                             <TableCell>
                               {item.action === 'grant' && item.quantity
                                 ? t('Grant ' + item.quantity + ' scans', '补发 ' + item.quantity + ' 次')
                                 : labels[item.action]}
                             </TableCell>
-                            <TableCell>
-                              {item.object && item.object.length > 12 ? (
-                                <details>
-                                  <summary>{item.object.slice(0, 8)}</summary>
-                                  {item.object}
-                                </details>
-                              ) : (
-                                (item.object ?? '—')
-                              )}
+                            <TableCell
+                              className="font-mono text-xs"
+                              title={item.object ?? undefined}
+                              data-label={t('Object', '对象')}
+                            >
+                              {item.object && item.object.length > 12
+                                ? item.object.slice(0, 8)
+                                : (item.object ?? '—')}
                             </TableCell>
                             <TableCell>
                               <Context item={item} t={t} />
@@ -215,26 +206,34 @@ function Log(props: WorkspaceProps) {
                                 {item.success ? t('Success', '成功') : t('Failed', '失败')}
                               </Badge>
                             </TableCell>
+                            <TableCell>
+                              <LogDetails item={item} t={t} />
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
                   </div>
                 )}
-                <ListPager
-                  t={t}
-                  className="border-t px-5 py-4"
-                  first={first}
-                  count={data.items.length}
-                  total={data.total}
-                  previous={page > 1 ? () => change({ page: page - 1 }) : undefined}
-                  next={
-                    first + data.items.length < data.total ? () => change({ page: page + 1 }) : undefined
-                  }
-                />
+                <div className={css.footer}>
+                  <small>{utcStamp(data.asOf)} UTC</small>
+                  <ListPager
+                    t={t}
+                    className="flex-1 basis-72"
+                    first={first}
+                    count={data.items.length}
+                    total={data.total}
+                    previous={page > 1 ? () => change({ page: page - 1 }) : undefined}
+                    next={
+                      first + data.items.length < data.total
+                        ? () => change({ page: page + 1 })
+                        : undefined
+                    }
+                  />
+                </div>
               </>
             )}
-          </div>
+          </section>
         </div>
       </WorkspaceNav>
     </main>

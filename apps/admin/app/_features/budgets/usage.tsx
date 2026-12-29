@@ -1,4 +1,3 @@
-import { Wallet, CircleDollarSign, Clock, CircleHelp } from 'lucide-react'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { money, unitCost, type Summary, type Daily, type Translate } from './model'
@@ -39,16 +38,21 @@ export function Usage({
     t('Under review', '待核对'),
     t('Available', '可用'),
   ]
-  const icons = [CircleDollarSign, Clock, CircleHelp, Wallet] as const
   const values = [b.settled, b.reserved, b.reviewing, b.available]
-  const percent = (v: number) => (b.limitMicros ? Math.round((v * 100) / b.limitMicros) + '%' : '—')
+  function percent(value: number) {
+    if (!b.limitMicros) return '—'
+    const share = (value * 100) / b.limitMicros
+    if (share > 0 && share < 0.01) return '<0.01%'
+    if (share < 100 && share > 99.99) return '>99.99%'
+    return Number(share.toFixed(2)) + '%'
+  }
   const details = [
-    percent(b.settled) + ' ' + t('of daily limit', '占日限额'),
+    t(percent(b.settled) + ' of daily limit', '占日限额 ' + percent(b.settled)),
     t('Accepted tasks', '已受理任务'),
     b.unknownCalls +
       ' ' +
       t(b.unknownCalls === 1 ? 'unsettled call' : 'unsettled calls', '笔待核对调用'),
-    t('Daily budget', '日预算') + ' · ' + money(b.limitMicros),
+    t(percent(b.available) + ' available', '可用 ' + percent(b.available)),
   ]
   const steps = {
     identification: t('Identification', '识别'),
@@ -121,62 +125,58 @@ export function Usage({
   const counts = [t('scans', '次扫描'), t('cards', '张卡片'), t('manual saves', '次手动入鉴')]
   return (
     <>
-      <div className={css.metrics}>
-        {labels.map((label, i) => {
-          const Icon = icons[i]!
-          return (
-            <section key={label}>
-              <span className={css.metricLabel}>
-                <Icon size={18} />
-                {label}
-              </span>
+      <section className={css.allocation}>
+        <div className="row">
+          <h2>
+            {scan
+              ? t('Player scan budget', '玩家扫描预算')
+              : t('Catalog production budget', '物种制作预算')}
+          </h2>
+          <b>
+            {t('Daily limit', '日限额')} · {money(b.limitMicros)}
+          </b>
+        </div>
+        <div className={css.track} aria-hidden>
+          {values.map((value, i) => (
+            <span key={labels[i]} style={{ flexGrow: value, minWidth: value ? 2 : 0 }} />
+          ))}
+        </div>
+        <div className={css.metrics}>
+          {labels.map((label, i) => (
+            <div key={label}>
+              <span className={css.legend}>{label}</span>
               <strong>{money(values[i]!)}</strong>
               <small>{details[i]}</small>
-            </section>
-          )
-        })}
-      </div>
-      <Alerts budget={b} t={t} />
-      {scan ? (
-        <div className={css.allocation}>
-          <section>
-            <h2>{t('Cost allocation', '费用构成')}</h2>
-            <div className={css.mix}>
-              {ring}
-              <div className={css.shares}>
-                {labels.map((label, i) => (
-                  <div key={label}>
-                    <span className={css.legend}>{label}</span>
-                    <b>{percent(values[i]!)}</b>
-                  </div>
-                ))}
-              </div>
             </div>
-          </section>
-          <section>
-            <div className="row">
-              <h2>{t('Unit costs', '单位成本')}</h2>
-              {(b.unknownCalls > 0 || b.reserved > 0) && (
-                <small>{t('Provisional until all costs settle.', '费用全部结清前为暂估。')}</small>
-              )}
-            </div>
-            <div className={css.units}>
-              {[
-                t('Per scan', '每次扫描'),
-                t('Per card', '每张卡片'),
-                t('Per manual save', '每次手动入鉴'),
-              ].map((label, i) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <b>{unitCost(b, costs[i]!, t)}</b>
-                  <small>
-                    {costs[i]} {counts[i]}
-                  </small>
-                </div>
-              ))}
-            </div>
-          </section>
+          ))}
         </div>
+      </section>
+      <Alerts budget={b} t={t} />
+      {scan && b.limited && <div className="note warn">{t('New scans paused', '新扫描已暂停')}</div>}
+      {scan ? (
+        <section>
+          <div className="row">
+            <h2>{t('Unit costs', '单位成本')}</h2>
+            {(b.unknownCalls > 0 || b.reserved > 0) && (
+              <small>{t('Provisional until all costs settle.', '费用全部结清前为暂估。')}</small>
+            )}
+          </div>
+          <div className={css.units}>
+            {[
+              t('Per scan', '每次扫描'),
+              t('Per card', '每张卡片'),
+              t('Per manual save', '每次手动入鉴'),
+            ].map((label, i) => (
+              <div key={label}>
+                <span>{label}</span>
+                <b>{unitCost(b, costs[i]!, t)}</b>
+                <small>
+                  {costs[i]} {counts[i]}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : (
         b.limited && (
           <div className="note warn">
@@ -200,7 +200,7 @@ export function Usage({
                 t('Calls', '调用'),
                 t('Retries', '重试'),
                 labels[0],
-                ...(scan ? [t('Reserved calls', '预留调用')] : []),
+                t('Reserved calls', '预留调用'),
                 t('Unknown calls', '待核对调用'),
                 ...(!scan ? [t('Status', '状态')] : []),
               ].map((label) => (
@@ -215,7 +215,7 @@ export function Usage({
                 <TableCell>{row.calls}</TableCell>
                 <TableCell>{row.retries}</TableCell>
                 <TableCell>{money(row.settled)}</TableCell>
-                {scan && <TableCell>{row.reserved}</TableCell>}
+                <TableCell>{row.reserved}</TableCell>
                 <TableCell>{row.unknown}</TableCell>
                 {!scan && (
                   <TableCell>

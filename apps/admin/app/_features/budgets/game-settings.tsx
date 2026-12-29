@@ -141,17 +141,6 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
           <SlidersHorizontal size={19} />
           {t('Access & allowances', '准入与额度')}
         </h2>
-        <Hint
-          text={
-            labels.registration +
-            ' · ' +
-            timing.new_registrations +
-            ' ' +
-            labels.scanning +
-            ' · ' +
-            timing.new_scans
-          }
-        />
       </div>
       <div className={css.fields}>
         {switches.map((k) => (
@@ -159,7 +148,10 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
             className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 font-medium"
             key={k}
           >
-            {labels[k]}
+            <span>
+              {labels[k]}
+              <small>{k === 'registration' ? timing.new_registrations : timing.new_scans}</small>
+            </span>
             <Switch
               aria-label={labels[k]}
               checked={draft[k]}
@@ -170,11 +162,11 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
       </div>
       <div className={css.rule}>
         {field('allowance')}
-        <Hint text={nextDay} />
+        <small>{nextDay}</small>
       </div>
       <div className={css.rule}>
         {field('levelStep')}
-        <Hint text={keep} />
+        <small>{keep}</small>
       </div>
     </section>
   )
@@ -185,8 +177,8 @@ export function useGameSettings(current: Rules, t: Translate, invalid: boolean) 
           <Trophy size={19} />
           {t('XP for the first save of a species each day', '每个游戏日首次入鉴各物种的经验')}
         </h2>
-        <Hint text={newCards} />
       </div>
+      <small>{newCards}</small>
       <div className={css.xp}>
         {tiers.map((k) => field(k))}
         {field('first')}

@@ -1,10 +1,11 @@
+import { utcStamp } from '../../_lib/stamp'
 import { ScanLine, PawPrint } from 'lucide-react'
 import { Input } from '../../_ui/base/input'
 import { Button } from '../../_ui/base/button'
 import { PageTitle } from '../../_ui/page-title'
 import { Hint, useGameSettings } from './game-settings'
 import { Modal } from '../../_ui/modal'
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
 import { api } from '../auth'
@@ -32,6 +33,7 @@ export function Settings({
   const [kind, setKind] = useState<Kind>('scan')
   const [modal, setModal] = useState<'confirm' | 'failed' | 'saved' | 'conflict' | 'unknown'>()
   const [requests, setRequests] = useState<Change[]>([])
+  const form = useRef<HTMLDivElement>(null)
   const [invalid, setInvalid] = useState(false)
   const [rejected, setRejected] = useState(false)
   function start(k: Kind, source = summary) {
@@ -112,7 +114,12 @@ export function Settings({
     setInvalid(true)
     setRejected(false)
     setSaved([])
-    if (changes.some((target) => !target.valid)) return
+    if (changes.some((target) => !target.valid)) {
+      requestAnimationFrame(() =>
+        form.current?.querySelector<HTMLInputElement>('label:has([role="alert"]) input')?.focus(),
+      )
+      return
+    }
     setInvalid(false)
     setRequests(
       changes.map(({ kind, limitMicros, thresholds, email }) => ({
@@ -179,6 +186,7 @@ export function Settings({
         }
         latest = {
           ...latest,
+          asOf: result.asOf,
           [kind]: result[kind],
           settings: kind === 'scan' ? result.settings : latest.settings,
         }
@@ -236,16 +244,18 @@ export function Settings({
           <Hint
             text={
               target.kind === 'scan'
-                ? effect
+                ? t(
+                    'Player scans only. Independent from catalog production.',
+                    '仅用于玩家扫描，和物种制作分开核算。',
+                  )
                 : t(
                     'Species drafts and separate artwork. Independent from player scans.',
                     '物种资料与单独绘图，和玩家扫描分开核算。',
-                  ) +
-                  ' ' +
-                  effect
+                  )
             }
           />
         </div>
+        <small>{effect}</small>
         <div className={css.fields}>
           <label>
             {t('Daily limit · USD', '日限额 · USD')}
@@ -298,23 +308,36 @@ export function Settings({
   }
   return (
     <>
-      <PageTitle title={t('Settings', '设置')}>
+      <PageTitle title={t('Settings', '设置')} />
+      {!modal && partialNotice}
+      <div ref={form} className={css.game}>
+        {game.access}
+        {game.rewards}
+        {fields(scan)}
+        {fields(catalog)}
+      </div>
+      <div className={ui.actionBar}>
+        <small className="mr-auto">
+          {changes.length ? t('Unsaved changes', '有未保存的更改') : utcStamp(summary.asOf) + ' UTC'}
+        </small>
+        <Button
+          variant="outline"
+          disabled={busy || !changes.length}
+          onClick={() => {
+            game.reset(summary.settings)
+            setScanDraft(start('scan'))
+            setCatalogDraft(start('catalog'))
+            setInvalid(false)
+            setRejected(false)
+            setSaved([])
+          }}
+        >
+          {t('Discard changes', '放弃更改')}
+        </Button>
         <Button disabled={busy || !changes.length} onClick={confirm}>
           {saveLabel}
         </Button>
-      </PageTitle>
-      {!modal && partialNotice}
-      <div className={css.game}>
-        <div>
-          {game.access}
-          {game.rewards}
-        </div>
-        <div>
-          {fields(scan)}
-          {fields(catalog)}
-        </div>
       </div>
-
       {modal && (
         <Modal className={css.dialog} key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (

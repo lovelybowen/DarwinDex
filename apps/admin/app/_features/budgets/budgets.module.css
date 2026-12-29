@@ -5,40 +5,47 @@
   justify-content: flex-end;
   align-items: center;
 }
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--admin-border);
+}
+.tabs button {
+  padding: 10px 3px;
+  border-bottom: 2px solid transparent;
+  color: var(--admin-muted);
+}
+.tabs button[aria-pressed='true'] {
+  border-color: var(--admin-accent);
+  color: var(--admin-accent);
+  font-weight: 600;
+}
 .metrics,
-.allocation,
 .fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
-.metrics section {
+.metrics > div {
+  display: grid;
+  gap: 5px;
   align-content: start;
-  gap: 9px;
-  padding: 15px 16px;
-  font: var(--admin-body);
-}
-.metricLabel {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--admin-muted);
-}
-.metricLabel svg {
-  color: var(--admin-accent);
-}
-.metrics section:nth-child(3) svg {
-  color: var(--admin-warning);
-}
-.metrics section:last-child svg {
-  color: var(--admin-primary);
+  min-width: 0;
 }
 .metrics strong {
-  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
 }
-.allocation {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 18px;
+.track {
+  display: flex;
+  height: 12px;
+  background: var(--admin-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.track span {
+  background: var(--slice);
 }
 .fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -122,21 +129,29 @@
   border-radius: 2px;
   background: var(--slice);
 }
+.track span:nth-child(1),
+.metrics > div:nth-child(1),
 .mix circle:nth-child(1),
 .shares > div:nth-child(1) {
-  --slice: var(--admin-primary);
+  --slice: var(--admin-accent);
 }
+.track span:nth-child(2),
+.metrics > div:nth-child(2),
 .mix circle:nth-child(2),
 .shares > div:nth-child(2) {
   --slice: var(--admin-blue);
 }
+.track span:nth-child(3),
+.metrics > div:nth-child(3),
 .mix circle:nth-child(3),
 .shares > div:nth-child(3) {
   --slice: var(--admin-warning);
 }
+.track span:nth-child(4),
+.metrics > div:nth-child(4),
 .mix circle:nth-child(4),
 .shares > div:nth-child(4) {
-  --slice: var(--admin-violet);
+  --slice: var(--admin-primary);
 }
 section.ledger {
   padding: 0;
@@ -183,18 +198,19 @@ section.ledger {
   padding: 12px 16px;
   background: var(--admin-background);
 }
-@media (max-width: 1150px) {
+@media (width<=820px) {
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .allocation {
-    grid-template-columns: minmax(0, 1fr);
+  .metrics strong {
+    font-size: 1.125rem;
   }
-}
-@media (max-width: 580px) {
-  .fields,
-  .metrics {
-    grid-template-columns: minmax(0, 1fr);
+  .tabs {
+    gap: 4px 12px;
+  }
+  .reset {
+    width: 100%;
+    padding-bottom: 8px;
   }
   .dialog {
     padding: var(--inset);
@@ -203,10 +219,13 @@ section.ledger {
 .reset {
   margin-inline-start: auto;
 }
-.allocation section {
-  gap: 10px;
-  padding: 14px 16px;
-  grid-template-rows: auto 1fr;
+.scroll :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: var(--ink);
+}
+.scroll th:first-child {
+  background: var(--admin-subtle);
 }
 .dialog button:focus {
   outline: 2px solid var(--admin-accent);
@@ -227,31 +246,30 @@ section.ledger {
   background: var(--admin-background);
 }
 
-div:has(> .game) {
-  padding-block: 24px;
-  gap: 18px;
-}
 .game,
 .xp {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
-@media (width > 1140px) {
-  .game > div {
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-  }
-}
-.game > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
 .game section {
-  padding: 22px;
-  gap: 20px;
+  padding: 18px;
+  gap: 14px;
   align-content: start;
+}
+.game label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.game .fields label:has([role='switch']) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.game label small {
+  font-weight: 400;
+  margin-top: 4px;
 }
 .game .fields {
   gap: 14px;
@@ -272,15 +290,18 @@ div:has(> .game) {
   min-height: 40px;
   padding-block: 6px;
 }
-.heading,
-.rule {
+.heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.rule label {
-  flex: 1;
+.rule {
+  display: grid;
+  gap: 4px;
+}
+.rule .tier {
+  display: grid;
 }
 .rule .number {
   width: 190px;
@@ -291,7 +312,7 @@ div:has(> .game) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 20px;
 }
-@media (width <= 1140px) {
+@media (width <= 1130px) {
   .game {
     grid-template-columns: minmax(0, 1fr);
   }

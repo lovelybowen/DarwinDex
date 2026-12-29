@@ -2,7 +2,7 @@ import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
-import { Search } from 'lucide-react'
+import { Search, ChevronRight, RotateCcw, Paperclip } from 'lucide-react'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
@@ -10,7 +10,7 @@ import { NativeSelect } from '../../_ui/base/native-select'
 import { ListPager } from '../../_ui/list-pager'
 import { ArrowLeft } from 'lucide-react'
 import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
-import { stamp } from '../../_lib/stamp'
+import { utcStamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -103,20 +103,20 @@ function Inbox(props: Props) {
   const received = t('Received · UTC', '收到时间 · UTC')
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav
-        {...props}
-        section="feedback"
-        reset={() => reset(page)}
-        timestamp={data && stamp(data.asOf, true) + ' UTC'}
-      >
+      <WorkspaceNav {...props} section="feedback" reset={() => reset(page)} detail={item?.nickname}>
         <div className={ui.content + ' ' + css.inbox}>
           {item ? (
             <>
-              <div>
+              <PageTitle title={t('Feedback', '反馈') + ' · ' + item.nickname} />
+              <div className="flex flex-wrap items-center gap-3">
                 <Button variant="outline" onClick={() => openItem()}>
                   <ArrowLeft data-icon="inline-start" />
                   {t('Back to feedback', '返回反馈')}
                 </Button>
+                <Badge variant="secondary">
+                  {item.card ? t('Card', '卡片') : t('Profile', '个人资料')}
+                </Badge>
+                <time className="ml-auto">{utcStamp(item.createdAt, true)} UTC</time>
               </div>
               <Details item={item} key={item.id} t={t} />
             </>
@@ -155,33 +155,49 @@ function Inbox(props: Props) {
                       ))}
                       <option value="custom">{t('Date range', '起止日期')}</option>
                     </NativeSelect>
-                    {range === 'custom' && (
-                      <div className="row">
-                        <label>
-                          {t('From · UTC', '开始 · UTC')}
-                          <Input
-                            type="date"
-                            value={start}
-                            onChange={(e) => {
-                              setStart(e.target.value)
-                              reset()
-                            }}
-                          />
-                        </label>
-                        <label>
-                          {t('Through · UTC', '结束 · UTC')}
-                          <Input
-                            type="date"
-                            value={end}
-                            onChange={(e) => {
-                              setEnd(e.target.value)
-                              reset()
-                            }}
-                          />
-                        </label>
-                      </div>
-                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('Reset filters', '重置筛选')}
+                      title={t('Reset filters', '重置筛选')}
+                      disabled={!player && range === '7'}
+                      onClick={() => {
+                        setPlayer('')
+                        setRange('7')
+                        setStart(date(Date.now() - 6 * day))
+                        setEnd(date(Date.now()))
+                        reset()
+                      }}
+                    >
+                      <RotateCcw />
+                    </Button>
                   </div>
+                  {range === 'custom' && (
+                    <div className={css.dates}>
+                      <label>
+                        {t('From · UTC', '开始 · UTC')}
+                        <Input
+                          type="date"
+                          value={start}
+                          onChange={(e) => {
+                            setStart(e.target.value)
+                            reset()
+                          }}
+                        />
+                      </label>
+                      <label>
+                        {t('Through · UTC', '结束 · UTC')}
+                        <Input
+                          type="date"
+                          value={end}
+                          onChange={(e) => {
+                            setEnd(e.target.value)
+                            reset()
+                          }}
+                        />
+                      </label>
+                    </div>
+                  )}
                 </div>
                 <div className={css.entries}>
                   {invalid ? (
@@ -214,6 +230,7 @@ function Inbox(props: Props) {
                           <TableRow key={row.id}>
                             <TableCell title={row.playerId}>
                               <b>{row.nickname}</b>
+                              <small className="font-mono">{row.playerId.slice(0, 8)}</small>
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
@@ -224,16 +241,20 @@ function Inbox(props: Props) {
                               <span className={css.excerpt}>{row.message}</span>
                             </TableCell>
                             <TableCell>
-                              {row.attachmentCount && !row.attachments.length
-                                ? t('Expired', '已过期')
-                                : row.attachmentCount}
+                              <span className="inline-flex items-center gap-1.5">
+                                <Paperclip size={14} aria-hidden />
+                                {row.attachmentCount && !row.attachments.length
+                                  ? t('Expired', '已过期')
+                                  : row.attachmentCount}
+                              </span>
                             </TableCell>
                             <TableCell>
-                              <time>{stamp(row.createdAt)}</time>
+                              <time>{utcStamp(row.createdAt)}</time>
                             </TableCell>
                             <TableCell>
-                              <Button variant="ghost" onClick={() => openItem(row.id)}>
+                              <Button variant="link" size="sm" onClick={() => openItem(row.id)}>
                                 {t('View', '查看')}
+                                <ChevronRight aria-hidden />
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -243,15 +264,18 @@ function Inbox(props: Props) {
                   )}
                 </div>
                 {data && (
-                  <ListPager
-                    t={t}
-                    className={css.paging}
-                    first={first}
-                    count={data.items.length}
-                    total={data.total}
-                    previous={page > 1 ? () => reset(page - 1) : undefined}
-                    next={first + 7 < data.total ? () => reset(page + 1) : undefined}
-                  />
+                  <div className={css.footer}>
+                    <time>{utcStamp(data.asOf)} UTC</time>
+                    <ListPager
+                      t={t}
+                      className={css.paging}
+                      first={first}
+                      count={data.items.length}
+                      total={data.total}
+                      previous={page > 1 ? () => reset(page - 1) : undefined}
+                      next={first + 7 < data.total ? () => reset(page + 1) : undefined}
+                    />
+                  </div>
                 )}
               </section>
             </>

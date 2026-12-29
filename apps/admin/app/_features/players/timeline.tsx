@@ -1,3 +1,4 @@
+import { utcStamp as userTime } from '../../_lib/stamp'
 import { DialogFooter } from '../../_ui/base/dialog'
 import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
@@ -19,12 +20,7 @@ export function outcome(t: Translate, kind: Scan['outcome']) {
     no_card: t('No card', '未成卡'),
   }[kind]
 }
-export function userTime(at: string, seconds = false) {
-  return new Date(at)
-    .toISOString()
-    .slice(0, seconds ? 19 : 16)
-    .replace('T', ' ')
-}
+export { userTime }
 
 export function Timeline({
   t,

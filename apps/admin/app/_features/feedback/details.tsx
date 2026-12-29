@@ -1,6 +1,6 @@
 import { Paperclip, MessageSquare, UserRound } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
-import { stamp } from '../../_lib/stamp'
+import { utcStamp } from '../../_lib/stamp'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { Modal } from '../../_ui/modal'
@@ -18,7 +18,7 @@ function Card({ item, t }: Props) {
       {item.card === 'deleted' ? (
         <span className={css.tag}>{t('Deleted', '已删除')}</span>
       ) : (
-        <span className={css.card}>{item.card}</span>
+        <code>{item.card}</code>
       )}
     </div>
   )
@@ -48,7 +48,6 @@ export function Details({ item, t }: Props) {
             <MessageSquare size={18} />
             {t('Feedback details', '反馈详情')}
           </h2>
-          <time>{stamp(item.createdAt, true)} UTC</time>
         </div>
         <div className={css.message}>{item.message}</div>
         {total > 0 && (
@@ -102,13 +101,20 @@ export function Details({ item, t }: Props) {
             <small>{item.email}</small>
           </div>
         </div>
-        <code className="rounded-lg bg-muted p-3 text-xs">{item.playerId}</code>
+        <div className={css.line}>
+          {t('Player ID', '玩家编号')}
+          <code>{item.playerId}</code>
+        </div>
+        <div className={css.line}>
+          {t('Feedback ID', '反馈编号')}
+          <code>{item.id}</code>
+        </div>
         <Card item={item} t={t} />
       </section>
       {preview && index >= 0 && (
         <Modal className={css.preview} title={title(index + 1)} close={() => setPreview(undefined)}>
           <small>
-            {item.nickname} · {item.playerId} · {stamp(item.createdAt)} UTC
+            {item.nickname} · {item.playerId} · {utcStamp(item.createdAt)} UTC
           </small>
           <Attachment src={src(preview.id) + '?preview=' + preview.nonce} alt={title(index + 1)} t={t} />
           <div className={css.close}>

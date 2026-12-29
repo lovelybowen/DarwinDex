@@ -1,49 +1,172 @@
-.scroll > div {
-  max-height: max(18rem, 100dvh - 24rem);
-  scroll-padding: 3rem 0 0 8rem;
+section.log {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
 }
-.scroll th,
-.scroll td {
-  padding: 14px 16px;
+.log .filters {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1fr 1.2fr 1fr auto;
+  align-items: end;
+  padding: 16px 20px;
+  gap: 12px;
+}
+.filters [data-slot='native-select-wrapper'] {
+  width: 100%;
+  min-width: 0;
+}
+.filters > div {
+  min-width: 0;
+}
+.filters input {
+  min-width: 0;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--admin-border);
+}
+.scroll > div {
+  max-height: max(22rem, 100dvh - 21rem);
+  scroll-padding-top: 3rem;
+}
+.scroll table {
+  table-layout: fixed;
+  width: 100%;
+}
+.scroll :is(td, th) {
+  padding: 12px;
   white-space: normal;
 }
 .scroll th {
   position: sticky;
   top: 0;
-  z-index: 2;
-  color: var(--admin-muted);
-  background: var(--ink);
+  z-index: 1;
+  background: var(--admin-subtle);
+  font-weight: 400;
 }
 .scroll th:first-child {
-  width: 16%;
-}
-.scroll th:nth-child(2) {
-  width: 14%;
-}
-.scroll th:nth-child(3) {
-  width: 16%;
-}
-.scroll th:nth-child(4) {
-  width: 14%;
-}
-.scroll th:last-child {
   width: 8rem;
 }
+.scroll th:nth-child(5) {
+  width: 27%;
+}
+.scroll th:nth-child(6) {
+  width: 6rem;
+}
+.scroll th:last-child {
+  width: 5.5rem;
+}
+.scroll time {
+  font-variant-numeric: tabular-nums;
+}
 .scroll summary {
-  color: var(--admin-blue);
-  list-style: none;
-  text-decoration: underline dotted var(--admin-input);
-  text-underline-offset: 4px;
+  cursor: pointer;
+  color: var(--admin-accent);
 }
-.scroll details[open] summary {
-  margin-bottom: 6px;
+.record {
+  display: grid;
+  gap: 10px;
 }
-.scroll td:nth-child(4),
-.scroll th:nth-child(4) {
-  position: sticky;
-  left: 0;
-  background: var(--ink);
+.record > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 30%) 1fr;
+  gap: 10px;
 }
-.scroll tr:hover td:nth-child(4) {
-  background: color-mix(in srgb, var(--admin-border) 50%, var(--ink));
+.record dt {
+  color: var(--admin-muted);
+}
+.record dd {
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-variant-numeric: tabular-nums;
+}
+@media (width<1200px) {
+  .log .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+  .filters > div:first-child,
+  .filters > div:nth-child(2) {
+    grid-column: span 2;
+  }
+  .filters > div:nth-last-child(-n + 2):has(input[type='date']) {
+    grid-column: span 2;
+  }
+}
+@media (width<960px), (1024px<=width<1190px) {
+  .scroll > div {
+    max-height: none;
+  }
+  .scroll :is(table, tbody) {
+    display: block;
+  }
+  .scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .scroll tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px;
+    border-top: 1px solid var(--admin-border);
+    border-bottom: 0;
+    align-items: center;
+  }
+  .scroll td {
+    padding: 0;
+  }
+  .scroll td:nth-child(3) {
+    grid-area: 1/1;
+    font-weight: 600;
+  }
+  .scroll td:nth-child(6) {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .scroll td:nth-child(2) {
+    grid-area: 2/1;
+  }
+  .scroll td:nth-child(4) {
+    grid-area: 2/2;
+  }
+  .scroll td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--admin-muted);
+    font: var(--admin-body);
+    font-size: 0.8rem;
+  }
+  .scroll td:nth-child(5) {
+    grid-area: 3/1/4/3;
+  }
+  .scroll td:first-child {
+    grid-area: 4/1;
+  }
+  .scroll td:last-child {
+    grid-area: 4/2;
+    justify-self: end;
+  }
+}
+@media (width<620px) {
+  .log .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .filters > div:nth-child(2) {
+    grid-column: span 1;
+  }
+  .filters > button {
+    grid-area: 1/2;
+    justify-self: end;
+  }
+  .filters > div:first-child {
+    padding-right: 44px;
+    grid-area: 1/1/2/3;
+  }
 }

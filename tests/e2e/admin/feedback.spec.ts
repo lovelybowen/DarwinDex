@@ -49,7 +49,10 @@ test('A108 filters player submissions, enlarges five images and loses access aft
   await page.getByLabel('From · UTC').fill('2020-01-01')
   await page.getByLabel('Through · UTC').fill('2020-01-01')
   await expect(page.getByText('No feedback found.')).toBeVisible()
-  await range.selectOption('7')
+  await button('Reset filters').click()
+  await expect(range).toHaveValue('7')
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+  await page.getByRole('searchbox').fill(player.id)
   const view = page
     .getByRole('row')
     .filter({ hasText: 'Five images' })

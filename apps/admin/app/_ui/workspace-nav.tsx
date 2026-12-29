@@ -37,7 +37,6 @@ export function WorkspaceNav({
   reset,
   busy,
   detail,
-  timestamp,
   children,
   canLeave,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'language' | 'logout' | 'navigate'> & {
@@ -47,7 +46,6 @@ export function WorkspaceNav({
   reset: () => void
   busy?: boolean
   detail?: string
-  timestamp?: string
   children: React.ReactNode
 }) {
   const [drawer, setDrawer] = useState(false)
@@ -254,11 +252,6 @@ export function WorkspaceNav({
               )}
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-3">
-              {timestamp && (
-                <time className="hidden text-xs text-muted-foreground min-[1240px]:block">
-                  {timestamp}
-                </time>
-              )}
               <MenuSearch t={t} disabled={busy} select={select} visit={visit} />
               <div className="border-l pl-3">
                 <Account {...{ email, language, t }} logout={guarded(logout)} />

@@ -1,6 +1,11 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { Modal } from '../../_ui/modal'
+import css from './activity.module.css'
 import type { components } from '@darwindex/contracts/admin'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import { stamp } from '../../_lib/stamp'
+import { utcStamp } from '../../_lib/stamp'
 import { money } from '../budgets'
 
 type Translate = WorkspaceProps['t']
@@ -47,7 +52,7 @@ function policy(value: Policy, t: Translate) {
     </>
   )
 }
-export function Context({ item, t }: { item: Item; t: Translate }) {
+export function Context({ item, t, expanded }: { item: Item; t: Translate; expanded?: boolean }) {
   const failure: Partial<Record<Item['outcome'], string>> = {
     denied: t('Access denied', '拒绝访问'),
     unauthorized: t('Unauthorized', '无权限'),
@@ -78,7 +83,7 @@ export function Context({ item, t }: { item: Item; t: Translate }) {
             {item.reason && <small>{item.reason}</small>}
             {item.success && item.resetAt && (
               <small>
-                {t('Expires', '失效')} {stamp(item.resetAt, true)} UTC
+                {t('Expires', '失效')} {utcStamp(item.resetAt)} UTC
               </small>
             )}
           </>
@@ -104,7 +109,7 @@ export function Context({ item, t }: { item: Item; t: Translate }) {
         )
       case 'settings':
         return (
-          <details>
+          <details open={expanded}>
             <summary>
               {t('Before', '变更前')} {money(item.before.limitMicros)} ·{' '}
               {item.success ? t('After', '变更后') : t('Requested', '申请值')}{' '}
@@ -131,6 +136,48 @@ export function Context({ item, t }: { item: Item; t: Translate }) {
     <>
       {error && <small>{error}</small>}
       {change()}
+    </>
+  )
+}
+
+export function LogDetails({ item, t }: { item: Item; t: Translate }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="link" size="sm" onClick={() => setOpen(true)}>
+        {t('View', '查看')}
+        <ChevronRight aria-hidden />
+      </Button>
+      {open && (
+        <Modal
+          title={
+            actions(t)[item.action] +
+            (item.action === 'grant' && item.quantity ? ' · ' + item.quantity : '')
+          }
+          close={() => setOpen(false)}
+        >
+          <dl className={css.record}>
+            {[
+              [t('Result', '结果'), item.success ? t('Success', '成功') : t('Failed', '失败')],
+              [t('Time · UTC', '时间 · UTC'), new Date(item.at).toISOString()],
+              [t('Log ID', '日志编号'), item.id],
+              [t('Administrator ID', '管理员编号'), item.actor],
+              [t('Object ID or version', '对象编号或版本'), item.object],
+            ].map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd>{value ?? '-'}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid gap-2 rounded-lg bg-muted p-4">
+            <Context item={item} t={t} expanded />
+          </div>
+          <Button variant="outline" data-cancel onClick={() => setOpen(false)}>
+            {t('Close', '关闭')}
+          </Button>
+        </Modal>
+      )}
     </>
   )
 }
