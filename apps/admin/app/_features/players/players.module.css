@@ -22,8 +22,10 @@
   height: 60px;
   padding-block: 6px;
 }
-.users :is(th, td):nth-child(n + 4):nth-child(-n + 6) {
-  text-align: right;
+@media (width > 720px) {
+  .users :is(th, td):nth-child(n + 4):nth-child(-n + 6) {
+    text-align: right;
+  }
 }
 .person {
   display: flex;
@@ -195,9 +197,11 @@
   color-scheme: light;
   flex: 0 1 172px;
 }
-.scans td:nth-child(7),
-.scans th:nth-child(7) {
-  text-align: right;
+@media (width > 720px) {
+  .scans td:nth-child(7),
+  .scans th:nth-child(7) {
+    text-align: right;
+  }
 }
 .scroll .scans td {
   height: 60px;
