@@ -7,7 +7,7 @@ section.log {
   display: grid;
   grid-template-columns: 1.3fr 1.2fr 1fr 1.2fr 1fr auto;
   align-items: end;
-  padding: 16px 20px;
+  padding: var(--admin-toolbar);
   gap: 12px;
 }
 .filters [data-slot='native-select-wrapper'] {
@@ -19,14 +19,6 @@ section.log {
 }
 .filters input {
   min-width: 0;
-}
-.footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 20px;
-  border-top: 1px solid var(--admin-border);
 }
 .scroll > div {
   max-height: max(22rem, 100dvh - 21rem);
@@ -45,7 +37,7 @@ section.log {
   top: 0;
   z-index: 1;
   background: var(--admin-subtle);
-  font-weight: 400;
+  font-weight: 500;
 }
 .scroll th:first-child {
   width: 8rem;
@@ -140,7 +132,7 @@ section.log {
     content: attr(data-label);
     color: var(--admin-muted);
     font: var(--admin-body);
-    font-size: 0.8rem;
+    font-size: var(--admin-caption);
   }
   .scroll td:nth-child(5) {
     grid-area: 3/1/4/3;
@@ -169,4 +161,8 @@ section.log {
     padding-right: 44px;
     grid-area: 1/1/2/3;
   }
+}
+
+.scroll :is(th, td):last-child {
+  text-align: right;
 }

@@ -33,7 +33,7 @@ export function Modal({
         }
       >
         <DialogHeader className="border-b pb-4">
-          <DialogTitle className="text-lg font-semibold tracking-tight">{title}</DialogTitle>
+          <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
         </DialogHeader>
         {children}
       </DialogContent>

@@ -21,6 +21,13 @@
 - [导航](../../apps/admin/app/_ui/workspace-nav.tsx)维护顶栏、账号入口、侧栏、窄屏菜单和离开保护。页面跳转时重置工作区滚动位置，列表入口与筛选位于表格上方，编辑页长表单保留底部操作。[分页](../../apps/admin/app/_ui/list-pager.tsx)展示范围和翻页操作，页码与游标归所属业务管理。
 - [弹窗](../../apps/admin/app/_ui/modal.tsx)优先聚焦带 `data-cancel` 的可用按钮。各业务决定何时可关闭和重试。表单的提交按钮显式指定 `type="submit"`。权限失效时一并卸载浮层。
 
+### 管理端页面约定
+
+- [全局样式](../../apps/admin/app/style.css)定义字号、间距和圆角。默认字号下，标签 12px、辅助文字与表头 13px、正文与操作 14px、分区标题 16px、重要数值 20px、核心指标 28px。字号跟随用户缩放。绿色表示成功，费用数值默认用正文色，异常和风险单独强调。
+- 当前位置由桌面面包屑或窄屏顶栏展示。内容区保留可供读屏的一级标题。概览、报表和预算的时间、周期切换及操作留在内容区。
+- 列表按可选的状态导航、筛选和新建、批量操作、表格、分页排列。复用[列表控件](../../apps/admin/app/_ui/list-controls.tsx)和[布局样式](../../apps/admin/app/_ui/patterns.module.css)。搜索靠左，重置跟随筛选，默认条件下禁用。时间戳随分页显示。操作列靠右，窄屏允许将记录改排成带标签的字段组。
+- 行内查看保留对象描述，进入详情时显示箭头，打开弹窗时标记弹窗语义。详情返回保留列表条件。新建和提交使用主按钮，取消和返回使用描边按钮。长表单使用 [ActionBar](../../apps/admin/app/_ui/action-bar.tsx)。加载、空结果及读取失败复用[读取状态](../../apps/admin/app/_ui/read-state.tsx)。
+
 ## 官网的主操作
 
 根布局加载设计包的 tokens 和字体后，按[调用示例](../../tools/storybook/stories/action.stories.tsx)导入 `@darwindex/ui/action.module.css`，将 `action.primary` 用在带 `href` 的链接或原生按钮上。共享渐变、前景色、轮廓、圆角、最小高度和按压位移。禁用按钮和减少动效时不位移。

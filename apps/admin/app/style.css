@@ -2,6 +2,14 @@ body {
   --secondary: var(--admin-subtle);
   --foreground: var(--admin-foreground);
   --admin-control: 36px;
+  --admin-caption: 0.8125rem;
+  --admin-label: 0.75rem;
+  --admin-value: 1.25rem;
+  --admin-kpi: 1.75rem;
+  --admin-panel: 20px;
+  --admin-gap: 16px;
+  --admin-toolbar: 16px var(--admin-panel);
+  --admin-radius: 12px;
   background: var(--admin-background);
   color: var(--admin-foreground);
   font: var(--admin-body);
@@ -94,8 +102,14 @@ input[type='checkbox'] {
   width: auto;
   min-height: auto;
 }
+@media (width <= 850px) {
+  body {
+    --admin-panel: 12px;
+    --admin-toolbar: 12px;
+  }
+}
 small {
-  font-size: 0.8125rem;
+  font-size: var(--admin-caption);
   color: var(--admin-muted);
 }
 .admin-ui small {
@@ -120,7 +134,7 @@ th {
   color: var(--admin-warning);
 }
 :focus-visible {
-  outline: 2px solid var(--admin-primary);
+  outline: 2px solid var(--admin-accent);
   outline-offset: 2px;
 }
 @media (pointer: coarse) {

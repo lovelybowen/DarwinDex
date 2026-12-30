@@ -5,15 +5,10 @@ section.list {
   font: var(--admin-body);
 }
 
-.filters,
-.footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 16px 20px;
+.filters {
+  composes: toolbar from '../../_ui/patterns.module.css';
 }
-.filters > div {
+.filters > div:not(:first-child) {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -26,18 +21,6 @@ section.list {
   display: grid;
   gap: 6px;
 }
-.search {
-  flex: 1 1 16rem;
-  max-width: 28rem;
-  margin-right: auto;
-}
-.footer {
-  border-top: 1px solid var(--admin-border);
-  font-size: 0.875rem;
-}
-.paging {
-  flex: 1 1 18rem;
-}
 .entries table {
   table-layout: fixed;
 }
@@ -46,7 +29,7 @@ section.list {
   white-space: normal;
 }
 .entries th {
-  font-weight: 400;
+  font-weight: 500;
   background: var(--admin-subtle);
 }
 .entries th:nth-child(1) {
@@ -75,10 +58,6 @@ section.list {
   font-variant-numeric: tabular-nums;
 }
 @media (width<=850px) {
-  .filters,
-  .footer {
-    padding: 12px;
-  }
   .entries :is(table, tbody) {
     display: block;
   }
@@ -109,7 +88,7 @@ section.list {
   }
   .entries td:nth-child(5) {
     grid-area: 3/1;
-    font-size: 0.8rem;
+    font-size: var(--admin-caption);
   }
   .entries td:last-child {
     grid-column: 1/-1;
@@ -172,7 +151,7 @@ section.list {
   padding-top: 12px;
 }
 .line code {
-  font-size: 0.84rem;
+  font-size: var(--admin-caption);
   color: var(--admin-foreground);
   user-select: all;
 }
@@ -241,24 +220,6 @@ section.list {
 .close button:lang(zh) {
   font: var(--admin-body);
 }
-.search {
-  position: relative;
-  min-width: 0;
-}
-.search svg {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--admin-muted);
-}
-.search input {
-  width: 100%;
-  padding-left: 40px;
-}
-.search input::placeholder {
-  color: var(--admin-muted);
-}
 .close button:focus {
   border-radius: var(--radius-lg);
   outline: 3px solid var(--admin-warning);
@@ -277,4 +238,8 @@ section.list {
     grid-area: 1 / 2 / 4 / 3;
     height: clamp(350px, 80dvh, 440px);
   }
+}
+
+.entries :is(th, td):last-child {
+  text-align: right;
 }

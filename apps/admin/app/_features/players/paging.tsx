@@ -1,6 +1,6 @@
 import { ListPager } from '../../_ui/list-pager'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import css from './players.module.css'
+
 export function Paging({
   data,
   t,
@@ -17,7 +17,7 @@ export function Paging({
   return (
     <ListPager
       t={t}
-      className={css.paging}
+
       first={first}
       count={data.items.length}
       total={data.total}

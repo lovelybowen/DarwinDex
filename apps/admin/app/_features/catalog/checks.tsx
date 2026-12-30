@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import { Input } from '../../_ui/base/input'
 import { Button } from '../../_ui/base/button'
 import { conflicting, type Result, type Species, type Translate } from './identity'
@@ -144,7 +145,7 @@ export function Match({
             </div>
             <div>
               {t('Synonyms', '其他学名')}
-              <b>{candidate.synonyms.join(', ') || '-'}</b>
+              <b>{candidate.synonyms.join(', ') || missingValue}</b>
             </div>
             <div>
               {t('Catalog check', '图鉴查重')}

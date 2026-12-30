@@ -68,7 +68,9 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
         <div className={ui.content}>
           {!active &&
             (retry ? (
-              <button onClick={retry}>{t('Retry', '重试')}</button>
+              <Button variant="outline" onClick={retry}>
+                {t('Retry', '重试')}
+              </Button>
             ) : (
               t('Please wait…', '请稍候…')
             ))}

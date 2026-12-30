@@ -1,14 +1,14 @@
+import { BackButton, ViewRecord, ResetFilters, ListSearch } from '../../_ui/list-controls'
 import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
-import { Search, ChevronRight, RotateCcw, Paperclip } from 'lucide-react'
+import { Paperclip } from 'lucide-react'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { ListPager } from '../../_ui/list-pager'
-import { ArrowLeft } from 'lucide-react'
 import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
 import { utcStamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
@@ -25,7 +25,13 @@ export function Feedback(props: Props) {
   if (!email)
     return (
       <main lang={lang}>
-        {retry ? <button onClick={retry}>{t('Retry', '重试')}</button> : t('Please wait…', '请稍候…')}
+        {retry ? (
+          <Button variant="outline" onClick={retry}>
+            {t('Retry', '重试')}
+          </Button>
+        ) : (
+          t('Please wait…', '请稍候…')
+        )}
       </main>
     )
   return <Inbox {...props} key={email} />
@@ -94,7 +100,20 @@ function Inbox(props: Props) {
 
   const data = result === 'failed' ? undefined : result
   const item = data?.items.find((row) => row.id === selected)
+  useEffect(() => {
+    function restore(event: PopStateEvent) {
+      select(event.state?.feedbackId)
+      scrollToContentStart()
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
   function openItem(id?: string) {
+    if (!id && selected && window.history.state?.feedbackId === selected) {
+      window.history.back()
+      return
+    }
+    if (id) window.history.pushState({ feedbackId: id }, '', window.location.href)
     select(id)
     scrollToContentStart()
   }
@@ -109,10 +128,7 @@ function Inbox(props: Props) {
             <>
               <PageTitle title={t('Feedback', '反馈') + ' · ' + item.nickname} />
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={() => openItem()}>
-                  <ArrowLeft data-icon="inline-start" />
-                  {t('Back to feedback', '返回反馈')}
-                </Button>
+                <BackButton label={t('Back to feedback', '返回反馈')} onClick={() => openItem()} />
                 <Badge variant="secondary">
                   {item.card ? t('Card', '卡片') : t('Profile', '个人资料')}
                 </Badge>
@@ -125,20 +141,16 @@ function Inbox(props: Props) {
               <PageTitle title={t('Feedback', '反馈')} />
               <section className={css.list}>
                 <div className={css.filters}>
-                  <label className={css.search}>
-                    <Search size={16} aria-hidden />
-                    <Input
-                      type="search"
-                      aria-label={find}
-                      placeholder={find}
-                      maxLength={254}
-                      value={player}
-                      onChange={(e) => {
-                        setPlayer(e.target.value)
-                        reset()
-                      }}
-                    />
-                  </label>
+                  <ListSearch
+                    aria-label={find}
+                    placeholder={find}
+                    maxLength={254}
+                    value={player}
+                    onChange={(e) => {
+                      setPlayer(e.target.value)
+                      reset()
+                    }}
+                  />
                   <div>
                     <NativeSelect
                       aria-label={received}
@@ -155,11 +167,8 @@ function Inbox(props: Props) {
                       ))}
                       <option value="custom">{t('Date range', '起止日期')}</option>
                     </NativeSelect>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('Reset filters', '重置筛选')}
-                      title={t('Reset filters', '重置筛选')}
+                    <ResetFilters
+                      t={t}
                       disabled={!player && range === '7'}
                       onClick={() => {
                         setPlayer('')
@@ -168,9 +177,7 @@ function Inbox(props: Props) {
                         setEnd(date(Date.now()))
                         reset()
                       }}
-                    >
-                      <RotateCcw />
-                    </Button>
+                    />
                   </div>
                   {range === 'custom' && (
                     <div className={css.dates}>
@@ -252,10 +259,12 @@ function Inbox(props: Props) {
                               <time>{utcStamp(row.createdAt)}</time>
                             </TableCell>
                             <TableCell>
-                              <Button variant="link" size="sm" onClick={() => openItem(row.id)}>
-                                {t('View', '查看')}
-                                <ChevronRight aria-hidden />
-                              </Button>
+                              <ViewRecord
+                                description={row.nickname + ' · ' + row.id}
+
+                                onClick={() => openItem(row.id)}
+                                label={t('View', '查看')}
+                              />
                             </TableCell>
                           </TableRow>
                         ))}
@@ -264,18 +273,15 @@ function Inbox(props: Props) {
                   )}
                 </div>
                 {data && (
-                  <div className={css.footer}>
-                    <time>{utcStamp(data.asOf)} UTC</time>
-                    <ListPager
-                      t={t}
-                      className={css.paging}
-                      first={first}
-                      count={data.items.length}
-                      total={data.total}
-                      previous={page > 1 ? () => reset(page - 1) : undefined}
-                      next={first + 7 < data.total ? () => reset(page + 1) : undefined}
-                    />
-                  </div>
+                  <ListPager
+                    t={t}
+                    asOf={data.asOf}
+                    first={first}
+                    count={data.items.length}
+                    total={data.total}
+                    previous={page > 1 ? () => reset(page - 1) : undefined}
+                    next={first + 7 < data.total ? () => reset(page + 1) : undefined}
+                  />
                 )}
               </section>
             </>

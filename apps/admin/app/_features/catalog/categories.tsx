@@ -1,12 +1,13 @@
+import { ResetFilters, ListSearch } from '../../_ui/list-controls'
 import { Badge } from '../../_ui/base/badge'
 import { NativeSelect } from '../../_ui/base/native-select'
-import { NoResults, Pending } from '../../_ui/read-state'
+import { NoResults, Pending, ReadError } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
 import { Input } from '../../_ui/base/input'
 import { ListPager } from '../../_ui/list-pager'
-import { Plus, Search, RotateCcw, Pencil } from 'lucide-react'
+import { Plus, Pencil } from 'lucide-react'
 import { speciesMenus } from '../../_lib/sections'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useState } from 'react'
@@ -48,12 +49,12 @@ export function Categories(props: CategoryProps & { ready: boolean; load: () => 
       {editing.busy ? (
         <Pending>{t('Please wait…', '请稍候…')}</Pending>
       ) : (
-        <div>
+        <ReadError>
           {editing.message}
           <Button variant="outline" onClick={load}>
             {t('Retry', '重试')}
           </Button>
-        </div>
+        </ReadError>
       )}
     </>
   )
@@ -249,17 +250,13 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
       {!categoryForm && !create && message}
       <section className={`${css.list} ${css.categoryList}`}>
         <form className={css.search} onSubmit={(e) => e.preventDefault()}>
-          <div className={css.searchBox}>
-            <Search aria-hidden size={16} />
-            <Input
-              type="search"
-              aria-label={t('Find a category', '查找分类')}
-              placeholder={t('Search by Chinese or English name', '搜索中文名或英文名')}
-              value={query}
-              disabled={busy}
-              onChange={(e) => search(e.target.value)}
-            />
-          </div>
+          <ListSearch
+            aria-label={t('Find a category', '查找分类')}
+            placeholder={t('Search by Chinese or English name', '搜索中文名或英文名')}
+            value={query}
+            disabled={busy}
+            onChange={(e) => search(e.target.value)}
+          />
           <NativeSelect
             disabled={busy}
             aria-label={t('Status', '状态')}
@@ -273,20 +270,14 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
             <option value="enabled">{t('Active', '启用')}</option>
             <option value="disabled">{t('Disabled', '已停用')}</option>
           </NativeSelect>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
+          <ResetFilters
+            t={t}
             disabled={busy || (!query && status === 'all')}
-            aria-label={t('Reset filters', '重置筛选')}
-            title={t('Reset filters', '重置筛选')}
             onClick={() => {
               setStatus('all')
               search('')
             }}
-          >
-            <RotateCcw />
-          </Button>
+          />
           <Button
             type="button"
             disabled={busy}
@@ -361,7 +352,7 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
         <ListPager
           {...pager}
           t={t}
-          className={ui.paging}
+
           previous={busy ? undefined : pager.previous}
           next={busy ? undefined : pager.next}
         />

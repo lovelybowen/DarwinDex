@@ -1,3 +1,4 @@
+import { ActionBar } from '../../_ui/action-bar'
 import { utcStamp } from '../../_lib/stamp'
 import { ScanLine, PawPrint } from 'lucide-react'
 import { Input } from '../../_ui/base/input'
@@ -316,7 +317,7 @@ export function Settings({
         {fields(scan)}
         {fields(catalog)}
       </div>
-      <div className={ui.actionBar}>
+      <ActionBar>
         <small className="mr-auto">
           {changes.length ? t('Unsaved changes', '有未保存的更改') : utcStamp(summary.asOf) + ' UTC'}
         </small>
@@ -337,7 +338,7 @@ export function Settings({
         <Button disabled={busy || !changes.length} onClick={confirm}>
           {saveLabel}
         </Button>
-      </div>
+      </ActionBar>
       {modal && (
         <Modal className={css.dialog} key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (

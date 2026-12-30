@@ -1,9 +1,8 @@
+import { ResetFilters, ListSearch } from '../../_ui/list-controls'
 import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
-import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
 import css from './players.module.css'
-import { Search, RotateCcw } from 'lucide-react'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
 import { outcome } from './timeline'
 import { reason } from './scan-outcome'
@@ -25,21 +24,13 @@ export function ScanFilters({
   const search = t('Search scan or player ID', '搜索扫描或玩家 ID')
   return (
     <div className={css.scanFilters}>
-      <div className="relative min-w-0">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          className="pl-9"
-          aria-label={search}
-          placeholder={search}
-          maxLength={36}
-          value={filters.q}
-          onChange={(e) => filter({ q: e.target.value.trim() })}
-        />
-      </div>
+      <ListSearch
+        aria-label={search}
+        placeholder={search}
+        maxLength={36}
+        value={filters.q}
+        onChange={(e) => filter({ q: e.target.value.trim() })}
+      />
       <Input
         type="date"
         aria-label={t('Received · UTC', '接收 · UTC')}
@@ -79,16 +70,11 @@ export function ScanFilters({
             </option>
           ))}
       </NativeSelect>
-      <Button
-        variant="ghost"
-        size="icon"
-        title={t('Reset filters', '重置筛选')}
-        aria-label={t('Reset filters', '重置筛选')}
+      <ResetFilters
+        t={t}
         disabled={!Object.values(filters).some(Boolean)}
         onClick={() => filter(initial)}
-      >
-        <RotateCcw />
-      </Button>
+      />
     </div>
   )
 }

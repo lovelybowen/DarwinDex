@@ -228,6 +228,9 @@ export function WorkspaceNav({
             >
               {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
+            <span className="min-w-0 text-sm font-semibold leading-tight lg:hidden">
+              {active ? t(active.en, active.zh) : t(en, zh)}
+            </span>
             <div className="hidden min-w-0 items-center gap-1 overflow-hidden border-l pl-3 lg:flex">
               <Button variant="ghost" disabled={busy} onClick={guarded(back)}>
                 {t('Admin', '管理')}

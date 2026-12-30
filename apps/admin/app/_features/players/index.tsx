@@ -1,9 +1,10 @@
+import { missingValue } from '../../_lib/display'
+import { ViewRecord, ResetFilters, ListSearch } from '../../_ui/list-controls'
 import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
-import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Button } from '../../_ui/base/button'
 import { Scans } from './scans'
@@ -12,7 +13,6 @@ export { Scans }
 import { useEffect, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { ChevronRight, Search, RotateCcw } from 'lucide-react'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
 import { Collection } from './collection'
@@ -61,7 +61,9 @@ export function Players(props: Props) {
     return (
       <main lang={props.lang}>
         {props.retry ? (
-          <button onClick={props.retry}>{props.t('Retry', '重试')}</button>
+          <Button variant="outline" onClick={props.retry}>
+            {props.t('Retry', '重试')}
+          </Button>
         ) : (
           props.t('Please wait…', '请稍候…')
         )}
@@ -207,21 +209,13 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
               <PageTitle title={t('Users', '用户')} />
               <section className={css.list}>
                 <div className={css.directoryFilters}>
-                  <div className="relative min-w-0">
-                    <Search
-                      aria-hidden
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                      type="search"
-                      className="pl-9"
-                      maxLength={254}
-                      aria-label={search}
-                      placeholder={search}
-                      value={filters.q}
-                      onChange={(e) => filter({ q: e.target.value })}
-                    />
-                  </div>
+                  <ListSearch
+                    maxLength={254}
+                    aria-label={search}
+                    placeholder={search}
+                    value={filters.q}
+                    onChange={(e) => filter({ q: e.target.value })}
+                  />
                   <NativeSelect
                     aria-label={t('Access', '账号状态')}
                     value={filters.access}
@@ -243,16 +237,11 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                       </option>
                     ))}
                   </NativeSelect>
-                  <Button
-                    variant="ghost"
+                  <ResetFilters
+                    t={t}
                     onClick={() => filter(initial)}
                     disabled={!filters.q && filters.days === '0' && filters.access === 'all'}
-                    aria-label={t('Reset filters', '重置筛选')}
-                    title={t('Reset filters', '重置筛选')}
-                    size="icon"
-                  >
-                    <RotateCcw />
-                  </Button>
+                  />
                 </div>
                 {typeof result === 'object' && result.kind === 'users' && (
                   <>
@@ -262,7 +251,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                           {columns.map((label) => (
                             <TableHead key={label}>{label}</TableHead>
                           ))}
-                          <TableHead />
+                          <TableHead className="text-right">{t('Actions', '操作')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -280,16 +269,18 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                               {userTime(p.joinedAt).slice(0, 10)}
                             </TableCell>
                             <TableCell data-label={columns[3]}>
-                              {p.lastLoginAt ? userTime(p.lastLoginAt) : '-'}
+                              {p.lastLoginAt ? userTime(p.lastLoginAt) : missingValue}
                             </TableCell>
                             <TableCell data-label={columns[4]}>{p.level}</TableCell>
                             <TableCell data-label={columns[5]}>{p.cards}</TableCell>
                             <TableCell data-label={columns[6]}>{p.remaining}</TableCell>
                             <TableCell>
-                              <Button variant="link" size="sm" onClick={() => viewPlayer(p.id)}>
-                                {t('View', '查看')}
-                                <ChevronRight aria-hidden />
-                              </Button>
+                              <ViewRecord
+                                description={p.nickname + ' · ' + p.id}
+
+                                onClick={() => viewPlayer(p.id)}
+                                label={t('View', '查看')}
+                              />
                             </TableCell>
                           </TableRow>
                         ))}

@@ -28,7 +28,7 @@
   display: grid;
   min-height: 230px;
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   background: radial-gradient(var(--admin-input) 0.9px, transparent 1px) 0 0/15px 15px
     var(--admin-surface);
   grid-template-columns: minmax(0, 1fr);

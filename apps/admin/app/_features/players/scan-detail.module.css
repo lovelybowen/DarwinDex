@@ -16,10 +16,10 @@
 }
 
 .ledger {
-  padding: 0 18px;
+  padding: 0 var(--admin-panel);
   border: 1px solid var(--admin-border);
   background: var(--ink);
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
 }
 .ledger summary {
   color: var(--admin-accent);
@@ -30,7 +30,7 @@
 .record {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
-  gap: 16px;
+  gap: var(--admin-gap);
 }
 .scanIdentity {
   display: flex;
@@ -54,7 +54,7 @@
 .scanMain,
 .scanSide {
   display: grid;
-  gap: 16px;
+  gap: var(--admin-gap);
   align-content: start;
   min-width: 0;
 }
@@ -64,7 +64,7 @@
   align-content: start;
 }
 .record .observation h2 {
-  font-size: 1.2rem;
+  font-size: var(--admin-value);
 }
 .scanSide section > div > div {
   grid-template-columns: auto minmax(0, 1fr);
@@ -135,7 +135,7 @@
 }
 .totals {
   justify-content: space-between;
-  column-gap: 16px;
+  column-gap: var(--admin-gap);
 }
 .totals b {
   color: var(--admin-warning);

@@ -1,6 +1,8 @@
+import { missingValue } from '../../_lib/display'
+import { BackButton } from '../../_ui/list-controls'
 import { NoResults } from '../../_ui/read-state'
 import { Badge } from '../../_ui/base/badge'
-import { ArrowLeft, Library, History, ExternalLink } from 'lucide-react'
+import { Library, History, ExternalLink } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { rarityOptions } from '@darwindex/ui/rarity'
@@ -17,7 +19,7 @@ type Props = { inspect: (id: string) => void; t: Translate; data: Dex; paging: R
 function Art({ id, t, thumbnail }: { id: string; t: Translate; thumbnail?: boolean }) {
   const [failed, fail] = useState(false)
   return failed ? (
-    <span>{thumbnail ? '-' : t('Illustration unavailable.', '插画不可用。')}</span>
+    <span>{thumbnail ? missingValue : t('Illustration unavailable.', '插画不可用。')}</span>
   ) : (
     <img
       width="128"
@@ -54,15 +56,7 @@ export function Collection({
   return (
     <>
       <div className={css.profileHeader}>
-        <Button
-          variant="outline"
-          size="icon"
-          title={t('Back to user', '返回玩家')}
-          aria-label={t('Back to user', '返回玩家')}
-          onClick={back}
-        >
-          <ArrowLeft />
-        </Button>
+        <BackButton label={t('Back to user', '返回玩家')} onClick={back} />
         <div className="flex-1 min-w-0">
           <PageTitle title={data.nickname + t("'s collection", '的图鉴')} />
           <b>{data.nickname}</b>

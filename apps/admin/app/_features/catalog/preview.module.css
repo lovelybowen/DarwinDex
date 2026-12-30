@@ -9,7 +9,7 @@
   top: 80px;
   border: 1px solid var(--admin-border);
   background: var(--ink);
-  border-radius: 14px;
+  border-radius: var(--admin-radius);
   padding: 16px;
   display: grid;
   justify-items: center;

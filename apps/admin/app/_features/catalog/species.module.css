@@ -20,7 +20,7 @@
 }
 .metadata {
   border: 1px solid var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   background: var(--ink);
 }
 .heading {
@@ -102,13 +102,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   background: var(--admin-accent-soft);
   color: var(--admin-accent);
   padding: 12px;
 }
 .ovr b {
-  font-size: 1.625rem;
+  font-size: var(--admin-kpi);
   line-height: 1.25;
 }
 .stats {
@@ -160,7 +160,7 @@
   gap: var(--gap);
   padding: 10px 14px;
   border: 1px solid var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   color: var(--admin-muted);
 }
 .steps span {
@@ -204,7 +204,7 @@
     padding-inline: 6px;
     white-space: normal;
     height: auto;
-    font-size: 0.8125rem;
+    font-size: var(--admin-caption);
   }
   .steps li {
     flex-direction: column;
@@ -286,16 +286,6 @@
     padding-inline: 8px;
     font: var(--admin-body);
   }
-}
-
-.paging {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-top: 1px solid var(--admin-border);
-  padding: 12px 16px 16px;
 }
 
 @media (width > 1050px) and (height <= 820px) {

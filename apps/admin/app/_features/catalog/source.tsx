@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import { Badge } from '../../_ui/base/badge'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Input } from '../../_ui/base/input'
@@ -214,11 +215,11 @@ export function RecordDetails({ t, record }: { t: Translate; record: Species }) 
       </div>
       <div>
         {t('Source ID', '外部编号')}
-        <b>{record.sourceIds.join(', ') || '-'}</b>
+        <b>{record.sourceIds.join(', ') || missingValue}</b>
       </div>
       <div>
         {t('Synonyms', '其他学名')}
-        <b>{record.synonyms.join(', ') || '-'}</b>
+        <b>{record.synonyms.join(', ') || missingValue}</b>
       </div>
       {record.matchedBy && (
         <div>

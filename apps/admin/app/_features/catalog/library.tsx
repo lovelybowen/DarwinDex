@@ -1,11 +1,11 @@
+import { ResetFilters, ListSearch } from '../../_ui/list-controls'
 import { Badge } from '../../_ui/base/badge'
-import { Pencil, Send, Search, RotateCcw } from 'lucide-react'
-import { NoResults, Pending } from '../../_ui/read-state'
+import { Pencil, Send } from 'lucide-react'
+import { NoResults, Pending, ReadError } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
-import { Input } from '../../_ui/base/input'
 import { ListPager } from '../../_ui/list-pager'
 import { usePagination } from './use-list-page'
 import { Plus } from 'lucide-react'
@@ -251,46 +251,37 @@ export function Library({
           </div>
         )}
         <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)} />
-        <div className={s.top}>
-          <nav className={s.tabs} aria-label={t('Status', '状态')}>
-            {labels.map((l, i) => (
-              <button
-                key={l}
-                aria-pressed={tab === i}
-                onClick={() => {
-                  choose(i)
-                  pick([])
-                  resetPage()
-                }}
-              >
-                {l} <span>{filtered.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
-              </button>
-            ))}
-          </nav>
-          <Button disabled={busy || editing.busy} onClick={() => open({ kind: 'new' })}>
-            <Plus data-icon="inline-start" />
-            {t('New species', '新建物种')}
-          </Button>
-        </div>
+
+        <nav className={s.tabs} aria-label={t('Status', '状态')}>
+          {labels.map((l, i) => (
+            <button
+              key={l}
+              aria-pressed={tab === i}
+              onClick={() => {
+                choose(i)
+                pick([])
+                resetPage()
+              }}
+            >
+              {l} <span>{filtered.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
+            </button>
+          ))}
+        </nav>
         <section className={css.list + ' ' + css.categoryList}>
           <form
-            className={css.search + ' ' + s.tools}
+            className={css.search}
             onSubmit={(event) => event.preventDefault()}
             onChange={() => {
               pick([])
               resetPage()
             }}
           >
-            <div className={css.searchBox}>
-              <Search aria-hidden size={16} />
-              <Input
-                type="search"
-                aria-label={t('Search catalog', '搜索物种')}
-                placeholder={t('Name, scientific name or ID', '名称、学名或编号')}
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-            </div>
+            <ListSearch
+              aria-label={t('Search catalog', '搜索物种')}
+              placeholder={t('Name, scientific name or ID', '名称、学名或编号')}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
             <NativeSelect
               aria-label={t('Category', '分类')}
               value={category}
@@ -315,13 +306,9 @@ export function Library({
                 </option>
               ))}
             </NativeSelect>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
+            <ResetFilters
+              t={t}
               disabled={!query && !category && !tier && !tab}
-              aria-label={t('Reset filters', '重置筛选')}
-              title={t('Reset filters', '重置筛选')}
               onClick={() => {
                 choose(0)
                 search('')
@@ -330,9 +317,20 @@ export function Library({
                 pick([])
                 resetPage()
               }}
-            >
-              <RotateCcw />
-            </Button>
+            />
+            <div className={s.create}>
+              <span>
+                <Finders t={t} />
+              </span>
+              <Button
+                type="button"
+                disabled={busy || editing.busy}
+                onClick={() => open({ kind: 'new' })}
+              >
+                <Plus data-icon="inline-start" />
+                {t('New species', '新建物种')}
+              </Button>
+            </div>
           </form>
           {(unknown || valid.length > 0) && (
             <div className={s.bulk}>
@@ -518,16 +516,18 @@ export function Library({
             </TableBody>
           </Table>
           {error ? (
-            <Button variant="outline" onClick={refresh}>
-              {t('Load failed · Retry', '加载失败，点击重试')}
-            </Button>
+            <ReadError>
+              <Button variant="outline" onClick={refresh}>
+                {t('Load failed · Retry', '加载失败，点击重试')}
+              </Button>
+            </ReadError>
           ) : !entries ? (
             <Pending>{t('Loading…', '加载中…')}</Pending>
           ) : !shown.length && !incoming.length ? (
             <NoResults>{t('No matching species', '没有匹配的物种')}</NoResults>
           ) : null}
           {notice && <p role="status">{notice}</p>}
-          <ListPager {...pager} t={t} className={ui.paging} />
+          {entries && !error && <ListPager {...pager} t={t} />}
         </section>
         <AvailabilityAction t={t} controls={availability} editing={editing} />
         {confirm && (

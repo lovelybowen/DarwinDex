@@ -5,39 +5,6 @@ section.list {
 .list > p {
   padding: 20px;
 }
-.filters,
-.paging {
-  padding: 16px 20px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.filters input {
-  min-width: 0;
-  flex: 1 1 240px;
-  max-width: 28rem;
-  margin: 0;
-  font: var(--admin-body);
-}
-.filters input[type='search'] {
-  margin-right: auto;
-}
-.filters input::placeholder {
-  color: var(--admin-muted);
-}
-.filters input:lang(zh),
-.scroll table:lang(zh) {
-  font: var(--admin-body);
-}
-.filters select,
-.paging button {
-  font: var(--admin-body);
-  color-scheme: light;
-  max-width: 100%;
-}
-.filters option {
-  background: var(--admin-background);
-}
 .scroll {
   overflow: auto;
   max-height: 75dvh;
@@ -53,7 +20,7 @@ section.list {
   position: sticky;
   top: 0;
   z-index: 1;
-  font-weight: 400;
+  font-weight: 500;
   background: var(--admin-subtle);
   padding: 10px 14px;
 }

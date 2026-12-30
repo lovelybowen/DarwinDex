@@ -1,5 +1,6 @@
+import { missingValue } from '../../_lib/display'
+import { ViewRecord } from '../../_ui/list-controls'
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { Modal } from '../../_ui/modal'
 import css from './activity.module.css'
@@ -144,10 +145,7 @@ export function LogDetails({ item, t }: { item: Item; t: Translate }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="link" size="sm" onClick={() => setOpen(true)}>
-        {t('View', '查看')}
-        <ChevronRight aria-hidden />
-      </Button>
+      <ViewRecord description={item.id} onClick={() => setOpen(true)} label={t('View', '查看')} dialog />
       {open && (
         <Modal
           title={
@@ -166,7 +164,7 @@ export function LogDetails({ item, t }: { item: Item; t: Translate }) {
             ].map(([key, value]) => (
               <div key={key}>
                 <dt>{key}</dt>
-                <dd>{value ?? '-'}</dd>
+                <dd>{value ?? missingValue}</dd>
               </div>
             ))}
           </dl>

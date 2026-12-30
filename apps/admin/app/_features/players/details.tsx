@@ -1,17 +1,10 @@
+import { missingValue } from '../../_lib/display'
+import { BackButton } from '../../_ui/list-controls'
 import { NoResults } from '../../_ui/read-state'
 import { Badge } from '../../_ui/base/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
-import {
-  ArrowLeft,
-  ScanLine,
-  Library,
-  Flame,
-  Trophy,
-  Wallet,
-  UserRound,
-  ChevronRight,
-} from 'lucide-react'
+import { ScanLine, Library, Flame, Trophy, Wallet, UserRound, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { Access } from './access'
@@ -57,14 +50,7 @@ export function Account({
   return (
     <>
       <div className={css.profileHeader}>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t('Back to users', '返回用户列表')}
-          onClick={grant.back}
-        >
-          <ArrowLeft />
-        </Button>
+        <BackButton label={t('Back to users', '返回用户列表')} onClick={grant.back} />
         <div className={css.avatar} aria-hidden>
           {Array.from(p.nickname)[0]}
         </div>
@@ -136,7 +122,7 @@ export function Account({
               </div>
               <div>
                 <dt>{t('Last sign-in', '最近登录')}</dt>
-                <dd>{p.lastLoginAt ? userTime(p.lastLoginAt) + ' UTC' : '-'}</dd>
+                <dd>{p.lastLoginAt ? userTime(p.lastLoginAt) + ' UTC' : missingValue}</dd>
               </div>
               <div>
                 <dt>{t('Game day', '游戏日时区')}</dt>
@@ -212,7 +198,7 @@ export function Account({
                       {row.scanId.slice(0, 8)}
                     </TableCell>
                     <TableCell>{userTime(row.receivedAt)}</TableCell>
-                    <TableCell>{row.name ? t(row.name.en, row.name.zh) : '-'}</TableCell>
+                    <TableCell>{row.name ? t(row.name.en, row.name.zh) : missingValue}</TableCell>
                     <TableCell>
                       <Badge
                         variant={

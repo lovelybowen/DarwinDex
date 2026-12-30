@@ -8,12 +8,12 @@
   margin: 0;
   padding: 1.25em 0 1.4em;
   font: var(--admin-body);
-  font-size: 0.75rem;
+  font-size: var(--admin-label);
   container-type: inline-size;
 }
 .chart:lang(zh) {
   font: var(--admin-body);
-  font-size: 0.75rem;
+  font-size: var(--admin-label);
 }
 .axis {
   display: flex;

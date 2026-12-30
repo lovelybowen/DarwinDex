@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import type { Translate } from './identity'
@@ -19,7 +20,12 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   }[] = []
   function add(label: string, before: unknown, after: unknown, apply: (value: Content) => void) {
     if (before !== after)
-      differences.push({ label, before: String(before || '-'), after: String(after || '-'), apply })
+      differences.push({
+        label,
+        before: String(before || missingValue),
+        after: String(after || missingValue),
+        apply,
+      })
   }
   const category = (id: string | null) => {
     const item = categories.find((c) => c.id === id)
@@ -28,8 +34,8 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   if (current.categoryId !== mine.categoryId)
     differences.push({
       label: t('Category', '分类'),
-      before: category(current.categoryId) ?? '-',
-      after: category(mine.categoryId) ?? '-',
+      before: category(current.categoryId) ?? missingValue,
+      after: category(mine.categoryId) ?? missingValue,
       apply: (v) => {
         v.categoryId = mine.categoryId
       },

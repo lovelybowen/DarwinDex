@@ -1,9 +1,10 @@
+import { missingValue } from '../../_lib/display'
+import { BackButton, ViewRecord } from '../../_ui/list-controls'
 import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { scrollToContentStart } from '../../_lib/scroll'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { Button } from '../../_ui/base/button'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -28,7 +29,9 @@ export function Scans(props: Props) {
     return (
       <main lang={props.lang}>
         {props.retry ? (
-          <button onClick={props.retry}>{props.t('Retry', '重试')}</button>
+          <Button variant="outline" onClick={props.retry}>
+            {props.t('Retry', '重试')}
+          </Button>
         ) : (
           props.t('Please wait…', '请稍候…')
         )}
@@ -101,19 +104,12 @@ function Records(props: Props) {
         <div className={ui.content}>
           {id && (
             <div className={detail.scanIdentity}>
-              <Button
-                variant="outline"
-                size="icon"
-                title={
-                  id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')
-                }
-                aria-label={
+              <BackButton
+                label={
                   id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')
                 }
                 onClick={id === source ? returnToPlayer : list}
-              >
-                <ArrowLeft />
-              </Button>
+              />
               <h1 className="sr-only" data-slot="page-title">
                 {t('Scan ID', '扫描编号')} {id}
               </h1>
@@ -141,7 +137,7 @@ function Records(props: Props) {
                           {columns.map((label) => (
                             <TableHead key={label}>{label}</TableHead>
                           ))}
-                          <TableHead />
+                          <TableHead className="text-right">{t('Actions', '操作')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -172,7 +168,7 @@ function Records(props: Props) {
                                 {row.playerId.slice(0, 8)}
                               </TableCell>
                               <TableCell data-label={columns[2]} title={row.speciesId ?? undefined}>
-                                <b>{row.name ? t(row.name.en, row.name.zh) : '-'}</b>
+                                <b>{row.name ? t(row.name.en, row.name.zh) : missingValue}</b>
                                 <small>{row.scientificName}</small>
                               </TableCell>
                               <TableCell data-label={columns[3]}>
@@ -193,10 +189,12 @@ function Records(props: Props) {
                                 )}
                               </TableCell>
                               <TableCell>
-                                <Button variant="link" size="sm" onClick={inspect}>
-                                  {t('Inspect', '查看')}
-                                  <ChevronRight aria-hidden />
-                                </Button>
+                                <ViewRecord
+                                  description={row.scanId}
+
+                                  onClick={inspect}
+                                  label={t('Inspect', '查看')}
+                                />
                               </TableCell>
                             </TableRow>
                           )

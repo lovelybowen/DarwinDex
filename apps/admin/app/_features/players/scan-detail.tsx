@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import { Activity, History, ScanLine, Images } from 'lucide-react'
 import { Button } from '../../_ui/base/button'
 import { Badge } from '../../_ui/base/badge'
@@ -157,7 +158,7 @@ function compact(s: Scan) {
 function duration(c: Scan['calls'][number]) {
   return c.reportedAt && c.sentAt
     ? ((Date.parse(c.reportedAt) - Date.parse(c.sentAt)) / 1000).toString() + ' s'
-    : '-'
+    : missingValue
 }
 export function ScanDetail({ scan: s, t }: Props) {
   const retries = s.calls.filter((c) => c.attempt > 1).length
@@ -201,7 +202,7 @@ export function ScanDetail({ scan: s, t }: Props) {
   const failed = s.calls.findLast((c) =>
     ['failed', 'unknown', 'rejected', 'not_sent'].includes(c.status),
   )
-  const error = s.reason ? reason(t, s.reason) : failed ? status[failed.status] : '-'
+  const error = s.reason ? reason(t, s.reason) : failed ? status[failed.status] : missingValue
   return (
     <>
       {s.creditDay && (
@@ -224,7 +225,7 @@ export function ScanDetail({ scan: s, t }: Props) {
               </h2>
               <span>
                 {t('Calls', '调用')} {s.calls.length} · {t('Retries', '重试')} {retries}
-                {error !== '-' && (
+                {error !== missingValue && (
                   <>
                     {' '}
                     · {t('Error', '错误')} {error}
@@ -267,7 +268,7 @@ export function ScanDetail({ scan: s, t }: Props) {
                 {s.nickname}
                 <small title={s.playerId}>{s.playerId.slice(0, 8)}</small>
               </Line>
-              <Line label={t('Card', '卡片')}>{s.cardId?.slice(0, 8) ?? '-'}</Line>
+              <Line label={t('Card', '卡片')}>{s.cardId?.slice(0, 8) ?? missingValue}</Line>
               <Line label={t('Balance change', '次数变动')}>{balance(t, s.balance)}</Line>
               <Line label={t('Allowance', '次数来源')}>
                 {s.allowance === 'free' ? t('Free', '免费') : t('Extra', '额外')}
@@ -282,20 +283,20 @@ export function ScanDetail({ scan: s, t }: Props) {
         <div className={ui.lines}>
           <Line label={t('Scan', '扫描')}>{s.scanId}</Line>
           <Line label={t('Player', '玩家')}>{s.playerId}</Line>
-          <Line label={t('Card', '卡片')}>{s.cardId ?? '-'}</Line>
-          <Line label={t('Matched species', '匹配物种')}>{s.speciesId ?? '-'}</Line>
+          <Line label={t('Card', '卡片')}>{s.cardId ?? missingValue}</Line>
+          <Line label={t('Matched species', '匹配物种')}>{s.speciesId ?? missingValue}</Line>
           <Line label={t('Stage', '处理状态')}>{s.stage}</Line>
           <Line label={t('Game day', '游戏日')}>
             {s.gameDay} · {s.timeZone}
           </Line>
-          <Line label={t('Budget day · UTC', '预算日 · UTC')}>{s.budgetDay ?? '-'}</Line>
+          <Line label={t('Budget day · UTC', '预算日 · UTC')}>{s.budgetDay ?? missingValue}</Line>
           <Line label={t('Initial hold', '原预留')}>{money(s.initialMicros)}</Line>
           <Line label={t('Reconciled · UTC', '核销 · UTC')}>
-            {s.reconciledAt ? userTime(s.reconciledAt, true) : '-'}
+            {s.reconciledAt ? userTime(s.reconciledAt, true) : missingValue}
           </Line>
           {s.calls.map((c) => (
             <Line key={c.step + c.attempt} label={c.step + ' ' + c.attempt + ' · ' + c.status}>
-              {c.sentAt ?? '-'} / {c.reportedAt ?? '-'}
+              {c.sentAt ?? missingValue} / {c.reportedAt ?? missingValue}
             </Line>
           ))}
         </div>

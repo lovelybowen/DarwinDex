@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import { useRef, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { X } from 'lucide-react'
@@ -126,9 +127,13 @@ export function Grant({
                 <Field>
                   <FieldLabel htmlFor="balance">{t('New balance', '补发后余额')}</FieldLabel>
                   {repeat ? (
-                    <output id="balance">{valid ? scans(b.remaining + quantity) : '-'}</output>
+                    <output id="balance">{valid ? scans(b.remaining + quantity) : missingValue}</output>
                   ) : (
-                    <Input id="balance" readOnly value={valid ? scans(b.remaining + quantity) : '-'} />
+                    <Input
+                      id="balance"
+                      readOnly
+                      value={valid ? scans(b.remaining + quantity) : missingValue}
+                    />
                   )}
                 </Field>
               </div>

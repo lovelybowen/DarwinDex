@@ -1,3 +1,4 @@
+import { ResetFilters } from '../../_ui/list-controls'
 import { ReadError, NoResults, Pending } from '../../_ui/read-state'
 import { PageTitle } from '../../_ui/page-title'
 import { ListPager } from '../../_ui/list-pager'
@@ -12,7 +13,7 @@ import { Input } from '../../_ui/base/input'
 import { NativeSelect } from '../../_ui/base/native-select'
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '../../_ui/base/table'
 import { FieldGroup, Field, FieldLabel } from '../../_ui/base/field'
-import { CircleCheck, CircleX, RotateCcw } from 'lucide-react'
+import { CircleCheck, CircleX } from 'lucide-react'
 import css from './activity.module.css'
 
 export function Activity(props: WorkspaceProps) {
@@ -100,15 +101,13 @@ function Log(props: WorkspaceProps) {
                   <option value="failure">{t('Failed', '失败')}</option>
                 </NativeSelect>
               </Field>
-              <Button
-                variant="ghost"
-                size="icon"
+              <ResetFilters
+                t={t}
+                disabled={
+                  range === '1' && !filter.actor && !filter.object && !filter.action && !filter.result
+                }
                 onClick={reset}
-                title={t('Reset filters', '重置筛选')}
-                aria-label={t('Reset filters', '重置筛选')}
-              >
-                <RotateCcw />
-              </Button>
+              />
               {range === 'custom' && (
                 <>
                   <Field>
@@ -215,22 +214,17 @@ function Log(props: WorkspaceProps) {
                     </Table>
                   </div>
                 )}
-                <div className={css.footer}>
-                  <small>{utcStamp(data.asOf)} UTC</small>
-                  <ListPager
-                    t={t}
-                    className="flex-1 basis-72"
-                    first={first}
-                    count={data.items.length}
-                    total={data.total}
-                    previous={page > 1 ? () => change({ page: page - 1 }) : undefined}
-                    next={
-                      first + data.items.length < data.total
-                        ? () => change({ page: page + 1 })
-                        : undefined
-                    }
-                  />
-                </div>
+                <ListPager
+                  t={t}
+                  asOf={data.asOf}
+                  first={first}
+                  count={data.items.length}
+                  total={data.total}
+                  previous={page > 1 ? () => change({ page: page - 1 }) : undefined}
+                  next={
+                    first + data.items.length < data.total ? () => change({ page: page + 1 }) : undefined
+                  }
+                />
               </>
             )}
           </section>

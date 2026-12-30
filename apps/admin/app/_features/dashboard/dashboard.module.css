@@ -2,8 +2,8 @@
   align-items: start;
 }
 .content {
-  --space: 18px;
-  --pad: var(--inset);
+  --space: var(--admin-gap);
+  --pad: var(--admin-panel);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
@@ -16,7 +16,7 @@
 }
 .content small:lang(zh),
 .caption:lang(zh) {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 .content button,
@@ -31,30 +31,7 @@
 }
 
 .tabs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--admin-border);
-  gap: 6px 16px;
-  padding-bottom: 6px;
-}
-.tabs > button {
-  position: relative;
-  font-weight: 500;
-  color: var(--admin-muted);
-  padding: 0 6px;
-}
-.tabs > button[aria-pressed='true'] {
-  color: var(--admin-accent);
-  font-weight: 600;
-}
-.tabs > button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -7px;
-  height: 3px;
-  background: currentColor;
-  border-radius: 3px;
+  composes: tabs from '../../_ui/patterns.module.css';
 }
 .chartHead {
   display: flex;
@@ -147,7 +124,7 @@
 .dates button {
   min-width: 0;
   color: var(--admin-muted);
-  font-size: 0.8rem;
+  font-size: var(--admin-caption);
   border-radius: 6px;
 }
 .dates button:is(:hover, [aria-pressed='true']) {
@@ -198,7 +175,7 @@
   aspect-ratio: 1;
   border-radius: inherit;
   background: var(--ink);
-  font-size: 1.5rem;
+  font-size: var(--admin-kpi);
 }
 .insights .key {
   grid-template-columns: 1fr;
@@ -251,7 +228,7 @@
   color: var(--admin-foreground);
   background: var(--ink);
   border: 1px solid var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   box-shadow: 0 1px 3px var(--admin-shadow);
   text-align: left;
 }
@@ -280,7 +257,7 @@
   outline-offset: -3px;
 }
 .kpi small {
-  font-size: 0.78125rem;
+  font-size: var(--admin-caption);
 }
 .kpi:nth-child(1) {
   --tone: var(--admin-accent);
@@ -300,7 +277,7 @@ button.kpi:hover {
 .kpi strong {
   font: var(--admin-body);
   font-weight: bold;
-  font-size: clamp(1.625rem, 3.5dvh, 2rem);
+  font-size: var(--admin-kpi);
   letter-spacing: -0.04em;
   line-height: 1;
   color: var(--admin-foreground);
@@ -319,7 +296,7 @@ button.kpi:hover {
   overflow-wrap: anywhere;
 }
 .delta {
-  font-size: 0.75rem;
+  font-size: var(--admin-label);
 }
 .delta b[data-direction='up'] {
   color: var(--admin-primary);
@@ -395,7 +372,7 @@ button.kpi:hover {
   flex-wrap: wrap;
 }
 .caption {
-  font-size: 0.8125rem;
+  font-size: var(--admin-caption);
   color: var(--admin-muted);
 }
 .players .caption b {
@@ -422,7 +399,7 @@ button.kpi:hover {
   color: var(--admin-accent);
 }
 .details summary span {
-  font-size: 0.82rem;
+  font-size: var(--admin-caption);
   color: var(--admin-muted);
   margin-inline-start: 12px;
 }
@@ -450,7 +427,7 @@ button.kpi:hover {
   z-index: 1;
   background: var(--admin-subtle);
   color: var(--admin-muted);
-  font-size: 0.82rem;
+  font-size: var(--admin-caption);
 }
 .content tbody tr:last-child > * {
   border-bottom: none;
@@ -477,13 +454,13 @@ button.kpi:hover {
   background: var(--admin-accent-soft);
 }
 .partial {
-  font-size: 0.75rem;
+  font-size: var(--admin-label);
   color: var(--admin-accent);
   margin-left: 8px;
 }
 .fraction {
   color: var(--admin-muted);
-  font-size: 0.8rem;
+  font-size: var(--admin-caption);
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
@@ -495,7 +472,7 @@ button.kpi:hover {
 .content .budgetTable :is(th, td) {
   padding: 6px;
   height: auto;
-  font-size: 0.8125rem;
+  font-size: var(--admin-caption);
 }
 .budgetTable tr:nth-last-child(2) td {
   color: var(--admin-primary);
@@ -539,7 +516,7 @@ button.kpi:hover {
   padding-top: var(--gap);
 }
 .returns b {
-  font-size: 1.3rem;
+  font-size: var(--admin-value);
 }
 .returns h2 button::after {
   margin-left: 4px;
@@ -550,7 +527,7 @@ button.kpi:hover {
 }
 .donut small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--admin-label);
   font-weight: 400;
 }
 .key div span + span {
@@ -563,7 +540,7 @@ button.kpi:hover {
   margin-left: 0;
 }
 .key div {
-  font-size: 0.85rem;
+  font-size: var(--admin-caption);
 }
 .track {
   background: var(--admin-border);
@@ -672,7 +649,7 @@ tr:nth-child(5) .outcomeLabel::before {
 }
 .alerts button {
   color: var(--admin-warning);
-  font-size: 0.8125rem;
+  font-size: var(--admin-caption);
   text-align: left;
   flex: 1 1 22rem;
   justify-content: flex-start;
@@ -707,20 +684,20 @@ tr:nth-child(5) .outcomeLabel::before {
   }
 
   .dates button {
-    font-size: 0.68rem;
+    font-size: var(--admin-label);
   }
   .insights .trends {
     --axis: 2rem;
   }
   .kpis:not(:has(.delta)) .name {
-    font-size: 0.8125rem;
+    font-size: var(--admin-caption);
     gap: 5px;
   }
   .kpis:not(:has(.delta)) strong {
-    font-size: 1.375rem;
+    font-size: var(--admin-value);
   }
   .kpis:not(:has(.delta)) small {
-    font-size: 0.75rem;
+    font-size: var(--admin-label);
   }
   .key {
     grid-template-columns: minmax(0, 1fr);
@@ -784,7 +761,7 @@ tr:nth-child(5) .outcomeLabel::before {
 @media (min-width: 1221px) and (max-height: 780px) {
   .content .returns {
     gap: 8px;
-    font-size: 0.8125rem;
+    font-size: var(--admin-caption);
   }
   .insights .key {
     gap: 4px;
@@ -821,13 +798,6 @@ tr:nth-child(5) .outcomeLabel::before {
     gap: 6px;
     border: none;
     padding: 0;
-  }
-  .tabs > button[aria-pressed='true'] {
-    background: var(--admin-accent-soft);
-    border-radius: 8px;
-  }
-  .tabs > button[aria-pressed='true']::after {
-    display: none;
   }
   .period {
     grid-column: 1/-1;

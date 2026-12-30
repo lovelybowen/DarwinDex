@@ -6,21 +6,7 @@
   align-items: center;
 }
 .tabs {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--admin-border);
-}
-.tabs button {
-  padding: 10px 3px;
-  border-bottom: 2px solid transparent;
-  color: var(--admin-muted);
-}
-.tabs button[aria-pressed='true'] {
-  border-color: var(--admin-accent);
-  color: var(--admin-accent);
-  font-weight: 600;
+  composes: tabs from '../../_ui/patterns.module.css';
 }
 .metrics,
 .fields {
@@ -102,9 +88,9 @@
   border-left: 1px solid var(--admin-border);
 }
 .units b {
-  color: var(--admin-warning);
-  font-size: 1.25rem;
-  text-wrap: balance;
+  color: var(--admin-foreground);
+  font-size: var(--admin-value);
+  white-space: nowrap;
 }
 @media (width <= 620px) {
   .shares,
@@ -113,8 +99,12 @@
     gap: 6px;
   }
   .units > div {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-align: left;
     align-items: center;
+  }
+  .units b {
+    grid-area: 1/2/3/3;
   }
   .units > div + div {
     border-left: 0;
@@ -181,7 +171,7 @@ section.ledger {
 }
 .scroll th {
   background: var(--admin-subtle);
-  font-weight: normal;
+  font-weight: 500;
 }
 .scroll :is(th, td) {
   padding: 10px 20px;
@@ -203,7 +193,7 @@ section.ledger {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .metrics strong {
-    font-size: 1.125rem;
+    font-size: var(--admin-value);
   }
   .tabs {
     gap: 4px 12px;
@@ -253,7 +243,7 @@ section.ledger {
   gap: 16px;
 }
 .game section {
-  padding: 18px;
+  padding: var(--admin-panel);
   gap: 14px;
   align-content: start;
 }

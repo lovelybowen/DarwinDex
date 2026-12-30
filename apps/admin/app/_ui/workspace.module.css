@@ -55,29 +55,6 @@
     display: none;
   }
 }
-.tabs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--admin-background);
-  min-height: 48px;
-  color: var(--admin-muted);
-}
-.tabs > button {
-  padding: 6px 12px;
-  border-radius: 9px;
-  min-height: var(--admin-control);
-  color: inherit;
-}
-.tabs > button[aria-pressed='true'] {
-  color: var(--admin-accent);
-  background: var(--ink);
-  box-shadow: 0 1px 4px var(--admin-shadow);
-  font-weight: 600;
-}
 .workspace small {
   display: block;
 }
@@ -85,7 +62,7 @@
 .stack,
 .workspace section {
   display: grid;
-  gap: 18px;
+  gap: var(--admin-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 .content {
@@ -112,7 +89,7 @@
 }
 .workspace strong {
   font: var(--admin-title);
-  font-size: 1.375rem;
+  font-size: var(--admin-value);
   font-weight: 600;
   color: var(--admin-foreground);
 }
@@ -120,14 +97,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 18px;
+  gap: var(--admin-gap);
 }
 .workspace section {
   background: var(--ink);
   border: 1px solid var(--admin-border);
-  border-radius: 12px;
+  border-radius: var(--admin-radius);
   box-shadow: 0 1px 3px var(--admin-shadow);
-  padding: 20px;
+  padding: var(--admin-panel);
 }
 .lines > div {
   display: grid;
