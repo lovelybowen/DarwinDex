@@ -31,7 +31,7 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 | `[]` | 不执行应用检查 | 仅文档或项目说明 | 无 |
 | `["www"]` | `www` | 官网和 H5，跑官网用例，含跨站语言共享 | 拦截玩家请求，无需数据库 |
 | `["h5"]` | `h5` | API、H5 和官网，跑管理端以外的用例 | 完整 |
-| `["admin"]` | `admin` | API 和管理端，跑管理端授权及会话用例 | 完整 |
+| `["admin"]` | `admin` | API 和管理端，运行[后台浏览器套件](../../tests/e2e/admin/) | 完整 |
 | `["application"]` | 不传参数 | 四端、全部浏览器用例、Vercel API 构建 | 完整 |
 
 [契约检查](../../ci/application.sh)先生成并核对工作树，再从 `BASE_SHA` 分别读取玩家和管理端基线。整份契约逐字节一致时直接判等。文件有变化时，按 [#101](https://github.com/lovelybowen/DarwinDex/issues/101) 补充决定先[逐路径核对](../../ci/contract_paths.py)，再执行 `openapi-diff`。
@@ -65,7 +65,7 @@ PR 摘要列出必跑范围 `Required` 和建议范围 `shadow only`。作业只
 | Node | 19 个文件，103 条 | [npm test](../../ci/node-tests.mjs) 递归选取 tests、apps、packages 下的 `*.test.ts`，排除隐藏目录、node_modules 和 dist。核对仓库相对路径、名称、次数和 TAP 统计 |
 | 官网 | 1 个文件，11 条 | [官网场景](../../tests/e2e/www/website.spec.ts)，保留官网与 H5 语言联动，核对 FAQ、文档与来源返回 |
 | H5 | 按清单合计 | 官网 11 条及 H5 用例，排除后台 |
-| 后台 | 2 个文件，8 条 | [后台场景](../../tests/e2e/admin/)只启动 API 和后台 |
+| 后台 | 2 个文件，8 条 | [后台场景](../../tests/e2e/admin/)只启动 API 和后台。当前数量用 `DARWINDEX_E2E=admin npx playwright test --list` 查看 |
 | 全量浏览器 | 按清单合计 | 相对 tests 目录按路径、分组、用例标题和出现次数核对，嵌套同名文件按所在端区分 |
 | 夜间 | 1 个文件，14 条 | [跨端夜间入口](../../tests/e2e/nightly.ts)的 Firefox、WebKit 各 6 条双语入口与 Chromium 两项预算，核对项目名和逐例实跑结果 |
 
@@ -97,7 +97,7 @@ PR 基线成功后，按范围在不同 Runner 调用[应用工作流](../../.gi
 | --- | --- | --- |
 | browser | H5、全量 | player 含官网与 H5 语言联动、W101 和 H101 截图及四项游客快照。H5 构建等待隔离匿名密钥 |
 | camera | H5、全量 | [相机场景](../../tests/e2e/h5/camera/)共 10 个文件、60 条。H5 单独运行 58 条模拟交互，H5 和 API 一起运行 2 条集成场景 |
-| management | 全量 | 后台 9 条和 A101 截图，覆盖同邮箱撤权隔离及核权、退出重试，临时关闭注册仅影响本作业的数据库 |
+| management | 全量 | 后台套件和 A101 截图，覆盖授权与会话、概览与报表、列表与详情、设置、物种制作与审核。临时关闭注册仅影响本作业的数据库 |
 
 用 `bash ci/application.sh application camera` 复现分组。隔离环境并行启动 Supabase 和 RustFS，二者成功后才初始化桶。预拉取只下载本机缺少的指定版本镜像，失败时由正常启动重试。不同作业不共享容器、数据库或凭据。
 

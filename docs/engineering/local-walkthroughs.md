@@ -69,7 +69,11 @@ npm run dev -w @darwindex/admin -- --hostname 127.0.0.1 --port 3048
 
 打开[独立管理入口](http://127.0.0.1:3048)，选择语言，向指定邮箱发码，从本机 Mailpit 取码。验证后检查管理工作区和退出入口。管理端使用独立的 [OpenAPI](../../packages/contracts/admin.json) 和 Cookie。API 的 `ADMIN_ORIGIN` 只允许管理端来源，未配置时不挂载管理入口。`ADMIN_SMTP_URL` 与 `ADMIN_MAIL_FROM` 在本地指向邮件捕获服务。
 
-保留已登录页面，在另一个终端撤权。
+只评审界面时，登录后按[工作区走查表](visual-verification.md#管理端工作区)检查各菜单。已有验收环境使用对应实例的 Mailpit，按收件人取最新的管理员验证码。默认开发库的收件箱是 [56325](http://127.0.0.1:56325/)，通过 `tests/local.sh --load` 加载的隔离库使用 [56425](http://127.0.0.1:56425/)。界面评审无需撤权或重建数据。
+
+### 在可丢弃的本地库验证撤权
+
+保留已登录页面，在另一个终端撤销上述测试地址的授权。
 
 ```bash
 docker exec supabase_db_darwindex-t01 psql -U postgres -c "delete from public.admin_grants where email='admin@example.test'"

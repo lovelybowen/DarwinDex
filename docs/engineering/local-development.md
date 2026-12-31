@@ -2,7 +2,7 @@
 
 在仓库根目录使用 Bash、Linux x64、Node.js 22.22+ 和 Docker。所有 npm 工作区共用根目录的锁文件。预留 3000、3043、3048、56320 至 56326 和 [Supabase 辅助端口](../../supabase/config.toml)。
 
-[首次准备](#首次准备) · [启动应用](#启动两端) · [玩家与后台走查](local-walkthroughs.md) · [修改与复验](#修改与复验) · [停止服务](#停止服务)
+[首次准备](#首次准备) · [启动应用](#启动两端) · [启动管理端](local-walkthroughs.md#走查管理员登录与撤权) · [玩家与后台走查](local-walkthroughs.md) · [修改与复验](#修改与复验) · [停止服务](#停止服务)
 
 ## 首次准备
 
@@ -29,6 +29,8 @@ RustFS 初始化身份负责建桶、分配策略和写入目录样例。应用�
 source tests/local.sh
 npm run dev -w @darwindex/api
 ```
+
+只走查管理端时，启动 API 后在另一个终端按[管理员登录](local-walkthroughs.md#走查管理员登录与撤权)启动后台，无需启动 H5。
 
 **终端二 · H5**
 
@@ -96,14 +98,14 @@ npm run test:storybook
 | 分组 | 调用处和检查点 |
 | --- | --- |
 | Shared UI / Design tokens | 三端布局引用的 [设计包](../../packages/design/tokens.css)，核对双语标题和正文。共享组件通过包的公开导出接入示例 |
-| Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/[lang]/page.tsx)直达链接和[后台](../../apps/admin/app/page.tsx)主按钮。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
+| Shared UI / Primary action | [共享样式](../../packages/ui/action.module.css)用于[官网](../../apps/www/app/[lang]/page.tsx)直达链接。后台主操作使用[管理端 Button](../../apps/admin/app/_ui/base/button.tsx)。[调用示例](../../tools/storybook/stories/action.stories.tsx)演示双语链接、提交和等待，核对键盘焦点、触控、按压与减少动效 |
 | Website / W101 Demo | [官网入口](../../apps/www/app/[lang]/page.tsx)使用的静态演示。切换 English、Chinese，核对图像及三步文案 |
 | H5 / H101 Handheld | [玩家登录](../../apps/h5/app/_features/auth/sign-in.tsx)使用的掌机、邮件图标和协议。发送键禁用，状态灯仍可用。用 Enter 打开隐私政策，Esc 返回原链接 |
 | H5 / Dex | [图鉴示例](../../tools/storybook/stories/dex.stories.tsx)用[筛选弹窗](../../apps/h5/app/_features/dex/dex-filters.tsx)和[读取反馈](../../apps/h5/app/_ui/read-feedback.tsx)演示双语重试、空结果与加载。Esc 取消草稿并恢复入口焦点，清空名称后应用进入加载态 |
 | H5 / Cards | [卡片示例](../../tools/storybook/stories/cards.stories.tsx)复用[个体卡与图鉴的展示逻辑](../../apps/h5/app/_features/cards/index.ts)。核对五档双语标签、英文筛选大小写、林博士讲解与开关焦点。只加载展示代码 |
 | Admin / A101 Sign in | [管理入口](../../apps/admin/app/page.tsx)空表单禁用发送。Unavailable 切到中文并提交合成邮箱，显示可重试错误。[本地替身](../../tools/storybook/.storybook/admin-session.ts)不读写会话、不发邮件 |
 
-按[示例约定](ui-development.md#storybook-工作区)只使用公开素材、合成数据和本地响应。按[应用布局](ui-development.md#字体加载与静态检查)选择字体，默认加载 H5 与后台的 FieldPixel，官网通过 `parameters.fieldPixel` 指定官网子集。全局 CSS 用 `?inline` 传给当前示例的 `parameters.appCss`，避免切换应用后残留样式。不要加载会话、后端、模型或生产服务。示例不作为页面视觉基线。
+按[示例约定](ui-development.md#storybook-工作区)只使用公开素材、合成数据和本地响应。按[应用布局](ui-development.md#字体加载与静态检查)选择字体，默认加载 H5 与后台玩家预览共用的 FieldPixel，后台工作区正文使用系统字体，官网通过 `parameters.fieldPixel` 指定官网子集。全局 CSS 用 `?inline` 传给当前示例的 `parameters.appCss`，避免切换应用后残留样式。不要加载会话、后端、模型或生产服务。示例不作为页面视觉基线。
 
 根目录 `npm run typecheck` 和 `npm run lint` 检查隐藏配置目录、示例与共享 TSX。每个非空 [PR 范围](ci-verification.md#按差异选取应用检查)都单独构建示例及其依赖，再运行浏览器检查。可临时在示例中添加 `import './missing.css'`，确认 `npm run build:storybook` 失败，移除后重新构建。根 `npm run build` 仍只构建四个应用。[发布归档](../../ci/production.py)不含 tools，示例不部署。
 
