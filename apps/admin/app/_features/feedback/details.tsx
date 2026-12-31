@@ -1,4 +1,6 @@
-import { stamp } from '../../_lib/stamp'
+import { Paperclip, MessageSquare, UserRound } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { utcStamp } from '../../_lib/stamp'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { Modal } from '../../_ui/modal'
@@ -16,7 +18,7 @@ function Card({ item, t }: Props) {
       {item.card === 'deleted' ? (
         <span className={css.tag}>{t('Deleted', '已删除')}</span>
       ) : (
-        <span className={css.card}>{item.card}</span>
+        <code>{item.card}</code>
       )}
     </div>
   )
@@ -42,23 +44,16 @@ export function Details({ item, t }: Props) {
     <div className={css.details}>
       <section>
         <div className="row">
-          <h2>{t('Feedback details', '反馈详情')}</h2>
-          <time>{stamp(item.createdAt, true)} UTC</time>
+          <h2 className="flex items-center gap-2">
+            <MessageSquare size={18} />
+            {t('Feedback details', '反馈详情')}
+          </h2>
         </div>
-        <div className={css.person}>
-          <span aria-hidden>{Array.from(item.nickname)[0]}</span>
-          <div>
-            <b>{item.nickname}</b>
-            <small>
-              {item.playerId} · {item.email}
-            </small>
-          </div>
-        </div>
-        <Card item={item} t={t} />
         <div className={css.message}>{item.message}</div>
         {total > 0 && (
           <>
-            <h2>
+            <h2 className="flex items-center gap-2">
+              <Paperclip size={18} />
               {t('Attachments', '附件')} · {total}
             </h2>
             <div className={css.images}>
@@ -69,6 +64,7 @@ export function Details({ item, t }: Props) {
                   onClick={() => setPreview({ id, nonce: crypto.randomUUID() })}
                 >
                   <Attachment src={src(id)} alt={title(i + 1)} t={t} />
+                  <span aria-hidden>{i + 1}</span>
                 </button>
               ))}
             </div>
@@ -95,16 +91,36 @@ export function Details({ item, t }: Props) {
             </div>
           ))}
       </section>
+      <section>
+        <div className={css.person}>
+          <span aria-hidden>
+            <UserRound size={20} />
+          </span>
+          <div>
+            <b>{item.nickname}</b>
+            <small>{item.email}</small>
+          </div>
+        </div>
+        <div className={css.line}>
+          {t('Player ID', '玩家编号')}
+          <code>{item.playerId}</code>
+        </div>
+        <div className={css.line}>
+          {t('Feedback ID', '反馈编号')}
+          <code>{item.id}</code>
+        </div>
+        <Card item={item} t={t} />
+      </section>
       {preview && index >= 0 && (
-        <Modal title={title(index + 1)} close={() => setPreview(undefined)}>
+        <Modal className={css.preview} title={title(index + 1)} close={() => setPreview(undefined)}>
           <small>
-            {item.nickname} · {item.playerId} · {stamp(item.createdAt)} UTC
+            {item.nickname} · {item.playerId} · {utcStamp(item.createdAt)} UTC
           </small>
           <Attachment src={src(preview.id) + '?preview=' + preview.nonce} alt={title(index + 1)} t={t} />
           <div className={css.close}>
-            <button data-cancel onClick={() => setPreview(undefined)}>
+            <Button variant="ghost" data-cancel onClick={() => setPreview(undefined)}>
               {t('Close', '关闭')}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

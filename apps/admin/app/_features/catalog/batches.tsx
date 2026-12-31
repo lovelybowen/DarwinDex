@@ -1,8 +1,10 @@
+import { Textarea } from '../../_ui/base/textarea'
+import { Button } from '../../_ui/base/button'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { Modal, primary, type Editing } from './editing'
+import { Modal, type Editing } from './editing'
 import { startForm, type Form, type Translate } from './identity'
 import { SourceForm } from './source'
 import css from './catalog.module.css'
@@ -130,9 +132,9 @@ export function IntakeDialog({
           : error === 404
             ? t('Request not found. Check the library.', '未找到原请求，请核对物种库。')
             : t('Result unknown. Check the original request.', '结果未知，请核对原请求。')}
-      <button type="button" className={css.secondary} disabled={waiting} onClick={check}>
+      <Button type="button" variant="outline" disabled={waiting} onClick={check}>
         {t('Check again', '重新核对')}
-      </button>
+      </Button>
     </div>
   )
   if (input.kind === 'resolve')
@@ -158,12 +160,12 @@ export function IntakeDialog({
         />
         {feedback}
         <div className={css.actions}>
-          <button className={css.secondary} disabled={busy} onClick={cancel}>
+          <Button variant="outline" disabled={busy} onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button form="source" className={primary} disabled={busy || !!request}>
+          </Button>
+          <Button form="source" type="submit" disabled={busy || !!request}>
             {t('Check and generate', '核对并生成')}
-          </button>
+          </Button>
         </div>
       </Modal>
     )
@@ -178,17 +180,17 @@ export function IntakeDialog({
         </p>
         {feedback}
         <div className={css.actions}>
-          <button data-cancel className={css.secondary} disabled={busy} onClick={cancel}>
+          <Button data-cancel variant="outline" disabled={busy} onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button className={primary} disabled={busy || !!request} onClick={() => submit(input.action)}>
+          </Button>
+          <Button disabled={busy || !!request} onClick={() => submit(input.action)}>
             {t('Confirm retry', '确认重试')}
-          </button>
+          </Button>
         </div>
       </Modal>
     )
   return (
-    <Modal title={t('New species', '新建物种')} close={cancel}>
+    <Modal className="sm:max-w-2xl" title={t('New species', '新建物种')} close={cancel}>
       <form
         className={css.stack}
         onSubmit={(event) => {
@@ -196,9 +198,13 @@ export function IntakeDialog({
           if (quote && names.length && !invalid) void submit()
         }}
       >
+        <p className="text-sm">
+          {t('Generate text and a silhouette without publishing.', '生成资料与剪影，不自动发布。')}
+        </p>
         <label>
           {t('Common or scientific names · one per line', '中文名、英文名或学名 · 每行一个')}
-          <textarea
+          <Textarea
+            className="mt-2 min-h-40 resize-y"
             required
             rows={7}
             placeholder={'Vulpes vulpes\nLynx lynx'}
@@ -220,17 +226,29 @@ export function IntakeDialog({
             )}
           </small>
         )}
-        <p>{t('Generate text and a silhouette without publishing.', '生成资料与剪影，不自动发布。')}</p>
         {feedback}
         {noQuote && <p role="alert">{t('Production channel unavailable', '制作渠道不可用')}</p>}
         {quote && (
           <div>
-            <p>
-              {t('Matched', '匹配')} {quote.matched} · {t('Duplicates', '重复')} {quote.duplicates} ·{' '}
-              {t('Unresolved', '待处理')} {quote.unresolved.length}
-            </p>
+            <div className="grid gap-2 min-[440px]:grid-cols-3">
+              {[
+                [t('Matched', '匹配'), quote.matched],
+                [t('Duplicates', '重复'), quote.duplicates],
+                [t('Unresolved', '待处理'), quote.unresolved.length],
+              ].map(([label, n]) => (
+                <div
+                  key={label}
+                  role="group"
+                  aria-label={String(label)}
+                  className="flex items-center justify-between rounded-lg border bg-muted/50 px-3 py-1 min-[440px]:block min-[440px]:py-3"
+                >
+                  <span className="text-muted-foreground">{label}</span>
+                  <b className="block text-xl">{n}</b>
+                </div>
+              ))}
+            </div>
             {quote.unresolved.length > 0 && <small>{quote.unresolved.join(' · ')}</small>}
-            <p>
+            <p className="mt-3 text-right font-semibold">
               {t('Estimated reserve up to', '预计最多预留')} $
               {(quote.reserveMicros / 1000000).toFixed(3)}
             </p>
@@ -238,21 +256,15 @@ export function IntakeDialog({
         )}
         <div className={css.actions}>
           {manual && (
-            <button type="button" className={css.secondary} disabled={waiting} onClick={manual}>
+            <Button type="button" className="mr-auto" variant="link" disabled={waiting} onClick={manual}>
               {t('Manual entry', '手动创建')}
-            </button>
+            </Button>
           )}
-          <button
-            data-cancel
-            type="button"
-            disabled={waiting}
-            className={css.secondary}
-            onClick={cancel}
-          >
+          <Button data-cancel type="button" disabled={waiting} variant="outline" onClick={cancel}>
             {t('Cancel', '取消')}
-          </button>
-          <button
-            className={primary}
+          </Button>
+          <Button
+            type="submit"
             title={
               !names.length
                 ? t('Enter at least one scientific name.', '请至少输入一个学名。')
@@ -261,7 +273,7 @@ export function IntakeDialog({
             disabled={busy || !!request || !names.length || !quote || invalid || !!error}
           >
             {waiting ? t('Creating…', '创建中…') : t('Start generation', '开始生成')}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

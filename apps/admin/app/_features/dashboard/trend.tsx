@@ -1,14 +1,23 @@
+import { useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Table, TableBody, TableHeader, TableHead, TableRow, TableCell } from '../../_ui/base/table'
 import { money } from '../budgets'
 import { Chart, metricNames } from './chart'
 import { type Context, type ReportView, Heading, count, percent } from './metrics'
 import css from './dashboard.module.css'
 
 type Graph = Exclude<ReportView, { view: 'saves' }>
-type TrendProps = Pick<Context, 'r' | 't' | 'lang'> & { page: Graph } & (
-    { open: () => void; select?: never } | { open?: never; select: (choice: Graph) => void }
-  )
+type TrendProps = Pick<Context, 'r' | 't' | 'lang'> & {
+  side: ReactNode
+  units?: ReactNode
+  page: Graph
+  select: (choice: Graph) => void
+}
 
-export function Trend({ r, t, lang, page, open, select }: TrendProps) {
+export function Trend({ r, t, lang, page, select, side, units }: TrendProps) {
+  const [recent, setRecent] = useState(true)
+  const Direction = recent ? ArrowDown : ArrowUp
   const date = (day: string) =>
     new Date(day).toLocaleDateString(lang, { timeZone: 'UTC', month: 'short', day: 'numeric' })
   let registered = r.registered - r.trend.reduce((sum, row) => sum + row.players, 0)
@@ -79,109 +88,124 @@ export function Trend({ r, t, lang, page, open, select }: TrendProps) {
   }
   const interval = date(r.firstDay) + ' – ' + date(r.day)
   const active = names.active
-  const ratio = (n: number | null, d: number | null, value: number | null) =>
-    count(n) + ' / ' + count(d) + ' · ' + (value === null ? '—' : value + '%')
+  const ratio = (n: number | null, d: number | null, value: number | null) => (
+    <>
+      <span className={css.fraction}>
+        {count(n)} / {count(d)}
+      </span>
+      <b className={css.rate}>{value === null ? '—' : value + '%'}</b>
+    </>
+  )
   return (
-    <section className={css[view]}>
-      <Heading icon={view === 'scans' ? 'trend' : 'bars'} title={names[field]} open={open} />
-      {!!choices.length && select && (
-        <label className={css.selector}>
-          {t('Trend', '趋势指标')}
-          <select
-            value={field}
-            onChange={(e) => {
-              const option = choices.find((choice) => choice.field === e.target.value)
-              if (option) select(option)
-            }}
-          >
-            {choices.map(({ field }) => (
-              <option key={field} value={field}>
-                {names[field]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <Chart trend={trend} field={field} t={t} date={date} />
-      <div className={css.caption}>
-        {summary()}
-        <span>{t('Today in progress', '今日尚未结束')}</span>
-      </div>
-      {!open && (
-        <details>
-          <summary>
-            {t('Daily details', '每日明细')} · {interval}
-          </summary>
-          <div
-            className={css.daily}
-            role="region"
-            aria-label={t('Daily details', '每日明细')}
-            tabIndex={0}
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('Date', '日期')} UTC</th>
-                  {(view === 'players'
-                    ? [
-                        names.players,
-                        t('Registered players', '累计注册'),
-                        active,
-                        names.first,
-                        names.retention,
-                      ]
-                    : view === 'scans'
-                      ? [names.scans, active, names.average]
-                      : [
-                          t('Settled', '已结算'),
-                          t('Reserved', '预留'),
-                          t('Unsettled calls', '待核对调用'),
-                        ]
-                  ).map((label) => (
-                    <th scope="col" key={label}>
-                      {label}
-                    </th>
+    <>
+      <div className={css.wide}>
+        <section className={css[view]}>
+          <div className={css.chartHead}>
+            <Heading
+              icon={view === 'scans' ? 'trend' : 'bars'}
+              title={
+                view === 'players'
+                  ? t('Player trend', '玩家趋势')
+                  : view === 'scans'
+                    ? t('Scan trend', '扫描趋势')
+                    : names[field]
+              }
+            />
+            {!!choices.length && (
+              <label className={css.selector}>
+                <span className="sr-only">{t('Trend', '趋势指标')}</span>
+                <NativeSelect
+                  value={field}
+                  onChange={(e) => {
+                    const option = choices.find((choice) => choice.field === e.target.value)
+                    if (option) select(option)
+                  }}
+                >
+                  {choices.map(({ field }) => (
+                    <option key={field} value={field}>
+                      {names[field]}
+                    </option>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {trend.map((row) => (
-                  <tr key={row.day}>
-                    <th scope="row">
-                      {date(row.day)}
-                      {row.day === r.day && ' · ' + t('Partial', '未完结')}
-                    </th>
-                    {view === 'players' ? (
-                      <>
-                        <td>{count(row.players)}</td>
-                        <td>{count(row.registered)}</td>
-                        <td>{count(row.active)}</td>
-                        <td>{ratio(row.firstCards, row.players, row.first)}</td>
-                        <td>{ratio(row.returned7, row.registered7, row.retention)}</td>
-                      </>
-                    ) : view === 'scans' ? (
-                      <>
-                        <td>{count(row.scans)}</td>
-                        <td>{count(row.active)}</td>
-                        <td>{count(row.average)}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td>
-                          {money(row.settled)}
-                          {row.unknown || row.reserved || row.settled === null ? ' · ' + unsettled : ''}
-                        </td>
-                        <td>{money(row.reserved)}</td>
-                        <td>{count(row.unknown)}</td>
-                      </>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </NativeSelect>
+              </label>
+            )}
           </div>
-        </details>
-      )}
-    </section>
+          <Chart trend={trend} field={field} t={t} date={date} />
+          <div className={css.caption}>
+            {summary()}
+            <span>{t('Today in progress', '今日尚未结束')}</span>
+          </div>
+        </section>
+        {side}
+      </div>
+      {units}
+      <details open className={css.details}>
+        <summary>
+          <b>{t('Daily details', '每日明细')}</b>
+          <span>{interval}</span>
+        </summary>
+        <Table aria-label={t('Daily details', '每日明细')} containerClassName={css.daily}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col" aria-sort={recent ? 'descending' : 'ascending'}>
+                <button className="inline-flex items-center gap-2" onClick={() => setRecent(!recent)}>
+                  {t('Date', '日期')} UTC <Direction size={14} />
+                </button>
+              </TableHead>
+              {(view === 'players'
+                ? [
+                    names.players,
+                    t('Registered players', '累计注册'),
+                    active,
+                    names.first,
+                    names.retention,
+                  ]
+                : view === 'scans'
+                  ? [names.scans, active, names.average]
+                  : [t('Settled', '已结算'), t('Reserved', '预留'), t('Unsettled calls', '待核对调用')]
+              ).map((label) => (
+                <TableHead scope="col" key={label}>
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(recent ? trend.toReversed() : trend).map((row) => (
+              <TableRow key={row.day} data-today={row.day === r.day}>
+                <TableHead scope="row">
+                  {date(row.day)}
+                  {row.day === r.day && <span className={css.partial}>{t('Partial', '未完结')}</span>}
+                </TableHead>
+                {view === 'players' ? (
+                  <>
+                    <TableCell>{count(row.players)}</TableCell>
+                    <TableCell>{count(row.registered)}</TableCell>
+                    <TableCell>{count(row.active)}</TableCell>
+                    <TableCell>{ratio(row.firstCards, row.players, row.first)}</TableCell>
+                    <TableCell>{ratio(row.returned7, row.registered7, row.retention)}</TableCell>
+                  </>
+                ) : view === 'scans' ? (
+                  <>
+                    <TableCell>{count(row.scans)}</TableCell>
+                    <TableCell>{count(row.active)}</TableCell>
+                    <TableCell>{count(row.average)}</TableCell>
+                  </>
+                ) : (
+                  <>
+                    <TableCell>
+                      {money(row.settled)}
+                      {row.unknown || row.reserved || row.settled === null ? ' · ' + unsettled : ''}
+                    </TableCell>
+                    <TableCell>{money(row.reserved)}</TableCell>
+                    <TableCell>{count(row.unknown)}</TableCell>
+                  </>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </details>
+    </>
   )
 }

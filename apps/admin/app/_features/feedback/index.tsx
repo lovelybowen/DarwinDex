@@ -1,7 +1,16 @@
+import { BackButton, ViewRecord, ResetFilters, ListSearch } from '../../_ui/list-controls'
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Badge } from '../../_ui/base/badge'
+import { Paperclip } from 'lucide-react'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Button } from '../../_ui/base/button'
+import { Input } from '../../_ui/base/input'
+import { NativeSelect } from '../../_ui/base/native-select'
 import { ListPager } from '../../_ui/list-pager'
-import { ActionBar } from '../../_ui/action-bar'
 import { WorkspaceNav, type WorkspaceProps as Props } from '../../_ui/workspace-nav'
-import { stamp } from '../../_lib/stamp'
+import { utcStamp } from '../../_lib/stamp'
 import { useEffect, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
@@ -16,7 +25,13 @@ export function Feedback(props: Props) {
   if (!email)
     return (
       <main lang={lang}>
-        {retry ? <button onClick={retry}>{t('Retry', '重试')}</button> : t('Please wait…', '请稍候…')}
+        {retry ? (
+          <Button variant="outline" onClick={retry}>
+            {t('Retry', '重试')}
+          </Button>
+        ) : (
+          t('Please wait…', '请稍候…')
+        )}
       </main>
     )
   return <Inbox {...props} key={email} />
@@ -85,40 +100,48 @@ function Inbox(props: Props) {
 
   const data = result === 'failed' ? undefined : result
   const item = data?.items.find((row) => row.id === selected)
+  useEffect(() => {
+    function restore(event: PopStateEvent) {
+      select(event.state?.feedbackId)
+      scrollToContentStart()
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
   function openItem(id?: string) {
+    if (!id && selected && window.history.state?.feedbackId === selected) {
+      window.history.back()
+      return
+    }
+    if (id) window.history.pushState({ feedbackId: id }, '', window.location.href)
     select(id)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   const first = (page - 1) * 7
   const find = t('Find player', '查找玩家')
   const received = t('Received · UTC', '收到时间 · UTC')
   return (
     <main className={ui.workspace} lang={lang}>
-      <WorkspaceNav
-        {...props}
-        section="feedback"
-        reset={() => reset(page)}
-        timestamp={data && stamp(data.asOf, true) + ' UTC'}
-      >
+      <WorkspaceNav {...props} section="feedback" reset={() => reset(page)} detail={item?.nickname}>
         <div className={ui.content + ' ' + css.inbox}>
           {item ? (
             <>
+              <PageTitle title={t('Feedback', '反馈') + ' · ' + item.nickname} />
+              <div className="flex flex-wrap items-center gap-3">
+                <BackButton label={t('Back to feedback', '返回反馈')} onClick={() => openItem()} />
+                <Badge variant="secondary">
+                  {item.card ? t('Card', '卡片') : t('Profile', '个人资料')}
+                </Badge>
+                <time className="ml-auto">{utcStamp(item.createdAt, true)} UTC</time>
+              </div>
               <Details item={item} key={item.id} t={t} />
-              <ActionBar>
-                <button className={ui.secondary} onClick={() => openItem()}>
-                  {t('Back to feedback', '返回反馈')}
-                </button>
-              </ActionBar>
             </>
           ) : (
-            <section className={css.list}>
-              <div className={css.filters}>
-                <label className={css.search}>
-                  <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-                    <path d="M4 2H10V4H12V10H10V12H4V10H2V4H4ZM11 11L16 16" />
-                  </svg>
-                  <input
-                    type="search"
+            <>
+              <PageTitle title={t('Feedback', '反馈')} />
+              <section className={css.list}>
+                <div className={css.filters}>
+                  <ListSearch
                     aria-label={find}
                     placeholder={find}
                     maxLength={254}
@@ -128,29 +151,39 @@ function Inbox(props: Props) {
                       reset()
                     }}
                   />
-                </label>
-                <div>
-                  <select
-                    className={ui.secondary}
-                    aria-label={received}
-                    value={range}
-                    onChange={(e) => {
-                      setRange(e.target.value)
-                      reset()
-                    }}
-                  >
-                    {[7, 30, 90, 365].map((n) => (
-                      <option key={n} value={n}>
-                        {t('Last ' + n + ' days', '近 ' + n + ' 天')}
-                      </option>
-                    ))}
-                    <option value="custom">{t('Date range', '起止日期')}</option>
-                  </select>
+                  <div>
+                    <NativeSelect
+                      aria-label={received}
+                      value={range}
+                      onChange={(e) => {
+                        setRange(e.target.value)
+                        reset()
+                      }}
+                    >
+                      {[7, 30, 90, 365].map((n) => (
+                        <option key={n} value={n}>
+                          {t('Last ' + n + ' days', '近 ' + n + ' 天')}
+                        </option>
+                      ))}
+                      <option value="custom">{t('Date range', '起止日期')}</option>
+                    </NativeSelect>
+                    <ResetFilters
+                      t={t}
+                      disabled={!player && range === '7'}
+                      onClick={() => {
+                        setPlayer('')
+                        setRange('7')
+                        setStart(date(Date.now() - 6 * day))
+                        setEnd(date(Date.now()))
+                        reset()
+                      }}
+                    />
+                  </div>
                   {range === 'custom' && (
-                    <div className="row">
+                    <div className={css.dates}>
                       <label>
                         {t('From · UTC', '开始 · UTC')}
-                        <input
+                        <Input
                           type="date"
                           value={start}
                           onChange={(e) => {
@@ -161,7 +194,7 @@ function Inbox(props: Props) {
                       </label>
                       <label>
                         {t('Through · UTC', '结束 · UTC')}
-                        <input
+                        <Input
                           type="date"
                           value={end}
                           onChange={(e) => {
@@ -173,74 +206,85 @@ function Inbox(props: Props) {
                     </div>
                   )}
                 </div>
-              </div>
-              <div className={css.entries}>
-                {invalid ? (
-                  <div role="alert">{t('Check the date range.', '请检查起止日期。')}</div>
-                ) : result === 'failed' ? (
-                  <div role="alert">
-                    {t('Unable to load feedback.', '反馈加载失败。')}{' '}
-                    <button onClick={() => reset(page)}>{t('Retry', '重试')}</button>
-                  </div>
-                ) : !data ? (
-                  <p>{t('Please wait…', '请稍候…')}</p>
-                ) : !data.items.length ? (
-                  <p>{t('No feedback found.', '没有找到反馈。')}</p>
-                ) : (
-                  <table aria-label={t('Feedback', '反馈')}>
-                    <thead>
-                      <tr>
-                        <th>{t('Player', '玩家')}</th>
-                        <th>{t('Type', '类型')}</th>
-                        <th>{t('Message', '反馈内容')}</th>
-                        <th>{t('Attachments', '附件')}</th>
-                        <th>{received}</th>
-                        <th>{t('Actions', '操作')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.items.map((row) => (
-                        <tr key={row.id}>
-                          <td title={row.playerId}>
-                            <b>{row.nickname}</b>
-                          </td>
-                          <td>
-                            <span className={css.tag}>
-                              {row.card ? t('Card', '卡片') : t('Profile', '个人资料')}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={css.excerpt}>{row.message}</span>
-                          </td>
-                          <td>
-                            {row.attachmentCount && !row.attachments.length
-                              ? t('Expired', '已过期')
-                              : row.attachmentCount}
-                          </td>
-                          <td>
-                            <time>{stamp(row.createdAt)}</time>
-                          </td>
-                          <td>
-                            <button onClick={() => openItem(row.id)}>{t('View', '查看')}</button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className={css.entries}>
+                  {invalid ? (
+                    <div role="alert">{t('Check the date range.', '请检查起止日期。')}</div>
+                  ) : result === 'failed' ? (
+                    <ReadError>
+                      {t('Unable to load feedback.', '反馈加载失败。')}{' '}
+                      <Button variant="outline" onClick={() => reset(page)}>
+                        {t('Retry', '重试')}
+                      </Button>
+                    </ReadError>
+                  ) : !data ? (
+                    <Pending>{t('Please wait…', '请稍候…')}</Pending>
+                  ) : !data.items.length ? (
+                    <NoResults>{t('No feedback found.', '没有找到反馈。')}</NoResults>
+                  ) : (
+                    <Table aria-label={t('Feedback', '反馈')}>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t('Player', '玩家')}</TableHead>
+                          <TableHead>{t('Type', '类型')}</TableHead>
+                          <TableHead>{t('Message', '反馈内容')}</TableHead>
+                          <TableHead>{t('Attachments', '附件')}</TableHead>
+                          <TableHead>{received}</TableHead>
+                          <TableHead>{t('Actions', '操作')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data.items.map((row) => (
+                          <TableRow key={row.id}>
+                            <TableCell title={row.playerId}>
+                              <b>{row.nickname}</b>
+                              <small className="font-mono">{row.playerId.slice(0, 8)}</small>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">
+                                {row.card ? t('Card', '卡片') : t('Profile', '个人资料')}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <span className={css.excerpt}>{row.message}</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="inline-flex items-center gap-1.5">
+                                <Paperclip size={14} aria-hidden />
+                                {row.attachmentCount && !row.attachments.length
+                                  ? t('Expired', '已过期')
+                                  : row.attachmentCount}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <time>{utcStamp(row.createdAt)}</time>
+                            </TableCell>
+                            <TableCell>
+                              <ViewRecord
+                                description={row.nickname + ' · ' + row.id}
+
+                                onClick={() => openItem(row.id)}
+                                label={t('View', '查看')}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </div>
+                {data && (
+                  <ListPager
+                    t={t}
+                    asOf={data.asOf}
+                    first={first}
+                    count={data.items.length}
+                    total={data.total}
+                    previous={page > 1 ? () => reset(page - 1) : undefined}
+                    next={first + 7 < data.total ? () => reset(page + 1) : undefined}
+                  />
                 )}
-              </div>
-              {data && (
-                <ListPager
-                  t={t}
-                  className={css.paging}
-                  first={first}
-                  count={data.items.length}
-                  total={data.total}
-                  previous={page > 1 ? () => reset(page - 1) : undefined}
-                  next={first + 7 < data.total ? () => reset(page + 1) : undefined}
-                />
-              )}
-            </section>
+              </section>
+            </>
           )}
         </div>
       </WorkspaceNav>

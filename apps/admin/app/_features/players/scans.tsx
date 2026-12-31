@@ -1,13 +1,21 @@
-import { ActionBar } from '../../_ui/action-bar'
+import { missingValue } from '../../_lib/display'
+import { BackButton, ViewRecord } from '../../_ui/list-controls'
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Button } from '../../_ui/base/button'
 import { useState, useEffect } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import { api } from '../auth'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { money } from '../budgets'
-import { stamp } from '../../_lib/stamp'
 import { Paging } from './paging'
-import { outcome } from './timeline'
-import { ScanDetail, balance, reason } from './scan-detail'
+import { userTime } from './timeline'
+import { ScanDetail } from './scan-detail'
+import { ScanFilters, initial } from './scan-filters'
+import { ScanOutcome, balance } from './scan-outcome'
+import detail from './scan-detail.module.css'
 import css from './players.module.css'
 import ui from '../../_ui/workspace.module.css'
 
@@ -21,7 +29,9 @@ export function Scans(props: Props) {
     return (
       <main lang={props.lang}>
         {props.retry ? (
-          <button onClick={props.retry}>{props.t('Retry', '重试')}</button>
+          <Button variant="outline" onClick={props.retry}>
+            {props.t('Retry', '重试')}
+          </Button>
         ) : (
           props.t('Please wait…', '请稍候…')
         )}
@@ -32,7 +42,7 @@ export function Scans(props: Props) {
 function Records(props: Props) {
   const { t, lang, recheck, source, returnToPlayer } = props
   const [query, set] = useState<Query>({
-    filters: { q: '', day: '', outcome: '', species: '' },
+    filters: initial,
     history: [],
   })
   const { filters, history } = query
@@ -43,7 +53,7 @@ function Records(props: Props) {
   function go(next: Query) {
     show(undefined)
     set(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function filter(change: Partial<Filters>) {
     go({ history: [], filters: { ...filters, ...change } })
@@ -73,9 +83,16 @@ function Records(props: Props) {
       clearTimeout(timer)
     }
   }, [query, id])
-  const search = t('Search scan or player ID', '搜索扫描或玩家 ID')
   const page = typeof result === 'object' && 'items' in result ? result : undefined
   const scan = typeof result === 'object' && 'calls' in result ? result : undefined
+  const columns = [
+    t('Scan · UTC', '扫描 · UTC'),
+    t('Player', '玩家'),
+    t('Identification', '识别'),
+    t('Outcome', '结果'),
+    t('Balance', '次数'),
+    t('Cost', '费用'),
+  ]
   return (
     <main className={ui.workspace} lang={lang}>
       <WorkspaceNav
@@ -85,155 +102,107 @@ function Records(props: Props) {
         detail={id?.slice(0, 8)}
       >
         <div className={ui.content}>
-          {id ? (
-            scan && (
-              <div className={css.scanIdentity}>
-                <b>{scan.nickname}</b>
-                <span title={scan.playerId}>
-                  {t('Player ID', '玩家编号')} · {scan.playerId.slice(0, 8)}
-                </span>
-                <span title={id}>
-                  {t('Scan ID', '扫描编号')} · {id.slice(0, 8)}
-                </span>
-                <time>{stamp(scan.receivedAt, true)} UTC</time>
-              </div>
-            )
-          ) : (
+          {id && (
+            <div className={detail.scanIdentity}>
+              <BackButton
+                label={
+                  id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')
+                }
+                onClick={id === source ? returnToPlayer : list}
+              />
+              <h1 className="sr-only" data-slot="page-title">
+                {t('Scan ID', '扫描编号')} {id}
+              </h1>
+              <b title={id}>
+                {t('Scan ID', '扫描编号')} · {id.slice(0, 8)}
+              </b>
+              {scan && (
+                <>
+                  <ScanOutcome scan={scan} t={t} />
+                  <time>{userTime(scan.receivedAt, true)} UTC</time>
+                </>
+              )}
+            </div>
+          )}
+          {!id && (
             <>
+              <PageTitle title={t('Scans', '扫描')} />
               <section className={css.list}>
-                <div className={css.filters}>
-                  <input
-                    type="search"
-                    aria-label={search}
-                    placeholder={search}
-                    maxLength={36}
-                    value={filters.q}
-                    onChange={(e) => filter({ q: e.target.value.trim() })}
-                  />
-                  <input
-                    className={ui.secondary}
-                    type="date"
-                    aria-label={t('Received · UTC', '接收 · UTC')}
-                    value={filters.day}
-                    onChange={(e) => filter({ day: e.target.value })}
-                  />
-                  <select
-                    className={ui.secondary}
-                    aria-label={t('Outcome', '结果')}
-                    value={filters.outcome}
-                    onChange={(e) => filter({ outcome: e.target.value as Filters['outcome'] })}
-                  >
-                    <option value="">{t('All outcomes', '全部结果')}</option>
-                    {(
-                      [
-                        'manual',
-                        'automatic',
-                        'pending',
-                        'discarded',
-                        'deleted',
-                        'processing',
-                        'no_card',
-                      ] as const
-                    ).map((k) => (
-                      <option key={k} value={k}>
-                        {outcome(t, k)}
-                      </option>
-                    ))}
-                    {(['no_animal', 'unclear', 'ambiguous', 'outside', 'paused', 'failed'] as const).map(
-                      (k) => (
-                        <option key={k} value={k}>
-                          {reason(t, k)}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                  <select
-                    className={ui.secondary}
-                    aria-label={t('Species', '物种')}
-                    value={filters.species}
-                    onChange={(e) => filter({ species: e.target.value })}
-                  >
-                    <option value="">{t('All species', '全部物种')}</option>
-                    {Array.from(new Set([filters.species, ...(page?.species ?? [])]))
-                      .filter(Boolean)
-                      .map((s) => (
-                        <option key={s} value={s} title={s}>
-                          {s.slice(0, 8)}
-                        </option>
-                      ))}
-                  </select>
-                </div>
+                <ScanFilters filters={filters} filter={filter} species={page?.species} t={t} />
                 {page && (
                   <>
-                    <div className={css.scroll}>
-                      <table className={css.scans}>
-                        <thead>
-                          <tr>
-                            <th>{t('Scan', '扫描')}</th>
-                            <th>{t('Player', '玩家')}</th>
-                            <th>{t('Received · UTC', '接收 · UTC')}</th>
-                            <th>{t('Identification', '识别')}</th>
-                            <th>{t('Outcome', '结果')}</th>
-                            <th>{t('Balance', '次数')}</th>
-                            <th>{t('Cost', '费用')}</th>
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {page.items.map((row) => {
-                            const inspect = () => {
-                              window.history.pushState(null, '', '/scans/' + row.scanId)
-                              window.scrollTo(0, 0)
-                            }
-                            return (
-                              <tr key={row.scanId}>
-                                <td>
-                                  <button title={row.scanId} onClick={inspect}>
-                                    {row.scanId.slice(0, 8)}
-                                  </button>
-                                </td>
-                                <td title={row.playerId}>{row.playerId.slice(0, 8)}</td>
-                                <td>{stamp(row.receivedAt)}</td>
-                                <td title={row.speciesId ?? undefined}>
-                                  <b>{row.name ? t(row.name.en, row.name.zh) : '-'}</b>
-                                  <small>{row.scientificName}</small>
-                                </td>
-                                <td>
-                                  <span
-                                    data-outcome={row.outcome}
-                                    className={
-                                      row.reason === 'failed'
-                                        ? css.disabled
-                                        : ['automatic', 'manual'].includes(row.outcome)
-                                          ? css.active
-                                          : css.other
-                                    }
-                                  >
-                                    {row.reason ? reason(t, row.reason) : outcome(t, row.outcome)}
-                                  </span>
-                                  {row.deletedAt && <small>{outcome(t, 'deleted')}</small>}
-                                </td>
-                                <td>{balance(t, row.balance)}</td>
-                                <td>
-                                  {money(row.paid)}
-                                  {(row.unknown > 0 || !!row.reserved) && (
-                                    <small>
-                                      {row.unknown ? t('Review', '待核对') : t('Held', '预留')}{' '}
-                                      {money(row.unknown ? row.reviewing : row.reserved)}
-                                    </small>
-                                  )}
-                                </td>
-                                <td>
-                                  <button onClick={inspect}>{t('Inspect', '查看')}</button>
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <Table containerClassName={css.scroll} className={css.scans}>
+                      <TableHeader>
+                        <TableRow>
+                          {columns.map((label) => (
+                            <TableHead key={label}>{label}</TableHead>
+                          ))}
+                          <TableHead className="text-right">{t('Actions', '操作')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {page.items.map((row) => {
+                          const inspect = () => {
+                            window.history.pushState(null, '', '/scans/' + row.scanId)
+                            scrollToContentStart()
+                          }
+                          return (
+                            <TableRow key={row.scanId}>
+                              <TableCell>
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  className="px-0 font-mono"
+                                  title={row.scanId}
+                                  onClick={inspect}
+                                >
+                                  {row.scanId.slice(0, 8)}
+                                </Button>
+                                <small>{userTime(row.receivedAt)}</small>
+                              </TableCell>
+                              <TableCell
+                                className="font-mono text-xs"
+                                data-label={columns[1]}
+                                title={row.playerId}
+                              >
+                                {row.playerId.slice(0, 8)}
+                              </TableCell>
+                              <TableCell data-label={columns[2]} title={row.speciesId ?? undefined}>
+                                <b>{row.name ? t(row.name.en, row.name.zh) : missingValue}</b>
+                                <small>{row.scientificName}</small>
+                              </TableCell>
+                              <TableCell data-label={columns[3]}>
+                                <ScanOutcome scan={row} t={t} />
+                              </TableCell>
+                              <TableCell data-label={columns[4]}>{balance(t, row.balance)}</TableCell>
+                              <TableCell data-label={columns[5]}>
+                                {money(row.paid)}
+                                {row.unknown > 0 && (
+                                  <small>
+                                    {t('Review', '待核对')} {money(row.reviewing)}
+                                  </small>
+                                )}
+                                {!!row.reserved && (
+                                  <small>
+                                    {t('Held', '预留')} {money(row.reserved)}
+                                  </small>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <ViewRecord
+                                  description={row.scanId}
+
+                                  onClick={inspect}
+                                  label={t('Inspect', '查看')}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                      </TableBody>
+                    </Table>
                     {!page.items.length && (
-                      <p>{t('No scans match these filters.', '没有符合条件的扫描。')}</p>
+                      <NoResults>{t('No scans match these filters.', '没有符合条件的扫描。')}</NoResults>
                     )}
                     <Paging
                       t={t}
@@ -247,23 +216,18 @@ function Records(props: Props) {
             </>
           )}
           {!result ? (
-            <p>{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : typeof result === 'string' ? (
-            <div role="alert">
+            <ReadError>
               {result === 'missing'
                 ? t('Scan unavailable.', '扫描不可用。')
                 : t('Unable to load records.', '记录加载失败。')}{' '}
-              <button onClick={() => go({ ...query })}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => go({ ...query })}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : (
             scan && <ScanDetail key={scan.scanId} scan={scan} t={t} />
-          )}
-          {id && (
-            <ActionBar>
-              <button className={ui.secondary} onClick={id === source ? returnToPlayer : list}>
-                {id === source ? t('Back to source', '返回关联记录') : t('Back to scans', '返回扫描')}
-              </button>
-            </ActionBar>
           )}
         </div>
       </WorkspaceNav>

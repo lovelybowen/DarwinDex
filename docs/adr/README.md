@@ -7,7 +7,7 @@
 | 主题 | 决策记录 |
 | --- | --- |
 | 同仓与独立发布 | [0004 同仓与目录独立发布](0004-monorepo-catalog.md)的部署范围和内容维护方式分别由 0005、0009 更新。 |
-| 应用与代码 | [0005 四个应用与后端职责](0005-application-boundaries-and-recovery.md) · [0016 模块边界与复用](0016-codebase-architecture.md) |
+| 应用与代码 | [0005 四个应用与后端职责](0005-application-boundaries-and-recovery.md) · [0016 模块边界与复用](0016-codebase-architecture.md) · [0021 管理端 UI](0021-admin-ui.md) |
 | 身份与收藏 | [0006 登录与授权](0006-identity-and-sessions.md) · [0007 入鉴历史、原照与插画](0007-collection-history-and-assets.md)取代 0002 的单独删除和 0003 的原照备份规则。 |
 | 扫描与恢复 | [0001 数据库与工作流分工](0001-observation-workflow.md) · [0008 扫描受理与到期结算](0008-scan-recovery-and-settlement.md) · [0010 定时核对与恢复顺序](0010-environment-recovery.md) |
 | 物种目录 | [0009 后台维护、整版发布与暂停](0009-catalog-publication.md) |

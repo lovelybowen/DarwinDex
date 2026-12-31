@@ -63,6 +63,24 @@ colors:
   glow: "#ffe6a0"
   film-edge: "#629e9d"
   film-amber: "#edbd6b"
+  # Admin workspace
+  admin-background: "#f3f4f6"
+  admin-surface: "#fcfcfd"
+  admin-accent: "#5750f1"
+  admin-accent-soft: "#eeedff"
+  admin-teal: "#0e9b89"
+  admin-orange: "#f59e42"
+  admin-foreground: "#18181b"
+  admin-muted: "#626575"
+  admin-subtle: "#f4f4f5"
+  admin-border: "#e8e8ec"
+  admin-input: "#d4d4d8"
+  admin-primary: "#08794e"
+  admin-warning: "#a15108"
+  admin-danger: "#c51c34"
+  admin-blue: "#215bc1"
+  admin-violet: "#7152c5"
+  admin-shadow: "#18181b0a"
   # Website illustrations and family activities
   www-mask-half: "#0008"
   www-mask-strong: "#000c"
@@ -147,9 +165,13 @@ typography:
     fontFamily: "Press Start 2P"
     fontSize: 0.8rem
     lineHeight: 1.5
-  admin-action-en:
-    fontFamily: "Press Start 2P"
-    fontSize: 0.625rem
+  admin-body:
+    fontFamily: system-ui
+    fontSize: 0.875rem
+    lineHeight: 1.5
+  admin-title:
+    fontFamily: system-ui
+    fontSize: 1rem
     lineHeight: 1.4
   stage-en:
     fontFamily: "Press Start 2P"
@@ -298,24 +320,24 @@ components:
   brand-wordmark-x:
     textColor: "{colors.brand-orange}"
   admin-workspace:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.admin-background}"
+    textColor: "{colors.admin-foreground}"
   admin-panel:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-foreground}"
     rounded: "{rounded.panel}"
     padding: "{spacing.inset}"
   admin-divider:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.admin-border}"
   admin-action:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
+    backgroundColor: "{colors.admin-accent}"
+    textColor: "{colors.ink}"
   admin-error:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.danger}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-danger}"
   admin-confirmed:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary-top}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.admin-primary}"
 ---
 # DarwinDex
 
@@ -323,7 +345,7 @@ components:
 
 DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，明亮的实体键让人一眼看出下一步。实拍与像素插画并排时，应当能从姿势、花纹和光线认出同一个体。
 
-官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。后台沿用同一套字形和功能色，靠对齐和留白组织密集数据。
+官网用像素森林展开场景，玩家端把视窗留给动物，分享卡让插画独立成画。[后台工作区](docs/adr/0021-admin-ui.md)保留品牌 Logo，采用蓝紫色主操作、绿色成功状态、标准后台控件与系统字体，玩家预览使用玩家端字体，靠对齐和留白组织密集数据。
 
 ## Colors
 
@@ -347,7 +369,7 @@ DarwinDex 像一台带进森林的蓝灰色掌机。深色机身衬出动物，�
 
 Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel，动态缺字回退到可读字形。拉丁学名沿用 VT323，保留原拼写和大小写，卡头用浅灰斜体。长昵称、学名和标题自然换行，数字与单位同行。
 
-后台英文正文建议 20–22px，辅助信息至少 18px。官网政策长文用系统正文，桌面建议 18px、1.6 倍行高，手机建议 17px、1.65 倍行高。图片按输出像素独立排版。
+后台新界面按组件的系统字体与密度排版，核对双语和 125% 字号。像素图标与实体按键规范仅在后台的玩家内容预览中沿用。官网政策长文用系统正文，桌面建议 18px、1.6 倍行高，手机建议 17px、1.65 倍行高。图片按输出像素独立排版。
 
 ## Layout
 
@@ -356,13 +378,13 @@ Press Start 2P 用于短标题和短操作。长文案用 VT323 或 FieldPixel�
 - 玩家端复用全高掌机框架。渐变顶栏居中显示阶段，两侧各保留一个带暗边的圆灯。可操作时左灯亮绿（`primary-top`），禁止或中断时右灯亮红（`danger-key`），另一灯熄灭（`canvas`）。以[业务状态](docs/product/darwindex-1.0-prd.md#design)决定灯光，单个按钮禁用不改变整页状态。处理中保留当前状态并提供文字反馈。
 - 中间内容独立滚动，底部操作面板贴住视口下沿，保留分隔线、实体键和扬声器开孔。按状态安排主键和辅助操作，输入时保证当前字段和操作可达。
 - 触控区至少为 `tap-min` 见方，主键至少高 `action-min`。避开安全区与键盘，短横屏将操作移向侧边。放大字号时允许控件增高、整张弹窗滚动。
-- 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台固定左侧导航，右侧按标题与操作、筛选、表格或表单分区。名称和状态靠左，数值按列右对齐，长表保留列头与对象标识。
+- 官网宽屏采用左文右图，窄屏重排优先保留主操作。后台桌面左侧导航可收起，右侧为独立滚动的圆角工作区。桌面顶栏用面包屑标明当前位置，窄屏显示当前菜单名并提供抽屉导航。菜单搜索和账号入口常驻顶栏。内容区不重复显示页面标题，统计时间、报表入口和业务操作随内容排列。桌面表格的名称和状态靠左，数值与操作靠右。窄屏列表按记录分组，报表保留表头和日期列。详见[管理端页面约定](docs/engineering/ui-development.md#管理端页面约定)。
 
 ## Elevation & Depth
 
 机身和视窗用 2px 深色轮廓。实体键上沿提亮，底部用 4px 硬阴影。主键从 `primary-top` 经 `primary`（41%）过渡到 `primary-bottom`（93%）。蓝键以 `function-bottom` 托字，`function-top` 只做上沿。灰键由 `neutral-top` 过渡到 `neutral-bottom`。实心危险键由 `danger` 经 `danger-key` 过渡到 `danger-key-bottom`，配 `edge` 深字。
 
-状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，焦点保持完整可见。
+状态屏内嵌，标签和禁用键平放。后台面板用分隔线，只给浮层明显投影。深底用金色焦点环，浅底用深蓝，管理端用蓝紫色，焦点保持完整可见。
 
 ## Shapes
 

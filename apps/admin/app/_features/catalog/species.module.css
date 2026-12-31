@@ -1,27 +1,3 @@
-.workflow {
-  --action-min: var(--tap-min);
-  --action-zh: var(--body-zh);
-}
-.workflow button:not([aria-pressed]) {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
-  padding: 6px 14px;
-  border-radius: var(--key);
-  font: var(--admin-action-en);
-}
-.workflow button:not([aria-pressed]):lang(zh) {
-  font: var(--body-zh);
-  font-weight: bold;
-}
-.workflow button:not([aria-pressed]):enabled:hover {
-  filter: brightness(1.12);
-}
-.workflow button:not([aria-pressed]):disabled {
-  color: var(--muted);
-  background: var(--raised);
-  border-color: var(--edge);
-  box-shadow: none;
-}
 .bar,
 .buttons,
 .title {
@@ -42,21 +18,42 @@
 .buttons {
   justify-content: flex-end;
 }
+.metadata {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  background: var(--ink);
+}
+.heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.editor .title h1:not([data-slot]) {
+  margin-bottom: 0;
+}
+.title button {
+  color: var(--admin-accent);
+}
+.identity dd {
+  user-select: all;
+}
+.heading svg {
+  width: 18px;
+  height: 18px;
+  color: var(--admin-accent);
+}
 .identity {
   display: grid;
   grid-template-columns: 1fr 1.2fr 0.85fr 1.55fr;
   gap: 12px 20px;
   margin: 0;
   padding: 12px 18px;
-  border-radius: var(--panel);
-  background: var(--surface);
-  font: var(--caption-en);
-}
-.identity:lang(zh) {
-  font: var(--body-zh);
+  border-radius: var(--radius-xl);
+  background: var(--ink);
+  font: var(--admin-body);
 }
 .identity dt {
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .identity dd {
   margin: 4px 0 0;
@@ -75,58 +72,75 @@
   composes: segments from '../../_ui/workspace.module.css';
 }
 .guide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1;
+  min-width: 0;
 }
 .panels {
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(350px, 1fr);
-  gap: 18px;
-}
-.workflow select:lang(zh) {
-  font: var(--body-zh);
+  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+  align-items: start;
+  gap: 16px;
 }
 .workflow .panels section {
-  gap: 14px;
-  padding: 18px;
+  gap: 18px;
+  align-content: start;
 }
-@media (width > 1050px) {
-  .workflow .panels section,
-  .panels label:has(textarea) {
-    display: flex;
-    flex-direction: column;
-  }
-  .panels label:has(textarea),
-  .panels textarea,
-  .stats {
-    flex: 1;
-  }
-  .stats {
-    align-items: center;
-  }
+.workflow .panels section > .bar {
+  border-bottom: 1px solid var(--admin-border);
+  padding-bottom: 14px;
 }
 .footer .buttons {
   margin-left: auto;
 }
+.tier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 14px;
+}
 .ovr {
-  color: var(--info);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: var(--admin-radius);
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+  padding: 12px;
+}
+.ovr b {
+  font-size: var(--admin-kpi);
+  line-height: 1.25;
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stats label {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(24px, 1fr) 84px;
   gap: 12px;
+  align-items: center;
 }
 .stats input {
   min-width: 0;
   text-align: center;
-  padding-inline: 4px;
+  padding-inline: 5px;
+}
+.meter,
+.meter i {
+  display: block;
+  height: 6px;
+  border-radius: 9px;
+  background: var(--admin-subtle);
+}
+.meter i {
+  background: var(--admin-accent);
 }
 .workflow :is(input, textarea, select) {
   scroll-margin-bottom: 120px;
 }
 .footer .unsaved {
-  color: var(--gold);
+  color: var(--admin-warning);
 }
 .creation {
   max-width: 1180px;
@@ -144,15 +158,27 @@
   display: flex;
   align-items: center;
   gap: var(--gap);
-  padding: 10px 0;
-  border-bottom: 2px solid var(--raised);
-  color: var(--muted);
+  padding: 10px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  color: var(--admin-muted);
 }
 .steps span {
-  font: var(--admin-action-en);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--admin-subtle);
+  font: var(--admin-body);
+}
+.steps [aria-current] span {
+  background: var(--admin-accent);
+  color: var(--ink);
 }
 .steps [aria-current] {
-  color: var(--primary-top);
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
   border-color: currentColor;
 }
 .lookup {
@@ -161,7 +187,7 @@
 }
 .lookup .buttons {
   padding-top: 16px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
 }
 @media (width <= 1050px) {
   .panels {
@@ -169,6 +195,17 @@
   }
 }
 @media (width <= 600px) {
+  .editor > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .editor > nav button {
+    padding-inline: 6px;
+    white-space: normal;
+    height: auto;
+    font-size: var(--admin-caption);
+  }
   .steps li {
     flex-direction: column;
     text-align: center;
@@ -189,21 +226,14 @@
   }
 }
 
-/* Fill the workspace even when the current tab has only a few entries. */
-div:has(> div > .editor:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-div:has(> .editor:not([hidden])) {
-  flex: 1;
-  padding-bottom: 0;
-}
 .editor:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
+}
+.editor .footer {
+  margin-top: 0;
 }
 .rangePage:not([hidden]) {
   display: flex;
@@ -229,7 +259,7 @@ div:has(> .editor:not([hidden])) {
   text-align: center;
 }
 .noMap svg {
-  color: var(--info);
+  color: var(--admin-blue);
 }
 .credit {
   display: grid;
@@ -254,18 +284,8 @@ div:has(> .editor:not([hidden])) {
   }
   .artPage .buttons button {
     padding-inline: 8px;
-    font: var(--caption-en);
+    font: var(--admin-body);
   }
-}
-
-.paging {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-top: 1px solid var(--raised);
-  padding: 12px 16px 16px;
 }
 
 @media (width > 1050px) and (height <= 820px) {
@@ -283,7 +303,7 @@ div:has(> .editor:not([hidden])) {
   align-items: center;
   gap: 10px;
   max-width: 100%;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   padding: 8px 14px;
 }
 .entryTip svg {

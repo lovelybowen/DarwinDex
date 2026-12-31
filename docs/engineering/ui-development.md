@@ -1,6 +1,6 @@
 # UI 复用与 Storybook
 
-先按[代码架构](codebase-architecture.md#先找已有实现)查调用方和示例，再按[视觉验收流程](visual-verification.md)核对原稿。共享视觉值见[设计规范](../../DESIGN.md)，业务行为见[对应版本规格](../README.md#按版本查规格)。
+先按[代码架构](codebase-architecture.md#先找已有实现)查调用方和示例，再按[视觉验收流程](visual-verification.md)确定验收依据。共享视觉值见[设计规范](../../DESIGN.md)，业务行为见[对应版本规格](../README.md#按版本查规格)。
 
 ## 先选归属，再选表现
 
@@ -13,11 +13,26 @@
 
 候选能力按实际需求建设。只有 H5 需要普通弹窗时先留在 H5。官网演示使用静态样例，不能为了复用卡片外观引入私人图片请求。后台保留数据密度和专属字号。
 
-## 官网和后台的主操作
+## 管理端组件
+
+按 [ADR 0021](../adr/0021-admin-ui.md)，在 `apps/admin` 内按 [components.json](../../apps/admin/components.json) 的 `base-nova` 配置按需添加组件。优先使用 [shadcn/ui](https://ui.shadcn.com/docs) 提供的 Base UI 版本和内置变体。组件源码位于 [app/_ui/base](../../apps/admin/app/_ui/base/)，升级时用 CLI 检查差异。保留项目的确认按钮变体、状态标记、表格滚动容器和浮层尺寸约定。
+
+- [主题](../../apps/admin/app/theme.css)映射设计变量。后台用浅色界面、系统字体、Lucide 图标和蓝紫色主操作。业务布局与报表允许使用 CSS Modules。根布局加载的像素字体供玩家内容预览使用。
+- [导航](../../apps/admin/app/_ui/workspace-nav.tsx)维护顶栏、账号入口、侧栏、窄屏菜单和离开保护。页面跳转时重置工作区滚动位置，列表入口与筛选位于表格上方，编辑页长表单保留底部操作。[分页](../../apps/admin/app/_ui/list-pager.tsx)展示范围和翻页操作，页码与游标归所属业务管理。
+- [弹窗](../../apps/admin/app/_ui/modal.tsx)优先聚焦带 `data-cancel` 的可用按钮。各业务决定何时可关闭和重试。表单的提交按钮显式指定 `type="submit"`。权限失效时一并卸载浮层。
+
+### 管理端页面约定
+
+- [全局样式](../../apps/admin/app/style.css)定义字号、间距和圆角。默认字号下，标签 12px、辅助文字与表头 13px、正文与操作 14px、分区标题 16px、重要数值 20px、核心指标 28px。字号跟随用户缩放。绿色表示成功，费用数值默认用正文色，异常和风险单独强调。
+- 当前位置由桌面面包屑或窄屏顶栏展示。内容区保留可供读屏的一级标题。概览、报表和预算的时间、周期切换及操作留在内容区。
+- 列表按可选的状态导航、筛选和新建、批量操作、表格、分页排列。复用[列表控件](../../apps/admin/app/_ui/list-controls.tsx)和[布局样式](../../apps/admin/app/_ui/patterns.module.css)。搜索靠左，重置跟随筛选，默认条件下禁用。时间戳随分页显示。操作列靠右，窄屏允许将记录改排成带标签的字段组。
+- 行内查看保留对象描述，进入详情时显示箭头，打开弹窗时标记弹窗语义。详情返回保留列表条件。新建和提交使用主按钮，取消和返回使用描边按钮。长表单使用 [ActionBar](../../apps/admin/app/_ui/action-bar.tsx)。加载、空结果及读取失败复用[读取状态](../../apps/admin/app/_ui/read-state.tsx)。
+
+## 官网的主操作
 
 根布局加载设计包的 tokens 和字体后，按[调用示例](../../tools/storybook/stories/action.stories.tsx)导入 `@darwindex/ui/action.module.css`，将 `action.primary` 用在带 `href` 的链接或原生按钮上。共享渐变、前景色、轮廓、圆角、最小高度和按压位移。禁用按钮和减少动效时不位移。
 
-官网保留链接目标、90ms 过渡和硬阴影。后台表单决定何时禁用和提交，保留紧凑字号、禁用配色和按下时收起阴影的反馈。焦点沿用各端的全局规则。H5 的掌机仍在本端处理主键、侧键与状态灯。
+官网保留链接目标、90ms 过渡和硬阴影。焦点沿用各端的全局规则。H5 的掌机仍在本端处理主键、侧键与状态灯。
 
 ## 哪些行为放在一起
 
@@ -47,7 +62,7 @@ H5 的[公共加载组件](../../apps/h5/app/_ui/loading.tsx)由请求所属页�
 
 ## 字体加载与静态检查
 
-三端在各自的根布局加载[设计包](../../packages/design/package.json)的公开样式。H5 和后台沿用同一份 FieldPixel 子集，官网使用另一份，保留「专介从例好字导模母特立端精绍维航」。两份子集不能互换。英文共用 Press Start 2P 和 VT323。以[后台](../../apps/admin/app/layout.tsx)为例，[官网](../../apps/www/app/[lang]/layout.tsx)将第二行换成 `@darwindex/design/fonts/www.css`。
+三端在各自的根布局加载[设计包](../../packages/design/package.json)的公开样式。H5 和后台内嵌的玩家预览使用同一份 FieldPixel 子集，官网使用另一份，保留「专介从例好字导模母特立端精绍维航」。两份子集不能互换。像素风英文使用 Press Start 2P 和 VT323。后台通过 [theme.css](../../apps/admin/app/theme.css) 引入工作区样式，加载像素字体不改变工作区的系统字体。以[后台](../../apps/admin/app/layout.tsx)为例，[官网](../../apps/www/app/[lang]/layout.tsx)将第二行换成 `@darwindex/design/fonts/www.css`。
 
 ```ts
 import '@darwindex/design/tokens.css'

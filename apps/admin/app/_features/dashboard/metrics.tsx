@@ -1,3 +1,4 @@
+import { Table, TableBody, TableHeader, TableHead, TableRow, TableCell } from '../../_ui/base/table'
 import type { ComponentProps, ReactNode } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
@@ -28,11 +29,13 @@ export function Kpi({
   title,
   value,
   unit,
+  change,
   open,
   children,
 }: Label & {
   value: string | number
   unit?: string
+  change?: ReactNode
   children: ReactNode
 }) {
   const Tag = open ? 'button' : 'div'
@@ -42,10 +45,13 @@ export function Kpi({
         <Icon name={icon} />
         {title}
       </span>
-      <strong>
-        {typeof value === 'number' ? count(value) : value}
-        {unit && <span>{unit}</span>}
-      </strong>
+      <span className={css.amount}>
+        <strong>
+          {typeof value === 'number' ? count(value) : value}
+          {unit && <span>{unit}</span>}
+        </strong>
+        {change}
+      </span>
       <small>{children}</small>
     </Tag>
   )
@@ -97,34 +103,23 @@ type Summary = Pick<Context, 't' | 'r'> & { open?: () => void }
 export function ReturnRate({ r, t, open }: Summary) {
   const returned = r.activity.returned
   return (
-    <section>
+    <div className={css.returns}>
       <Heading icon="back" title={t('Next-day return', '次日留存')} open={open} />
-      <div className={css.returns}>
-        <div
-          className={css.ring}
-          style={{
-            background: r.yesterday
-              ? 'conic-gradient(var(--primary-top) ' + pct(returned, r.yesterday) + ', var(--raised) 0)'
-              : undefined,
-          }}
-        >
-          <b>{pct(returned, r.yesterday)}</b>
-        </div>
-        <div>
-          <b>
-            {count(returned)}
-            {t(' returned', ' 人已回访')}
-          </b>
-          <small>
-            {t('New yesterday', '昨日新增')} {count(r.yesterday)}
-          </small>
-        </div>
-      </div>
-    </section>
+      <small>
+        {r.yesterday
+          ? t('Returned / new yesterday', '回访 / 昨日新增') +
+            ' ' +
+            count(returned) +
+            ' / ' +
+            count(r.yesterday)
+          : t('No new players yesterday', '昨日无新增，留存率暂不可算')}
+      </small>
+      <b>{pct(returned, r.yesterday)}</b>
+    </div>
   )
 }
 
-export function Outcomes({ r: { cohort: c }, t, open }: Summary) {
+export function Outcomes({ r: { cohort: c, saves }, t, open }: Summary) {
   const rows: [string, number][] = [
     [t('Manual', '手动'), c.manual],
     [t('Auto', '自动'), c.automatic],
@@ -132,40 +127,92 @@ export function Outcomes({ r: { cohort: c }, t, open }: Summary) {
     [t('Pending', '待收藏'), c.pending],
   ]
   if (c.cancelled) rows.push([t('Account deleted', '账号已注销'), c.cancelled])
+  const saved = c.manual + c.automatic
+  const earlier = saves.todayManual + saves.todayAutomatic - saved
+  let cursor = 0
+  const stops = c.made
+    ? rows.map(([, n], i) => {
+        const start = cursor
+        cursor += n
+        const color = ['accent', 'teal', 'orange', 'blue', 'muted'][i]
+        return (
+          'var(--admin-' + color + ') ' + (100 * start) / c.made + '% ' + (100 * cursor) / c.made + '%'
+        )
+      })
+    : []
   return (
     <section>
-      <Heading
-        icon="pie"
-        title={t('Cards made today', '今日成卡') + ' · ' + count(c.made) + t('', ' 张')}
-        open={open}
-      />
-      <div className={css.track} aria-hidden>
-        {rows.map(([label, n]) => (
-          <i key={label} style={{ flex: n }} />
-        ))}
-      </div>
-      <div className={open ? css.key : css.breakdown}>
-        {rows.map(([label, n]) => (
-          <div key={label}>
-            <span>{label}</span>
-            {!open && (
-              <span>
-                {count(n)}
-                {t(' cards', ' 张')}
-              </span>
-            )}
-            <b>{pct(n, c.made)}</b>
+      <Heading icon="pie" title={t('Outcomes of cards made today', '今日成卡去向')} open={open} />
+      <div className={open ? css.distribution : css.outcomeReport}>
+        {open ? (
+          <div
+            className={css.donut}
+            aria-hidden
+            style={{ background: c.made ? 'conic-gradient(' + stops.join(',') + ')' : undefined }}
+          >
+            <b>
+              {count(c.made)}
+              <small>{t('Cards', '成卡数')}</small>
+            </b>
           </div>
-        ))}
+        ) : (
+          <div className={css.track} aria-hidden>
+            {rows.map(([label, n]) => (
+              <i key={label} style={{ flex: n }} />
+            ))}
+          </div>
+        )}
+        {open ? (
+          <div className={css.key}>
+            {rows.map(([label, n]) => (
+              <div key={label}>
+                <span>{label}</span>
+                <span>
+                  {count(n)}
+                  {t(' cards', ' 张')}
+                </span>
+                <b>{pct(n, c.made)}</b>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t('Outcome', '去向')}</TableHead>
+                <TableHead scope="col">{t('Cards', '张数')}</TableHead>
+                <TableHead scope="col">{t('Share', '占比')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(([label, n]) => (
+                <TableRow key={label}>
+                  <TableHead scope="row">
+                    <span className={css.outcomeLabel}>{label}</span>
+                  </TableHead>
+                  <TableCell>{count(n)}</TableCell>
+                  <TableCell>
+                    <b>{pct(n, c.made)}</b>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </div>
-      {!open && (
-        <div className={css.line}>
-          <b>{t('Total saved', '总入鉴率')}</b>
-          <span>
-            {count(c.manual + c.automatic)} / {count(c.made)}
-          </span>
-          <b>{pct(c.manual + c.automatic, c.made)}</b>
-        </div>
+      <div className={css.line}>
+        <b>{t('Saved from this batch', '本批已入鉴')}</b>
+        <span>
+          {count(saved)} / {count(c.made)}
+        </span>
+        <b>{pct(saved, c.made)}</b>
+      </div>
+      {earlier > 0 && (
+        <small>
+          {t('Saved today from earlier batches: ', '今日入鉴另含此前生成的卡片 ') +
+            count(earlier) +
+            t('', ' 张')}
+        </small>
       )}
     </section>
   )
@@ -186,9 +233,33 @@ export function Ranking({ r, lang, t, open }: Summary & Pick<Context, 'lang'>) {
               t(' days · Unique players', ' 天 · 去重人数')
         }
       />
-      {r.top.length ? (
+      {!open && r.top.length ? (
+        <Table className={css.topTable}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">#</TableHead>
+              <TableHead scope="col">{t('Species', '物种')}</TableHead>
+              <TableHead scope="col">{t('Unique players', '入鉴人数')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {r.top.slice(0, 10).map((item, i) => (
+              <TableRow key={item.id}>
+                <TableCell>{i + 1}</TableCell>
+                <TableHead scope="row">{(lang === 'en' ? item.en : item.zh) ?? item.id}</TableHead>
+                <TableCell>
+                  <span className={css.rankBar}>
+                    <i style={{ width: pct(item.players, r.top[0]!.players) }} />
+                  </span>
+                  <b>{count(item.players)}</b>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : r.top.length ? (
         <div className={css.species}>
-          {r.top.slice(0, open ? 3 : 10).map((item, i) => {
+          {r.top.slice(0, 3).map((item, i) => {
             const name = (lang === 'en' ? item.en : item.zh) ?? item.id
             return (
               <div key={item.id}>

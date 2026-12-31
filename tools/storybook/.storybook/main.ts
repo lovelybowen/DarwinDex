@@ -14,6 +14,10 @@ const config: StorybookConfig = {
   core: { disableTelemetry: true },
   typescript: { reactDocgen: false },
   viteFinal(config) {
+    config.css = {
+      ...config.css,
+      postcss: fileURLToPath(new URL('../../../apps/admin/', import.meta.url)),
+    }
     config.plugins ??= []
     config.plugins.push({
       name: 'darwindex-preview',

@@ -1,14 +1,23 @@
+import { missingValue } from '../../_lib/display'
+import { ViewRecord, ResetFilters, ListSearch } from '../../_ui/list-controls'
+import { ReadError, NoResults, Pending } from '../../_ui/read-state'
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Badge } from '../../_ui/base/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Button } from '../../_ui/base/button'
 import { Scans } from './scans'
 import { Paging } from './paging'
 export { Scans }
 import { useEffect, useState } from 'react'
 import type { components, paths } from '@darwindex/contracts/admin'
 import { api } from '../auth'
-import { stamp } from '../../_lib/stamp'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
 import { Collection } from './collection'
 import { Account, Person } from './details'
+import { userTime } from './timeline'
 import css from './players.module.css'
 
 type Filters = Required<
@@ -52,7 +61,9 @@ export function Players(props: Props) {
     return (
       <main lang={props.lang}>
         {props.retry ? (
-          <button onClick={props.retry}>{props.t('Retry', '重试')}</button>
+          <Button variant="outline" onClick={props.retry}>
+            {props.t('Retry', '重试')}
+          </Button>
         ) : (
           props.t('Please wait…', '请稍候…')
         )}
@@ -95,7 +106,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
     show(undefined)
     setRequest(next)
     remember(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function filter(change: Partial<Filters>) {
     go({ kind: 'users', filters: { ...filters, ...change }, history: [] })
@@ -142,7 +153,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
   function viewPlayer(id: string, dex = false) {
     if (request.kind === 'users') remember({ kind: 'account', id, history: [] })
     window.history.pushState(null, '', '/users/' + encodeURIComponent(id) + (dex ? '/dex' : ''))
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   const search = t('Search by email, nickname or ID', '搜索邮箱、昵称或 ID')
   const { history } = request
@@ -152,7 +163,7 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
     )
   function inspect(id: string) {
     setSource(id)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   if (source)
     return (
@@ -169,6 +180,15 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         }}
       />
     )
+  const columns = [
+    t('Player', '玩家'),
+    t('Access', '状态'),
+    t('Joined · UTC', '注册时间 · UTC'),
+    t('Last sign-in · UTC', '最近登录 · UTC'),
+    t('Level', '等级'),
+    t('Cards', '卡数'),
+    t('Scans left', '剩余次数'),
+  ]
   return (
     <main className={ui.workspace} lang={lang}>
       <WorkspaceNav
@@ -186,18 +206,17 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
         <div className={ui.content + (request.kind === 'account' ? ' ' + css.accountPage : '')}>
           {request.kind === 'users' && (
             <>
+              <PageTitle title={t('Users', '用户')} />
               <section className={css.list}>
-                <div className={css.filters}>
-                  <input
-                    type="search"
+                <div className={css.directoryFilters}>
+                  <ListSearch
                     maxLength={254}
                     aria-label={search}
                     placeholder={search}
                     value={filters.q}
                     onChange={(e) => filter({ q: e.target.value })}
                   />
-                  <select
-                    className={ui.secondary}
+                  <NativeSelect
                     aria-label={t('Access', '账号状态')}
                     value={filters.access}
                     onChange={(e) => filter({ access: e.target.value as Filters['access'] })}
@@ -205,9 +224,8 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                     <option value="all">{t('All access', '全部状态')}</option>
                     <option value="active">{t('Active', '正常')}</option>
                     <option value="disabled">{t('Disabled', '已停用')}</option>
-                  </select>
-                  <select
-                    className={ui.secondary}
+                  </NativeSelect>
+                  <NativeSelect
                     aria-label={t('Joined', '注册时间')}
                     value={filters.days}
                     onChange={(e) => filter({ days: e.target.value as Filters['days'] })}
@@ -218,55 +236,63 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
                         {t('Last ' + n + ' days', '近 ' + n + ' 天')}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
+                  <ResetFilters
+                    t={t}
+                    onClick={() => filter(initial)}
+                    disabled={!filters.q && filters.days === '0' && filters.access === 'all'}
+                  />
                 </div>
                 {typeof result === 'object' && result.kind === 'users' && (
                   <>
-                    <div className={css.scroll}>
-                      <table className={css.users}>
-                        <thead>
-                          <tr>
-                            <th>{t('Player', '玩家')}</th>
-                            <th>{t('Joined', '注册时间')}</th>
-                            <th>{t('Last sign-in · UTC', '最近登录 · UTC')}</th>
-                            <th>{t('Level', '等级')}</th>
-                            <th>{t('Cards', '卡数')}</th>
-                            <th>{t('Scans left', '剩余次数')}</th>
-                            <th>{t('Access', '状态')}</th>
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.data.items.map((p) => (
-                            <tr key={p.id}>
-                              <td>
-                                <Person player={p} />
-                              </td>
-                              <td>{stamp(p.joinedAt, true).split(' · ')[0]}</td>
-                              <td>{p.lastLoginAt ? stamp(p.lastLoginAt) : '-'}</td>
-                              <td>{p.level}</td>
-                              <td>{p.cards}</td>
-                              <td>{p.remaining}</td>
-                              <td>
-                                <span className={p.disabled ? css.disabled : css.active}>
-                                  {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
-                                </span>
-                              </td>
-                              <td>
-                                <button onClick={() => viewPlayer(p.id)}>{t('View', '查看')}</button>
-                              </td>
-                            </tr>
+                    <Table containerClassName={css.scroll} className={css.users}>
+                      <TableHeader>
+                        <TableRow>
+                          {columns.map((label) => (
+                            <TableHead key={label}>{label}</TableHead>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          <TableHead className="text-right">{t('Actions', '操作')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {result.data.items.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell>
+                              <Person player={p} />
+                            </TableCell>
+                            <TableCell data-label={columns[1]}>
+                              <Badge variant={p.disabled ? 'destructive' : 'success'}>
+                                {p.disabled ? t('Disabled', '已停用') : t('Active', '正常')}
+                              </Badge>
+                            </TableCell>
+                            <TableCell data-label={columns[2]}>
+                              {userTime(p.joinedAt).slice(0, 10)}
+                            </TableCell>
+                            <TableCell data-label={columns[3]}>
+                              {p.lastLoginAt ? userTime(p.lastLoginAt) : missingValue}
+                            </TableCell>
+                            <TableCell data-label={columns[4]}>{p.level}</TableCell>
+                            <TableCell data-label={columns[5]}>{p.cards}</TableCell>
+                            <TableCell data-label={columns[6]}>{p.remaining}</TableCell>
+                            <TableCell>
+                              <ViewRecord
+                                description={p.nickname + ' · ' + p.id}
+
+                                onClick={() => viewPlayer(p.id)}
+                                label={t('View', '查看')}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                     {!result.data.items.length && (
-                      <p>
+                      <NoResults>
                         {t(
                           'No users found. Try another search or filter.',
                           '没有找到玩家，请修改搜索条件或筛选项。',
                         )}
-                      </p>
+                      </NoResults>
                     )}
                     {paging}
                   </>
@@ -275,14 +301,16 @@ function Records(props: Props & { start: Request; remember: (next: Request) => v
             </>
           )}
           {!result ? (
-            <p>{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : typeof result === 'string' ? (
-            <div role="alert">
+            <ReadError>
               {result === 'missing'
                 ? t('Account unavailable.', '账号不可用。')
                 : t('Unable to load records.', '记录加载失败。')}
-              <button onClick={() => go({ ...request })}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => go({ ...request })}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : result.kind === 'account' && request.kind === 'account' ? (
             <Account
               grant={{

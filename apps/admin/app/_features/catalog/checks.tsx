@@ -1,10 +1,10 @@
+import { missingValue } from '../../_lib/display'
+import { Input } from '../../_ui/base/input'
+import { Button } from '../../_ui/base/button'
 import { conflicting, type Result, type Species, type Translate } from './identity'
 import { RecordDetails } from './source'
 import css from './catalog.module.css'
 import ui from './species.module.css'
-import action from '@darwindex/ui/action.module.css'
-
-const primary = `primary ${action.primary}`
 
 export function Find({
   back,
@@ -39,7 +39,7 @@ export function Find({
         </p>
         <label>
           {t('Scientific name or source ID', '学名或外部编号')}
-          <input
+          <Input
             required
             maxLength={160}
             autoComplete="off"
@@ -56,11 +56,11 @@ export function Find({
           )}
         </small>
         <div className={ui.buttons}>
-          <button type="button" className={css.secondary} disabled={busy} onClick={back}>
+          <Button type="button" variant="outline" disabled={busy} onClick={back}>
             {t('Cancel', '取消')}
-          </button>
-          <button
-            className={primary}
+          </Button>
+          <Button
+            type="submit"
             disabled={busy || !query.trim()}
             title={
               !query.trim()
@@ -69,7 +69,7 @@ export function Find({
             }
           >
             {t('Find species', '查找物种')}
-          </button>
+          </Button>
         </div>
       </section>
     </form>
@@ -145,7 +145,7 @@ export function Match({
             </div>
             <div>
               {t('Synonyms', '其他学名')}
-              <b>{candidate.synonyms.join(', ') || '-'}</b>
+              <b>{candidate.synonyms.join(', ') || missingValue}</b>
             </div>
             <div>
               {t('Catalog check', '图鉴查重')}
@@ -158,22 +158,17 @@ export function Match({
         </small>
         <div className={ui.buttons}>
           {back && (
-            <button
-              className={conflict || lookup === 'invalid' ? primary : css.secondary}
-              onClick={back}
-            >
+            <Button variant={conflict || lookup === 'invalid' ? 'default' : 'outline'} onClick={back}>
               {t('Back', '返回')}
-            </button>
+            </Button>
           )}
           {existing && (
-            <button className={primary} onClick={() => view(existing)}>
-              {t('Open existing record', '查看已有记录')}
-            </button>
+            <Button onClick={() => view(existing)}>{t('Open existing record', '查看已有记录')}</Button>
           )}
           {enter && !conflict && lookup !== 'invalid' && status === 'missing' && (
-            <button className={primary} onClick={enter}>
+            <Button onClick={enter}>
               {candidate ? t('Inspect source records', '核对出处') : t('Enter manually', '手动录入')}
-            </button>
+            </Button>
           )}
         </div>
       </section>

@@ -1,6 +1,8 @@
+import { missingValue } from '../../_lib/display'
+import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import type { Translate } from './identity'
-import { axes, Modal, primary, type Content, type Editing } from './editing'
+import { axes, Modal, type Content, type Editing } from './editing'
 import css from './catalog.module.css'
 
 export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
@@ -18,7 +20,12 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   }[] = []
   function add(label: string, before: unknown, after: unknown, apply: (value: Content) => void) {
     if (before !== after)
-      differences.push({ label, before: String(before || '-'), after: String(after || '-'), apply })
+      differences.push({
+        label,
+        before: String(before || missingValue),
+        after: String(after || missingValue),
+        apply,
+      })
   }
   const category = (id: string | null) => {
     const item = categories.find((c) => c.id === id)
@@ -27,8 +34,8 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   if (current.categoryId !== mine.categoryId)
     differences.push({
       label: t('Category', '分类'),
-      before: category(current.categoryId) ?? '-',
-      after: category(mine.categoryId) ?? '-',
+      before: category(current.categoryId) ?? missingValue,
+      after: category(mine.categoryId) ?? missingValue,
       apply: (v) => {
         v.categoryId = mine.categoryId
       },
@@ -82,7 +89,7 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
   }
   const close = () => change(mine)
   return (
-    <Modal close={close} title={t('Draft changed since opening', '草稿已更新')}>
+    <Modal className="sm:max-w-3xl" close={close} title={t('Draft changed since opening', '草稿已更新')}>
       <div className="row">
         {t('Draft', '草稿')} {draft.version}
         <b>
@@ -90,7 +97,7 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
         </b>
       </div>
       {(compare ? differences : differences.slice(0, 1)).map(({ label, before, after }) => (
-        <div key={label} className={css.stack}>
+        <div key={label} className={css.compare}>
           <div className={css.plate}>
             <b>
               {t('Latest', '最新')} · {label}
@@ -131,17 +138,13 @@ export function Conflict({ t, editing }: { t: Translate; editing: Editing }) {
               )}
       </div>
       <div className={css.actions}>
-        <button data-cancel className={css.secondary} onClick={close}>
+        <Button data-cancel variant="outline" onClick={close}>
           {t('Keep editing', '继续编辑')}
-        </button>
+        </Button>
         {compare || !differences.length ? (
-          <button className={primary} onClick={apply}>
-            {t('Apply to draft', '应用到草稿')}
-          </button>
+          <Button onClick={apply}>{t('Apply to draft', '应用到草稿')}</Button>
         ) : (
-          <button className={primary} onClick={() => setCompare(true)}>
-            {t('Compare changes', '核对修改')}
-          </button>
+          <Button onClick={() => setCompare(true)}>{t('Compare changes', '核对修改')}</Button>
         )}
       </div>
     </Modal>

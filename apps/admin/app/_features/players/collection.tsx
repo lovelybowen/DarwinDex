@@ -1,10 +1,16 @@
-import { rarity, rarityOptions } from '@darwindex/ui/rarity'
+import { missingValue } from '../../_lib/display'
+import { BackButton } from '../../_ui/list-controls'
+import { NoResults } from '../../_ui/read-state'
+import { Badge } from '../../_ui/base/badge'
+import { Library, History, ExternalLink } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { rarityOptions } from '@darwindex/ui/rarity'
 import { useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
-import { stamp } from '../../_lib/stamp'
-import { Timeline, outcome, scanTime } from './timeline'
+import { PageTitle } from '../../_ui/page-title'
+import { Timeline, outcome, userTime } from './timeline'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
-import ui from '../../_ui/workspace.module.css'
 import css from './players.module.css'
 
 type Dex = components['schemas']['AdminDex']
@@ -13,7 +19,7 @@ type Props = { inspect: (id: string) => void; t: Translate; data: Dex; paging: R
 function Art({ id, t, thumbnail }: { id: string; t: Translate; thumbnail?: boolean }) {
   const [failed, fail] = useState(false)
   return failed ? (
-    <span>{thumbnail ? '-' : t('Illustration unavailable.', '插画不可用。')}</span>
+    <span>{thumbnail ? missingValue : t('Illustration unavailable.', '插画不可用。')}</span>
   ) : (
     <img
       width="128"
@@ -49,27 +55,28 @@ export function Collection({
   const tier = rarityOptions(english)
   return (
     <>
-      <div className="row">
-        <div>
-          <h1>
-            {data.nickname}
-            {t("'s collection", '的图鉴')}
-          </h1>
-          <span title={data.id}>{data.id.slice(0, 8)}</span> · {data.species.length}
-          {t(' species', ' 种')} · {data.cards}
-          {t(data.cards === 1 ? ' card' : ' cards', ' 张卡')} · {t('Read only', '只读')}
+      <div className={css.profileHeader}>
+        <BackButton label={t('Back to user', '返回玩家')} onClick={back} />
+        <div className="flex-1 min-w-0">
+          <PageTitle title={data.nickname + t("'s collection", '的图鉴')} />
+          <b>{data.nickname}</b>
+          <small title={data.id}>
+            {data.id.slice(0, 8)} · {data.species.length}
+            {t(' species', ' 种')} · {data.cards}
+            {t(data.cards === 1 ? ' card' : ' cards', ' 张卡')}
+          </small>
         </div>
-        <button className={ui.secondary} onClick={back}>
-          {t('Back to user', '返回玩家')}
-        </button>
+        <Badge variant="secondary">{t('Read only', '只读')}</Badge>
       </div>
       <div className={css.split + ' ' + css.dex}>
         <section className={css.cardList}>
           <div className="row">
-            <h2>{t('Current cards', '有效卡片')}</h2>
+            <h2 className={css.label}>
+              <Library />
+              {t('Current cards', '有效卡片')}
+            </h2>
             {(data.species.length > 1 || species) && (
-              <select
-                className={ui.secondary}
+              <NativeSelect
                 aria-label={t('Species', '物种')}
                 value={species}
                 onChange={(e) => filter(e.target.value)}
@@ -80,7 +87,7 @@ export function Collection({
                     {t(s.name.en, s.name.zh)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </div>
           <div className={css.choices}>
@@ -94,14 +101,17 @@ export function Collection({
               >
                 <Art id={item.cardId} t={t} thumbnail />
                 <span>
-                  <b>{t(item.name.en, item.name.zh)}</b>
+                  <span className="flex flex-wrap items-center justify-between gap-1">
+                    <b>{t(item.name.en, item.name.zh)}</b>
+                    <Badge variant="secondary">{outcome(t, item.outcome)}</Badge>
+                  </span>
                   <small>
-                    {item.cardId.slice(0, 8)} · {stamp(item.savedAt)} UTC
+                    {item.cardId.slice(0, 8)} · {userTime(item.savedAt)} UTC
                   </small>
                 </span>
               </button>
             ))}
-            {!picked && <p>{t('No cards found.', '没有有效卡片。')}</p>}
+            {!picked && <NoResults>{t('No cards found.', '没有有效卡片。')}</NoResults>}
           </div>
           {paging}
         </section>
@@ -111,9 +121,7 @@ export function Collection({
               <Art key={picked.cardId} id={picked.cardId} t={t} />
               <div>
                 <h2>{t(picked.name.en, picked.name.zh)}</h2>
-                <span style={{ color: rarity(picked.rarity, english).backgroundColor }}>
-                  {tier[picked.rarity]}
-                </span>
+                <Badge variant="secondary">{tier[picked.rarity]}</Badge>
                 <dl>
                   <dt>{t('Card ID', '卡片编号')}</dt>
                   <dd>{picked.cardId}</dd>
@@ -124,12 +132,16 @@ export function Collection({
             </div>
             <div className={css.events}>
               <div className="row">
-                <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
+                <h2 className={css.label}>
+                  <History />
+                  {t('Timeline · UTC', '时间线 · UTC')}
+                </h2>
                 <div>
                   {t('Source scan', '关联扫描')} ·{' '}
-                  <button title={picked.scanId} onClick={() => open(true)}>
+                  <Button size="sm" variant="outline" title={picked.scanId} onClick={() => open(true)}>
                     {picked.scanId.slice(0, 8)}
-                  </button>
+                    <ExternalLink />
+                  </Button>
                 </div>
               </div>
               <ol>
@@ -142,13 +154,13 @@ export function Collection({
                 ).map(([label, at]) => (
                   <li key={label}>
                     {label}
-                    <small>{scanTime(at)}</small>
+                    <small>{userTime(at, true)}</small>
                   </li>
                 ))}
               </ol>
             </div>
             {source && (
-              <div className={css.source}>
+              <div>
                 <Timeline inspect={inspect} item={picked} t={t} close={() => open(false)} />
               </div>
             )}

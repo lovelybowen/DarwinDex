@@ -1,7 +1,9 @@
+import { Input } from '../../_ui/base/input'
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { useState } from 'react'
 import type { Species, Translate } from './identity'
-import { Modal, primary, type Editing, type Draw } from './editing'
+import { Modal, type Editing, type Draw } from './editing'
 import { confirmDiscard, useLeaveGuard } from '../../_lib/leave-guard'
 import styles from './artwork.module.css'
 import { InfoIcon } from './finders'
@@ -165,50 +167,57 @@ export function Artwork({
               )}
             </div>
             <div className={styles.pair}>{preview(shown?.silhouette, silhouette)}</div>
-            {complete && (
-              <div className={styles.small}>
-                <div className={styles.hint}>
-                  <h2>{t('Small sizes', '小尺寸剪影')}</h2>
-                  <div className={ui.entryTip}>
-                    <InfoIcon />
-                    {t('Check the outline at the smallest size.', '核对最小尺寸下的耳朵、姿态和尾巴。')}
+          </section>
+          {(complete || shown) && (
+            <section className={styles.inspection}>
+              {complete && (
+                <div className={styles.small}>
+                  <div className={styles.hint}>
+                    <h2>{t('Small sizes', '小尺寸剪影')}</h2>
+                    <div className={ui.entryTip}>
+                      <InfoIcon />
+                      {t(
+                        'Check the outline at the smallest size.',
+                        '核对最小尺寸下的耳朵、姿态和尾巴。',
+                      )}
+                    </div>
+                  </div>
+                  <div className={styles.sizes}>
+                    {[112, 48, 24].map((size) => (
+                      <figure key={size}>
+                        <Picture value={shown?.silhouette} size={size} label={silhouette + ' ' + size} />
+                        <figcaption>{size} px</figcaption>
+                      </figure>
+                    ))}
                   </div>
                 </div>
-                <div className={styles.sizes}>
-                  {[112, 48, 24].map((size) => (
-                    <figure key={size}>
-                      <Picture value={shown?.silhouette} size={size} label={silhouette + ' ' + size} />
-                      <figcaption>{size} px</figcaption>
-                    </figure>
-                  ))}
+              )}
+              {shown && (
+                <div className={styles.credit}>
+                  {reviewing && complete && !readOnly ? (
+                    <label>
+                      {credit}
+                      <Input
+                        type="text"
+                        maxLength={500}
+                        value={rights}
+                        onChange={(e) =>
+                          setCreditEdit({ image: shown.silhouette!, value: e.target.value })
+                        }
+                      />
+                    </label>
+                  ) : (
+                    <p>
+                      {credit} · {shown.rights || t('No credit recorded', '暂无署名信息')}
+                    </p>
+                  )}
+                  <Button type="button" variant="outline" onClick={openSources}>
+                    {t('Review source records', '查看出处记录')}
+                  </Button>
                 </div>
-              </div>
-            )}
-            {shown && (
-              <div className={styles.credit}>
-                {reviewing && complete && !readOnly ? (
-                  <label>
-                    {credit}
-                    <input
-                      type="text"
-                      maxLength={500}
-                      value={rights}
-                      onChange={(e) =>
-                        setCreditEdit({ image: shown.silhouette!, value: e.target.value })
-                      }
-                    />
-                  </label>
-                ) : (
-                  <p>
-                    {credit} · {shown.rights || t('No credit recorded', '暂无署名信息')}
-                  </p>
-                )}
-                <button type="button" className={styles.source} onClick={openSources}>
-                  {t('Review source records', '查看出处记录')}
-                </button>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
+          )}
         </div>
         {modal && (modal === 'history' || !readOnly) && (
           <Modal
@@ -300,21 +309,20 @@ export function Artwork({
               <p role="alert">{t('Drawing budget unavailable.', '绘图预算不足。')}</p>
             )}
             <div className={css.actions}>
-              <button data-cancel className={css.secondary} onClick={cancelModal}>
+              <Button data-cancel variant="outline" onClick={cancelModal}>
                 {modal === 'replace'
                   ? t('Keep current', '保留当前选择')
                   : modal === 'requested' || modal === 'history'
                     ? t('Close', '关闭')
                     : cancel}
-              </button>
+              </Button>
               {modal === 'history' && (
-                <button className={css.secondary} onClick={refresh}>
+                <Button variant="outline" onClick={refresh}>
                   {t('Refresh', '刷新')}
-                </button>
+                </Button>
               )}
               {modal === 'upload' && (
-                <button
-                  className={primary}
+                <Button
                   disabled={!files.silhouette}
                   title={
                     !files.silhouette ? t('Choose at least one image.', '请先选择图片。') : undefined
@@ -322,11 +330,10 @@ export function Artwork({
                   onClick={submit}
                 >
                   {upload}
-                </button>
+                </Button>
               )}
               {modal === 'draw' && (
-                <button
-                  className={primary}
+                <Button
                   onClick={() =>
                     updateAssets(
                       id,
@@ -339,11 +346,11 @@ export function Artwork({
                   }
                 >
                   {t('Start drawing', '开始绘图')}
-                </button>
+                </Button>
               )}
               {modal === 'replace' && (
-                <button
-                  className={selected ? css.replace : primary}
+                <Button
+                  variant={selected ? 'danger' : 'default'}
                   disabled={!canUse}
                   onClick={() =>
                     updateAssets(
@@ -364,15 +371,15 @@ export function Artwork({
                   {selected
                     ? t('Replace draft files', '替换草稿素材')
                     : t('Confirm adoption', '确认采用')}
-                </button>
+                </Button>
               )}
             </div>
           </Modal>
         )}
       </fieldset>
       <ActionBar className={ui.footer}>
-        <button
-          className={css.secondary}
+        <Button
+          variant="outline"
           disabled={busy}
           onClick={() => {
             setModal('history')
@@ -380,21 +387,21 @@ export function Artwork({
           }}
         >
           {log}
-        </button>
+        </Button>
         {!modal && (message ?? (drawing && <small role="status">{states.drawing}</small>))}
         <div className={ui.buttons}>
           {readOnly && (
-            <button className={css.secondary} disabled={busy} onClick={back}>
+            <Button variant="outline" disabled={busy} onClick={back}>
               {t('Back to list', '返回列表')}
-            </button>
+            </Button>
           )}
           {!readOnly && (
             <>
-              <button className={css.secondary} disabled={busy} onClick={() => setModal('upload')}>
+              <Button variant="outline" disabled={busy} onClick={() => setModal('upload')}>
                 {upload}
-              </button>
-              <button
-                className={css.secondary}
+              </Button>
+              <Button
+                variant="outline"
                 disabled={busy || drawing}
                 title={
                   drawing
@@ -404,10 +411,9 @@ export function Artwork({
                 onClick={draw}
               >
                 {t('AI drawing', '生成剪影')}
-              </button>
+              </Button>
               {reviewing && (
-                <button
-                  className={primary}
+                <Button
                   disabled={busy || !canUse}
                   title={
                     !complete
@@ -419,7 +425,7 @@ export function Artwork({
                   onClick={() => setModal('replace')}
                 >
                   {adopt}
-                </button>
+                </Button>
               )}
             </>
           )}

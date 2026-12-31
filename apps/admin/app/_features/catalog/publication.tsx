@@ -1,4 +1,5 @@
-import { Modal, primary, type Editing, type Review } from './editing'
+import { Button } from '../../_ui/base/button'
+import { Modal, type Editing, type Review } from './editing'
 import { Manifest } from './manifest'
 import type { Translate } from './identity'
 import type { usePublication } from './use-publication'
@@ -39,7 +40,7 @@ export function PublicationDialog({
         ? t('Published', '发布成功')
         : t('Publication blocked', '发布受阻')
   return (
-    <Modal key={title} title={title} close={close}>
+    <Modal className="sm:max-w-2xl" key={title} title={title} close={close}>
       {unknown ? (
         <div className="note warn">
           {busy
@@ -95,23 +96,19 @@ export function PublicationDialog({
       )}
       {message}
       <div className={css.actions}>
-        <button data-cancel disabled={busy} className={css.secondary} onClick={close}>
+        <Button data-cancel disabled={busy} variant="outline" onClick={close}>
           {success || unknown ? t('Back to list', '返回列表') : t('Cancel', '取消')}
-        </button>
+        </Button>
         {unknown ? (
-          <button disabled={busy} className={primary} onClick={check}>
+          <Button disabled={busy} onClick={check}>
             {t('Check request', '核对原请求')}
-          </button>
+          </Button>
         ) : preview ? (
-          <button disabled={busy} className={primary} onClick={() => publish(ticket)}>
+          <Button disabled={busy} onClick={() => publish(ticket)}>
             {t('Confirm publication', '确认发布')}
-          </button>
+          </Button>
         ) : (
-          !success && (
-            <button className={primary} onClick={edit}>
-              {t('Edit draft', '编辑草稿')}
-            </button>
-          )
+          !success && <Button onClick={edit}>{t('Edit draft', '编辑草稿')}</Button>
         )}
       </div>
     </Modal>

@@ -1,3 +1,5 @@
+import { Pending } from '../../_ui/read-state'
+import { Button } from '../../_ui/base/button'
 import { useEffect, useState, type ReactNode } from 'react'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { api } from '../auth'
@@ -118,16 +120,16 @@ export function SpeciesPage({
                 </p>
               )}
               <div className={css.actions}>
-                <button className={css.secondary} onClick={back}>
+                <Button variant="outline" onClick={back}>
                   {t('Back', '返回')}
-                </button>
-                <button className={css.secondary} onClick={() => setAttempt(attempt + 1)}>
+                </Button>
+                <Button variant="outline" onClick={() => setAttempt(attempt + 1)}>
                   {t('Retry', '重试')}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
-            <p role="status">{t('Please wait…', '请稍候…')}</p>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           )}
         </div>
       </WorkspaceNav>

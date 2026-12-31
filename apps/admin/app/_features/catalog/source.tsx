@@ -1,9 +1,13 @@
+import { missingValue } from '../../_lib/display'
+import { Badge } from '../../_ui/base/badge'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Input } from '../../_ui/base/input'
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import type { Draft, Form, Species, Translate } from './identity'
 import { providers, reason } from './identity'
 import css from './catalog.module.css'
 import ui from './species.module.css'
-import { primary } from './editing'
 
 export function labels(t: Translate) {
   return {
@@ -52,7 +56,7 @@ export function SourceForm({
     return (
       <label key={key}>
         {fields[key]}
-        <input
+        <Input
           required
           type={type}
           maxLength={id ? 64 : type === 'url' ? 1024 : 500}
@@ -95,7 +99,7 @@ export function SourceForm({
           <h2>{t('Identity', '物种身份')}</h2>
           <label>
             {t('Scientific name', '学名')}
-            <input
+            <Input
               required
               readOnly={!byId || candidate}
               value={scientificName}
@@ -106,7 +110,7 @@ export function SourceForm({
           </label>
           <label>
             {t('Synonyms', '其他学名')}
-            <input
+            <Input
               value={synonyms}
               disabled={busy}
               onChange={(event) => change({ ...form, synonyms: event.target.value })}
@@ -115,7 +119,8 @@ export function SourceForm({
           <small>{t('Optional. Separate synonyms with commas.', '选填，多个学名用逗号分开。')}</small>
           <label>
             {t('Provider', '资料提供方')}
-            <select
+            <NativeSelect
+              className="w-full"
               value={source.provider}
               disabled={busy || byId || candidate}
               onChange={(event) => {
@@ -128,7 +133,7 @@ export function SourceForm({
                   {name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           {field('url')}
           <small>
@@ -166,12 +171,12 @@ export function SourceForm({
                 )}
           </small>
           <div className={ui.buttons}>
-            <button type="button" className={css.secondary} disabled={busy} onClick={back}>
+            <Button type="button" variant="outline" disabled={busy} onClick={back}>
               {t('Back', '返回')}
-            </button>
-            <button className={primary} disabled={busy || missing.length > 0}>
+            </Button>
+            <Button type="submit" disabled={busy || missing.length > 0}>
               {t('Create and edit draft', '创建并编辑草稿')}
-            </button>
+            </Button>
           </div>
         </ActionBar>
       )}
@@ -181,7 +186,11 @@ export function SourceForm({
 
 export function Status({ t, record }: { t: Translate; record: Species }) {
   return (
-    <span className={css[record.state]}>
+    <Badge
+      variant={
+        record.state === 'published' ? 'success' : record.state === 'paused' ? 'outline' : 'secondary'
+      }
+    >
       {
         {
           draft: t('Draft', '草稿'),
@@ -189,7 +198,7 @@ export function Status({ t, record }: { t: Translate; record: Species }) {
           paused: t('Paused', '已暂停'),
         }[record.state]
       }
-    </span>
+    </Badge>
   )
 }
 
@@ -206,11 +215,11 @@ export function RecordDetails({ t, record }: { t: Translate; record: Species }) 
       </div>
       <div>
         {t('Source ID', '外部编号')}
-        <b>{record.sourceIds.join(', ') || '-'}</b>
+        <b>{record.sourceIds.join(', ') || missingValue}</b>
       </div>
       <div>
         {t('Synonyms', '其他学名')}
-        <b>{record.synonyms.join(', ') || '-'}</b>
+        <b>{record.synonyms.join(', ') || missingValue}</b>
       </div>
       {record.matchedBy && (
         <div>

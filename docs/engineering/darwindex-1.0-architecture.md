@@ -165,9 +165,9 @@ A115、A116 通过管理契约的 `drafts/{id}/assets` 管理独立的[素材版
 
 - **取景与反馈。** [取景](../product/darwindex-1.0-prd.md#scan)使用实时后摄，按设备能力提供对焦、倍率和闪光灯。相册入口限于[反馈附件](../product/darwindex-1.0-prd.md#profile)。
 - **交互。** 局部交互由 React 管理。分离查询缓存、浏览器恢复线索与扫描状态转换。切换账号清除前一账号的私人展示。用 CSS、SVG 和局部 Canvas 实现动效，按[跨端验收](../product/darwindex-1.0-prd.md#design)核对操作与降级。
-- **双语与字体。** 各应用与导出共用双语资源和字体，后台独立选择语言。界面文案、已发布的物种资料和按观察保存的双语结果分开维护。切换语言复用已有结果。按 GNU Unifont 16.0.04 扩充 FieldPixel，优先加载登录、取景与图鉴常用字形，扩展字形按需分片。自动检查翻译完整性与静态字形，目录发布时检查新增资料用字，验证动态回退及 W107 署名。
+- **双语与字体。** 玩家界面和导出共用双语资源和字体，后台工作区使用系统字体，后台独立选择语言。界面文案、已发布的物种资料和按观察保存的双语结果分开维护。切换语言复用已有结果。按 GNU Unifont 16.0.04 扩充 FieldPixel，优先加载登录、取景与图鉴常用字形，扩展字形按需分片。自动检查翻译完整性与静态字形，目录发布时检查新增资料用字，验证动态回退及 W107 署名。
 - **详情与输出。** 详情和导出共用同一观察的特征和同一版本的属性值。H108 预览、I101 导出和后台样卡复用 Canvas 绘制规则。按[分享字段清单](../product/darwindex-1.0-prd.md#share)构造绘制输入，等待当前字体和插画就绪再排版。
-- **依赖候选。** 查询缓存优先评估 TanStack Query。后台优先评估 TanStack Table、Radix UI、React Hook Form 和 Zod，图表按需评估 ECharts 或自绘。后台专用依赖与玩家端隔离。首发样式沿用 CSS Modules，不引入 Tailwind 或 CSS-in-JS。
+- **依赖候选。** 查询缓存优先评估 TanStack Query。后台按 [ADR 0021](../adr/0021-admin-ui.md) 在本应用内采用 shadcn/ui、Base UI 与 Tailwind，业务布局保留 CSS Modules。其他端沿用 CSS Modules，不引入后台专用依赖。
 
 <a id="cost"></a>
 

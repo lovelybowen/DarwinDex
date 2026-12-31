@@ -1,3 +1,8 @@
+import { utcStamp } from '../../_lib/stamp'
+import { ReadError, Pending } from '../../_ui/read-state'
+import { Button } from '../../_ui/base/button'
+import { PageTitle } from '../../_ui/page-title'
+import { scrollToContentStart } from '../../_lib/scroll'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
 import { useState, useEffect } from 'react'
 import ui from '../../_ui/workspace.module.css'
@@ -44,7 +49,7 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
   function go(next: View) {
     setView(next)
     setRefresh((n) => n + 1)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
 
   const views = [
@@ -58,25 +63,26 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
         {...props}
         section={editing ? 'settings' : 'budgets'}
         busy={busy}
-        reset={() => (editing ? window.scrollTo(0, 0) : go('scan'))}
-        timestamp={
-          summary && new Date(summary.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
-        }
+        reset={() => (editing ? scrollToContentStart() : go('scan'))}
       >
         <div className={ui.content}>
           {!active &&
             (retry ? (
-              <button onClick={retry}>{t('Retry', '重试')}</button>
+              <Button variant="outline" onClick={retry}>
+                {t('Retry', '重试')}
+              </Button>
             ) : (
               t('Please wait…', '请稍候…')
             ))}
           {!active && !editing ? null : failed ? (
-            <div role="alert">
+            <ReadError>
               {t('Unable to load budgets.', '预算加载失败。')}{' '}
-              <button onClick={() => setRefresh((n) => n + 1)}>{t('Retry', '重试')}</button>
-            </div>
+              <Button variant="outline" onClick={() => setRefresh((n) => n + 1)}>
+                {t('Retry', '重试')}
+              </Button>
+            </ReadError>
           ) : !summary ? (
-            t('Please wait…', '请稍候…')
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : editing ? (
             <Settings
               active={active}
@@ -89,14 +95,16 @@ export function Budgets(props: WorkspaceProps & { settingsOpen?: boolean }) {
             />
           ) : (
             <>
-              <nav className={ui.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
+              <PageTitle title={t('Usage & Budget', '用量与预算')} />
+              <nav className={css.tabs} aria-label={t('Usage & Budget', '用量与预算')}>
                 {views.map(([key, label]) => (
                   <button key={key} aria-pressed={view === key} onClick={() => go(key)}>
                     {label}
                   </button>
                 ))}
                 <small className={css.reset}>
-                  {summary.day.slice(5)} · {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
+                  <time>{utcStamp(summary.asOf)} UTC</time> ·{' '}
+                  {t('Resets at 00:00 UTC.', 'UTC 00:00 重置。')}
                 </small>
               </nav>
               <Usage summary={summary} t={t} view={view} />

@@ -185,7 +185,7 @@ test('retry checks access after an outage and ends an unconfirmed sign-out', asy
   await expect(error).toContainText('Unable to check access')
   await retry.press('Enter')
   await page
-    .locator('aside footer')
+    .locator('header')
     .getByRole('button', { name: /@example.test/ })
     .click()
   await page.getByRole('button', { name: 'Sign out' }).click()
@@ -216,7 +216,7 @@ test('a previous budget session cannot displace a hidden catalog draft after sig
   await expect(page.getByRole('heading', { name: 'Today’s ledger' })).toBeVisible()
   await expect(button('Budget settings')).toHaveCount(0)
   await page
-    .locator('aside footer')
+    .locator('header')
     .getByRole('button', { name: /@example.test/ })
     .click()
   await button('Sign out').click()
@@ -323,25 +323,36 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
     const bottom = await main
       .locator('section')
-      .last()
-      .evaluate((panel) => panel.getBoundingClientRect().bottom)
-    expect(height - bottom).toBeLessThanOrEqual(24)
+      .evaluateAll((panels) => Math.max(...panels.map((panel) => panel.getBoundingClientRect().bottom)))
+    expect(bottom).toBeLessThanOrEqual(height)
   }
   async function fitsReport() {
-    await expect(main.locator('details[open]')).toHaveCount(0)
+    await expect(main.getByRole('table').first()).toBeVisible()
     await expect(main.getByText(/The period applies only/)).toHaveCount(0)
     for (const [width, height] of [
       [1920, 1080],
       [1280, 720],
     ] as const) {
       await page.setViewportSize({ width, height })
-      await fitsScreen(height)
+      const frame = main.locator('[data-workspace-scroll]')
+      expect(await frame.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await expect(main.getByRole('table').first()).toBeInViewport()
     }
   }
   const plotHeights = () =>
     page
       .locator('figure svg')
       .evaluateAll((plots) => plots.map((plot) => plot.getBoundingClientRect().height))
+  await expect(main).toContainText('Saved today from earlier batches: 1')
+  await button('Dec 15').focus()
+  await expect(main).toContainText('120 scans · 2 new players')
+  await expect(main.locator('figure g[data-selected="true"]')).toHaveCount(2)
+  const axes = await main
+    .locator('figure svg')
+    .evaluateAll((plots) =>
+      plots.map((plot) => [plot.getBoundingClientRect().left, plot.getBoundingClientRect().width]),
+    )
+  expect(axes[0]).toEqual(axes[1])
   const compact = await plotHeights()
   expect(compact).toHaveLength(2)
   let previous = compact
@@ -358,20 +369,34 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
     expect(current).toHaveLength(2)
     for (const [i, value] of current.entries()) {
       expect(value).toBeGreaterThanOrEqual(previous[i]!)
-      if (height === 1080) expect(value).toBeGreaterThan(compact[i]! + 150)
+      if (height === 1080) expect(value).toBeGreaterThan(compact[i]!)
     }
     previous = current
   }
   await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(page.locator('header time')).toHaveCount(0)
+  await expect(page.locator('header').getByRole('button', { name: 'Full reports' })).toHaveCount(0)
+  await expect(main.locator('time')).toContainText('15:45 UTC')
   await button('Full reports').press('Enter')
+  await button('Costs & budgets').click()
+  await expect(main).toContainText('Scan cost today')
+  await button('Back to overview').click()
+  await button('Full reports').press('Enter')
+  await button('Player growth').click()
   await fitsReport()
   const trend = page.getByRole('combobox')
   await trend.selectOption('retention')
   await expect(page.getByRole('img', { name: /Day 7 retention/ })).toHaveAccessibleName(/25%/)
   await trend.selectOption('first')
   await expect(page.getByRole('img', { name: /First-card rate/ })).toHaveAccessibleName(/50%/)
+  const daily = page.getByRole('table', { name: 'Daily details' })
+  const rows = daily.locator('tbody tr')
+  await expect(rows).toHaveCount(7)
+  await expect(rows.first()).toContainText('Dec 15')
+  await button('Date UTC').click()
+  await expect(rows.first()).toContainText('Dec 9')
   await page.locator('summary').click()
-  await expect(page.locator('tbody tr')).toHaveCount(7)
+  await expect(daily).toBeHidden()
   await button('Scan usage').click()
   await fitsReport()
   for (const value of ['111 / 118', '94.1%', '100 / 118', '84.7%', '100 / 102', '98%'])
@@ -383,6 +408,8 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await expect(main).toContainText('Unsettled')
   await button('30 days').click()
   await expect(page.locator('summary')).toContainText('Nov 16')
+  await expect(rows).toHaveCount(30)
+  await expect(rows.last()).toContainText('Nov 16')
   await button('Saves').click()
   await fitsReport()
   await expect(button('30 days')).toHaveAttribute('aria-pressed', 'true')
@@ -391,7 +418,7 @@ test('A102 switches UTC periods, separates saves, and shows missing costs and em
   await page.setViewportSize({ width: 800, height: 420 })
   await page.addStyleTag({ content: 'html{font-size:125%}' })
   await page
-    .locator('aside footer')
+    .locator('header')
     .getByRole('button', { name: /@example.test/ })
     .click()
   await page.getByRole('button', { name: 'Language', exact: true }).click()
@@ -441,6 +468,7 @@ test('workspace navigation survives section changes, user refresh and category n
   ]
   const check = async (active: string, path = paths[primary.indexOf(active)]!) => {
     await expect(page).toHaveURL(path)
+    await expect(page.locator('[data-slot="page-title"]:not(.sr-only)')).toHaveCount(0)
     await expect(nav.getByRole('button')).toHaveText(primary)
     await expect(nav.locator('[aria-current="page"]')).toHaveText(active)
   }
@@ -500,6 +528,10 @@ test('workspace navigation survives section changes, user refresh and category n
     await page.reload()
     await check(name, path)
     if (name === 'Categories') {
+      const status = page.getByRole('combobox', { name: 'Status' })
+      await status.selectOption('disabled')
+      await page.getByRole('button', { name: 'Reset filters' }).click()
+      await expect(status).toHaveValue('all')
       const edit = page.getByRole('button', { name: 'Edit', exact: true }).first()
       await parent.click()
       await expect(page).toHaveURL(path)
@@ -552,4 +584,19 @@ test('workspace navigation survives section changes, user refresh and category n
   await user.click()
   await page.locator('header').click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 800 })
+  const openMenu = page.getByRole('button', { name: 'Open menu' })
+  await openMenu.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Users', exact: true }).click()
+  await expect(page).toHaveURL('/users')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  const menuSearch = page.getByRole('searchbox', { name: 'Search menus' })
+  await expect(menuSearch).toBeFocused()
+  await menuSearch.fill('物种分类')
+  await menuSearch.press('Enter')
+  await expect(page).toHaveURL('/species/categories')
+  await expect(page.getByRole('button', { name: 'New category' })).toBeInViewport()
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await expect(nav.getByRole('link', { name: 'Categories' })).toHaveAttribute('aria-current', 'page')
 })

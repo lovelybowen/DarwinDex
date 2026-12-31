@@ -26,8 +26,11 @@
 .pair {
   flex: 1;
   display: grid;
-  container-type: size;
-  min-height: 146px;
+  min-height: 230px;
+  padding: 20px;
+  border-radius: var(--admin-radius);
+  background: radial-gradient(var(--admin-input) 0.9px, transparent 1px) 0 0/15px 15px
+    var(--admin-surface);
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 16px;
@@ -37,24 +40,25 @@
   justify-items: center;
   margin: 0;
   gap: 8px;
-  color: var(--muted);
+  color: var(--admin-muted);
 }
 .pair figure > :first-child {
-  width: min(100%, 100cqh - 36px, 300px);
+  width: min(100%, clamp(180px, 30dvh, 320px));
+  height: auto;
+  object-fit: contain;
   aspect-ratio: 1;
 }
 .placeholder {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: var(--key);
-  border: 1px dashed var(--neutral-top);
-  background: var(--canvas);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--admin-input);
+  background: var(--admin-background);
 }
 .small {
-  border-top: 1px solid var(--raised);
-  justify-content: space-between;
-  padding-top: 14px;
+  flex-direction: column;
+  align-items: stretch;
 }
 .sizes figure {
   flex: none;
@@ -63,10 +67,12 @@
   padding-inline: 8px;
 }
 .sizes {
+  flex-wrap: wrap;
+  padding-block: 14px;
   align-items: end;
   justify-content: center;
   gap: 18px;
-  font: var(--caption-en);
+  font: var(--admin-body);
   white-space: nowrap;
 }
 .hint {
@@ -74,51 +80,47 @@
   gap: 10px;
 }
 .hint > div {
-  color: var(--info);
+  color: var(--admin-blue);
   padding: 0;
-  font: var(--caption-en);
+  font: var(--admin-body);
   min-height: 0;
 }
-.hint > div:lang(zh) {
-  font: var(--body-zh);
-}
 .credit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: 12px;
-  border-top: 1px solid var(--raised);
+  border-top: 1px solid var(--admin-border);
   padding-top: 12px;
 }
 .credit label,
 .credit p {
-  flex: 1 1 240px;
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
 }
-.credit .source {
-  color: var(--info);
+.panels:has(.inspection) {
+  grid-template-columns: minmax(0, 1.4fr) minmax(330px, 1fr);
+}
+.panels img {
+  background: transparent;
+}
+.credit p {
+  padding: 12px;
+  background: var(--admin-subtle);
+  border-radius: 10px;
+}
+@media (width < 1100px) {
+  .panels:has(.inspection) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (height <= 820px) {
   .workspace .panels section {
     gap: 8px;
     padding: 12px;
   }
-  .small {
-    padding-top: 8px;
-  }
 }
 @media (width <= 1050px) {
   .pair {
     min-height: 220px;
-  }
-}
-@media (width <= 800px) {
-  .small {
-    flex-direction: column;
-  }
-  .sizes {
-    flex-wrap: wrap;
   }
 }

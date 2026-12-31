@@ -122,7 +122,7 @@ test('admin language, change email and sign-out are available on a short screen'
   await expect(digits).toHaveValue('')
   await digits.fill(await adminCode(next, 'zh'))
   await page
-    .locator('aside footer')
+    .locator('header')
     .getByRole('button', { name: /@example.test/ })
     .click()
   await page.getByRole('button', { name: '退出登录' }).click()
@@ -182,7 +182,13 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     await expect(page).toHaveURL(/\/species\/catalog\/[^/]+\/edit\?name=/)
     await expect(page.getByLabel('Introduction')).toBeEditable()
     await expect(button('Save draft')).toBeDisabled()
-    await expect(page.locator('dl')).toContainText('Vulpes vulpes')
+    const identity = page.getByRole('definition').filter({ hasText: 'Vulpes vulpes' })
+    await page.getByText('Basic information', { exact: true }).click()
+    await expect(identity).toBeVisible()
+    await expect(page.getByLabel('Current tier')).toBeVisible()
+    await expect(page.getByRole('spinbutton')).toHaveCount(6)
+    await page.getByText('Basic information', { exact: true }).click()
+    await expect(identity).toBeHidden()
     await expect(page.getByText('Fixture credit').filter({ visible: true })).toHaveCount(0)
     await page.reload()
     await openSpeciesMenu(page)
@@ -192,6 +198,13 @@ test('a missing red fox keeps its name through manual source entry and reopens b
     await row.getByRole('button', { name: /Vulpes vulpes/ }).click()
     await expect(page).toHaveURL(/\/species\/catalog\/[^/]+\/edit\?/)
     const detail = new URL(page.url())
+    await button('Back to list').click()
+    await expect(page.getByLabel('Search catalog')).toHaveValue('Canis vulpes')
+    await button('Reset filters').click()
+    await expect(page.getByLabel('Search catalog')).toHaveValue('')
+    await page.getByLabel('Search catalog').fill('Canis vulpes')
+    await row.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page).toHaveURL(detail.href)
     const introduction = page.getByLabel('Introduction')
     await expect(introduction).toBeEditable()
     await expect(button('Previous')).toHaveCount(0)
@@ -348,6 +361,13 @@ test('budget changes require confirmation, survive failure and recover a lost re
   const daily = page.getByLabel('Daily free scans per player')
   const common = page.getByLabel('Common', { exact: true })
   const level = page.getByLabel('XP to next level')
+  await scans.click()
+  const previousDaily = await daily.inputValue()
+  await daily.fill('7')
+  await button('Discard changes').click()
+  await expect(daily).toHaveValue(previousDaily)
+  await expect(scans).toBeChecked()
+  await expect(button('Save changes')).toBeDisabled()
   await scans.click()
   await daily.fill('7')
   await common.fill('20')
@@ -673,11 +693,11 @@ test('A114 restores an interrupted batch from history and retries just its faile
     await page.getByLabel('Email code').fill(await adminCode(email))
     await openSpeciesMenu(page)
     await expect(button('Task history')).toHaveCount(0)
-    const create = page.locator('footer').getByRole('button', { name: 'New species' })
+    const create = page.getByRole('button', { name: 'New species', exact: true })
     await expect(create).toBeInViewport({ ratio: 1 })
     await expect(button('List')).toHaveCount(0)
     await expect(button('Cards')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: /Species catalog/ })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /Species catalog/ })).toBeVisible()
     await expect(page.getByRole('table', { name: 'Species catalog' })).toBeVisible()
     await button('New species').click()
     await expect(button('Start generation')).toBeDisabled()
@@ -777,7 +797,16 @@ test('automatic catalog intake deduplicates names and leaves checked drafts for 
       .getByRole('dialog')
       .locator('textarea')
       .fill('大熊猫\nGiant panda\nRed panda\nErithacus rubecula\nUnknown taxon')
-    await expect(page.getByRole('dialog')).toContainText('Matched 3 · Duplicates 1 · Unresolved 1')
+    const intake = page.getByRole('dialog')
+    for (const [name, count] of [
+      ['Matched', '3'],
+      ['Duplicates', '1'],
+      ['Unresolved', '1'],
+    ] as const) {
+      await expect(
+        intake.getByRole('group', { name, exact: true }).getByText(count, { exact: true }),
+      ).toBeVisible()
+    }
     await button('Start generation').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('checkbox', { name: 'Ailuropoda melanoleuca' })).toBeVisible({

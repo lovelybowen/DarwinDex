@@ -1,3 +1,8 @@
+import { ArrowLeft, CalendarDays, ChevronDown } from 'lucide-react'
+import { Popover, PopoverTrigger, PopoverContent } from '../../_ui/base/popover'
+import { ReadError, Pending } from '../../_ui/read-state'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Button } from '../../_ui/base/button'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../auth'
 import { WorkspaceNav, type WorkspaceProps } from '../../_ui/workspace-nav'
@@ -45,9 +50,10 @@ export function Dashboard(props: Props) {
   }
   function go(next: Destination) {
     if (next.view === 'home') period('7')
-    if (page.view === 'home' || next.view === 'home') action.current?.focus()
+    if (page.view === 'home' || next.view === 'home')
+      requestAnimationFrame(() => action.current?.focus())
     setPage(next)
-    window.scrollTo(0, 0)
+    scrollToContentStart()
   }
   function refresh() {
     go({ view: 'home' })
@@ -72,21 +78,52 @@ export function Dashboard(props: Props) {
         back={refresh}
         reset={refresh}
         detail={home ? undefined : full}
-        timestamp={report ? stamp(report.asOf, true) + ' UTC' : undefined}
-        actions={
-          <button
-            ref={action}
-            className={css.action}
-            onClick={() => go(home ? { view: 'players', field: 'players' } : { view: 'home' })}
-          >
-            {home ? full : t('Back to overview', '返回概览')}
-          </button>
-        }
       >
         <div className={css.content}>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            {report && (
+              <time
+                dateTime={report.asOf}
+                className="inline-flex items-center gap-2 text-sm text-muted-foreground"
+              >
+                <CalendarDays size={16} />
+                {stamp(report.asOf, true, lang)} UTC
+              </time>
+            )}
+            {home ? (
+              <Popover>
+                <PopoverTrigger ref={action} render={<Button />}>
+                  {full}
+                  <ChevronDown />
+                </PopoverTrigger>
+                <PopoverContent align="end" aria-label={full} className="w-52 gap-1 p-1.5">
+                  {tabs.map(([tab, label]) => (
+                    <Button
+                      key={tab.view}
+                      variant="ghost"
+                      className="h-10 justify-start"
+                      onClick={() => go(tab)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <Button
+                ref={action}
+                className="order-first mr-auto"
+                variant="ghost"
+                onClick={() => go({ view: 'home' })}
+              >
+                <ArrowLeft />
+                {t('Back to overview', '返回概览')}
+              </Button>
+            )}
+          </div>
           {report && <BudgetAlerts r={report} t={t} navigate={navigate} />}
           {!home && (
-            <nav className={ui.tabs + ' ' + css.tabs} aria-label={t('Reports', '报表')}>
+            <nav className={css.tabs} aria-label={t('Reports', '报表')}>
               {tabs.map(([tab, label]) => (
                 <button key={tab.view} aria-pressed={page.view === tab.view} onClick={() => go(tab)}>
                   {label}
@@ -103,19 +140,20 @@ export function Dashboard(props: Props) {
             </nav>
           )}
           {result === 'failed' ? (
-            <div role="alert">
+            <ReadError>
               {t('Unable to load dashboard.', '运营概览加载失败。')}{' '}
-              <button
+              <Button
+                variant="outline"
                 onClick={() => {
                   show(undefined)
                   reload((n) => n + 1)
                 }}
               >
                 {t('Retry', '重试')}
-              </button>
-            </div>
+              </Button>
+            </ReadError>
           ) : !report ? (
-            <div role="status">{t('Please wait…', '请稍候…')}</div>
+            <Pending>{t('Please wait…', '请稍候…')}</Pending>
           ) : home ? (
             <Overview r={report} t={t} lang={lang} go={go} />
           ) : (

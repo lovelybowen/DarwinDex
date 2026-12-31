@@ -1,3 +1,4 @@
+import { missingValue } from '../../_lib/display'
 import type { components } from '@darwindex/contracts/admin'
 
 export type Translate = (en: string, zh: string) => string
@@ -42,5 +43,5 @@ export function reason(t: Translate, record: Species) {
         scientificName: t('Scientific name', '学名'),
         synonym: t('Synonym', '其他学名'),
       }[record.matchedBy]
-    : '-'
+    : missingValue
 }

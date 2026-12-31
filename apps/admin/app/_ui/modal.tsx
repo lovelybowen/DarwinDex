@@ -1,32 +1,42 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './base/dialog'
 
 export function Modal({
   title,
   close,
   children,
+  className,
+  finalFocus,
 }: {
   title: string
   close: () => void
   children: ReactNode
+  className?: string
+  finalFocus?: boolean
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const node = dialog.current!
-    node.showModal()
-    node.querySelector<HTMLButtonElement>('[data-cancel]')?.focus()
-    return () => node.close()
-  }, [])
+  const popup = useRef<HTMLDivElement>(null)
   return (
-    <dialog
-      ref={dialog}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open) close()
       }}
     >
-      <h2>{title}</h2>
-      {children}
-    </dialog>
+      <DialogContent
+        ref={popup}
+        finalFocus={finalFocus}
+        className={className}
+        showCloseButton={false}
+        initialFocus={() =>
+          popup.current?.querySelector<HTMLButtonElement>('[data-cancel]:enabled') ?? true
+        }
+      >
+        <DialogHeader className="border-b pb-4">
+          <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
   )
 }

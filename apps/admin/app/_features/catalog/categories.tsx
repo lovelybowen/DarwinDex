@@ -1,9 +1,18 @@
+import { ResetFilters, ListSearch } from '../../_ui/list-controls'
+import { Badge } from '../../_ui/base/badge'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { NoResults, Pending, ReadError } from '../../_ui/read-state'
+import { PageTitle } from '../../_ui/page-title'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Button } from '../../_ui/base/button'
+import { Input } from '../../_ui/base/input'
 import { ListPager } from '../../_ui/list-pager'
-import { ActionBar } from '../../_ui/action-bar'
+import { Plus, Pencil } from 'lucide-react'
+import { speciesMenus } from '../../_lib/sections'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { useState } from 'react'
 import type { Translate } from './identity'
-import { Modal, primary, type Category, type Fields, type Editing } from './editing'
+import { Modal, type Category, type Fields, type Editing } from './editing'
 import css from './catalog.module.css'
 
 import { useListPage } from './use-list-page'
@@ -38,14 +47,14 @@ export function Categories(props: CategoryProps & { ready: boolean; load: () => 
   return (
     <>
       {editing.busy ? (
-        <p role="status">{t('Please wait…', '请稍候…')}</p>
+        <Pending>{t('Please wait…', '请稍候…')}</Pending>
       ) : (
-        <div>
+        <ReadError>
           {editing.message}
-          <button className={css.secondary} onClick={load}>
+          <Button variant="outline" onClick={load}>
             {t('Retry', '重试')}
-          </button>
-        </div>
+          </Button>
+        </ReadError>
       )}
     </>
   )
@@ -55,7 +64,9 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
   const { categories, busy, message, saveCategory, clear } = editing
   const { categoryForm, setCategoryForm, creation: create, setCreation: setCreate } = editing
   const selected = categoryForm?.selected
-  const { rows, query, search, pager } = useListPage(categories, (c) => [c.en, c.zh], 10)
+  const [status, setStatus] = useState('all')
+  const filtered = categories.filter((c) => status === 'all' || (status === 'enabled') === c.enabled)
+  const { rows, query, search, pager } = useListPage(filtered, (c) => [c.en, c.zh], 10)
   const [reviewing, setReviewing] = useState(false)
   const [blocked, setBlocked] = useState<Category>()
   const [stale, setStale] = useState<Category>()
@@ -120,36 +131,41 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
             } else {
               setCreate(undefined)
               setCategoryForm(undefined)
-              if (creating) search('')
+              if (creating) {
+                search('')
+                setStatus('all')
+              }
             }
           })
         }}
       >
         <fieldset disabled={busy} className={css.stack}>
-          <label>
-            {t('English name', '名称（English）')}
-            <input
-              required
-              maxLength={80}
-              placeholder={creating ? t('Category name', '分类名称') : undefined}
-              value={current.en}
-              onChange={(e) => change({ en: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('Simplified Chinese name', '简体中文名称')}
-            <input
-              required
-              maxLength={80}
-              placeholder={creating ? t('Translated name', '中文名称') : undefined}
-              value={current.zh}
-              onChange={(e) => change({ zh: e.target.value })}
-            />
-          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              {t('English name', '名称（English）')}
+              <Input
+                required
+                maxLength={80}
+                placeholder={creating ? t('Category name', '分类名称') : undefined}
+                value={current.en}
+                onChange={(e) => change({ en: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('Simplified Chinese name', '简体中文名称')}
+              <Input
+                required
+                maxLength={80}
+                placeholder={creating ? t('Translated name', '中文名称') : undefined}
+                value={current.zh}
+                onChange={(e) => change({ zh: e.target.value })}
+              />
+            </label>
+          </div>
           <div className={css.categorySettings}>
             <label>
               {t('Display order', '显示排序')}
-              <input
+              <Input
                 type="number"
                 required
                 min={1}
@@ -170,17 +186,18 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
           <div className={css.actions}>
             {t('Icon', '图标')}
             {(Object.keys(icons) as Fields['icon'][]).map((icon) => (
-              <button
+              <Button
+                variant={current.icon === icon ? 'default' : 'outline'}
+                size="icon-lg"
                 key={icon}
                 type="button"
-                className={css.choice}
                 aria-label={labels[icon]}
                 title={labels[icon]}
                 aria-pressed={current.icon === icon}
                 onClick={() => change({ icon })}
               >
                 <Icon icon={icon} />
-              </button>
+              </Button>
             ))}
           </div>
           {message}
@@ -203,10 +220,10 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
             </div>
           )}
           <div className={css.actions}>
-            <button data-cancel type="button" className={css.secondary} onClick={cancel}>
+            <Button data-cancel type="button" variant="outline" onClick={cancel}>
               {creating ? t('Cancel', '取消') : t('Close', '关闭')}
-            </button>
-            <button
+            </Button>
+            <Button
               disabled={!changed || invalid}
               title={
                 invalid
@@ -218,10 +235,10 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
                     ? t('No changes', '尚无修改')
                     : undefined
               }
-              className={`${primary} ${css.compactAction}`}
+              type="submit"
             >
               {creating ? t('Create category', '创建分类') : t('Save changes', '保存修改')}
-            </button>
+            </Button>
           </div>
         </fieldset>
       </form>
@@ -229,78 +246,40 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
   }
   return (
     <div className={`${ui.workflow} ${ui.editor}`}>
+      <PageTitle title={t(speciesMenus[1].en, speciesMenus[1].zh)} />
       {!categoryForm && !create && message}
       <section className={`${css.list} ${css.categoryList}`}>
         <form className={css.search} onSubmit={(e) => e.preventDefault()}>
-          <input
-            type="search"
+          <ListSearch
             aria-label={t('Find a category', '查找分类')}
             placeholder={t('Search by Chinese or English name', '搜索中文名或英文名')}
             value={query}
             disabled={busy}
             onChange={(e) => search(e.target.value)}
           />
-        </form>
-        <div className={css.scroll}>
-          <table className={css.categories} aria-label={t('Categories', '分类管理')}>
-            <thead>
-              <tr>
-                <th>{t('Order', '排序')}</th>
-                <th>{t('Chinese name', '中文名')}</th>
-                <th>{t('English name', '英文名')}</th>
-                <th>{t('Published species', '已发布物种')}</th>
-                <th>{t('Status', '状态')}</th>
-                <th>{t('Actions', '操作')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.position}</td>
-                  <td>
-                    <div className={css.categoryName}>
-                      <Icon icon={c.icon} />
-                      {c.zh}
-                    </div>
-                  </td>
-                  <td>{c.en}</td>
-                  <td>{c.species.length}</td>
-                  <td>
-                    <span className={c.enabled ? css.published : css.draft}>
-                      {c.enabled ? t('Active', '启用') : t('Disabled', '已停用')}
-                    </span>
-                  </td>
-                  <td>
-                    <button disabled={busy} onClick={() => choose(c)}>
-                      {t('Edit', '编辑')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!rows.length && (
-          <div className={css.empty}>
-            <h2>
-              {categories.length
-                ? t('No matching categories.', '没有匹配的分类。')
-                : t('No categories yet.', '暂无分类。')}
-            </h2>
-          </div>
-        )}
-        <ListPager
-          {...pager}
-          t={t}
-          className={ui.paging}
-          previous={busy ? undefined : pager.previous}
-          next={busy ? undefined : pager.next}
-        />
-      </section>
-      <ActionBar className={ui.footer}>
-        <div className={ui.buttons}>
-          <button
-            className={`${primary} ${css.compactAction}`}
+          <NativeSelect
+            disabled={busy}
+            aria-label={t('Status', '状态')}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value)
+              search(query)
+            }}
+          >
+            <option value="all">{t('All statuses', '全部状态')}</option>
+            <option value="enabled">{t('Active', '启用')}</option>
+            <option value="disabled">{t('Disabled', '已停用')}</option>
+          </NativeSelect>
+          <ResetFilters
+            t={t}
+            disabled={busy || (!query && status === 'all')}
+            onClick={() => {
+              setStatus('all')
+              search('')
+            }}
+          />
+          <Button
+            type="button"
             disabled={busy}
             onClick={() => {
               clear()
@@ -315,10 +294,70 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
               })
             }}
           >
+            <Plus data-icon="inline-start" />
             {t('New category', '新建分类')}
-          </button>
-        </div>
-      </ActionBar>
+          </Button>
+        </form>
+        <Table
+          containerClassName={css.scroll}
+          className={css.categories + ' ' + css.categoryTable}
+          aria-label={t('Categories', '分类管理')}
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('Order', '排序')}</TableHead>
+              <TableHead>{t('Chinese name', '中文名')}</TableHead>
+              <TableHead>{t('English name', '英文名')}</TableHead>
+              <TableHead>{t('Published species', '已发布物种')}</TableHead>
+              <TableHead>{t('Status', '状态')}</TableHead>
+              <TableHead>{t('Actions', '操作')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell data-label={t('Order', '排序')}>{c.position}</TableCell>
+                <TableCell>
+                  <div className={css.categoryName}>
+                    <Icon icon={c.icon} />
+                    {c.zh}
+                  </div>
+                </TableCell>
+                <TableCell>{c.en}</TableCell>
+                <TableCell data-label={t('Published species', '已发布物种')}>
+                  {c.species.length}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={c.enabled ? 'success' : 'secondary'}>
+                    {c.enabled ? t('Active', '启用') : t('Disabled', '已停用')}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Button size="sm" variant="link" disabled={busy} onClick={() => choose(c)}>
+                    <Pencil aria-hidden />
+                    {t('Edit', '编辑')}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {!rows.length && (
+          <NoResults>
+            {categories.length
+              ? t('No matching categories.', '没有匹配的分类。')
+              : t('No categories yet.', '暂无分类。')}
+          </NoResults>
+        )}
+        <ListPager
+          {...pager}
+          t={t}
+
+          previous={busy ? undefined : pager.previous}
+          next={busy ? undefined : pager.next}
+        />
+      </section>
+
       {!blocked && (create || categoryForm) && (
         <Modal
           close={cancel}
@@ -341,9 +380,9 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
               </button>
             ))}
           </div>
-          <button data-cancel className={css.secondary} onClick={() => setReviewing(false)}>
+          <Button data-cancel variant="outline" onClick={() => setReviewing(false)}>
             {t('Back', '返回')}
-          </button>
+          </Button>
         </Modal>
       )}
       {blocked && !reviewing && (
@@ -367,12 +406,10 @@ function CategoryEditor({ t, editing, review }: CategoryProps) {
               ' · ' + (blocked.species.length - 2) + t(' others', ' 个其他物种')}
           </div>
           <div className={css.actions}>
-            <button data-cancel className={css.secondary} onClick={() => setBlocked(undefined)}>
+            <Button data-cancel variant="outline" onClick={() => setBlocked(undefined)}>
               {t('Keep enabled', '保持启用')}
-            </button>
-            <button className={primary} onClick={() => setReviewing(true)}>
-              {t('Review species', '查看物种')}
-            </button>
+            </Button>
+            <Button onClick={() => setReviewing(true)}>{t('Review species', '查看物种')}</Button>
           </div>
         </Modal>
       )}

@@ -1,3 +1,5 @@
+import { Badge } from '../../_ui/base/badge'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
 import { money, unitCost, type Summary, type Daily, type Translate } from './model'
 import css from './budgets.module.css'
 
@@ -37,14 +39,20 @@ export function Usage({
     t('Available', '可用'),
   ]
   const values = [b.settled, b.reserved, b.reviewing, b.available]
-  const percent = (v: number) => (b.limitMicros ? Math.round((v * 100) / b.limitMicros) + '%' : '—')
+  function percent(value: number) {
+    if (!b.limitMicros) return '—'
+    const share = (value * 100) / b.limitMicros
+    if (share > 0 && share < 0.01) return '<0.01%'
+    if (share < 100 && share > 99.99) return '>99.99%'
+    return Number(share.toFixed(2)) + '%'
+  }
   const details = [
-    percent(b.settled) + ' ' + t('of daily limit', '占日限额'),
+    t(percent(b.settled) + ' of daily limit', '占日限额 ' + percent(b.settled)),
     t('Accepted tasks', '已受理任务'),
     b.unknownCalls +
       ' ' +
       t(b.unknownCalls === 1 ? 'unsettled call' : 'unsettled calls', '笔待核对调用'),
-    t('Daily budget', '日预算') + ' · ' + money(b.limitMicros),
+    t(percent(b.available) + ' available', '可用 ' + percent(b.available)),
   ]
   const steps = {
     identification: t('Identification', '识别'),
@@ -117,56 +125,58 @@ export function Usage({
   const counts = [t('scans', '次扫描'), t('cards', '张卡片'), t('manual saves', '次手动入鉴')]
   return (
     <>
-      <div className={css.metrics}>
-        {labels.map((label, i) => (
-          <section key={label}>
-            <span>{label}</span>
-            <strong>{money(values[i]!)}</strong>
-            <small>{details[i]}</small>
-          </section>
-        ))}
-      </div>
-      <Alerts budget={b} t={t} />
-      {scan ? (
-        <div className={css.allocation}>
-          <section>
-            <h2>{t('Cost allocation', '费用构成')}</h2>
-            <div className={css.mix}>
-              {ring}
-              <div className={css.shares}>
-                {labels.map((label, i) => (
-                  <div key={label}>
-                    <span className={css.legend}>{label}</span>
-                    <b>{percent(values[i]!)}</b>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-          <section>
-            <div className="row">
-              <h2>{t('Unit costs', '单位成本')}</h2>
-              {(b.unknownCalls > 0 || b.reserved > 0) && (
-                <small>{t('Provisional until all costs settle.', '费用全部结清前为暂估。')}</small>
-              )}
-            </div>
-            <div className={css.units}>
-              {[
-                t('Per scan', '每次扫描'),
-                t('Per card', '每张卡片'),
-                t('Per manual save', '每次手动入鉴'),
-              ].map((label, i) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <b>{unitCost(b, costs[i]!, t)}</b>
-                  <small>
-                    {costs[i]} {counts[i]}
-                  </small>
-                </div>
-              ))}
-            </div>
-          </section>
+      <section className={css.allocation}>
+        <div className="row">
+          <h2>
+            {scan
+              ? t('Player scan budget', '玩家扫描预算')
+              : t('Catalog production budget', '物种制作预算')}
+          </h2>
+          <b>
+            {t('Daily limit', '日限额')} · {money(b.limitMicros)}
+          </b>
         </div>
+        <div className={css.track} aria-hidden>
+          {values.map((value, i) => (
+            <span key={labels[i]} style={{ flexGrow: value, minWidth: value ? 2 : 0 }} />
+          ))}
+        </div>
+        <div className={css.metrics}>
+          {labels.map((label, i) => (
+            <div key={label}>
+              <span className={css.legend}>{label}</span>
+              <strong>{money(values[i]!)}</strong>
+              <small>{details[i]}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <Alerts budget={b} t={t} />
+      {scan && b.limited && <div className="note warn">{t('New scans paused', '新扫描已暂停')}</div>}
+      {scan ? (
+        <section>
+          <div className="row">
+            <h2>{t('Unit costs', '单位成本')}</h2>
+            {(b.unknownCalls > 0 || b.reserved > 0) && (
+              <small>{t('Provisional until all costs settle.', '费用全部结清前为暂估。')}</small>
+            )}
+          </div>
+          <div className={css.units}>
+            {[
+              t('Per scan', '每次扫描'),
+              t('Per card', '每张卡片'),
+              t('Per manual save', '每次手动入鉴'),
+            ].map((label, i) => (
+              <div key={label}>
+                <span>{label}</span>
+                <b>{unitCost(b, costs[i]!, t)}</b>
+                <small>
+                  {costs[i]} {counts[i]}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : (
         b.limited && (
           <div className="note warn">
@@ -182,48 +192,46 @@ export function Usage({
           <h2>{scan ? t('Today’s ledger', '今日明细') : t('Model calls · Ledger', '模型调用明细')}</h2>
           <small>{t('Includes retries and failed calls', '含失败和重试调用')}</small>
         </div>
-        <div className={css.scroll}>
-          <table className={!scan ? css.production : undefined}>
-            <thead>
-              <tr>
-                {[
-                  t('Model task', '模型任务'),
-                  t('Calls', '调用'),
-                  t('Retries', '重试'),
-                  labels[0],
-                  ...(scan ? [t('Reserved calls', '预留调用')] : []),
-                  t('Unknown calls', '待核对调用'),
-                  ...(!scan ? [t('Status', '状态')] : []),
-                ].map((label) => (
-                  <th key={label}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {b.ledger.map((row) => (
-                <tr key={row.step}>
-                  <td>{steps[row.step]}</td>
-                  <td>{row.calls}</td>
-                  <td>{row.retries}</td>
-                  <td>{money(row.settled)}</td>
-                  {scan && <td>{row.reserved}</td>}
-                  <td>{row.unknown}</td>
-                  {!scan && (
-                    <td>
-                      <span className={row.unknown || row.reserved ? css.pending : css.settled}>
-                        {row.unknown
-                          ? t('Checking', '待核对')
-                          : row.reserved
-                            ? t('Reserved', '预留')
-                            : t('Settled', '已用')}
-                      </span>
-                    </td>
-                  )}
-                </tr>
+        <Table containerClassName={css.scroll} className={!scan ? css.production : undefined}>
+          <TableHeader>
+            <TableRow>
+              {[
+                t('Model task', '模型任务'),
+                t('Calls', '调用'),
+                t('Retries', '重试'),
+                labels[0],
+                t('Reserved calls', '预留调用'),
+                t('Unknown calls', '待核对调用'),
+                ...(!scan ? [t('Status', '状态')] : []),
+              ].map((label) => (
+                <TableHead key={label}>{label}</TableHead>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {b.ledger.map((row) => (
+              <TableRow key={row.step}>
+                <TableCell>{steps[row.step]}</TableCell>
+                <TableCell>{row.calls}</TableCell>
+                <TableCell>{row.retries}</TableCell>
+                <TableCell>{money(row.settled)}</TableCell>
+                <TableCell>{row.reserved}</TableCell>
+                <TableCell>{row.unknown}</TableCell>
+                {!scan && (
+                  <TableCell>
+                    <Badge variant={row.unknown || row.reserved ? 'secondary' : 'success'}>
+                      {row.unknown
+                        ? t('Checking', '待核对')
+                        : row.reserved
+                          ? t('Reserved', '预留')
+                          : t('Settled', '已用')}
+                    </Badge>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
         <small>
           {!b.ledger.length
             ? t('No model calls today.', '今日暂无模型调用。')

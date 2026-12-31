@@ -1,12 +1,21 @@
+import { ResetFilters, ListSearch } from '../../_ui/list-controls'
+import { Badge } from '../../_ui/base/badge'
+import { Pencil, Send } from 'lucide-react'
+import { NoResults, Pending, ReadError } from '../../_ui/read-state'
+import { PageTitle } from '../../_ui/page-title'
+import { NativeSelect } from '../../_ui/base/native-select'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../_ui/base/table'
+import { Button } from '../../_ui/base/button'
 import { ListPager } from '../../_ui/list-pager'
 import { usePagination } from './use-list-page'
-import { ActionBar } from '../../_ui/action-bar'
+import { Plus } from 'lucide-react'
+import { speciesMenus } from '../../_lib/sections'
 import { IntakeDialog, type Intake } from './batches'
 import { Progress } from './batch-progress'
 import { Finders, useCounts } from './finders'
 import { useEffect, useState } from 'react'
 import { api } from '../auth'
-import { Modal, primary, type Editing } from './editing'
+import { Modal, type Editing } from './editing'
 import type { Translate } from './identity'
 import { useAvailability } from './use-publication'
 import { AvailabilityAction } from './catalog-confirmation'
@@ -60,27 +69,30 @@ function eligible(e: Entry) {
 function key(e: Entry) {
   return [e.record.speciesId, e.version, e.assets, e.review?.revision].join(':')
 }
+export type LibraryView = { query: string; tab: number; category: string; tier: string; offset: number }
 export function Library({
   t,
   editing,
   manual,
   recheck,
   initial,
+  remember,
 }: {
   t: Translate
   editing: Editing
   manual: () => void
   recheck: () => void
-  initial: string
+  initial: LibraryView
+  remember: (view: LibraryView) => void
 }) {
   const { entries, categories, error, refresh, work, duplicates, track } = useLibrary()
   const [input, open] = useState<Intake>()
   const counts = useCounts(editing)
   const availability = useAvailability(refresh)
-  const [tab, choose] = useState(0)
-  const [query, search] = useState(initial)
-  const [category, filter] = useState('')
-  const [tier, rank] = useState('')
+  const [tab, choose] = useState(initial.tab)
+  const [query, search] = useState(initial.query)
+  const [category, filter] = useState(initial.category)
+  const [tier, rank] = useState(initial.tier)
   const [selected, pick] = useState<string[]>([])
   const [confirm, ask] = useState(false)
   const [notice, say] = useState('')
@@ -99,11 +111,12 @@ export function Library({
   const extra = work.filter(
     (w) => !w.row.species || !rows.some((e) => e.record.speciesId === w.row.species?.speciesId),
   )
+  const term = query.trim().toLowerCase()
   const unlisted = (i: number) =>
-    extra.filter(({ row }) => !i || i === (row.state === 'queued' || row.state === 'pending' ? 1 : 3))
-  const incoming = unlisted(tab).filter(
-    ({ row }) => !category && !tier && row.name.toLowerCase().includes(query.trim().toLowerCase()),
-  )
+    extra
+      .filter(({ row }) => !category && !tier && row.name.toLowerCase().includes(term))
+      .filter(({ row }) => !i || i === (row.state === 'queued' || row.state === 'pending' ? 1 : 3))
+  const incoming = unlisted(tab)
   function phase(e: Entry) {
     const job = linked.get(e.record.speciesId)
     if (job && e.pending && (!e.review || e.review.blockers.length))
@@ -126,17 +139,28 @@ export function Library({
       (i === 5 && e.record.state === 'paused')
     )
   }
-  const shown = rows.filter(
+  const filtered = rows.filter(
     (e) =>
-      matches(e, tab) &&
       (!category || category === e.category) &&
       (!tier || tier === e.rarity) &&
-      [e.record.scientificName, e.name.en, e.name.zh, ...e.record.synonyms, ...e.record.sourceIds]
+      [
+        e.record.speciesId,
+        e.record.scientificName,
+        e.name.en,
+        e.name.zh,
+        ...e.record.synonyms,
+        ...e.record.sourceIds,
+      ]
         .join(' ')
         .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+        .includes(term),
   )
-  const { rows: page, pager, resetPage } = usePagination([...incoming, ...shown])
+  const shown = filtered.filter((e) => matches(e, tab))
+  const { rows: page, pager, resetPage } = usePagination([...incoming, ...shown], 10, initial.offset)
+  function inspect(record: Entry['record']) {
+    remember({ query, tab, category, tier, offset: pager.first })
+    openSpecies(record, 'edit')
+  }
   const valid = shown.filter(eligible)
   const chosen = valid.filter((e) => selected.includes(key(e)))
   const levels = tiers(t)
@@ -213,24 +237,22 @@ export function Library({
               </small>
               {duplicates.map(({ row }) =>
                 row.species ? (
-                  <button
-                    key={row.line}
-                    className={css.secondary}
-                    onClick={() => openSpecies(row.species!, 'edit')}
-                  >
+                  <Button key={row.line} variant="outline" onClick={() => inspect(row.species!)}>
                     {row.name}
-                  </button>
+                  </Button>
                 ) : (
                   <small key={row.line}>{row.name}</small>
                 ),
               )}
             </div>
-            <button className={css.secondary} onClick={() => track(undefined)}>
+            <Button variant="outline" onClick={() => track(undefined)}>
               {t('Dismiss', '关闭')}
-            </button>
+            </Button>
           </div>
         )}
-        <nav className={s.tabs}>
+        <PageTitle title={t(speciesMenus[0].en, speciesMenus[0].zh)} />
+
+        <nav className={s.tabs} aria-label={t('Status', '状态')}>
           {labels.map((l, i) => (
             <button
               key={l}
@@ -241,27 +263,26 @@ export function Library({
                 resetPage()
               }}
             >
-              {l} {rows.filter((e) => matches(e, i)).length + unlisted(i).length}
+              {l} <span>{filtered.filter((e) => matches(e, i)).length + unlisted(i).length}</span>
             </button>
           ))}
         </nav>
         <section className={css.list + ' ' + css.categoryList}>
           <form
-            className={css.search + ' ' + s.tools}
+            className={css.search}
             onSubmit={(event) => event.preventDefault()}
             onChange={() => {
               pick([])
               resetPage()
             }}
           >
-            <input
-              type="search"
+            <ListSearch
               aria-label={t('Search catalog', '搜索物种')}
               placeholder={t('Name, scientific name or ID', '名称、学名或编号')}
               value={query}
               onChange={(e) => search(e.target.value)}
             />
-            <select
+            <NativeSelect
               aria-label={t('Category', '分类')}
               value={category}
               onChange={(e) => filter(e.target.value)}
@@ -272,8 +293,8 @@ export function Library({
                   {t(c.en, c.zh)}
                 </option>
               ))}
-            </select>
-            <select
+            </NativeSelect>
+            <NativeSelect
               aria-label={t('Rarity', '稀有度')}
               value={tier}
               onChange={(e) => rank(e.target.value)}
@@ -284,201 +305,256 @@ export function Library({
                   {l}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
+            <ResetFilters
+              t={t}
+              disabled={!query && !category && !tier && !tab}
+              onClick={() => {
+                choose(0)
+                search('')
+                filter('')
+                rank('')
+                pick([])
+                resetPage()
+              }}
+            />
+            <div className={s.create}>
+              <span>
+                <Finders t={t} />
+              </span>
+              <Button
+                type="button"
+                disabled={busy || editing.busy}
+                onClick={() => open({ kind: 'new' })}
+              >
+                <Plus data-icon="inline-start" />
+                {t('New species', '新建物种')}
+              </Button>
+            </div>
           </form>
-          <div className={css.scroll}>
-            <table
-              className={css.categories + ' ' + s.table}
-              aria-label={t('Species catalog', '物种库')}
-            >
-              <thead>
-                <tr>
-                  <th>{t('Species', '物种')}</th>
-                  <th>{t('Category', '分类')}</th>
-                  <th>{t('Rarity', '稀有度')}</th>
-                  <th className={css.number}>OVR</th>
-                  <th className={css.number}>
-                    <Finders t={t} />
-                  </th>
-                  <th className={css.number}>{t('Cards', '持有卡数')}</th>
-                  <th>{t('Status', '状态')}</th>
-                  <th>{t('Actions', '操作')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.map((e) => {
-                  if ('row' in e)
-                    return (
-                      <tr key={e.id + ':' + e.row.line}>
-                        <td>{e.row.name}</td>
-                        <td colSpan={5} />
-                        <td>{labels[e.row.state === 'queued' || e.row.state === 'pending' ? 1 : 3]}</td>
-                        <td>
-                          <Progress work={e} t={t} open={open} refresh={refresh} />
-                        </td>
-                      </tr>
-                    )
-                  const edit = () => openSpecies(e.record, 'edit')
-                  const r = e.record,
-                    id = r.speciesId
-                  const job = linked.get(id)
-                  const c = categories.find((c) => c.id === e.category)
-                  const count = counts?.find((x) => x.record.speciesId === id)
-                  const control = availability.catalog?.availability.find((a) => a.id === id)
-                  const score = e.stats?.every((n) => n !== null)
-                    ? Math.round(e.stats.reduce((a, n) => a + n, 0) / 6)
-                    : '—'
+          {(unknown || valid.length > 0) && (
+            <div className={s.bulk}>
+              {!unknown && valid.length > 0 && (
+                <label className={s.selection}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.length === valid.length}
+                    onChange={(e) => pick(e.target.checked ? valid.map(key) : [])}
+                  />
+                  {t('Select all passing', '全选质检通过项')} · {valid.length}
+                </label>
+              )}
+              <div className={ui.buttons}>
+                {unknown ? (
+                  <Button variant="outline" disabled={busy} onClick={publish}>
+                    {t('Resume original publication', '核对并继续原发布请求')}
+                  </Button>
+                ) : (
+                  valid.length > 0 && (
+                    <Button
+                      variant="outline"
+                      disabled={busy || error || !chosen.length}
+                      onClick={() => ask(true)}
+                    >
+                      <Send data-icon="inline-start" />
+                      {t('Publish selected', '批量发布')} ({chosen.length})
+                    </Button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+          <Table
+            containerClassName={css.scroll}
+            className={css.categories + ' ' + s.table}
+            aria-label={t('Species catalog', '物种库')}
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('Species', '物种')}</TableHead>
+                <TableHead>{t('Category', '分类')}</TableHead>
+                <TableHead>{t('Rarity', '稀有度')}</TableHead>
+                <TableHead className={css.number}>OVR</TableHead>
+                <TableHead className={css.number}>
+                  <Finders t={t} />
+                </TableHead>
+                <TableHead className={css.number}>{t('Cards', '持有卡数')}</TableHead>
+                <TableHead>{t('Status', '状态')}</TableHead>
+                <TableHead>{t('Actions', '操作')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {page.map((e) => {
+                if ('row' in e)
                   return (
-                    <tr key={key(e)}>
-                      <td>
-                        <div className={s.identity}>
-                          <span className={s.check}>
-                            {eligible(e) && (
-                              <input
-                                type="checkbox"
-                                aria-label={r.scientificName}
-                                checked={selected.includes(key(e))}
-                                onChange={(event) =>
-                                  pick(
-                                    event.target.checked
-                                      ? [...selected, key(e)]
-                                      : selected.filter((k) => k !== key(e)),
-                                  )
-                                }
-                              />
+                    <TableRow className={s.job} key={e.id + ':' + e.row.line}>
+                      <TableCell>{e.row.name}</TableCell>
+                      <TableCell colSpan={5} />
+                      <TableCell>
+                        {labels[e.row.state === 'queued' || e.row.state === 'pending' ? 1 : 3]}
+                      </TableCell>
+                      <TableCell>
+                        <Progress work={e} t={t} open={open} refresh={refresh} />
+                      </TableCell>
+                    </TableRow>
+                  )
+                const edit = () => inspect(e.record)
+                const r = e.record,
+                  id = r.speciesId
+                const job = linked.get(id)
+                const c = categories.find((c) => c.id === e.category)
+                const count = counts?.find((x) => x.record.speciesId === id)
+                const control = availability.catalog?.availability.find((a) => a.id === id)
+                const score = e.stats?.every((n) => n !== null)
+                  ? Math.round(e.stats.reduce((a, n) => a + n, 0) / 6)
+                  : '—'
+                return (
+                  <TableRow key={key(e)} data-selected={selected.includes(key(e))}>
+                    <TableCell>
+                      <div className={s.identity}>
+                        <span className={s.check}>
+                          {eligible(e) && (
+                            <input
+                              type="checkbox"
+                              aria-label={r.scientificName}
+                              checked={selected.includes(key(e))}
+                              onChange={(event) =>
+                                pick(
+                                  event.target.checked
+                                    ? [...selected, key(e)]
+                                    : selected.filter((k) => k !== key(e)),
+                                )
+                              }
+                            />
+                          )}
+                        </span>
+                        <button type="button" className={s.name} onClick={edit}>
+                          <Picture item={e} />
+                          <span>
+                            <b>
+                              {t(e.name.en, e.name.zh) || t(e.name.zh, e.name.en) || r.scientificName}
+                              {e.name.en && e.name.zh && (
+                                <span className="inline-block font-normal text-muted-foreground">
+                                  {' '}
+                                  · {t(e.name.zh, e.name.en)}
+                                </span>
+                              )}
+                            </b>
+                            {(e.name.en || e.name.zh) && <small>{r.scientificName}</small>}
+                            {r.synonyms.some((x) => x.toLowerCase() === query.trim().toLowerCase()) && (
+                              <small>{t('Synonym', '其他学名')}</small>
                             )}
                           </span>
-                          <button type="button" className={s.name} onClick={edit}>
-                            <Picture item={e} />
-                            <span>
-                              <b>
-                                {[t(e.name.en, e.name.zh), t(e.name.zh, e.name.en)]
-                                  .filter(Boolean)
-                                  .join(' · ') || r.scientificName}
-                              </b>
-                              {(e.name.en || e.name.zh) && <small>{r.scientificName}</small>}
-                              {r.synonyms.some(
-                                (x) => x.toLowerCase() === query.trim().toLowerCase(),
-                              ) && <small>{t('Synonym', '其他学名')}</small>}
-                            </span>
-                          </button>
-                        </div>
-                      </td>
-                      <td>{c ? t(c.en, c.zh) : '—'}</td>
-                      <td>{e.rarity ? levels[e.rarity] : '—'}</td>
-                      <td className={css.number}>{score}</td>
-                      <td className={css.number}>{count?.finders ?? 0}</td>
-                      <td className={css.number}>{count?.cards ?? 0}</td>
-                      <td>
-                        <span
-                          className={
-                            eligible(e) || phase(e) === 4
-                              ? css.published
+                        </button>
+                      </div>
+                    </TableCell>
+                    <TableCell data-label={t('Category', '分类')}>{c ? t(c.en, c.zh) : '—'}</TableCell>
+                    <TableCell data-label={t('Rarity', '稀有度')}>
+                      {e.rarity ? levels[e.rarity] : '—'}
+                    </TableCell>
+                    <TableCell className={css.number} data-label="OVR">
+                      {score}
+                    </TableCell>
+                    <TableCell className={css.number} data-label={t('Finders', '发现人数')}>
+                      {count?.finders ?? 0}
+                    </TableCell>
+                    <TableCell className={css.number} data-label={t('Cards', '持有卡数')}>
+                      {count?.cards ?? 0}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        className="max-w-full h-auto whitespace-normal"
+                        variant={
+                          eligible(e) || phase(e) === 4
+                            ? 'success'
+                            : phase(e) === 3
+                              ? 'destructive'
                               : phase(e) === 1
-                                ? css.draft
-                                : css.paused
-                          }
-                        >
-                          {phase(e) === 2
-                            ? eligible(e)
-                              ? t('Passed', '质检通过')
-                              : t('Check warnings', '存疑')
-                            : labels[phase(e)]}
-                        </span>
-                        {e.pending && r.state !== 'draft' && (
-                          <small>{t('Unpublished changes', '有待发布修改')}</small>
+                                ? 'secondary'
+                                : 'outline'
+                        }
+                      >
+                        {phase(e) === 2
+                          ? eligible(e)
+                            ? t('Passed', '质检通过')
+                            : t('Check warnings', '存疑')
+                          : labels[phase(e)]}
+                      </Badge>
+                      {e.pending && r.state !== 'draft' && (
+                        <small>
+                          {labels[r.state === 'paused' ? 5 : 4]} ·{' '}
+                          {t('Unpublished changes', '有待发布修改')}
+                        </small>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className={css.rowActions}>
+                        {job && e.pending && (phase(e) === 1 || phase(e) === 3) && (
+                          <Progress work={job} t={t} open={open} refresh={refresh} />
                         )}
-                      </td>
-                      <td>
-                        <div className={css.rowActions}>
-                          {job && e.pending && (phase(e) === 1 || phase(e) === 3) && (
-                            <Progress work={job} t={t} open={open} refresh={refresh} />
-                          )}
-                          <button onClick={edit}>{t('Edit', '编辑')}</button>
-                          {control && (
-                            <button
-                              className={control.paused ? css.resume : css.pause}
-                              onClick={() => availability.select(control)}
-                            >
-                              {control.paused
-                                ? t('Resume collection', '恢复收集')
-                                : t('Pause collection', '暂停收集')}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <Button size="sm" variant="link" onClick={edit}>
+                          <Pencil data-icon="inline-start" />
+                          {t('Edit', '编辑')}
+                        </Button>
+                        {control && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className={control.paused ? css.resume : css.pause}
+                            onClick={() => availability.select(control)}
+                          >
+                            {control.paused
+                              ? t('Resume collection', '恢复收集')
+                              : t('Pause collection', '暂停收集')}
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
           {error ? (
-            <button className={css.secondary} onClick={refresh}>
-              {t('Load failed · Retry', '加载失败，点击重试')}
-            </button>
+            <ReadError>
+              <Button variant="outline" onClick={refresh}>
+                {t('Load failed · Retry', '加载失败，点击重试')}
+              </Button>
+            </ReadError>
           ) : !entries ? (
-            <p role="status">{t('Loading…', '加载中…')}</p>
+            <Pending>{t('Loading…', '加载中…')}</Pending>
           ) : !shown.length && !incoming.length ? (
-            <div className={css.empty}>
-              <h2>{t('No matching species', '没有匹配的物种')}</h2>
-            </div>
+            <NoResults>{t('No matching species', '没有匹配的物种')}</NoResults>
           ) : null}
           {notice && <p role="status">{notice}</p>}
-          <ListPager {...pager} t={t} className={ui.paging} />
+          {entries && !error && <ListPager {...pager} t={t} />}
         </section>
         <AvailabilityAction t={t} controls={availability} editing={editing} />
         {confirm && (
           <Modal title={t('Confirm publication', '确认发布')} close={() => !busy && ask(false)}>
-            <p>{chosen.map((e) => t(e.name.en, e.name.zh)).join(' · ')}</p>
+            <ul className="m-0 grid max-h-[40dvh] list-none gap-2 overflow-y-auto p-0">
+              {chosen.map((e) => (
+                <li
+                  key={key(e)}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                >
+                  <b>{t(e.name.en, e.name.zh)}</b>
+                  <i className="text-muted-foreground">{e.record.scientificName}</i>
+                </li>
+              ))}
+            </ul>
             <p>{t('Only new cards use changed tiers.', '稀有度变更仅对新卡生效。')}</p>
-            <div className={s.controls}>
-              <button className={css.secondary} data-cancel disabled={busy} onClick={() => ask(false)}>
+            <div className="flex flex-wrap justify-end gap-3 border-t pt-4">
+              <Button variant="outline" data-cancel disabled={busy} onClick={() => ask(false)}>
                 {t('Cancel', '取消')}
-              </button>
-              <button className={primary} disabled={busy || !chosen.length || error} onClick={publish}>
+              </Button>
+              <Button disabled={busy || !chosen.length || error} onClick={publish}>
                 {busy ? t('Publishing…', '发布中…') : t('Confirm publication', '确认发布')}
-              </button>
+              </Button>
             </div>
           </Modal>
         )}
       </div>
-      <ActionBar className={ui.footer}>
-        {!unknown && valid.length > 0 && (
-          <label className={s.selection}>
-            <input
-              type="checkbox"
-              checked={chosen.length === valid.length}
-              onChange={(e) => pick(e.target.checked ? valid.map(key) : [])}
-            />
-            {t('Select all passing', '全选质检通过项')} · {valid.length}
-          </label>
-        )}
-        <div className={ui.buttons}>
-          {unknown ? (
-            <button className={css.secondary} disabled={busy} onClick={publish}>
-              {t('Resume original publication', '核对并继续原发布请求')}
-            </button>
-          ) : (
-            valid.length > 0 && (
-              <button
-                className={css.secondary}
-                disabled={busy || error || !chosen.length}
-                onClick={() => ask(true)}
-              >
-                {t('Publish selected', '批量发布')} ({chosen.length})
-              </button>
-            )
-          )}
-          <button
-            className={primary + ' ' + css.compactAction}
-            disabled={busy || editing.busy}
-            onClick={() => open({ kind: 'new' })}
-          >
-            {t('New species', '新建物种')}
-          </button>
-        </div>
-      </ActionBar>
     </>
   )
 }

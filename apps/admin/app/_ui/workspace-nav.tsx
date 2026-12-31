@@ -1,6 +1,12 @@
-import { Fragment, useState } from 'react'
-import { useDisclosure } from './disclosure'
+import { Dialog, DialogContent, DialogTitle, DialogClose } from './base/dialog'
+import { PageTitle } from './page-title'
+import { MenuSearch } from './menu-search'
 import ui from './workspace.module.css'
+import { Fragment, useEffect, useState } from 'react'
+import { Account, type AccountProps } from './account'
+import { Button } from './base/button'
+import { ChevronDown, ChevronRight, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { cn } from 'cn'
 import {
   sections,
   speciesMenus,
@@ -11,61 +17,12 @@ import {
 
 const sidebarKey = 'admin.sidebarCollapsed'
 
-export type WorkspaceProps = {
-  t: (en: string, zh: string) => string
+export type WorkspaceProps = AccountProps & {
   lang: string
-  language: (close: () => void) => React.ReactNode
-  email?: string
   back: () => void
-  logout: () => void
   navigate: (page: Exclude<Section, 'dashboard'>) => void
   recheck: () => void
   retry?: () => void
-}
-
-function Account({
-  collapsed,
-  email,
-  language,
-  logout,
-  t,
-}: Pick<WorkspaceProps, 'email' | 'language' | 'logout' | 't'> & { collapsed: boolean }) {
-  const { open, trigger, root, close, toggle, onKeyDown, onBlur } = useDisclosure<HTMLElement>()
-  return (
-    <footer ref={root} className={ui.account} onKeyDown={onKeyDown} onBlur={onBlur}>
-      <button
-        ref={trigger}
-        className={ui.accountButton}
-        onClick={toggle}
-        aria-expanded={open}
-        title={email}
-      >
-        <span>
-          <span>{email}</span>
-        </span>
-        {collapsed ? (
-          <svg width="18" height="18" fill="currentColor" aria-hidden>
-            <path d="M6 1h6v2h1v4h-1v2H6V7H5V3h1zM4 11h10v2h2v4H2v-4h2z" />
-          </svg>
-        ) : (
-          <svg className={ui.caret} width="12" height="8" fill="currentColor" aria-hidden>
-            <path d="M0 6H2V4H4V2H8V4H10V6H12V8H8V6H6V4H6V6H4V8H0Z" />
-          </svg>
-        )}
-      </button>
-      {open && (
-        <div className={ui.accountMenu}>
-          {language(close)}
-          <button className={ui.signOut} onClick={logout}>
-            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M9 2H2V16H9M7 9H16M11 5H13V7H15V11H13V13H11" />
-            </svg>
-            {t('Sign out', '退出登录')}
-          </button>
-        </div>
-      )}
-    </footer>
-  )
 }
 
 export function WorkspaceNav({
@@ -80,8 +37,6 @@ export function WorkspaceNav({
   reset,
   busy,
   detail,
-  timestamp,
-  actions,
   children,
   canLeave,
 }: Pick<WorkspaceProps, 't' | 'back' | 'email' | 'language' | 'logout' | 'navigate'> & {
@@ -91,15 +46,23 @@ export function WorkspaceNav({
   reset: () => void
   busy?: boolean
   detail?: string
-  timestamp?: string
-  actions?: React.ReactNode
   children: React.ReactNode
 }) {
+  const [drawer, setDrawer] = useState(false)
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const close = () => setDrawer(false)
+    wide.addEventListener('change', close)
+    return () => wide.removeEventListener('change', close)
+  }, [])
   const guarded = (go: () => void) => () => {
-    if (!canLeave || canLeave()) go()
+    if (!canLeave || canLeave()) {
+      setDrawer(false)
+      go()
+    }
   }
   const { en, zh } = sections.find(({ key }) => key === section)!
-  const [collapsed, setCollapsed] = useState(() => {
+  const [compact, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(sidebarKey) === 'true'
     } catch {
@@ -113,6 +76,7 @@ export function WorkspaceNav({
           (item) => item.slug === (speciesMenu === 'categories' ? 'categories' : 'catalog'),
         )
       : undefined
+  const collapsed = compact && !drawer
   const open = expanded && !collapsed
   function toggleSpecies() {
     if (collapsed) toggleSidebar()
@@ -127,115 +91,178 @@ export function WorkspaceNav({
       // The current view still works when browser storage is disabled.
     }
   }
+  function select(key: Section) {
+    if (key === 'catalog') return toggleSpecies()
+    guarded(section === key ? reset : key === 'dashboard' ? back : () => navigate(key))()
+  }
+  function visit(slug: SpeciesMenu) {
+    guarded(() => {
+      if (active?.slug === slug) reset()
+      else navigateSpecies(slug)
+    })()
+  }
+  const menu = (
+    <>
+      <div className="flex h-16 shrink-0 items-center px-3">
+        {!collapsed && (
+          <div className="brand h-9 w-full max-w-40 bg-left" role="img" aria-label="DarwinDex" />
+        )}
+        {collapsed && (
+          <div
+            className="brand size-[32px] shrink-0 bg-left bg-size-[151px_auto]"
+            role="img"
+            aria-label="DarwinDex"
+          />
+        )}
+      </div>
+      <nav
+        aria-label={t('Workspace', '管理区')}
+        className="grid grid-cols-1 min-h-0 gap-1 overflow-y-auto py-1"
+      >
+        {sections.map(({ key, en, zh, icon: Icon }) => (
+          <Fragment key={key}>
+            {!collapsed && (key === 'dashboard' || key === 'budgets') && (
+              <div className="col-span-full px-3 pt-6 pb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                {key === 'dashboard' ? t('Workspace', '管理区') : t('Administration', '管理设置')}
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              className={cn(
+                'w-full min-h-11 h-auto gap-3 rounded-xl px-3 py-2 text-left whitespace-normal text-[15px] [&_svg]:size-5',
+                collapsed ? 'px-0' : 'justify-start',
+                section === key &&
+                  'bg-accent text-primary hover:bg-accent hover:text-primary aria-expanded:bg-accent aria-expanded:text-primary',
+              )}
+              title={collapsed ? t(en, zh) : undefined}
+              aria-current={section === key && key !== 'catalog' ? 'page' : undefined}
+              aria-expanded={key === 'catalog' ? open : undefined}
+              aria-controls={key === 'catalog' && open ? 'species-menu' : undefined}
+              onClick={() => select(key)}
+            >
+              <Icon />
+              <span className={collapsed ? 'sr-only' : undefined}>{t(en, zh)}</span>
+              {key === 'catalog' && !collapsed && (
+                <ChevronDown className={cn('ml-auto', open && 'rotate-180')} />
+              )}
+            </Button>
+            {key === 'catalog' && open && (
+              <div id="species-menu" className="col-span-full ml-4 grid gap-1 border-l pl-3">
+                {speciesMenus.map((item) => (
+                  <a
+                    className="flex min-h-10 items-center rounded-lg px-3 hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-primary"
+                    key={item.slug}
+                    href={'/species/' + item.slug}
+                    aria-current={active === item ? 'page' : undefined}
+                    onClick={(event) => {
+                      if (
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey ||
+                        event.button !== 0
+                      )
+                        return
+                      event.preventDefault()
+                      visit(item.slug)
+                    }}
+                  >
+                    {t(item.en, item.zh)}
+                  </a>
+                ))}
+              </div>
+            )}
+          </Fragment>
+        ))}
+      </nav>
+    </>
+  )
   return (
     <>
       {email && (
-        <aside inert={busy} className={collapsed ? ui.collapsed : undefined}>
-          <div className={ui.sidebarTop}>
-            <div className="brand" role="img" aria-label="DarwinDex" />
-            <button
-              type="button"
+        <>
+          {!drawer && (
+            <aside inert={busy} className={cn(ui.sidebar, compact && ui.compact)}>
+              {menu}
+            </aside>
+          )}
+          <Dialog open={drawer && !busy} onOpenChange={setDrawer}>
+            <DialogContent
+              showCloseButton={false}
+              className="top-0 left-0 flex h-dvh max-h-none w-72 max-w-[88vw] translate-x-0 translate-y-0 flex-col gap-0 rounded-none pt-1 sm:max-w-72"
+            >
+              <DialogTitle className="sr-only">{t('Workspace', '管理区')}</DialogTitle>
+              <DialogClose
+                aria-label={t('Close', '关闭')}
+                render={<Button variant="ghost" size="icon" className="absolute right-3 top-5" />}
+              >
+                <X />
+              </DialogClose>
+              {menu}
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
+      <div className={ui.frame} data-workspace-scroll="">
+        {email && (
+          <header inert={busy} className={ui.header}>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="min-[1024px]:hidden"
+              disabled={busy}
+              aria-label={t('Open menu', '打开菜单')}
+              onClick={() => setDrawer(true)}
+            >
+              <Menu />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="hidden shrink-0 min-[1024px]:inline-flex"
+              disabled={busy}
               aria-label={toggleLabel}
               title={toggleLabel}
               aria-expanded={!collapsed}
               onClick={toggleSidebar}
             >
-              <svg width="20" height="20" fill="currentColor" aria-hidden>
-                <path fillRule="evenodd" d="M0 2h20v16H0zM2 4v12h4V4zM8 4v12h10V4z" />
-                <path
-                  transform={collapsed ? 'translate(26 0) scale(-1 1)' : undefined}
-                  d="M16 6h-3v2h-2v4h2v2h3v-2h-2V8h2z"
-                />
-              </svg>
-            </button>
-          </div>
-          <nav aria-label={t('Workspace', '管理区')}>
-            <h3>{t('Workspace', '管理区')}</h3>
-            {sections.map(({ key, en, zh, icon }) => (
-              <Fragment key={key}>
-                {key === 'budgets' && <h3>{t('Administration', '管理设置')}</h3>}
-                <button
-                  title={collapsed ? t(en, zh) : undefined}
-                  aria-current={section === key && key !== 'catalog' ? 'page' : undefined}
-                  aria-expanded={key === 'catalog' ? open : undefined}
-                  aria-controls={key === 'catalog' ? 'species-menu' : undefined}
-                  onClick={
-                    key === 'catalog'
-                      ? toggleSpecies
-                      : section === key
-                        ? guarded(reset)
-                        : key === 'dashboard'
-                          ? guarded(back)
-                          : guarded(() => navigate(key))
-                  }
-                >
-                  <svg width="18" height="18" fill="none" stroke="currentColor" aria-hidden>
-                    <path d={icon} />
-                  </svg>
-                  <span>{t(en, zh)}</span>
-                  {key === 'catalog' && !collapsed && (
-                    <svg
-                      className={ui.disclosure}
-                      width="14"
-                      height="14"
-                      viewBox="0 0 14 14"
-                      fill="none"
-                      aria-hidden="true"
-                    >
-                      <path d="m3 5 4 4 4-4" stroke="currentColor" strokeWidth="1.6" />
-                    </svg>
-                  )}
-                </button>
-                {key === 'catalog' && (
-                  <div id="species-menu" className={ui.submenu} hidden={!open}>
-                    {speciesMenus.map((item) => (
-                      <a
-                        key={item.slug}
-                        href={'/species/' + item.slug}
-                        aria-current={active === item ? 'page' : undefined}
-                        onClick={(event) => {
-                          if (
-                            event.metaKey ||
-                            event.ctrlKey ||
-                            event.shiftKey ||
-                            event.altKey ||
-                            event.button !== 0
-                          )
-                            return
-                          event.preventDefault()
-                          if (canLeave && !canLeave()) return
-                          if (active === item) reset()
-                          else navigateSpecies(item.slug)
-                        }}
-                      >
-                        {t(item.en, item.zh)}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </nav>
-          <Account {...{ collapsed, email, language, t }} logout={guarded(logout)} />
-        </aside>
-      )}
-      <div>
-        {email && (
-          <header className="row">
-            <div>
-              <button disabled={busy} onClick={guarded(back)}>
+              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+            </Button>
+            <span className="min-w-0 text-sm font-semibold leading-tight lg:hidden">
+              {active ? t(active.en, active.zh) : t(en, zh)}
+            </span>
+            <div className="hidden min-w-0 items-center gap-1 overflow-hidden border-l pl-3 lg:flex">
+              <Button variant="ghost" disabled={busy} onClick={guarded(back)}>
                 {t('Admin', '管理')}
-              </button>{' '}
-              / {active && <>{t(en, zh)} / </>}
-              <button disabled={busy} onClick={guarded(reset)}>
-                <b>{active ? t(active.en, active.zh) : t(en, zh)}</b>
-              </button>
-              {detail && ' / ' + detail}
+              </Button>
+              <ChevronRight className="size-4 text-muted-foreground" />
+              {active && (
+                <>
+                  {t(en, zh)}
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </>
+              )}
+              <Button variant="ghost" disabled={busy} onClick={guarded(reset)}>
+                {active ? t(active.en, active.zh) : t(en, zh)}
+              </Button>
+              {detail && (
+                <>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                  <span className="max-w-36 truncate" title={detail}>
+                    {detail}
+                  </span>
+                </>
+              )}
             </div>
-            {timestamp && <div>{timestamp}</div>}
-            {actions}
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              <MenuSearch t={t} disabled={busy} select={select} visit={visit} />
+              <div className="border-l pl-3">
+                <Account {...{ email, language, t }} logout={guarded(logout)} />
+              </div>
+            </div>
           </header>
         )}
+        {email && section === 'dashboard' && <PageTitle title={detail ?? t(en, zh)} />}
         {children}
       </div>
     </>

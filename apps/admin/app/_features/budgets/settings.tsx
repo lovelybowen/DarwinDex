@@ -1,45 +1,18 @@
 import { ActionBar } from '../../_ui/action-bar'
+import { utcStamp } from '../../_lib/stamp'
+import { ScanLine, PawPrint } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
+import { Button } from '../../_ui/base/button'
+import { PageTitle } from '../../_ui/page-title'
 import { Hint, useGameSettings } from './game-settings'
-import { Fragment, useEffect, useRef, useState } from 'react'
-import action from '@darwindex/ui/action.module.css'
+import { Modal } from '../../_ui/modal'
+import { Fragment, useRef, useState } from 'react'
 import ui from '../../_ui/workspace.module.css'
 import css from './budgets.module.css'
 import { api } from '../auth'
 import { money, type Change, type Summary, type Translate, type Kind } from './model'
 
-const primary = 'primary ' + action.primary
 const path = '/v1/admin/settings'
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string
-  close: () => void
-  children: React.ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      className={css.dialog}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-    >
-      <h2>{title}</h2>
-      {children}
-    </dialog>
-  )
-}
-
 export function Settings({
   active,
   summary,
@@ -61,6 +34,7 @@ export function Settings({
   const [kind, setKind] = useState<Kind>('scan')
   const [modal, setModal] = useState<'confirm' | 'failed' | 'saved' | 'conflict' | 'unknown'>()
   const [requests, setRequests] = useState<Change[]>([])
+  const form = useRef<HTMLDivElement>(null)
   const [invalid, setInvalid] = useState(false)
   const [rejected, setRejected] = useState(false)
   function start(k: Kind, source = summary) {
@@ -141,7 +115,12 @@ export function Settings({
     setInvalid(true)
     setRejected(false)
     setSaved([])
-    if (changes.some((target) => !target.valid)) return
+    if (changes.some((target) => !target.valid)) {
+      requestAnimationFrame(() =>
+        form.current?.querySelector<HTMLInputElement>('label:has([role="alert"]) input')?.focus(),
+      )
+      return
+    }
     setInvalid(false)
     setRequests(
       changes.map(({ kind, limitMicros, thresholds, email }) => ({
@@ -208,6 +187,7 @@ export function Settings({
         }
         latest = {
           ...latest,
+          asOf: result.asOf,
           [kind]: result[kind],
           settings: kind === 'scan' ? result.settings : latest.settings,
         }
@@ -258,24 +238,29 @@ export function Settings({
     return (
       <section aria-label={name}>
         <div className={css.heading}>
-          <h2>{name}</h2>
+          <h2>
+            {target.kind === 'scan' ? <ScanLine size={19} /> : <PawPrint size={19} />}
+            {name}
+          </h2>
           <Hint
             text={
               target.kind === 'scan'
-                ? effect
+                ? t(
+                    'Player scans only. Independent from catalog production.',
+                    '仅用于玩家扫描，和物种制作分开核算。',
+                  )
                 : t(
                     'Species drafts and separate artwork. Independent from player scans.',
                     '物种资料与单独绘图，和玩家扫描分开核算。',
-                  ) +
-                  ' ' +
-                  effect
+                  )
             }
           />
         </div>
+        <small>{effect}</small>
         <div className={css.fields}>
           <label>
             {t('Daily limit · USD', '日限额 · USD')}
-            <input
+            <Input
               inputMode="decimal"
               value={draft.amount}
               onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
@@ -291,7 +276,7 @@ export function Settings({
           </label>
           <label>
             {thresholdLabel}
-            <input
+            <Input
               value={draft.levels}
               onChange={(e) => setDraft({ ...draft, levels: e.target.value })}
             />
@@ -307,7 +292,7 @@ export function Settings({
         </div>
         <label>
           {emailLabel}
-          <input
+          <Input
             type="email"
             value={draft.email}
             onChange={(e) => {
@@ -324,24 +309,38 @@ export function Settings({
   }
   return (
     <>
+      <PageTitle title={t('Settings', '设置')} />
       {!modal && partialNotice}
-      <div className={css.game}>
-        <div>
-          {game.access}
-          {game.rewards}
-        </div>
-        <div>
-          {fields(scan)}
-          {fields(catalog)}
-        </div>
+      <div ref={form} className={css.game}>
+        {game.access}
+        {game.rewards}
+        {fields(scan)}
+        {fields(catalog)}
       </div>
       <ActionBar>
-        <button className={primary} disabled={busy || !changes.length} onClick={confirm}>
+        <small className="mr-auto">
+          {changes.length ? t('Unsaved changes', '有未保存的更改') : utcStamp(summary.asOf) + ' UTC'}
+        </small>
+        <Button
+          variant="outline"
+          disabled={busy || !changes.length}
+          onClick={() => {
+            game.reset(summary.settings)
+            setScanDraft(start('scan'))
+            setCatalogDraft(start('catalog'))
+            setInvalid(false)
+            setRejected(false)
+            setSaved([])
+          }}
+        >
+          {t('Discard changes', '放弃更改')}
+        </Button>
+        <Button disabled={busy || !changes.length} onClick={confirm}>
           {saveLabel}
-        </button>
+        </Button>
       </ActionBar>
       {modal && (
-        <Modal key={modal} title={title} close={dismiss}>
+        <Modal className={css.dialog} key={modal} title={title} close={dismiss}>
           {modal === 'saved' ? (
             <>
               {saved.map(({ kind, receipt }) => (
@@ -375,9 +374,9 @@ export function Settings({
               ))}
               <small>{t('Recorded in Activity Logs', '已记入操作日志')}</small>
               <div className={css.actions}>
-                <button className={ui.secondary} onClick={dismiss}>
+                <Button variant="outline" onClick={dismiss}>
                   {t('Close', '关闭')}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -429,21 +428,21 @@ export function Settings({
                 ))}
               </div>
               <div className={css.actions}>
-                <button
+                <Button
                   disabled={busy}
-                  className={modal === 'conflict' ? ui.secondary : css.auxiliary}
+                  data-cancel
+                  variant={modal === 'conflict' ? 'outline' : 'ghost'}
                   onClick={dismiss}
                 >
                   {modal === 'confirm' ? cancel : t('Back to edits', '返回编辑')}
-                </button>
+                </Button>
                 {modal === 'unknown' && (
-                  <button className={css.auxiliary} disabled={busy} onClick={() => setModal('confirm')}>
+                  <Button variant="ghost" disabled={busy} onClick={() => setModal('confirm')}>
                     {t('Try again', '重试')}
-                  </button>
+                  </Button>
                 )}
                 {modal !== 'conflict' && (
-                  <button
-                    className={primary}
+                  <Button
                     disabled={busy}
                     onClick={
                       modal === 'unknown'
@@ -460,7 +459,7 @@ export function Settings({
                         : modal === 'failed'
                           ? t('Try again', '重试')
                           : saveLabel}
-                  </button>
+                  </Button>
                 )}
               </div>
             </>

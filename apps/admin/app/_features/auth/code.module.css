@@ -4,7 +4,7 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--gap);
   margin-top: 6px;
-  min-height: var(--tap-min);
+  min-height: var(--admin-control);
   align-items: center;
   container-type: inline-size;
 }
@@ -13,10 +13,10 @@
   place-items: center;
   aspect-ratio: 1;
   width: 100%;
-  font: var(--heading-en);
-  background: var(--canvas);
-  border: 1px solid var(--neutral-top);
-  border-radius: var(--key);
+  font: var(--admin-title);
+  background: var(--admin-background);
+  border: 1px solid var(--admin-input);
+  border-radius: var(--radius-lg);
 }
 .digits input {
   position: absolute;
@@ -27,13 +27,13 @@
   border: 0;
   opacity: 0;
   cursor: text;
-  font: var(--heading-en);
+  font: var(--admin-title);
   letter-spacing: calc((100cqi + var(--gap)) / 6 - 1ch);
 }
 .digits input[aria-invalid='true'] ~ span {
-  border-color: var(--danger);
+  border-color: var(--admin-danger);
 }
 .digits:focus-within [data-active='true'] {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--admin-warning);
   outline-offset: 2px;
 }

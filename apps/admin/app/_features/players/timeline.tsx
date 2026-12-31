@@ -1,5 +1,7 @@
+import { utcStamp as userTime } from '../../_lib/stamp'
+import { DialogFooter } from '../../_ui/base/dialog'
+import { Button } from '../../_ui/base/button'
 import type { components } from '@darwindex/contracts/admin'
-import { stamp } from '../../_lib/stamp'
 import { Modal } from '../../_ui/modal'
 import type { WorkspaceProps } from '../../_ui/workspace-nav'
 import ui from '../../_ui/workspace.module.css'
@@ -18,9 +20,7 @@ export function outcome(t: Translate, kind: Scan['outcome']) {
     no_card: t('No card', '未成卡'),
   }[kind]
 }
-export function scanTime(at: string) {
-  return stamp(at, true) + ':' + new Date(at).toISOString().slice(17, 19)
-}
+export { userTime }
 
 export function Timeline({
   t,
@@ -35,24 +35,24 @@ export function Timeline({
 }) {
   return (
     <Modal title={t('Source scan', '关联扫描')} close={close}>
-      <p>{item.scanId}</p>
+      <code className="rounded-lg bg-muted p-3 text-xs">{item.scanId}</code>
       <section>
         <h2>{t('Timeline · UTC', '时间线 · UTC')}</h2>
         <div className={ui.lines}>
           <div>
             {t('Received', '已接收')}
-            <b>{scanTime(item.receivedAt)}</b>
+            <b>{userTime(item.receivedAt, true)}</b>
           </div>
           {item.readyAt && (
             <div>
               {t('Card ready', '成卡')}
-              <b>{scanTime(item.readyAt)}</b>
+              <b>{userTime(item.readyAt, true)}</b>
             </div>
           )}
           {item.savedAt && (
             <div>
               {t('Saved', '入鉴')}
-              <b>{scanTime(item.savedAt)}</b>
+              <b>{userTime(item.savedAt, true)}</b>
             </div>
           )}
         </div>
@@ -68,10 +68,12 @@ export function Timeline({
         )}
         {outcome(t, item.outcome)}
       </section>
-      <button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</button>
-      <button data-cancel className={ui.secondary} onClick={close}>
-        {t('Back', '返回')}
-      </button>
+      <DialogFooter>
+        <Button data-cancel variant="outline" onClick={close}>
+          {t('Back', '返回')}
+        </Button>
+        <Button onClick={() => inspect(item.scanId)}>{t('Inspect scan', '扫描详情')}</Button>
+      </DialogFooter>
     </Modal>
   )
 }

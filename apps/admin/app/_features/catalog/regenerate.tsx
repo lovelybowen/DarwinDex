@@ -1,6 +1,7 @@
+import { Button } from '../../_ui/base/button'
 import { useState } from 'react'
 import { api } from '../auth'
-import { Modal, primary, type Editing, type Generate, type Content } from './editing'
+import { Modal, type Editing, type Generate, type Content } from './editing'
 import type { Translate } from './identity'
 import css from './catalog.module.css'
 import s from './library.module.css'
@@ -92,14 +93,14 @@ export function Regenerate({
   const value = next?.content
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={css.secondary}
+        variant="outline"
         disabled={editing.busy || editing.dirty || !!editing.latest}
         onClick={() => ask(true)}
       >
         {index === undefined ? t('Regenerate', '重新生成') : t('Rewrite', '重写')}
-      </button>
+      </Button>
       {show && (
         <Modal close={close} title={t('Regenerate', '重新生成')}>
           <div className={css.stack}>
@@ -119,11 +120,12 @@ export function Regenerate({
                 ) : (
                   (module === 'guide' ? [value.introduction, value.trait] : value[module]).map((x, i) =>
                     index === undefined || index === i ? (
-                      <p key={i}>
-                        {x.zh}
-                        <br />
-                        {x.en}
-                      </p>
+                      <div key={i} className="grid gap-2 rounded-lg border p-3">
+                        <div lang="zh-CN">{x.zh}</div>
+                        <div lang="en" className="text-muted-foreground">
+                          {x.en}
+                        </div>
+                      </div>
                     ) : null,
                   )
                 )}
@@ -132,19 +134,19 @@ export function Regenerate({
             {editing.message}
             {notice && <p role="status">{notice}</p>}
             <div className={s.controls}>
-              <button
+              <Button
                 type="button"
-                className={css.secondary}
+                variant="outline"
                 disabled={editing.busy}
                 data-cancel
                 onClick={close}
               >
                 {t('Cancel', '取消')}
-              </button>
+              </Button>
               {!notice && (
-                <button
+                <Button
                   type="button"
-                  className={primary}
+
                   disabled={editing.busy}
                   onClick={next ? apply : generate}
                 >
@@ -153,7 +155,7 @@ export function Regenerate({
                     : request
                       ? t('Check request', '核对原请求')
                       : t('Generate', '生成')}
-                </button>
+                </Button>
               )}
             </div>
           </div>

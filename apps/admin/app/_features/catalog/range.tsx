@@ -1,8 +1,13 @@
+import { Textarea } from '../../_ui/base/textarea'
+import { Globe, BookOpen } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Button } from '../../_ui/base/button'
 import { ActionBar } from '../../_ui/action-bar'
 import { useId, useState } from 'react'
 import type { components } from '@darwindex/contracts/admin'
 import type { AssetProps } from './artwork'
-import { Modal, primary } from './editing'
+import { Modal } from './editing'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import { labels } from './source'
 import { providers } from './identity'
@@ -67,7 +72,7 @@ export function Range({
   const field = (key: keyof RecordFields) => (
     <label key={key}>
       {labels(t)[key]}
-      <input
+      <Input
         type={key === 'url' ? 'url' : key === 'date' ? 'date' : 'text'}
         required
         maxLength={key === 'url' ? 1024 : 500}
@@ -164,8 +169,8 @@ export function Range({
             </small>
           )}
           <div className={ui.buttons}>
-            <button
-              className={css.secondary}
+            <Button
+              variant="outline"
               disabled={busy}
               onClick={() => {
                 if (!canDiscard()) return
@@ -174,9 +179,9 @@ export function Range({
               }}
             >
               {t('Cancel', '取消')}
-            </button>
-            <button
-              className={primary}
+            </Button>
+            <Button
+              type="submit"
               disabled={busy || !ready}
               title={
                 !ready
@@ -189,7 +194,7 @@ export function Range({
               form={formId}
             >
               {t('Save range', '保存分布')}
-            </button>
+            </Button>
           </div>
         </ActionBar>
       </>
@@ -204,7 +209,9 @@ export function Range({
       )}
       <div className={ui.rangeColumns}>
         <section>
-          <h2>{t('Field guide source', '图鉴出处')}</h2>
+          <h2 className={ui.heading}>
+            <BookOpen /> {t('Field guide source', '图鉴出处')}
+          </h2>
           {guide ? (
             <div className={css.lines}>
               <div>
@@ -238,7 +245,9 @@ export function Range({
         </section>
         <section>
           <div className={ui.bar}>
-            <h2>{t('Predicted range', '预测分布')}</h2>
+            <h2 className={ui.heading}>
+              <Globe /> {t('Predicted range', '预测分布')}
+            </h2>
             <span className={distribution?.geojson ? css.published : css.draft}>
               {distribution?.geojson ? t('Attached', '已添加') : t('Map hidden', '地图已隐藏')}
             </span>
@@ -293,33 +302,32 @@ export function Range({
         </section>
       </div>
       <ActionBar className={ui.footer}>
-        <button className={css.secondary} disabled={busy} onClick={back}>
+        <Button variant="outline" disabled={busy} onClick={back}>
           {t('Back to list', '返回列表')}
-        </button>
+        </Button>
         {message}
         <div className={ui.buttons}>
           {distribution?.geojson && (
-            <button className={css.secondary} disabled={busy} onClick={() => setDialog('inspect')}>
+            <Button variant="outline" disabled={busy} onClick={() => setDialog('inspect')}>
               {inspect}
-            </button>
+            </Button>
           )}
           {!readOnly && distribution && (
-            <button className={css.dangerAction} disabled={busy} onClick={() => setDialog('hide')}>
+            <Button variant="destructive" disabled={busy} onClick={() => setDialog('hide')}>
               {hide}
-            </button>
+            </Button>
           )}
           {!readOnly && (
-            <button
-              className={primary}
+            <Button
               disabled={busy}
               onClick={() => {
                 editing.clear()
                 setDialog('attach')
-                window.scrollTo(0, 0)
+                scrollToContentStart()
               }}
             >
               {attach}
-            </button>
+            </Button>
           )}
         </div>
       </ActionBar>
@@ -328,7 +336,12 @@ export function Range({
           {dialog === 'inspect' && (
             <>
               <small>SHA-256 · {distribution?.digest}</small>
-              <textarea readOnly rows={12} value={distribution?.geojson ?? ''} />
+              <Textarea
+                className="resize-y min-h-56 font-mono text-xs"
+                readOnly
+                rows={12}
+                value={distribution?.geojson ?? ''}
+              />
             </>
           )}
           {dialog === 'hide' && (
@@ -340,20 +353,20 @@ export function Range({
             </p>
           )}
           <div className={css.actions}>
-            <button className={css.secondary} disabled={busy} data-cancel onClick={close}>
+            <Button variant="outline" disabled={busy} data-cancel onClick={close}>
               {dialog === 'hide' ? t('Cancel', '取消') : t('Back', '返回')}
-            </button>
+            </Button>
             {dialog === 'hide' && !readOnly && (
-              <button
+              <Button
                 disabled={busy}
-                className={css.replace}
+                variant="danger"
                 onClick={() => {
                   close()
                   updateAssets(id, { action: 'hide', version })
                 }}
               >
                 {t('Confirm hide', '确认隐藏')}
-              </button>
+              </Button>
             )}
           </div>
         </Modal>

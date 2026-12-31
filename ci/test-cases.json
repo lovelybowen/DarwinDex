@@ -481,6 +481,10 @@
     "e2e/admin/feedback.spec.ts": [
       "A108 filters player submissions, enlarges five images and loses access after expiry or revocation"
     ],
+    "e2e/admin/list-controls.spec.ts": [
+      "compact lists keep their location and reset only active filters",
+      "feedback navigation retains filters on back and forward"
+    ],
     "e2e/admin/review.spec.ts": [
       "species review requires independent samples and six bilingual previews without publishing"
     ],

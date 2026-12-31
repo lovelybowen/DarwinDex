@@ -1,32 +1,43 @@
 .manifest {
-  max-height: 32dvh;
+  max-height: 42dvh;
   overflow: auto;
   overflow-wrap: anywhere;
 }
 .manifest summary {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  min-height: var(--admin-control);
+  min-width: var(--admin-control);
   cursor: pointer;
-  color: var(--info);
-  padding: 6px 0;
+  color: var(--admin-accent);
+  padding: 12px 14px;
 }
 .manifest del {
   display: block;
-  color: var(--muted);
+  color: var(--admin-muted);
 }
-.cancel {
-  min-height: var(--tap-min);
-  padding: 6px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  font: var(--admin-action-en);
-  border-radius: var(--key);
-  color: var(--info);
+
+.manifest details {
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
 }
-.cancel:lang(zh) {
-  font: var(--body-zh);
+.manifest details + details {
+  margin-top: 8px;
 }
-.confirmDanger {
-  min-height: var(--action-min);
-  background: linear-gradient(var(--danger), var(--danger-key) 41%, var(--danger-key-bottom) 93%);
+.manifest details[open] {
+  padding: 0 14px 12px;
+}
+.manifest details[open] summary {
+  padding-inline: 0;
+}
+.manifest summary span:first-child {
+  font-weight: 600;
+}
+.manifest details[open] small {
+  display: block;
+  margin-bottom: 8px;
+}
+.manifest details > div > div {
+  align-items: start;
+}
+.manifest details > div span:last-child {
+  color: var(--admin-foreground);
 }

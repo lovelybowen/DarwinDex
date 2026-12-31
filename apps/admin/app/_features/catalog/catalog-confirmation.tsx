@@ -1,8 +1,9 @@
-import { Modal, primary, type Editing } from './editing'
+import { CirclePause, CirclePlay } from 'lucide-react'
+import { Button } from '../../_ui/base/button'
+import { Modal, type Editing } from './editing'
 import type { Translate } from './identity'
 import type { useAvailability } from './use-publication'
 import css from './catalog.module.css'
-import s from './publication.module.css'
 
 type Controls = ReturnType<typeof useAvailability>
 export function AvailabilityAction({
@@ -27,16 +28,12 @@ export function AvailabilityAction({
     <>
       {editing.message ?? feedback}
       <div className={css.actions}>
-        <button data-cancel className={s.cancel} disabled={busy} onClick={dismiss}>
+        <Button data-cancel variant="outline" disabled={busy} onClick={dismiss}>
           {t('Cancel', '取消')}
-        </button>
-        <button
-          className={resume ? primary : css.replace + ' ' + s.confirmDanger}
-          disabled={busy}
-          onClick={submit}
-        >
+        </Button>
+        <Button variant={resume ? 'default' : 'danger'} disabled={busy} onClick={submit}>
           {label}
-        </button>
+        </Button>
       </div>
     </>
   )
@@ -53,6 +50,13 @@ export function AvailabilityAction({
         if (!busy) dismiss()
       }}
     >
+      <div className="flex items-center gap-3 rounded-xl border p-4">
+        {paused ? <CirclePlay className="text-success" /> : <CirclePause className="text-destructive" />}
+        <div>
+          <b>{t(en, zh)}</b>
+          <small className="block">{t(zh, en)}</small>
+        </div>
+      </div>
       <div className={paused ? 'note' : 'note warn'}>
         {paused
           ? t(

@@ -1,3 +1,7 @@
+import { CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Input } from '../../_ui/base/input'
+import { scrollToContentStart } from '../../_lib/scroll'
+import { Button } from '../../_ui/base/button'
 import { approval } from './approval'
 import { ContentLanguage } from '../../_ui/content-language'
 import { ActionBar } from '../../_ui/action-bar'
@@ -6,7 +10,7 @@ import { PublicationDialog } from './publication'
 import { useEffect, useRef, useState } from 'react'
 import { useLeaveGuard } from '../../_lib/leave-guard'
 import ui from './species.module.css'
-import { primary, type Decision, type Review } from './editing'
+import { type Decision, type Review } from './editing'
 import type { AssetProps } from './artwork'
 import { Samples } from './samples'
 import { SurfaceView, type Surface } from './surfaces'
@@ -209,7 +213,7 @@ export function Preview({
               reference,
             }),
           )
-          window.scrollTo(0, 0)
+          scrollToContentStart()
         }
       },
       !result.retest && outcome === 'approve'
@@ -274,41 +278,60 @@ export function Preview({
         </div>
         <div className={css.stack}>
           {!result.retest ? (
-            <section className={s.review}>
-              <h2>{t('Quality checks', '质检结果')}</h2>
-              {!blockers.length && !result.warnings?.length && (
-                <p>{t('Required fields and assets passed checks.', '必填资料与素材检查通过。')}</p>
-              )}
-              {blockers.map((k) => (
-                <p role="alert" key={k}>
-                  {reasons[k]}
-                </p>
-              ))}
-              {!!result.warnings?.length && (
-                <label>
-                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                  {t('I reviewed these warnings', '已人工复核以下存疑项')} ·{' '}
-                  {result.warnings
-                    .map((w) =>
-                      w === 'clue' ? t('Name in clue', '线索泄名') : t('Repeated content', '内容重复'),
-                    )
-                    .join('、')}
-                </label>
-              )}
-              <p>{content.introduction[language]}</p>
-              <p>{content.trait[language]}</p>
-              <h3>{t('Facts', '小知识')}</h3>
-              {content.facts.map((item, i) => (
-                <p key={i}>{item[language]}</p>
-              ))}
-              <h3>{t('Clues', '发现线索')}</h3>
-              {content.clues.map((item, i) => (
-                <p key={i}>{item[language]}</p>
-              ))}
-            </section>
+            <>
+              <section className={s.review}>
+                <h2 className={ui.heading}>
+                  <ShieldCheck />
+                  {t('Quality checks', '质检结果')}
+                </h2>
+                {!blockers.length && !result.warnings?.length && (
+                  <div className="flex items-center gap-2 rounded-lg bg-success/10 p-3 text-success">
+                    <CheckCircle2 size={18} />
+                    {t('Required fields and assets passed checks.', '必填资料与素材检查通过。')}
+                  </div>
+                )}
+                {blockers.map((k) => (
+                  <p role="alert" key={k}>
+                    {reasons[k]}
+                  </p>
+                ))}
+                {!!result.warnings?.length && (
+                  <label>
+                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                    {t('I reviewed these warnings', '已人工复核以下存疑项')} ·{' '}
+                    {result.warnings
+                      .map((w) =>
+                        w === 'clue' ? t('Name in clue', '线索泄名') : t('Repeated content', '内容重复'),
+                      )
+                      .join('、')}
+                  </label>
+                )}
+              </section>
+              <section className={s.copy}>
+                <div>
+                  <h3>{t('Introduction', '物种说明')}</h3>
+                  <p>{content.introduction[language]}</p>
+                </div>
+                <div>
+                  <h3>{t('Species trait', '物种性状')}</h3>
+                  <p>{content.trait[language]}</p>
+                </div>
+                <h3>{t('Facts', '小知识')}</h3>
+                <ol>
+                  {content.facts.map((item, i) => (
+                    <li key={i}>{item[language]}</li>
+                  ))}
+                </ol>
+                <h3>{t('Clues', '发现线索')}</h3>
+                <ol>
+                  {content.clues.map((item, i) => (
+                    <li key={i}>{item[language]}</li>
+                  ))}
+                </ol>
+              </section>
+            </>
           ) : (
             <>
-              {' '}
               <nav className={css.path} aria-label={t('Review', '审核')}>
                 {(Object.keys(panels) as (keyof typeof panels)[]).map((k) => (
                   <button key={k} aria-pressed={panel === k} onClick={() => setPanel(k)}>
@@ -320,7 +343,9 @@ export function Preview({
                 <section className={s.review}>
                   <div className={ui.bar}>
                     <h2>{t('Human review', '人工审核')}</h2>
-                    <small>{Object.values(checks).filter(Boolean).length}/8</small>
+                    <small className="rounded-full bg-accent px-3 py-1 font-semibold text-primary">
+                      {Object.values(checks).filter(Boolean).length}/8
+                    </small>
                   </div>
                   {decision && (
                     <details className={s.record}>
@@ -443,7 +468,7 @@ export function Preview({
                         'Test report ID, confirmed similar species and result',
                         '测试报告编号、核实的相似种和结论',
                       )}
-                      <input
+                      <Input
                         value={reference}
                         disabled={busy}
                         maxLength={500}
@@ -464,9 +489,9 @@ export function Preview({
         </div>
       </div>
       <ActionBar className={`${ui.footer} ${ui.workflow} ${s.footer}`}>
-        <button className={css.secondary} disabled={busy} onClick={back}>
+        <Button variant="outline" disabled={busy} onClick={back}>
           {t('Edit draft', '编辑草稿')}
-        </button>
+        </Button>
         {editing.message ??
           (result.retest && !resume && panel !== 'samples' && (!reference.trim() || !distinct) ? (
             <button className={s.evidence} onClick={() => setPanel('samples')}>
@@ -482,8 +507,8 @@ export function Preview({
         <div className={ui.buttons}>
           {result.retest && (
             <>
-              <button
-                className={css.dangerAction}
+              <Button
+                variant="destructive"
                 title={
                   !reference.trim() || !samples.similar
                     ? t('Add a similar species sample and report.', '请补充相似种样本和测试报告。')
@@ -493,25 +518,24 @@ export function Preview({
                 onClick={() => submit('misissued')}
               >
                 {t('Record wrong card', '记录误发')}
-              </button>
-              <button
-                className={css.secondary}
+              </Button>
+              <Button
+                variant="outline"
                 title={!reference.trim() ? t('Enter the test report.', '请填写测试报告。') : undefined}
                 disabled={busy || !reference.trim()}
                 onClick={() => submit('return')}
               >
                 {t('Return for edits', '退回修改')}
-              </button>
+              </Button>
             </>
           )}
-          <button
-            className={primary}
+          <Button
             title={resume || !result.retest ? undefined : approvalHint}
             disabled={busy || (!resume && (!complete || !!blockers.length))}
             onClick={() => (resume ? publication.prepare() : submit('approve'))}
           >
             {resume ? t('Continue publishing', '继续发布') : t('Approve and publish', '审核并发布')}
-          </button>
+          </Button>
         </div>
       </ActionBar>
       <PublicationDialog

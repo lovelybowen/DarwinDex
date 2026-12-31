@@ -20,11 +20,13 @@ export function metricNames(t: WorkspaceProps['t']) {
 }
 
 export function Chart({
+  linked,
   trend,
   field,
   date,
   t,
 }: {
+  linked?: { selected?: number; select: (index: number) => void }
   trend: Day[]
   field: keyof ReturnType<typeof metricNames>
   date: (value: string) => string
@@ -34,10 +36,10 @@ export function Chart({
   const title = metricNames(t)[field]
   const cost = field === 'settled'
   const color = cost
-    ? 'var(--gold)'
+    ? 'var(--admin-warning)'
     : field === 'scans' || field === 'average'
-      ? 'var(--info)'
-      : 'var(--primary-top)'
+      ? 'var(--admin-accent)'
+      : 'var(--admin-teal)'
   const bar = cost || field === 'players'
   const rate = field === 'first' || field === 'retention'
   const week = trend.length === 7
@@ -99,20 +101,59 @@ export function Chart({
             y1={y(tick)}
             y2={y(tick)}
             x2="100%"
-            stroke="var(--panel-highlight)"
+            stroke="var(--admin-input)"
             strokeDasharray="3 3"
           />
         ))}
+        {field === 'scans' && week && (
+          <g>
+            <defs>
+              <linearGradient id={hatch} x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="currentColor" stopOpacity=".24" />
+                <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
+              </linearGradient>
+            </defs>
+            <rect
+              width="100%"
+              height="100%"
+              fill={'url(#' + hatch + ')'}
+              style={{
+                clipPath:
+                  'polygon(' +
+                  [
+                    x(0) + ' 100%',
+                    ...trend.map((row, i) => x(i) + ' ' + y(row.scans)),
+                    x(trend.length - 1) + ' 100%',
+                  ].join(',') +
+                  ')',
+              }}
+            />
+          </g>
+        )}
         {points.map(({ v, today, caption, label, day }, i) => {
           const prior = values[i - 1]
-          const showDate = week || today || [0, 7, 14, 21].includes(i)
+          const showDate = !linked && (week || today || [0, 7, 14, 21].includes(i))
           const short = today
             ? t('Today', '今天')
             : i && week
               ? day.slice(-2)
               : day.slice(5).replace('-', '/')
           return (
-            <g key={day}>
+            <g
+              key={day}
+              data-selected={linked ? linked.selected === i : undefined}
+              onPointerEnter={linked ? () => linked.select(i) : undefined}
+              onClick={linked ? () => linked.select(i) : undefined}
+            >
+              {linked?.selected === i && (
+                <rect
+                  x={i * step + '%'}
+                  width={step + '%'}
+                  height="100%"
+                  fill="currentColor"
+                  opacity=".09"
+                />
+              )}
               <title>{label}</title>
               {v != null &&
                 (bar ? (
@@ -141,7 +182,7 @@ export function Chart({
                       cx={x(i)}
                       cy={y(v)}
                       r={week ? 4 : 2.6}
-                      fill={today ? 'var(--surface)' : 'currentColor'}
+                      fill={today ? 'var(--ink)' : 'currentColor'}
                       stroke="currentColor"
                       strokeWidth="2"
                     />
