@@ -3,7 +3,6 @@ import action from '@darwindex/ui/action.module.css'
 import fieldPixel from '@darwindex/design/fonts/www.css?inline'
 import home from '../../../apps/www/app/home.module.css'
 import website from '../../../apps/www/app/global.css?inline'
-import admin from '../../../apps/admin/app/style.css?inline'
 
 const meta = { title: 'Shared UI/Primary action' } satisfies Meta
 export default meta
@@ -26,15 +25,15 @@ export const Link: Story = {
   ),
 }
 
-// A101 login. The form owns submission and the disabled state.
+// Exercise the native submit variant under the same theme as the link.
 export const Submit: Story = {
-  parameters: { appCss: admin },
+  parameters: { appCss: website, fieldPixel },
   render: () => (
-    <form className="panel" onSubmit={(event) => event.preventDefault()}>
-      <button className={`primary ${action.primary}`} type="submit" lang="en">
+    <form onSubmit={(event) => event.preventDefault()}>
+      <button className={action.primary} type="submit" lang="en">
         Send code
       </button>
-      <button className={`primary ${action.primary}`} type="submit" lang="zh-CN" disabled>
+      <button className={action.primary} type="submit" lang="zh-CN" disabled>
         请稍候…
       </button>
     </form>
